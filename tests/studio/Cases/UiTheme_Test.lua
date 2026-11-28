@@ -602,7 +602,7 @@ return function(t)
 	end)
 
 	t.test("picker list shows two whole save rows and part of a third", function()
-		local sizes = { { 1564, 724 }, { 1024, 710 }, { 1920, 1022 } }
+		local sizes = { { 1564, 724 }, { 1024, 724 }, { 1920, 1022 } }
 		for _, size in sizes do
 			local m = UiTheme.metrics(size[1], size[2])
 			local d = UiTheme.dialogLayout(m, UiTheme.Dialogs.Picker)
@@ -611,9 +611,15 @@ return function(t)
 			expect.truthy(d.list ~= nil)
 			expect.truthy(d.footer ~= nil)
 			expect.truthy(d.list.y + d.list.h <= d.footer.y)
-			expect.truthy(d.list.h >= 2 * r.height + r.listGap)
+			expect.truthy(d.list.h >= 2 * r.height + 2 * r.listGap + 16)
 			expect.truthy(d.list.h < 3 * r.height + 2 * r.listGap)
 		end
+		-- Accepted cost (PROVISIONAL): at 1024x710 two rows and 10 px of a third show.
+		local m = UiTheme.metrics(1024, 710)
+		local d = UiTheme.dialogLayout(m, UiTheme.Dialogs.Picker)
+		local r = UiTheme.SaveRow
+		expect.truthy(d.list ~= nil)
+		expect.truthy(d.list.h >= 2 * r.height + r.listGap)
 	end)
 
 	-- CM2-49: the tutorial hint bar sits below the toast row, between the rail columns.
@@ -1433,5 +1439,84 @@ return function(t)
 				end
 			end
 		end
+	end)
+
+	-- CM2-VIBE4e fixes from VIBE4d.
+	t.test("desktop footers drop the Close strip", function()
+		local m = UiTheme.metrics(1920, 1022)
+		local shop = UiTheme.dialogLayout(m, UiTheme.Dialogs.Shop)
+		expect.truthy(shop.footer ~= nil and shop.list ~= nil)
+		expect.equal(shop.footer.h, 0)
+		expect.equal(shop.list.y + shop.list.h, shop.innerHeight)
+		local finder = UiTheme.dialogLayout(m, UiTheme.Dialogs.Finder)
+		expect.truthy(finder.footer ~= nil)
+		expect.equal(finder.footer.h, 148)
+		-- Phones keep their Shop footer.
+		local phone = UiTheme.dialogLayout(UiTheme.metrics(667, 317), UiTheme.Dialogs.Shop)
+		expect.truthy(phone.footer ~= nil)
+		expect.equal(phone.footer.h, 52)
+	end)
+
+	t.test("plaque clears header rows and the plot picker", function()
+		local f = UiTheme.Festive
+		expect.truthy(f.plaqueHeight / 2 - f.plaqueOverhang + f.plaqueClear >= 0)
+		expect.truthy(f.plaqueHeight / 2 - 12 + 2 <= f.plaqueClear)
+		for _, size in ipairs(MATRIX) do
+			if not size.compact then
+				local m = UiTheme.metrics(size.w, size.h)
+				local layout = UiTheme.plotPickerLayout(m)
+				expect.truthy(layout.confirm.y + layout.confirm.h <= layout.panel.y - f.plaqueOverhang)
+				local plaque = {
+					x = math.floor((m.width - f.plaqueMaxWidth) / 2),
+					y = layout.panel.y - f.plaqueOverhang,
+					w = f.plaqueMaxWidth,
+					h = f.plaqueHeight,
+				}
+				local hudLayout = UiTheme.hudLayout(m, 0)
+				expect.truthy(UiTheme.inside(plaque, m.width, m.height))
+				expect.falsy(UiTheme.overlaps(plaque, hudLayout.hud))
+				expect.falsy(UiTheme.overlaps(plaque, hudLayout.toast))
+			end
+		end
+	end)
+
+	-- CM2-VIBE4e: HUD status sign.
+	t.test("clock text", function()
+		expect.equal(UiTheme.clockText(0), "0:00")
+		expect.equal(UiTheme.clockText(14.5), "14:30")
+		expect.equal(UiTheme.clockText(23.99), "23:50")
+		expect.equal(UiTheme.clockText(24.2), "0:10")
+	end)
+
+	t.test("HUD chips fill the strip", function()
+		local layout = UiTheme.hudLayout(UiTheme.metrics(1920, 1022), 0)
+		local widths = {}
+		for _, chip in ipairs(layout.chips) do
+			table.insert(widths, chip.box.w)
+		end
+		expect.equal(table.concat(widths, ","), "116,72,136,100")
+		expect.equal(layout.hud.w, 442)
+	end)
+
+	t.test("mini cards stay clear", function()
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local boxes = UiTheme.miniCardBoxes(m, 2)
+			if size.compact then
+				expect.equal(#boxes, 0)
+			else
+				local layout = UiTheme.hudLayout(m, 9)
+				local bar = UiTheme.tutorialBarLayout(m).frame
+				for _, card in ipairs(boxes) do
+					expect.truthy(UiTheme.inside(card, m.width, m.height))
+					expect.falsy(UiTheme.overlaps(card, layout.hud))
+					expect.falsy(UiTheme.overlaps(card, layout.toast))
+					expect.falsy(UiTheme.overlaps(card, bar))
+					expect.falsy(UiTheme.overlaps(card, layout.rail))
+				end
+			end
+		end
+		expect.equal(#UiTheme.miniCardBoxes(UiTheme.metrics(1920, 1022), 2), 2)
+		expect.equal(#UiTheme.miniCardBoxes(UiTheme.metrics(1920, 1022), 0), 0)
 	end)
 end

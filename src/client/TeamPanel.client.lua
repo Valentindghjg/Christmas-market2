@@ -35,7 +35,7 @@ local textButton = UiKit.button
 local gui = UiKit.screenGui("TeamUI", 15)
 
 -- The Team button lives in the left rail (slot 60).
-local teamButton = UiKit.addRailButton("TeamButton", "teamButton", 60)
+local teamButton = UiKit.addRailButton("TeamButton", "teamButton", 60, "team")
 
 -- The size and position of the panel come from UiKit.bindDialog.
 local panel = Instance.new("Frame")
@@ -132,6 +132,12 @@ UiKit.bindDialog(gui, {
 	footer = footer,
 	leftItems = { seatsLine, codeLine, codeHint },
 }, UiTheme.Dialogs.Team)
+-- Desktop: the Close sits on the window corner, so the action buttons take the whole footer width.
+UiKit.onLayout(gui, function(m)
+	local size = if m.compact then UDim2.new(0.5, -4, 0, BUTTON_HEIGHT) else UDim2.new(1, 0, 0, BUTTON_HEIGHT)
+	newCode.Size = size
+	leaveTeam.Size = size
+end)
 
 -- Requests ----------------------------------------------------------------------------------
 

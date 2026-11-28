@@ -77,7 +77,7 @@ hint.TextTruncate = Enum.TextTruncate.AtEnd
 -- CM2-S3: opens the teammate finder (TeammateFinder.client.lua) above the picker.
 local findTeammates = textButton(picker, "FindTeammates", localized("finderOpen"), SAND)
 findTeammates.AnchorPoint = Vector2.new(1, 0)
-findTeammates.Position = UDim2.fromScale(1, 0)
+findTeammates.Position = UDim2.new(1, 0, 0, UiTheme.Festive.plaqueClear)
 findTeammates.Size = UDim2.new(0.4, -4, 0, BUTTON_HEIGHT)
 
 -- Four footer rows: size toggles, new save, join by code, back. The status line is the first
@@ -224,7 +224,7 @@ UiKit.bindCompact(gui, { ConfirmName = confirmName, ConfirmDelete = confirmDelet
 end)
 
 -- "Saves" button in the left rail (slot 50), while the picker is closed.
-local savesButton = UiKit.addRailButton("SavesButton", "savesButton", 50)
+local savesButton = UiKit.addRailButton("SavesButton", "savesButton", 50, "saves")
 
 -- Requests ----------------------------------------------------------------------------------
 

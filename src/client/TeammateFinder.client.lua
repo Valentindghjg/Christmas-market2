@@ -36,7 +36,7 @@ local textButton = UiKit.button
 -- Layout ------------------------------------------------------------------------------------
 
 -- The Teammates button lives in the left rail (slot 70).
-local finderButton = UiKit.addRailButton("FinderButton", "finderButton", 70)
+local finderButton = UiKit.addRailButton("FinderButton", "finderButton", 70, "findplayers")
 
 -- Above the save picker (DisplayOrder 20), which can open it.
 local gui = UiKit.screenGui("FinderUI", 25)
@@ -68,11 +68,11 @@ hint.TextWrapped = true
 -- Footer, bottom up: Close, then either the search controls (sizes, Start, hint) or the own
 -- listing (text, Stop). The status line is the first entry of the listing list.
 local CLOSE_BOTTOM = 0
-local HINT_BOTTOM = CLOSE_BOTTOM + BUTTON_HEIGHT + GAP
+local HINT_BOTTOM = 0
 local START_BOTTOM = HINT_BOTTOM + HINT_HEIGHT + GAP
 local SIZES_BOTTOM = START_BOTTOM + BUTTON_HEIGHT + GAP
 
--- The Footer frame (198 px high, 148 px on phones: sizes, hint or own listing, Start or Stop beside
+-- The Footer frame (148 px high, also on phones: sizes, hint or own listing, Start or Stop beside
 -- Close; see UiTheme.Dialogs.Finder) and the list are placed by UiKit.bindDialog.
 local footer = Instance.new("Frame")
 footer.Name = "Footer"

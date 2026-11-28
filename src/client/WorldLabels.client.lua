@@ -266,6 +266,13 @@ toast.TextWrapped = true
 toast.Visible = false
 toast.Parent = gui
 UiKit.card(toast)
+-- CM2-VIBE4e: a pill with a sage badge; the text starts right of it.
+UiKit.setCardKind(toast, "pill")
+local toastBadge = UiKit.iconBadge(toast, "place", 28, "Valid")
+toastBadge.Position = UDim2.fromOffset(8, 8)
+local toastPadding = Instance.new("UIPadding")
+toastPadding.PaddingLeft = UDim.new(0, 44)
+toastPadding.Parent = toast
 local toastBox: UiTheme.Box = { x = 0, y = 0, w = 0, h = 0 }
 UiKit.onLayout(gui, function(m)
 	local box = UiTheme.hudLayout(m, 0).toast

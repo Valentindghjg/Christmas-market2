@@ -41,7 +41,7 @@ local ERROR_KEYS: { [string]: string } = {
 -- Layout ------------------------------------------------------------------------------------
 
 local gui = UiKit.screenGui("ShopUI", 15)
-local shopButton = UiKit.addRailButton("ShopButton", "shopButton", 20)
+local shopButton = UiKit.addRailButton("ShopButton", "shopButton", 20, "shop")
 
 local panel = Instance.new("Frame")
 panel.Name = "ShopPanel"
@@ -58,7 +58,7 @@ UiKit.headerBand(title, "shop", "center")
 title.Size = UDim2.new(0.5, 0, 0, 30)
 
 local boostLine = textLabel(panel, "BoostLine", "", UiTheme.TextSize.Small)
-boostLine.Position = UDim2.new(0.5, 0, 0, 4)
+boostLine.Position = UDim2.new(0.5, 0, 0, UiTheme.Festive.plaqueClear)
 boostLine.Size = UDim2.new(0.5, 0, 0, 22)
 boostLine.TextXAlignment = Enum.TextXAlignment.Right
 boostLine.TextColor3 = GOLD_TEXT

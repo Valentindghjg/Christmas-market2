@@ -64,7 +64,7 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 	-- Layout --------------------------------------------------------------------------------
 
 	local gui = UiKit.screenGui("EventUI", 15)
-	local railButton = UiKit.addRailButton("EventButton", "eventButton", 35)
+	local railButton = UiKit.addRailButton("EventButton", "eventButton", 35, "event")
 
 	local panel = Instance.new("Frame")
 	panel.Name = "EventShopPanel"
@@ -128,6 +128,10 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 		{ frame = panel, list = list, footer = footer, rightHeader = title, leftItems = { countdown, hint } },
 		UiTheme.Dialogs.Event
 	)
+	-- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
+	UiKit.onLayout(gui, function(m)
+		status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
+	end)
 
 	-- State ---------------------------------------------------------------------------------
 

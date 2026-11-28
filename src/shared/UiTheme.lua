@@ -243,6 +243,8 @@ UiTheme.Festive = {
 	plaqueMaxWidth = 360,
 	closeSize = 44,
 	closeOut = 8,
+	-- Header-row items beside the Title start this many px below the top of the content (clear of the plaque's lower half).
+	plaqueClear = 12,
 }
 
 -- CM2-VIBE4d image icons on buttons and labels (PROVISIONAL): px of the icon, its inset from the control edge
@@ -428,7 +430,7 @@ UiTheme.LotManagerTabs = {
 	{ id = "Analytics", labelKey = "analytics", module = "AnalyticsTab", icon = "analytics" },
 } :: { TabDef }
 
--- Picker heightScale 0.92 (CM2-UVF5): the list shows two whole save rows and part of a third (from 710 px safe height with the
+-- Picker heightScale 0.92 (CM2-UVF5): the list shows two whole save rows and part of a third (from 724 px safe height with the
 -- 22 px plaque overhang of CM2-VIBE4d, which starts the frame lower).
 UiTheme.Dialogs = {
 	Picker = {
@@ -465,7 +467,8 @@ UiTheme.Dialogs = {
 	-- Shop and Event minList 100 (22a3b, PROVISIONAL): one 96 px product row fits on the 780x281 phone.
 	Shop = {
 		listTop = 92,
-		footerHeight = 52,
+		footerHeight = 0,
+		compactFooterHeight = 52,
 		minList = 100,
 		maxWidth = 560,
 		maxHeight = 600,
@@ -475,7 +478,7 @@ UiTheme.Dialogs = {
 	},
 	Finder = {
 		listTop = 72,
-		footerHeight = 198,
+		footerHeight = 148,
 		minList = 64,
 		maxWidth = 420,
 		maxHeight = 560,
@@ -595,10 +598,10 @@ local PHONE_MANAGER_PADDING = 6 -- PROVISIONAL (22a3c)
 local PHONE_TAB_WIDTH = 100 -- PROVISIONAL (22a3c)
 local TAB_SCROLLBAR = 6 -- PROVISIONAL (22a3c)
 local CHIP_DEFS = {
-	{ id = "Cash", width = 128 },
-	{ id = "Reputation", width = 104 },
-	{ id = "Day", width = 88 },
-	{ id = "Lot", width = 104 },
+	{ id = "Cash", width = 116 },
+	{ id = "Reputation", width = 72 },
+	{ id = "Day", width = 136 },
+	{ id = "Lot", width = 100 },
 }
 local FULL_STRIP_WIDTH = 442
 
@@ -716,6 +719,46 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		actionBar = actionBar,
 		manager = manager,
 	}
+end
+
+-- CM2-VIBE4e: the reminder cards below the status sign (PROVISIONAL): px of one card and the gaps.
+UiTheme.MiniCard = { width = 220, height = 60, gap = 10, top = 14 }
+
+-- Boxes of `count` stacked reminder cards under the HUD, right-aligned with it. Phones get none; so does a
+-- screen where any card would touch the toast row or the tutorial bar, or leave the screen.
+function UiTheme.miniCardBoxes(m: Metrics, count: number): { Box }
+	local boxes: { Box } = {}
+	if m.compact then
+		return boxes
+	end
+	local card = UiTheme.MiniCard
+	local layout = UiTheme.hudLayout(m, 0)
+	local hud = layout.hud
+	local bar = UiTheme.tutorialBarLayout(m).frame
+	for index = 1, math.max(0, math.floor(count)) do
+		local placed = box(
+			hud.x + hud.w - card.width,
+			hud.y + hud.h + card.top + (index - 1) * (card.height + card.gap),
+			card.width,
+			card.height
+		)
+		if
+			not UiTheme.inside(placed, m.width, m.height)
+			or UiTheme.overlaps(placed, layout.toast)
+			or UiTheme.overlaps(placed, bar)
+		then
+			return {}
+		end
+		table.insert(boxes, placed)
+	end
+	return boxes
+end
+
+-- 14.5 -> "14:30": Lighting.ClockTime as hours and ten-minute steps.
+function UiTheme.clockText(clockTime: number): string
+	local h = math.floor(clockTime) % 24
+	local m = math.floor((clockTime % 1) * 6) * 10
+	return string.format("%d:%02d", h, m)
 end
 
 -- CM2-49: the hint bar sits top-centre below the toast row, between the rail columns.
@@ -955,7 +998,8 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 			end
 		end
 	elseif hasFooter then
-		list = box(0, spec.listTop, iw, ih - spec.listTop - spec.footerHeight - GAP)
+		list =
+			box(0, spec.listTop, iw, ih - spec.listTop - spec.footerHeight - (if spec.footerHeight > 0 then GAP else 0))
 		footer = box(0, ih - spec.footerHeight, iw, spec.footerHeight)
 	end
 
@@ -1064,19 +1108,20 @@ function UiTheme.plotPickerLayout(m: Metrics): PlotPickerLayout
 	local cw = math.min(360, m.width - 2 * m.margin, cap)
 	local cx = math.floor((m.width - cw) / 2)
 	-- Short screens get the one-row confirm (22a (g)): the 120 px frame would reach into the panel.
-	local tall = panel.y >= 120 + 2 * m.margin
+	local top = if m.compact then panel.y else panel.y - UiTheme.Festive.plaqueOverhang
+	local tall = top >= 120 + 2 * m.margin
 	local confirm: Box
 	local confirmText: Box
 	local yes: Box
 	local no: Box
 	if tall then
-		confirm = box(cx, math.max(m.margin, math.floor((panel.y - 120) / 2)), cw, 120)
+		confirm = box(cx, math.max(m.margin, math.floor((top - 120) / 2)), cw, 120)
 		local ch = math.floor((cw - 36) / 2)
 		confirmText = box(12, 10, cw - 24, 44)
 		yes = box(12, 64, ch, 44)
 		no = box(24 + ch, 64, cw - 36 - ch, 44)
 	else
-		confirm = box(cx, math.max(m.margin, math.floor((panel.y - 64) / 2)), cw, 64)
+		confirm = box(cx, math.max(m.margin, math.floor((top - 64) / 2)), cw, 64)
 		confirmText = box(12, 10, cw - 224, 44)
 		yes = box(cw - 200, 10, 88, 44)
 		no = box(cw - 100, 10, 88, 44)

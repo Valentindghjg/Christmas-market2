@@ -100,7 +100,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	-- Layout --------------------------------------------------------------------------------
 
 	local gui = UiKit.screenGui("QuestUI", 15)
-	local railButton = UiKit.addRailButton("QuestsButton", "questsButton", 30)
+	local railButton = UiKit.addRailButton("QuestsButton", "questsButton", 30, "quests")
 
 	local panel = Instance.new("Frame")
 	panel.Name = "QuestPanel"
@@ -151,6 +151,10 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	UiKit.cornerClose(closeButton)
 
 	UiKit.bindDialog(gui, { frame = panel, list = list, footer = footer, rightHeader = title }, UiTheme.Dialogs.Quests)
+	-- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
+	UiKit.onLayout(gui, function(m)
+		status.Size = if m.compact then UDim2.new(1, -(CLAIM_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
+	end)
 
 	-- Daily reward section.
 	local dailyHeader = textLabel(list, "DailyHeader", localized("dailyHeader"), UiTheme.TextSize.Body)

@@ -70,7 +70,7 @@ end
 -- Panel layout -------------------------------------------------------------------------------
 
 local gui = UiKit.screenGui("MusicUI", 15)
-local railButton = UiKit.addRailButton("MusicButton", "musicButton", 80)
+local railButton = UiKit.addRailButton("MusicButton", "musicButton", 80, "music")
 
 local panel = Instance.new("Frame")
 panel.Name = "MusicPanel"
@@ -127,6 +127,10 @@ UiKit.setIcon(closeButton, "close", "left")
 UiKit.cornerClose(closeButton)
 
 UiKit.bindDialog(gui, { frame = panel, list = controls, footer = footer, rightHeader = title }, UiTheme.Dialogs.Music)
+-- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
+UiKit.onLayout(gui, function(m)
+	status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
+end)
 
 -- Volume state -------------------------------------------------------------------------------
 

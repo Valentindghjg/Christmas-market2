@@ -84,3 +84,23 @@ Tier: M. Reason: HUD composition, clock bound to Lighting, rail tier and active 
 
 ## Out of scope
 A lot open/close switch (needs a server action; owner call); merging Team and Find players.
+
+## Fixes from VIBE4d (2026-11-28; do first)
+| # | Change |
+|---|---|
+| F1 | `Dialogs.Shop`: `footerHeight = 0`, add `compactFooterHeight = 52`. `dialogLayout` desktop list: `h = ih - listTop - footerHeight - (if footerHeight > 0 then GAP else 0)`. `Dialogs.Finder.footerHeight` 198 → 148; TeammateFinder `HINT_BOTTOM = 0` (START 54, SIZES 104 follow). TeamPanel: `UiKit.onLayout(gui, ..)` sets NewCode and LeaveTeam `Size` to `UDim2.new(1, 0, 0, BUTTON_HEIGHT)` on desktop, `UDim2.new(0.5, -4, 0, BUTTON_HEIGHT)` on compact. Quest, Advent, Event, Music: same pattern for `Status`: desktop `UDim2.fromScale(1, 1)`, compact the current `UDim2.new(1, -(W + 8), 1, 0)`. |
+| F2 | `UiTheme.Festive.plaqueClear = 12`. Header-row items beside the Title start at y `plaqueClear` on every screen: Shop `BoostLine` y 4 → 12 (ends 34 < 38); SavePicker `FindTeammates` y 0 → 12 (ends 56 < 60). `plotPickerLayout`: `local top = if m.compact then panel.y else panel.y - Festive.plaqueOverhang`; `tall = top >= 120 + 2*margin`; confirm y uses `top` in place of `panel.y` (both branches). |
+| F3 | Compact Lot Manager tabs show text only: in LotManager's layout loop `if tab.icon and not m.compact then setIcon(..) else UiKit.clearIcon(tabButton) end`; new public `UiKit.clearIcon(target: GuiObject)` wraps the local `clearIcon`. Line 190: call `setIconAccent` only when `tabButton:GetAttribute("IconName") ~= nil`. |
+| F4 | Single source: the ScreenGui attribute set by `onLayout`. Move `guiCompact` above `sliceScale`; `sliceScale` uses `guiCompact(target)`. In the skin builder replace the target `KitCompact` signal with `record.compactConnection: RBXScriptConnection?` bound to the ancestor ScreenGui's `KitCompact` signal (calls `updateSlice`), re-bound on `target.AncestryChanged` (in `skinConnections`); disconnect `compactConnection` wherever `skinConnections` are disconnected. Add the field to `SkinRecord`. |
+| F5 | Rule-exact restored: lower bound back to `2*height + 2*listGap + 16` (304). Sizes `{1564,724}, {1024,724}, {1920,1022}`. Accepted cost (PROVISIONAL): at 1024x710 the list shows two rows and 10 px of a third (290 ≥ `2*height + listGap`, asserted). Comment above `UiTheme.Dialogs`: "from 724 px". |
+
+Tests (headless, UiTheme_Test):
+| Test | Asserts |
+|---|---|
+| picker list .. (changed) | F5 as above, plus the 1024x710 bound |
+| desktop footers drop the Close strip (new) | 1920x1022: Shop `footer.h == 0`, `list.y + list.h == innerHeight`; Finder `footer.h == 148` |
+| plaque clears header rows and the plot picker (new) | `plaqueHeight/2 - 12 + 2 <= plaqueClear`; every non-compact MATRIX size: `confirm.y + confirm.h <= panel.y - plaqueOverhang`, plaque box (centred, `panel.y - plaqueOverhang`, `plaqueMaxWidth`, `plaqueHeight`) inside the screen and clear of `hud` and `toast` |
+
+Count: headless = 868 + 3 (VIBE4e) + 2 = **873**.
+
+Acceptance (adds): `rg 'GetAttribute\("KitCompact"\)' src/client/UiKit.lua` matches only inside `guiCompact`. Playtest adds (RC5 queue): desktop Shop, Team, Finder show no empty strip; Shop BoostLine and Picker FindTeammates clear the plaque; 667x317 Lot Manager `probe ""` 0 with "Employees" whole.

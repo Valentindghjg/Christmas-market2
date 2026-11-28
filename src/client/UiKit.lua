@@ -284,6 +284,7 @@ type SkinRecord = {
 	proxyConnections: { RBXScriptConnection },
 	updateProxy: (() -> ())?,
 	updateSlice: (() -> ())?,
+	compactConnection: RBXScriptConnection?,
 }
 
 local skins: { [GuiObject]: SkinRecord } = setmetatable({}, { __mode = "k" }) :: any
@@ -392,9 +393,15 @@ local function fitSlice(scale: number, width: number, height: number, info: UiAs
 	return scale
 end
 
+-- True when the ScreenGui around item is a compact (phone) layout; UiKit.onLayout sets the attribute.
+local function guiCompact(item: GuiObject): boolean
+	local gui = item:FindFirstAncestorWhichIsA("ScreenGui")
+	return gui ~= nil and gui:GetAttribute("KitCompact") == true
+end
+
 local function sliceScale(target: GuiObject, info: UiAssets.Piece): number
 	local scale = skinTheme.sliceScale
-	if target:GetAttribute("KitCompact") == true then
+	if guiCompact(target) then
 		scale *= skinTheme.compactDecor
 	end
 	return fitSlice(scale, target.AbsoluteSize.X, target.AbsoluteSize.Y, info)
@@ -555,12 +562,20 @@ local function setFlatLook(target: GuiObject, flat: boolean)
 	end
 end
 
+local function disconnectCompact(record: SkinRecord)
+	if record.compactConnection then
+		record.compactConnection:Disconnect()
+		record.compactConnection = nil
+	end
+end
+
 local function removeSkin(target: GuiObject, record: SkinRecord)
 	if not record.applied then
 		return
 	end
 	record.applied = false
 	disconnectAll(record.skinConnections)
+	disconnectCompact(record)
 	record.updateSlice = nil
 	removeProxy(target, record)
 	local skin = target:FindFirstChild("Skin")
@@ -593,6 +608,7 @@ local function applySkin(target: GuiObject, record: SkinRecord)
 		skin = found
 	else
 		disconnectAll(record.skinConnections)
+		disconnectCompact(record)
 		if found then
 			found:Destroy()
 		end
@@ -613,7 +629,22 @@ local function applySkin(target: GuiObject, record: SkinRecord)
 		end
 		record.updateSlice = updateSlice
 		table.insert(record.skinConnections, target:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSlice))
-		table.insert(record.skinConnections, target:GetAttributeChangedSignal("KitCompact"):Connect(updateSlice))
+		-- The ScreenGui attribute is the single source of the compact state; follow it across re-parenting.
+		local function bindCompact()
+			disconnectCompact(record)
+			local gui = target:FindFirstAncestorWhichIsA("ScreenGui")
+			if gui then
+				record.compactConnection = gui:GetAttributeChangedSignal("KitCompact"):Connect(updateSlice)
+			end
+		end
+		bindCompact()
+		table.insert(
+			record.skinConnections,
+			target.AncestryChanged:Connect(function()
+				bindCompact()
+				updateSlice()
+			end)
+		)
 	end
 	skin.Image = content
 	local slice = info.slice
@@ -849,12 +880,6 @@ end
 local festiveTheme = UiTheme.Festive
 local iconTheme = UiTheme.Icon
 local zLayer = skinTheme.z
-
--- True when the ScreenGui around item is a compact (phone) layout; UiKit.onLayout sets the attribute.
-local function guiCompact(item: GuiObject): boolean
-	local gui = item:FindFirstAncestorWhichIsA("ScreenGui")
-	return gui ~= nil and gui:GetAttribute("KitCompact") == true
-end
 
 -- Calls callback now, and whenever the compact state of item's ScreenGui changes (also after a re-parent).
 local function watchCompact(item: GuiObject, callback: () -> ())
@@ -1165,6 +1190,10 @@ local function clearIcon(target: GuiObject)
 	end
 	target:SetAttribute("IconBaseLeft", nil)
 	target:SetAttribute("IconBaseTop", nil)
+end
+
+function UiKit.clearIcon(target: GuiObject)
+	clearIcon(target)
 end
 
 -- A px x px badge in parent: a round fill in colors[fill] with the icon (px - 10, colors[iconColor or "Cream"])
@@ -2575,6 +2604,56 @@ local HIDE_HUD_BUTTON = "HideHudButton"
 local railStash = Instance.new("Folder")
 railStash.Name = "RailStash"
 
+-- CM2-VIBE4e: the modal that is open marks the rail button of the same feature.
+local MODAL_RAIL: { [string]: string } = {
+	LotManager = "LotManagerButton",
+	Shop = "ShopButton",
+	Quests = "QuestsButton",
+	Event = "EventButton",
+	Advent = "AdventButton",
+	Team = "TeamButton",
+	Finder = "FinderButton",
+	Music = "MusicButton",
+}
+-- Rail slots below this are the primary group (chunky tile with a badge and snow); the rest is quieter.
+local RAIL_PRIMARY_BELOW = 50
+local railActiveState: { [TextButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function tierFill(railButton: TextButton): Color3
+	return if railButton.LayoutOrder < RAIL_PRIMARY_BELOW then colors.Panel else colors.Row
+end
+
+-- Icon and snow cap of one rail button for the current compact state (idempotent).
+local function styleRailButton(railButton: TextButton, compact: boolean)
+	local icon = railButton:GetAttribute("RailIcon")
+	if type(icon) ~= "string" then
+		return
+	end
+	if railButton.LayoutOrder < RAIL_PRIMARY_BELOW then
+		UiKit.setIcon(railButton, icon, "left", compact, "Sand")
+		UiKit.snowCap(railButton, 10 * (if compact then skinTheme.compactDecor else 1))
+	else
+		UiKit.setIcon(railButton, icon, "left", compact)
+	end
+end
+
+-- Active rail button (its modal is open): Selected fill, thick outline and the accent badge.
+local function applyRailActive()
+	local held = UiKit.heldModal()
+	local activeName = if held then MODAL_RAIL[held] else nil
+	for _, railButton in ipairs(railButtons) do
+		local active = activeName ~= nil and railButton.Name == activeName
+		if railActiveState[railButton] ~= active then
+			railActiveState[railButton] = active
+			UiKit.setFill(railButton, if active then colors.Selected else tierFill(railButton))
+			UiKit.setSelected(railButton, active)
+			if railButton:GetAttribute("IconName") ~= nil then
+				UiKit.setIconAccent(railButton, active)
+			end
+		end
+	end
+end
+
 local function applyRail()
 	local frame, m = railFrame, railMetrics
 	if not (frame and m) then
@@ -2607,8 +2686,16 @@ local function applyRail()
 		local b = layout.railButtons[index]
 		railButton.Position = UDim2.fromOffset(b.x, b.y)
 		railButton.Size = UDim2.fromOffset(b.w, b.h)
-		railButton.TextSize = if b.w < 100 then UiTheme.TextSize.Small else UiTheme.TextSize.Body
+		local primary = railButton.LayoutOrder < RAIL_PRIMARY_BELOW
+		railButton.TextSize = if primary and b.w >= 100 then UiTheme.TextSize.Body else UiTheme.TextSize.Small
+		if
+			railButton:GetAttribute("RailIcon") ~= nil
+			and (railButton:GetAttribute("IconCompact") == true) ~= m.compact
+		then
+			styleRailButton(railButton, m.compact)
+		end
 	end
+	applyRailActive()
 end
 
 local function ensureRail(): ScrollingFrame
@@ -2626,6 +2713,7 @@ local function ensureRail(): ScrollingFrame
 	frame.ScrollingDirection = Enum.ScrollingDirection.Y
 	frame.Parent = gui
 	railFrame = frame
+	UiKit.onModalsChanged(applyRailActive)
 	UiKit.onLayout(gui, function(m)
 		railMetrics = m
 		applyRail()
@@ -2636,15 +2724,43 @@ end
 -- Rail slots: 10 LotManagerButton, 20 Shop, 30 Quests, 40 Advent, 50 SavesButton, 60 TeamButton,
 -- 70 FinderButton, 80 MusicButton, 90 HideHudButton. Buttons start hidden; the owner of a button shows it.
 -- Phones: buttons that do not fit above the thumbstick go right of row 1 (CM2-UVF13).
-function UiKit.addRailButton(name: string, textKey: string, order: number): TextButton
+-- iconName (a UiAssets icon without the "icon_" prefix) puts an icon on the tile; slots below 50 are the primary group.
+function UiKit.addRailButton(name: string, textKey: string, order: number, iconName: string?): TextButton
 	local frame = ensureRail()
-	local railButton = UiKit.button(frame, name, UiKit.localized(textKey), colors.Sand)
+	local primary = order < RAIL_PRIMARY_BELOW
+	local railButton = UiKit.button(frame, name, UiKit.localized(textKey), if primary then colors.Panel else colors.Row)
 	railButton.LayoutOrder = order
+	railButton.FontFace = UiTheme.fontFace(if primary then "Title" else "Light")
+	railButton.TextSize = if primary then UiTheme.TextSize.Body else UiTheme.TextSize.Small
+	railButton:SetAttribute("RailIcon", iconName)
+	if iconName ~= nil then
+		local m = railMetrics
+		styleRailButton(railButton, m ~= nil and m.compact)
+	end
 	railButton.Visible = false
 	table.insert(railButtons, railButton)
 	railButton:GetPropertyChangedSignal("Visible"):Connect(applyRail)
 	applyRail()
 	return railButton
+end
+
+-- Runs the handlers of a rail button as a press would (the reminder cards use it); no-op when the button is
+-- missing or hidden.
+function UiKit.pressRail(name: string)
+	for _, railButton in ipairs(railButtons) do
+		if railButton.Name == name then
+			if railButton.Parent ~= railFrame or isHidden(railButton) then
+				return
+			end
+			local list = handlers[railButton]
+			if list then
+				for _, handler in ipairs(table.clone(list)) do
+					handler()
+				end
+			end
+			return
+		end
+	end
 end
 
 -- Hides the whole rail without touching the buttons' own Visible state.

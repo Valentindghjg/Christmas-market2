@@ -235,6 +235,13 @@ return function(t)
 			"hudReputation",
 			"hudDay",
 			"hudDayUnknown",
+			"hudDayClock",
+			"teamButton",
+			"finderButton",
+			"miniAdventTitle",
+			"miniAdventSub",
+			"miniDailyTitle",
+			"miniDailySub",
 			"hudLotOpen",
 			"hudLotPaused",
 			"hudLotClosed",
@@ -255,6 +262,8 @@ return function(t)
 		end
 		expect.equal(table.concat(ids, ","), "Supplier,Catalog,Pricing,Employees,Land,Analytics")
 		expect.equal(Localization.format("en", "hudCash", "1,615"), "$1,615")
+		expect.equal(Localization.format("en", "hudDayClock", 2, "14:30"), "Day 2 · 14:30")
+		expect.equal(Localization.format("de", "hudDayClock", 2, "14:30"), "Tag 2 · 14:30")
 	end)
 
 	t.test("formats the supplier species row", function()

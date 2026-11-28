@@ -187,7 +187,9 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			local selected = tabId == selectedId
 			tabButton.BackgroundColor3 = if selected then colors.Selected else colors.Sand
 			UiKit.setSelected(tabButton, selected)
-			UiKit.setIconAccent(tabButton, selected)
+			if tabButton:GetAttribute("IconName") ~= nil then
+				UiKit.setIconAccent(tabButton, selected)
+			end
 		end
 		placeIndicator(animate == true)
 		revealSelected()
@@ -340,8 +342,10 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			for index, tab in ipairs(UiTheme.LotManagerTabs) do
 				local tabBox = layout.tabs[index]
 				local tabButton = tabButtons[tab.id]
-				if tab.icon then
+				if tab.icon and not m.compact then
 					UiKit.setIcon(tabButton, tab.icon, "left", m.compact, "Sand")
+				else
+					UiKit.clearIcon(tabButton)
 				end
 				if tabBox then
 					tabButton.Position = UDim2.fromOffset(tabBox.x, tabBox.y)

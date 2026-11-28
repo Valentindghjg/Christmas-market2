@@ -88,7 +88,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	-- Layout --------------------------------------------------------------------------------
 
 	local gui = UiKit.screenGui("AdventUI", 15)
-	local railButton = UiKit.addRailButton("AdventButton", "adventButton", 40)
+	local railButton = UiKit.addRailButton("AdventButton", "adventButton", 40, "calendar")
 
 	local panel = Instance.new("Frame")
 	panel.Name = "AdventPanel"
@@ -149,6 +149,10 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		{ frame = panel, list = list, footer = footer, rightHeader = title, leftItems = { hint } },
 		UiTheme.Dialogs.Advent
 	)
+	-- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
+	UiKit.onLayout(gui, function(m)
+		status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
+	end)
 
 	local doors: { TextButton } = {}
 	for door = 1, DOOR_COUNT do
