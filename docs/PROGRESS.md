@@ -96,3 +96,8 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Own decisions (modeler, reviewed; DECISION_LOG "batch B3"): Frostcrown snow 0.24 (plan 0.60), Hollyberry 0.32 (plan 0.40) for a green/blue-dominant read, as in B2; no budget fallback.
 - Studio: deferred (batch), RC5 line extended (step 64 TREE_ART incl. the 2 specials, step 21 count 67, step 56 overlaps 0). Not run, nothing claimed.
 - CM2-VIBE5 ticked: B1 27c8a37, B2 21343dd, B3 f53ae47.
+
+## 2026-11-28 CM2-RC5FIX Phase A: instruments, diagnosis pending (tier L, plan `docs/plans/CM2-RC5FIX.md`)
+- Phase A instruments only: `StudioTestService` `measureWindows`/`stat` (npcLoadTest refactored, same fields), async `perfProbe` (hides restored in reverse inside `pcall`), `npcRouteProbe`; step 37 vanish detail (lastSeen), step 64 covers 14 combos incl. FrostcrownFir and HollyberrySpruce, step 61 wording aligned (DayNight header, MODEL_INTEGRATION, VIBE3W).
+- Checks: `stylua --check src tests` OK; `selene src tests` 0/0/0; headless 871 run, 871 passed, 0 failed (previous 869 + 2); ui_scan 0 hits; `rojo build` default and release OK. Release has 0 StudioTestService instances and no `perfProbe` text (`release.project.json` globIgnorePaths); the hook installs only under `RunService:IsStudio()`.
+- Studio: Phase A matrix (M0-M6, route probe, step 37 x3) runs next; not run, nothing claimed. No P or D row selected yet; nothing ticked.

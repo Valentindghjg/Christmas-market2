@@ -7,7 +7,8 @@
 -- (CM2-GATEW) 2 gate lights per plot = 59, plus (CM2-PARK) one light per car park lamp
 -- (`CarPark_Lamp_<k>`, 2 per occupied plot: plots whose ProgressionVisuals hold `CarPark_DriveL`),
 -- so 63 with R and S; plus (CM2-VIBE3W) one light per `StringLights.LitRuns` entry on every plot
--- whose `LotFence` holds a `StringLights` model (2 per plot).
+-- whose `LotFence` holds a `StringLights` model (2 per plot whose LotFence holds StringLights, at every
+-- expansion level; the Part fallback fence has none).
 return function(ctx: any)
 	local R = ctx.R
 	local actOk = ctx.actOk

@@ -82,4 +82,17 @@ return function(t)
 		local hook = install()
 		expect.equal(hook:Invoke("rawAction", { userId = SHADOW, remote = "Business" }).errorCode, "NoPlayer")
 	end)
+
+	-- CM2-RC5FIX: both probes validate their argument before any world or ServerStorage access.
+	t.test("perfProbe refuses a bad argument (CM2-RC5FIX)", function()
+		local hook = install()
+		expect.equal(hook:Invoke("perfProbe", { hide = { "Sky" } }).errorCode, "BadArgument")
+		expect.equal(hook:Invoke("perfProbe", { hide = "Greenery" }).errorCode, "BadArgument")
+		expect.equal(hook:Invoke("perfProbe", { seconds = "x" }).errorCode, "BadArgument")
+	end)
+
+	t.test("npcRouteProbe refuses an unknown plot (CM2-RC5FIX)", function()
+		local hook = install()
+		expect.equal(hook:Invoke("npcRouteProbe", { plotId = "Plot_99" }).errorCode, "UnknownPlot")
+	end)
 end

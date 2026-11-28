@@ -1,9 +1,10 @@
 --!strict
 -- Playtest step 64 (full mode): tree art in the world (CM2-12W, docs/archive/plans/CM2-12W.md).
--- Installed by RunPlaytest.execute after Steps/Leaderboards. Builds 12 display trees, 12 pickup
--- trees with their cars, 12 roof trees, 12 carried and 12 walking-customer trees of the four
--- species and three sizes on a free plot, and checks art mode, size, ground contact and label
--- height; then the primitive fallback and the forest.
+-- Installed by RunPlaytest.execute after Steps/Leaderboards. Builds display trees, pickup trees
+-- with their cars, roof trees, carried and walking-customer trees for 12 sale trees and the 2
+-- specials (Large) (CM2-RC5FIX: the four species in three sizes plus FrostcrownFir and
+-- HollyberrySpruce Large, 14 each) on a free plot, and checks art mode, size, ground contact and
+-- label height; then the primitive fallback and the forest.
 return function(ctx: any)
 	local R = ctx.R
 	local S = ctx.S
@@ -17,6 +18,7 @@ return function(ctx: any)
 	local TreeArt = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeArt") :: ModuleScript) :: any
 
 	local SPECIES = { "DouglasFir", "FrasierFir", "NobleFir", "BlueSpruce" }
+	local SPECIALS = { "FrostcrownFir", "HollyberrySpruce" }
 	local TOLERANCE = 0.06
 	local NPC_HEIGHTS: { [string]: number } = { Small = 0.35, Medium = 0.4, Large = 0.45 }
 
@@ -36,6 +38,18 @@ return function(ctx: any)
 					path = TreeArt.path(speciesId, sizeId),
 				})
 			end
+		end
+		-- CM2-RC5FIX: the specials in size Large only (index 13, 14; species 5, 6).
+		local largeIndex = table.find(TreeArt.SIZES, "Large") :: number
+		for k, speciesId in SPECIALS do
+			table.insert(combos, {
+				index = #combos + 1,
+				species = #SPECIES + k,
+				size = largeIndex,
+				speciesId = speciesId,
+				sizeId = "Large",
+				path = TreeArt.path(speciesId, "Large"),
+			})
 		end
 
 		-- Template heights.
@@ -165,10 +179,17 @@ return function(ctx: any)
 			-- (a) display trees
 			local placements: { [string]: any } = {}
 			for _, combo in combos do
+				local transform
+				if combo.species > #SPECIES then
+					local k = combo.species - #SPECIES
+					transform = { x = -30 + 20 * (k - 1), z = 4, rotation = 0 }
+				else
+					transform = { x = -30 + 20 * (combo.species - 1), z = -20 + 8 * (combo.size - 1), rotation = 0 }
+				end
 				placements["TreeArt_" .. combo.index] = {
 					speciesId = combo.speciesId,
 					sizeId = combo.sizeId,
-					transform = { x = -30 + 20 * (combo.species - 1), z = -20 + 8 * (combo.size - 1), rotation = 0 },
+					transform = transform,
 				}
 			end
 			check(WorldService.syncDisplayedTrees(plotName, placements, {}), "syncDisplayedTrees refused " .. plotName)
@@ -243,7 +264,7 @@ return function(ctx: any)
 					counts.roof += 1
 				end
 			end
-			check(counts.roof == 12, counts.roof .. " leaving cars with a roof tree, expected 12")
+			check(counts.roof == #combos, counts.roof .. " leaving cars with a roof tree, expected " .. #combos)
 			check(
 				poll(function()
 					for _, car in folder:GetChildren() do

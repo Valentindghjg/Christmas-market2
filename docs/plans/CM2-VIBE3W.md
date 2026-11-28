@@ -12,7 +12,7 @@ Tier: M. Reason: world generation over shared data, five world services and the 
 ## Skill checks
 - building: ground pivots from data only; anchoring, collision, CastShadow, colour, material explicit; nothing floats.
 - performance: caps below; greenery and bulbs CastShadow false; bulbs CanCollide/CanQuery/CanTouch false.
-- lighting: night glow by material switch (Neon), 2 PointLights per fenced lot, Shadows false.
+- lighting: night glow by material switch (Neon), one PointLight per `LitRuns` entry (2) per lot whose `LotFence` holds `StringLights` (art fence, every level; Part fallback none), Shadows false (wording settled in CM2-RC5FIX).
 - npc-ai: no colliding piece on a customer route.
 - luau-core: no RNG, `ipairs` order. collaboration: never claim an unrun reading.
 
@@ -70,7 +70,7 @@ Headless count: previous run + 7, 0 failed.
 
 ## Playtest (Studio, via playtester; at once)
 1. Smoke; step 56: overlaps 0, Greenery in the no-shadow list.
-2. Step 61 rule: + `#LitRuns` per plot whose `LotFence` holds `StringLights` (each 2 tagged lights).
+2. Step 61 rule: + `#LitRuns` (= 2) tagged NightLight PointLights per plot whose `LotFence` holds `StringLights`, at every expansion level (wording settled in CM2-RC5FIX).
 3. Step 66 adds: `LotGreenery` one child per non-skipped slot (±0.05), tufts non-colliding; `LotGate.StringLights` 13 bulbs; `LotFence.StringLights` `BulbCount` = `#railBulbs(level)`, tagged NightGlow, SmoothPlastic on the server.
 4. Step 59 per level 0-6: bulbs = `#railBulbs(level)`, each within 0.3 of a `fenceBoxes(level)` box.
 5. Measured night reading (no captures): `setDay` 750 for R; client context: NightGlow parts Neon, string PointLights Enabled; 100 → SmoothPlastic, off. No client context: BLOCKED.
