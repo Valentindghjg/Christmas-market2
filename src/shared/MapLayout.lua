@@ -157,8 +157,8 @@ MapLayout.COUNTS = {
 	[LAMP] = 32,
 	[BENCH] = 12,
 	[FIR] = 122,
-	[CLUSTER_A] = 98,
-	[CLUSTER_B] = 44,
+	[CLUSTER_A] = 90,
+	[CLUSTER_B] = 65,
 	[ROCK] = 24,
 	[PEAK] = 6,
 	[RIDGE] = 7,
@@ -202,8 +202,8 @@ MapLayout.PLOTS = {
 MapLayout.ZONES = {
 	{ id = "W_N", minX = -410, maxX = -242, minZ = 22, maxZ = 260, a = 6, b = 5, rocks = 4 },
 	{ id = "W_S", minX = -410, maxX = -242, minZ = -260, maxZ = -22, a = 6, b = 5, rocks = 4 },
-	{ id = "BK_N", minX = -194, maxX = 190, minZ = 200, maxZ = 260, a = 0, b = 0, rocks = 3 },
-	{ id = "BK_S", minX = -194, maxX = 190, minZ = -260, maxZ = -200, a = 0, b = 0, rocks = 3 },
+	{ id = "BK_N", minX = -194, maxX = 190, minZ = 200, maxZ = 260, a = 3, b = 4, rocks = 3 },
+	{ id = "BK_S", minX = -194, maxX = 190, minZ = -260, maxZ = -200, a = 3, b = 4, rocks = 3 },
 	{ id = "C_N", minX = 192, maxX = 410, minZ = 156, maxZ = 260, a = 3, b = 2, rocks = 2 },
 	{ id = "C_S", minX = 192, maxX = 410, minZ = -260, maxZ = -156, a = 3, b = 2, rocks = 2 },
 	{ id = "NE", minX = 194, maxX = 410, minZ = 78, maxZ = 156, a = 3, b = 2, rocks = 2 },
@@ -273,14 +273,10 @@ local RESERVE_FAR = 75 -- far edge limit of the reserve
 local SPACING_MARGIN = 0.25
 MapLayout.SAME_ART_SCALE_GAP = 0.06 -- same-art neighbours in a band differ at least this much in scale
 local GAP_FIRS = 15 -- per gap strip
-local GAP_PITCH = 6.214
-local GAP_Z_JITTER = 1.2
-local WALLBACK_SCALES = { 1.8, 1.7, 1.9, 1.75, 1.85, 1.9, 1.7, 1.85, 1.75, 1.9, 1.9, 1.8 }
 local HIDE_CLEARANCE = 3
 
 local YAWS = { 0, 90, 180, 270 }
-local WALL_YAWS = { 0, 180 } -- walls, WallBack and gap firs keep right angles; the reserve turns +/- 10 degrees
-local FAR_SCALES = { 1.45, 1.6, 1.75 }
+local WALL_YAWS = { 0, 180 } -- only WallEast_0 keeps a right angle; the other walls turn freely (CM2-VIBE2C)
 
 -- Reserve hide rule -----------------------------------------------------------------------
 
@@ -854,7 +850,7 @@ function MapLayout.generate(): { Piece }
 		end
 	end
 
-	-- Plot gaps (CM2-VIBE2B): 15 firs per strip at a 6.214 pitch with a small z and x jitter.
+	-- Plot gaps (CM2-VIBE2C): 15 firs per strip, the 14 steps between them random weights of an 87 stud run.
 	local strips: { { x: number, sign: number } } = {
 		{ x = -50.5, sign = 1 },
 		{ x = -50.5, sign = -1 },
@@ -863,34 +859,63 @@ function MapLayout.generate(): { Piece }
 	}
 	local gapIndex = 0
 	for _, strip in strips do
+		local weights: { number } = {}
+		local total = 0
+		for k = 1, GAP_FIRS - 1 do
+			weights[k] = rand(0.75, 1.25)
+			total += weights[k]
+		end
+		local t = 58.5
 		for k = 1, GAP_FIRS do
 			gapIndex += 1
 			local scale = rand(1.60, 1.71)
 			local yaw = pick(YAWS)
 			local hx, hz = halfExtents(FIR, scale, yaw)
-			local t = math.clamp(58.5 + (k - 1) * GAP_PITCH + rand(-GAP_Z_JITTER, GAP_Z_JITTER), 51 + hz, 153 - hz)
+			if k > 1 then
+				t += 87 * weights[k - 1] / total
+			end
+			local tc = math.clamp(t, 51 + hz, 153 - hz)
 			local room = math.max(0, 7.5 - hx)
 			local x = strip.x + rand(-room, room)
-			near(string.format("GapFir_%02d", gapIndex), FIR, "Forest", x, strip.sign * t, scale, yaw)
+			near(string.format("GapFir_%02d", gapIndex), FIR, "Forest", x, strip.sign * tc, scale, yaw)
 		end
 	end
 
 	local sides: { { name: string, sign: number } } = { { name = "S", sign = -1 }, { name = "N", sign = 1 } }
 	for _, side in sides do
-		for k = 1, 12 do
-			local x = -192 + 19.629 + (k - 1) * 30.9765
-			local scale = WALLBACK_SCALES[k]
-			local yaw = pick(WALL_YAWS)
-			local hz = MapLayout.ART[CLUSTER_A].l * scale / 2
-			local z = side.sign * (153.5 + hz + rand(0, 6))
-			near(string.format("WallBack_%s_%02d", side.name, k), CLUSTER_A, "Forest", x, z, scale, yaw)
+		local k, prevX, prevC = 0, 0, 0
+		while k == 0 or prevX + prevC < 168 do
+			k += 1
+			assert(k <= 20, "MapLayout: back wall")
+			local artPath = if nextRandom() < 0.3 then CLUSTER_B else CLUSTER_A
+			local scale = if artPath == CLUSTER_B then rand(2.10, 3.00) else rand(1.55, 2.30)
+			local yaw = rand(0, 360)
+			local hx, hz = halfExtents(artPath, scale, yaw)
+			local c = MapLayout.CANOPY * hx
+			local x = if k == 1 then -192 + hx + rand(0, 3) else prevX + prevC + c - rand(2, 0.35 * (prevC + c))
+			local z = side.sign * (153.5 + hz + rand(0, 12))
+			near(string.format("WallBack_%s_%02d", side.name, k), artPath, "Forest", x, z, scale, yaw)
+			prevX, prevC = x, c
 		end
+	end
+	-- A side wall cluster turns freely as long as its half width stays within the old 19.9 limit.
+	local function sideWall(id: string, inner: number, dir: number, z: number)
+		local scale = rand(1.30, 1.45)
+		for _ = 1, 50 do
+			local yaw = rand(0, 360)
+			local hx = halfExtents(CLUSTER_A, scale, yaw)
+			if hx <= 19.9 then
+				near(id, CLUSTER_A, "Forest", inner + dir * hx, z, scale, yaw)
+				return
+			end
+		end
+		error("MapLayout: cannot place " .. id)
 	end
 	local westZ = { 64.4, 83.2, 102.0, 120.8, 139.6 }
 	for _, side in sides do
 		for k, z in ipairs(westZ) do
 			local id = string.format("WallWest_%s_%d", side.name, k)
-			near(id, CLUSTER_A, "Forest", -168.5, side.sign * z, 1.3, pick(WALL_YAWS))
+			sideWall(id, -154.32, -1, side.sign * z)
 		end
 	end
 	local eastZ = { 94, 109.2, 124.4, 139.6 }
@@ -899,7 +924,7 @@ function MapLayout.generate(): { Piece }
 		near(string.format("WallEast_%s_0", side.name), FIR, "Forest", 176.5, side.sign * firZ, 1.6, pick(WALL_YAWS))
 		for k, z in ipairs(eastZ) do
 			local id = string.format("WallEast_%s_%d", side.name, k)
-			near(id, CLUSTER_A, "Forest", 176.5, side.sign * z, 1.3, pick(WALL_YAWS))
+			sideWall(id, 162.32, 1, side.sign * z)
 		end
 	end
 
@@ -941,10 +966,13 @@ function MapLayout.generate(): { Piece }
 		local id = string.format("%s%02d", prefixes[artPath], counters[artPath])
 		for _ = 1, 200 do
 			local piece = fixed(id, artPath, group, 0, 0, 0, 0)
-			piece.scale = pick(FAR_SCALES)
-			piece.yaw = pick(YAWS)
+			piece.scale = rand(1.45, 1.80)
+			piece.yaw = (pick(YAWS) + rand(-25, 25)) % 360
 			local half = MapLayout.footprint(piece) -- centred on the origin: half extents
 			local hx, hz = half.maxX, half.maxZ
+			if 2 * hx > zone.maxX - zone.minX or 2 * hz > zone.maxZ - zone.minZ then
+				continue
+			end
 			piece.x = rand(zone.minX + hx, zone.maxX - hx)
 			piece.z = rand(zone.minZ + hz, zone.maxZ - hz)
 			local box = MapLayout.footprint(piece)

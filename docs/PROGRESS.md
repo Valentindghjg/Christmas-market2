@@ -66,3 +66,10 @@ Archived 2026-11-29 (entries CM2-VIBE4c, CM2-VIBE4d, CM2-VIBE4e, CM2-VIBE4f, CM2
 - NOT verified in Studio (queued in "Studio-Test ausstehend", known open checks, not blockers): VIBE4b-g steps; RAILSKIN Advent and Event label fit; UIPOLISH close-while-due visual, Closed and Paused pill, 1024x710 and phone 667x317 / 666x374 probes (CM2-UIP); VIBE2B owner look. Console noise: asset-type mismatch 203785492 x6, Studio MemoryStore HashMap.Update InternalError, rojo-serve Lighting warnings.
 - Follow-up notes only (owner: "Nach rc6 keine neuen aufgaben"): SkinPreload late success; UI review items 6-8; `PlaytestCall` left set after an abort; map runner `only` always includes smoke (by design).
 - Docs changed: `docs/RELEASE_CHECKLIST.md` (A1, A2, Studio line, B6.1, Stand), `docs/CLAUDE_BACKLOG.md` (CM2-RC6 done, RC refs, queue notes), this entry. Checks not re-run (docs only).
+
+## 2026-11-29 CM2-VIBE2C Natural far and back forest, no planted grid (tier M, plan `docs/plans/CM2-VIBE2C.md`)
+- Changes (`MapLayout.generate`): WallBack built left to right with mixed ClusterA/B, free yaw, random depth (S 12, N 11); side walls turn freely via `sideWall`; gap firs on random-weight steps; zone pieces scale 1.45-1.80, yaw right angle +-25; BK zones now hold trees (COUNTS ClusterA 90, ClusterB 65). Test: new "the whole forest varies like a natural forest (CM2-VIBE2C)" plus updated counts and budgets.
+- Checks (reviewer): stylua OK; selene 0 errors 0 warnings; headless 922 run, 922 passed (921 + 1); `rojo build default` OK. Budgets: map 586 / 275,920 / 1,884; world 682 / 291,160 / 2,052; caps unchanged.
+- Studio (orchestrator via MCP, place 92354134900807): smoke with {56,57} `steps=15 pass=15 fail=0`; 56 pieces 586 (art 586, fallback 0, skip 0), overlaps 0, walls 4, wires 36, sign texts 6; 57 hidden 0,1,2,3,4,4,4, restored level 3, lot ground 206,172,116.
+- Screenshots (plot 1 toward the back, from the road) sent to the owner: mixed sizes, staggered trees, no visible rows. Owner look verdict pending.
+- Own decisions (implementer, minor): `continue` on an oversized zone attempt, local `sideWall` after the WallBack loop, test-local names, one comment.

@@ -18,7 +18,9 @@ return function(t)
 	-- (533 -> 585 models, 285540 -> 292980 triangles, 1794 -> 1886 MeshParts) and 6 x 16 lot greenery slots
 	-- on top (world 681 / 308220 / 2054); CM2-VIBE2B mixes the reserve (A / B / Fir) and thins the gap
 	-- strips to 15 firs (585 -> 573 models, 292980 -> 269220 triangles, 1886 -> 1832 MeshParts; world
-	-- 669 / 284460 / 2000); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
+	-- 669 / 284460 / 2000); CM2-VIBE2C turns the walls and zones freely, mixes the back wall and fills the
+	-- BK zones (573 -> 586 models, 269220 -> 275920 triangles, 1832 -> 1884 MeshParts; world 682 / 291160 /
+	-- 2052); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
 	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 310000, 2100, 700
 
 	local function inside(box, zone)
@@ -161,7 +163,7 @@ return function(t)
 	end)
 
 	t.test("reserve, gaps and back wall vary like a forest (CM2-VIBE2B)", function()
-		local bands, yaws, strips, back = {}, {}, {}, { S = {}, N = {} }
+		local bands, yaws, strips = {}, {}, {}
 		for _, piece in ipairs(MapLayout.pieces()) do
 			if piece.group == "Reserve" then
 				local key = piece.plot * 10 + piece.row
@@ -174,9 +176,6 @@ return function(t)
 				local strip = math.ceil(number / 15)
 				strips[strip] = strips[strip] or {}
 				table.insert(strips[strip], piece)
-			elseif string.find(piece.id, "^WallBack_") then
-				local side = string.sub(piece.id, 10, 10)
-				table.insert(back[side], piece)
 			end
 		end
 		for key, list in pairs(bands) do
@@ -231,15 +230,102 @@ return function(t)
 			assert(maxStep - minStep >= 1.0, "gap strip " .. strip .. " is evenly pitched")
 			assert(count >= 2, "gap strip " .. strip .. " has one scale")
 		end
-		local expected = { 1.8, 1.7, 1.9, 1.75, 1.85, 1.9, 1.7, 1.85, 1.75, 1.9, 1.9, 1.8 }
-		for _, side in ipairs({ "S", "N" }) do
-			table.sort(back[side], function(a, b)
+	end)
+
+	-- CM2-VIBE2C: walls, zones and gap strips read as a natural forest.
+	t.test("the whole forest varies like a natural forest (CM2-VIBE2C)", function()
+		local CLUSTER_A = "Environment/ForestClusterA"
+		local CLUSTER_B = "Environment/ForestClusterB"
+		local groups, zonePieces, clusters, strips = {}, {}, {}, {}
+		for _, piece in ipairs(MapLayout.pieces()) do
+			local wall = string.match(piece.id, "^(Wall%a+_%a)_")
+			if wall then
+				groups[wall] = groups[wall] or {}
+				table.insert(groups[wall], piece)
+			end
+			if string.find(piece.id, "^Forest[AB]_") then
+				table.insert(zonePieces, piece)
+			end
+			if piece.group == "Forest" and (piece.artPath == CLUSTER_A or piece.artPath == CLUSTER_B) then
+				table.insert(clusters, piece)
+			end
+			if string.find(piece.id, "^GapFir_") then
+				local strip = math.ceil(tonumber(string.sub(piece.id, 8)) / 15)
+				strips[strip] = strips[strip] or {}
+				table.insert(strips[strip], piece)
+			end
+		end
+		local names = { "WallBack_S", "WallBack_N", "WallWest_S", "WallWest_N", "WallEast_S", "WallEast_N" }
+		expect.equal(#groups.WallBack_S, 12)
+		expect.equal(#groups.WallBack_N, 11)
+		expect.equal(#zonePieces, 60)
+		for _, name in ipairs(names) do
+			local list = groups[name]
+			local back = string.find(name, "^WallBack") ~= nil
+			table.sort(list, function(a, b)
 				return a.id < b.id
 			end)
-			expect.equal(#back[side], 12)
-			for k, piece in ipairs(back[side]) do
-				expect.equal(piece.scale, expected[k])
+			local minH, maxH, minD, maxD = math.huge, -math.huge, math.huge, -math.huge
+			local minStep, maxStep = math.huge, -math.huge
+			local hasA, hasB = false, false
+			for index, piece in ipairs(list) do
+				if not string.find(piece.id, "^WallEast_%a_0$") then
+					assert(piece.yaw % 90 ~= 0, piece.id .. " keeps a right angle")
+				end
+				local height = MapLayout.ART[piece.artPath].h * piece.scale
+				local depth = if back then math.abs(piece.z) else math.abs(piece.x)
+				minH, maxH = math.min(minH, height), math.max(maxH, height)
+				minD, maxD = math.min(minD, depth), math.max(maxD, depth)
+				hasA = hasA or piece.artPath == CLUSTER_A
+				hasB = hasB or piece.artPath == CLUSTER_B
+				if index > 1 then
+					local step = piece.x - list[index - 1].x
+					minStep, maxStep = math.min(minStep, step), math.max(maxStep, step)
+				end
+				if back and index > 2 then
+					local zLow = math.min(math.abs(piece.z), math.abs(list[index - 1].z), math.abs(list[index - 2].z))
+					local zHigh = math.max(math.abs(piece.z), math.abs(list[index - 1].z), math.abs(list[index - 2].z))
+					assert(zHigh - zLow >= 2, piece.id .. " stands in a straight row")
+				end
 			end
+			assert(maxH - minH >= 1.5, name .. " height spread " .. (maxH - minH))
+			assert(maxD - minD >= 2, name .. " depth spread " .. (maxD - minD))
+			if back then
+				assert(hasA and hasB, name .. " is not mixed")
+				assert(maxH - minH >= 12, name .. " height spread " .. (maxH - minH))
+				assert(maxD - minD >= 10, name .. " depth spread " .. (maxD - minD))
+				assert(maxStep - minStep >= 15, name .. " x steps are too even")
+			end
+		end
+		local minScale, maxScale = math.huge, -math.huge
+		for _, piece in ipairs(zonePieces) do
+			assert(piece.yaw % 90 ~= 0, piece.id .. " keeps a right angle")
+			minScale, maxScale = math.min(minScale, piece.scale), math.max(maxScale, piece.scale)
+		end
+		assert(maxScale - minScale >= 0.3, "zone scales are too even")
+		for first = 1, #clusters do
+			for second = first + 1, #clusters do
+				local a, b = clusters[first], clusters[second]
+				if a.artPath == b.artPath and math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) <= 60 then
+					local turn = math.abs(a.yaw - b.yaw) % 360
+					turn = math.min(turn, 360 - turn)
+					assert(
+						math.abs(a.scale - b.scale) >= 0.03 or turn >= 5,
+						string.format("%s and %s are twins", a.id, b.id)
+					)
+				end
+			end
+		end
+		for strip, list in pairs(strips) do
+			table.sort(list, function(a, b)
+				return math.abs(a.z) < math.abs(b.z)
+			end)
+			local minStep, maxStep = math.huge, -math.huge
+			for index = 2, #list do
+				local step = math.abs(list[index].z) - math.abs(list[index - 1].z)
+				minStep, maxStep = math.min(minStep, step), math.max(maxStep, step)
+			end
+			assert(maxStep - minStep >= 2, "gap strip " .. strip .. " step spread")
 		end
 	end)
 
@@ -260,9 +346,9 @@ return function(t)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
-		expect.equal(meshParts, 1832)
-		expect.equal(models, 573)
-		expect.equal(triangles, 269220)
+		expect.equal(meshParts, 1884)
+		expect.equal(models, 586)
+		expect.equal(triangles, 275920)
 	end)
 
 	t.test("hides reserve rows only where the lot reaches them, levels 0-6", function()
@@ -324,8 +410,8 @@ return function(t)
 				table.insert(forest, footprint)
 			end
 		end
-		expect.equal(#zonePieces, 26 + 20 + 24)
-		expect.equal(#forest, 70 + 96 + 60 + 24 + 10 + 10 + 8)
+		expect.equal(#zonePieces, 32 + 28 + 24)
+		expect.equal(#forest, 84 + 96 + 60 + 23 + 10 + 10 + 8)
 		-- Zone pieces keep strictly apart from every forest piece, near walls included.
 		for _, a in ipairs(zonePieces) do
 			for _, b in ipairs(forest) do
@@ -345,7 +431,7 @@ return function(t)
 				table.insert(near, { piece = piece, box = MapLayout.footprint(piece) })
 			end
 		end
-		expect.equal(#near, 96 + 60 + 24 + 10 + 10 + 8)
+		expect.equal(#near, 96 + 60 + 23 + 10 + 10 + 8)
 		for first = 1, #near do
 			for second = first + 1, #near do
 				local a, b = near[first], near[second]
@@ -772,9 +858,9 @@ return function(t)
 		triangles += plots * lotTriangles
 		meshParts += plots * lotMeshParts
 		models += plots * lotModels
-		expect.equal(triangles, 284460)
-		expect.equal(meshParts, 2000)
-		expect.equal(models, 669)
+		expect.equal(triangles, 291160)
+		expect.equal(meshParts, 2052)
+		expect.equal(models, 682)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
