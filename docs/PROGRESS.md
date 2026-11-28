@@ -103,3 +103,11 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Own decisions (accepted, minor): KeyCap sibling of Rotate, `UiKit.clearIcon` on compact, `restyle` helper only on state change, ListWell flat fallback for wells and key cap.
 - Reviewer fixes (main-session decisions): F key restored as "next size with trees" (`nextSize`, wraps, no-op if none); GapDown/GapUp icon-only (`IconCenter`, empty text); `stockingStoreHint` en/de updated to "Return tree" / "Baum zurück". Unused `stockingHeader*`, `stockingSize` keys stay.
 - Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
+
+## 2026-11-28 CM2-VIBE4g Window contents: Lot Manager tabs, Supplier badge/chip/well/cart card, selected states, tutorial bar (tier M, branch ui/vibe4)
+- Changes: `UiTheme.supplierRowLayout` badge/chip (drop rules at 140 px text), demand keys en/de, caramel Lot Manager tabs and compact cash pill, Supplier rows (tree badge, demand chip, step well, `CartCard`), `setSelected` in Pricing auto, Shop, Saves, Team and Find players, caramel claimable day, festive tutorial bar with info icon, tests.
+- Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 879 run, 879 passed, 0 failed (876 + 3); `ui_scan` 0 (implementer; literal-colour grep of the diff clean); rojo build PASS.
+- Own decisions (accepted, minor): demand keys removed from the "composed UI texts are single keys" nil-list in Localization_Test (the plan adds them), `UiKit.textOn` for the day text, `setCardKind` for the chip only on change.
+- Reviewer fix: StockingMode GapDown/GapUp show a "-"/"+" glyph until their icon image `IsLoaded` (never a blank control).
+- Open for the RC6 Studio run: `CartCard` (row box grown 6 px, x -6) must not clip at the page edge.
+- VIBE4 complete headlessly; Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
