@@ -93,7 +93,6 @@ local LightTextFills: { [string]: boolean } = table.freeze({
 	Primary = true,
 	Header = true,
 	Red = true,
-	Disabled = true,
 })
 UiStyle.LightTextFills = LightTextFills
 
@@ -114,6 +113,16 @@ end
 -- fill names a UiTheme.Colors entry; returns the name of the text colour.
 function UiStyle.textOn(fill: string): string
 	return if LightTextFills[fill] == true then "Cream" else "DarkText"
+end
+
+-- CM2-VIBE4a: the fill a button takes while hovered or pressed (nil: no fill change).
+function UiStyle.hoverFill(fill: string): string?
+	if fill == "Primary" then
+		return "Header"
+	elseif fill == "Sand" then
+		return "SandHover"
+	end
+	return nil
 end
 
 -- A disabled button gets no hover or press motion.

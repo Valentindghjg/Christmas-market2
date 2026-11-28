@@ -217,11 +217,53 @@ local function ensureClickSound(): Sound
 end
 local clickSound = ensureClickSound()
 
+-- CM2-VIBE4a: the fill a hovered or pressed button swaps from (weak keys); restored on idle and release.
+local hoverBase: { [GuiButton]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
+local HOVER_FILLS = { "Primary", "Sand", "Selected", "Red", "Disabled", "Panel", "Row", "Gold" }
+
+local function fillName(color: Color3): string?
+	for _, name in ipairs(HOVER_FILLS) do
+		if colors[name] == color then
+			return name
+		end
+	end
+	return nil
+end
+
+-- The hover colour of a base fill, or nil when the fill has none.
+local function hoverColor(base: Color3): Color3?
+	local name = fillName(base)
+	local hoverName = if name then UiStyle.hoverFill(name) else nil
+	return if hoverName then colors[hoverName] else nil
+end
+
+local function applyHoverFill(button: GuiButton, state: string)
+	if state == "hover" or state == "press" or state == "touchPress" then
+		if hoverBase[button] == nil then
+			local base = button.BackgroundColor3
+			local target = hoverColor(base)
+			if target then
+				hoverBase[button] = base
+				button.BackgroundColor3 = target
+			end
+		end
+	elseif state == "idle" or (state == "release" and hovering[button] ~= true) then
+		local base = hoverBase[button]
+		if base then
+			hoverBase[button] = nil
+			if button.BackgroundColor3 == hoverColor(base) then
+				button.BackgroundColor3 = base
+			end
+		end
+	end
+end
+
 local function applyInteraction(button: GuiButton, state: string)
 	local press = button:FindFirstChild("Press")
 	if not (press and press:IsA("UIScale")) then
 		return
 	end
+	applyHoverFill(button, state)
 	local spec = UiStyle.interaction(state, hovering[button])
 	-- CM2-UICLIP: the unscaled size caps the growing scales so the total growth stays within hoverGrowMax px.
 	local current = press.Scale
@@ -297,6 +339,7 @@ end
 
 -- Sets a button's fill and, for text buttons, the matching text colour.
 function UiKit.setFill(button: GuiButton, color: Color3)
+	hoverBase[button] = nil
 	button.BackgroundColor3 = color
 	if button:IsA("TextButton") then
 		button.TextColor3 = UiKit.textOn(color)
@@ -306,9 +349,13 @@ end
 -- Marks a button disabled (no hover or press motion); with fill, also swaps the fill between fill
 -- and Disabled.
 function UiKit.setEnabled(button: GuiButton, enabled: boolean, fill: Color3?)
+	hoverBase[button] = nil
 	button:SetAttribute("KitDisabled", if enabled then nil else true)
 	if fill then
 		UiKit.setFill(button, if enabled then fill else colors.Disabled)
+		if not enabled and button:IsA("TextButton") then
+			button.TextColor3 = colors.Muted
+		end
 	end
 	if not enabled then
 		hovering[button] = false
@@ -319,12 +366,23 @@ function UiKit.setEnabled(button: GuiButton, enabled: boolean, fill: Color3?)
 	end
 end
 
--- Title band for a window's Title label: Header fill, Cream text, rounded and shaded.
+-- Title band for a window's Title label: flat, DarkText on the window fill with a 1 px Outline rule below.
 function UiKit.headerBand(title: TextLabel)
 	UiKit.decorate(title, "header")
-	title.BackgroundTransparency = 0
-	title.BackgroundColor3 = colors.Header
-	title.TextColor3 = colors.Cream
+	title.BackgroundTransparency = 1
+	title.TextColor3 = colors.DarkText
+	title.FontFace = UiTheme.fontFace("Title")
+	if not title:FindFirstChild("HeaderRule") then
+		local rule = Instance.new("Frame")
+		rule.Name = "HeaderRule"
+		rule.AnchorPoint = Vector2.new(0, 1)
+		rule.Position = UDim2.fromScale(0, 1)
+		rule.Size = UDim2.new(1, 0, 0, 1)
+		rule.BackgroundColor3 = colors.Outline
+		rule.BorderSizePixel = 0
+		rule.Active = false
+		rule.Parent = title
+	end
 	local inset = title:FindFirstChild("HeaderInset")
 	if not (inset and inset:IsA("UIPadding")) then
 		inset = Instance.new("UIPadding")

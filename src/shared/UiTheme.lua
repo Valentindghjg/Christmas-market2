@@ -167,51 +167,54 @@ export type StockingBarLayout = {
 
 -- UI colours as RGB tuples; they stay separate from ArtPalette (3D materials).
 UiTheme.Colors = {
-	Panel = { 255, 244, 217 },
-	Row = { 246, 231, 196 },
-	ListWell = { 236, 218, 178 },
-	Gold = { 201, 153, 53 },
-	Sand = { 237, 212, 142 },
-	Cream = { 255, 244, 217 },
-	DarkText = { 30, 48, 35 },
-	Red = { 168, 62, 54 },
-	Disabled = { 104, 104, 104 },
-	Placeholder = { 120, 110, 90 },
-	Outline = { 22, 48, 34 },
-	Shadow = { 0, 0, 0 },
-	Toast = { 255, 244, 217 },
-	Valid = { 114, 172, 113 },
-	-- CM2-UI2: title bands, primary actions, muted and highlight text on cream surfaces.
-	Header = { 20, 68, 48 },
-	Primary = { 38, 89, 63 },
-	Muted = { 92, 80, 56 },
-	GoldText = { 128, 88, 16 },
+	-- CM2-VIBE4a: cream/beige palette with one caramel accent (PROVISIONAL look values).
+	Panel = { 255, 251, 244 },
+	Cream = { 255, 251, 244 },
+	Toast = { 255, 251, 244 },
+	Row = { 246, 239, 227 },
+	ListWell = { 239, 229, 211 },
+	Sand = { 233, 220, 198 },
+	SandHover = { 224, 209, 184 },
+	Selected = { 243, 228, 204 },
+	Gold = { 183, 121, 47 },
+	GoldText = { 138, 90, 36 },
+	Header = { 132, 85, 34 },
+	Primary = { 156, 100, 40 },
+	Red = { 168, 85, 63 },
+	Disabled = { 226, 219, 207 },
+	DarkText = { 58, 46, 36 },
+	Muted = { 110, 95, 78 },
+	Placeholder = { 138, 124, 106 },
+	Outline = { 216, 199, 170 },
+	Shadow = { 58, 46, 36 },
+	Valid = { 111, 143, 106 },
 } :: { [string]: { number } }
 
 -- CM2-UI1: one family, weights by role (PROVISIONAL look values except those named in 22a).
+-- CM2-VIBE4a: Builder Sans Bold/SemiBold/Medium.
 UiTheme.Fonts = {
-	Family = "rbxasset://fonts/families/Nunito.json",
-	Weights = { Title = "Heavy", Body = "Bold", Light = "SemiBold" },
+	Family = "rbxasset://fonts/families/BuilderSans.json",
+	Weights = { Title = "Bold", Body = "SemiBold", Light = "Medium" },
 }
 UiTheme.TextSize = { Title = 22, Body = 15, Small = 13, Chip = 16, Input = 16, Arrow = 36, WorldArrow = 40 }
 UiTheme.MinTouch = 44
-UiTheme.CornerRadius = { Button = 8, Row = 10, Panel = 12 }
+UiTheme.CornerRadius = { Button = 10, Row = 10, Panel = 12 }
 
 -- CM2-UI1 kit tokens (PROVISIONAL): strokes in px, transparencies 0..1.
 UiTheme.Style = {
-	StrokeControl = 2,
-	StrokeSelected = 3,
+	StrokeControl = 1,
+	StrokeSelected = 2,
 	StrokeCard = 1,
 	StrokeTitle = 1.5,
-	StrokeTransparency = 0.15,
-	GradientBottom = 0.92,
-	ShadowOffset = 4,
-	ShadowTransparency = 0.7,
+	StrokeTransparency = 0,
+	GradientBottom = 0.96,
+	ShadowOffset = 3,
+	ShadowTransparency = 0.82,
 	DimTransparency = 0.45,
-	HeaderInset = 10,
+	HeaderInset = 2,
 }
 
--- CM2-UIFIX (PROVISIONAL): every heading is Heavy 22 with no stroke (a stroke fills the letters on cream).
+-- CM2-UIFIX (PROVISIONAL): every heading is Bold 22 with no stroke (a stroke fills the letters on cream).
 UiTheme.Heading = { role = "Title", textSize = UiTheme.TextSize.Title, stroke = 0 }
 -- Desktop rail: px between the rail edge and its buttons, room for the 2 px Border stroke and the hover scale.
 UiTheme.RailInset = 6
@@ -250,7 +253,7 @@ UiTheme.Motion = {
 
 -- CM2-UICLIP (PROVISIONAL): px kept free inside every clipping list, page and bar: selected stroke,
 -- capped hover growth and 2 px margin (Back overshoot).
-UiTheme.ClipInset = UiTheme.Style.StrokeSelected + UiTheme.Motion.hoverGrowMax + 2
+UiTheme.ClipInset = math.max(UiTheme.Style.StrokeSelected + UiTheme.Motion.hoverGrowMax + 2, 8)
 
 -- Padding of a clipping container: I on every side, the right side also holds the scroll bar.
 function UiTheme.clipPadding(scrollBar: number): { left: number, right: number, top: number, bottom: number }

@@ -30,7 +30,7 @@ local ROW_HEIGHT = SAVE_ROW.height
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
 local LIST_WELL = UiKit.Colors.ListWell
-local GOLD = UiKit.Colors.Gold
+local SELECTED = UiKit.Colors.Selected
 local SAND = UiKit.Colors.Sand
 local RED = UiKit.Colors.Red
 local PRIMARY = UiKit.Colors.Primary
@@ -130,7 +130,7 @@ end
 
 local function updateSizeButtons()
 	for size, button in pairs(sizeButtons) do
-		button.BackgroundColor3 = if size == selectedSize then GOLD else SAND
+		button.BackgroundColor3 = if size == selectedSize then SELECTED else SAND
 	end
 end
 updateSizeButtons()

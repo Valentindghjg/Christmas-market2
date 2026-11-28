@@ -155,6 +155,17 @@ local function visit(instance: Instance)
 				parent.MaxDistance = math.huge
 			end
 			parent.Enabled = false
+			-- CM2-VIBE4a: billboard cards get the kit look once (1 px Outline, radius 10, 6 px side padding).
+			if instance:GetAttribute("KitStyled") ~= true then
+				instance:SetAttribute("KitStyled", true)
+				instance.BackgroundTransparency = 0.04
+				UiKit.card(instance)
+				local inset = Instance.new("UIPadding")
+				inset.Name = "Inset"
+				inset.PaddingLeft = UDim.new(0, 6)
+				inset.PaddingRight = UDim.new(0, 6)
+				inset.Parent = instance
+			end
 		end
 		localizeLabel(instance)
 		if isLiveLabel(instance) and not watched[instance] then

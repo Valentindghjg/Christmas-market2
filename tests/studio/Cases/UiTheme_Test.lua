@@ -1295,7 +1295,9 @@ return function(t)
 			{ "DarkText", "Row" },
 			{ "DarkText", "ListWell" },
 			{ "DarkText", "Sand" },
-			{ "DarkText", "Gold" },
+			{ "DarkText", "Selected" },
+			{ "DarkText", "SandHover" },
+			{ "DarkText", "Disabled" },
 			{ "DarkText", "Cream" },
 			{ "DarkText", "Toast" },
 			{ "Muted", "Panel" },
@@ -1304,19 +1306,21 @@ return function(t)
 			{ "GoldText", "Panel" },
 			{ "GoldText", "Row" },
 			{ "GoldText", "ListWell" },
+			{ "GoldText", "Selected" },
 			{ "Cream", "Header" },
 			{ "Cream", "Primary" },
 			{ "Cream", "Red" },
-			{ "Cream", "Disabled" },
 		}
 		for _, pair in ipairs(pairs4_5) do
 			expect.truthy(ratio(pair[1], pair[2]) >= 4.5)
 		end
 		-- Shaded fills carry the text colour UiStyle.textOn names.
-		for _, fill in ipairs({ "Panel", "Sand", "Gold", "Red", "Disabled", "Header", "Primary" }) do
+		for _, fill in ipairs({ "Panel", "Sand", "Selected", "SandHover", "Red", "Disabled", "Header", "Primary" }) do
 			expect.truthy(ratio(UiStyle.textOn(fill), fill, UiTheme.Style.GradientBottom) >= 4.5)
 		end
 		expect.truthy(ratio("Placeholder", "Cream") >= 3.0)
+		-- CM2-VIBE4a: the caramel accent is never a text fill but must read against a card (non-text 3.0).
+		expect.truthy(ratio("Gold", "Panel") >= 3.0)
 		expect.truthy(UiTheme.TextSize.Small >= 13)
 		expect.truthy(UiTheme.TextSize.Body >= UiTheme.TextSize.Small)
 	end)

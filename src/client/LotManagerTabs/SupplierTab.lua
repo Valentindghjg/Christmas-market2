@@ -373,9 +373,9 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 
 	local function renderView()
 		local buy = mode == "Buy"
-		modeBuy.BackgroundColor3 = if buy then colors.Gold else colors.Sand
+		modeBuy.BackgroundColor3 = if buy then colors.Selected else colors.Sand
 		UiKit.setSelected(modeBuy, buy)
-		modeSell.BackgroundColor3 = if buy then colors.Sand else colors.Gold
+		modeSell.BackgroundColor3 = if buy then colors.Sand else colors.Selected
 		UiKit.setSelected(modeSell, not buy)
 		orderButton.Visible = buy
 		clearButton.Visible = buy

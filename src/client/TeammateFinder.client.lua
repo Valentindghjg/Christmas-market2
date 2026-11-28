@@ -26,9 +26,8 @@ local SIZES = { "Duo", "Trio", "Quad" }
 local DEFAULT_SIZE = "Duo"
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
-local GOLD = UiKit.Colors.Gold
+local SELECTED = UiKit.Colors.Selected
 local PRIMARY = UiKit.Colors.Primary
-local RED = UiKit.Colors.Red
 local SAND = UiKit.Colors.Sand
 
 local textLabel = UiKit.label
@@ -138,7 +137,7 @@ stopListing.Position = UDim2.new(0, 0, 1, -HINT_BOTTOM)
 stopListing.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
 stopListing.Visible = false
 
-local closeButton = textButton(footer, "Close", localized("teamClose"), RED)
+local closeButton = textButton(footer, "Close", localized("teamClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(0, 1)
 closeButton.Position = UDim2.new(0, 0, 1, -CLOSE_BOTTOM)
 closeButton.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
@@ -280,7 +279,7 @@ end
 
 local function updateSizeButtons()
 	for size, button in pairs(sizeButtons) do
-		button.BackgroundColor3 = if size == selectedSize then GOLD else SAND
+		button.BackgroundColor3 = if size == selectedSize then SELECTED else SAND
 	end
 end
 

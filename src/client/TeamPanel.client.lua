@@ -22,7 +22,7 @@ local MEMBER_ROW_HEIGHT = 56
 local SIZES = { "Solo", "Duo", "Trio", "Quad" }
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
-local GOLD = UiKit.Colors.Gold
+local SELECTED = UiKit.Colors.Selected
 local PRIMARY = UiKit.Colors.Primary
 local SAND = UiKit.Colors.Sand
 local RED = UiKit.Colors.Red
@@ -116,7 +116,7 @@ leaveTeam.Position = UDim2.fromScale(0, 1)
 leaveTeam.Size = UDim2.new(0.5, -4, 0, BUTTON_HEIGHT)
 leaveTeam.Visible = false
 
-local closeButton = textButton(footer, "Close", localized("teamClose"), RED)
+local closeButton = textButton(footer, "Close", localized("teamClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(1, 1)
 closeButton.Position = UDim2.fromScale(1, 1)
 closeButton.Size = UDim2.new(0.5, -4, 0, BUTTON_HEIGHT)
@@ -269,7 +269,7 @@ render = function(data)
 	end
 	for size, button in pairs(sizeButtons) do
 		button.Visible = owner
-		button.BackgroundColor3 = if size == data.size then GOLD else SAND
+		button.BackgroundColor3 = if size == data.size then SELECTED else SAND
 	end
 	-- Solo saves have no invite code, so the owner gets no New code button (CM2-UVF6).
 	newCode.Visible = owner and not solo

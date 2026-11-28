@@ -65,7 +65,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local title = UiKit.label(frame, "Title", UiKit.localized("lotManagerTitle"), UiTheme.TextSize.Title)
 	UiKit.headerBand(title)
 	local closeButton =
-		UiKit.button(frame, "CloseLotManager", UiKit.localized("lotManagerClose"), colors.Red, UiTheme.TextSize.Body)
+		UiKit.button(frame, "CloseLotManager", UiKit.localized("lotManagerClose"), colors.Sand, UiTheme.TextSize.Body)
 	local cashLabel = UiKit.label(frame, "ManagerCash", "", UiTheme.TextSize.Chip, true)
 	cashLabel.TextXAlignment = Enum.TextXAlignment.Right
 	cashLabel.TextColor3 = colors.GoldText
@@ -182,7 +182,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local function updateTabs(animate: boolean?)
 		for tabId, tabButton in pairs(tabButtons) do
 			local selected = tabId == selectedId
-			tabButton.BackgroundColor3 = if selected then colors.Gold else colors.Sand
+			tabButton.BackgroundColor3 = if selected then colors.Selected else colors.Sand
 			UiKit.setSelected(tabButton, selected)
 		end
 		placeIndicator(animate == true)

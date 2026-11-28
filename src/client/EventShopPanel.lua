@@ -33,7 +33,6 @@ local textButton = UiKit.button
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
 local PRIMARY = UiKit.Colors.Primary
-local RED = UiKit.Colors.Red
 local SAND = UiKit.Colors.Sand
 
 local ERROR_KEYS: { [string]: string } = {
@@ -116,7 +115,7 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 	status.Size = UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0)
 	status.TextWrapped = true
 
-	local closeButton = textButton(footer, "CloseButton", localized("eventClose"), RED)
+	local closeButton = textButton(footer, "CloseButton", localized("eventClose"), SAND)
 	closeButton.AnchorPoint = Vector2.new(1, 1)
 	closeButton.Position = UDim2.fromScale(1, 1)
 	closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)

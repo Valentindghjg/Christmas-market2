@@ -32,7 +32,7 @@ local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
 local GOLD = UiKit.Colors.Gold
 local SAND = UiKit.Colors.Sand
-local RED = UiKit.Colors.Red
+local PRIMARY = UiKit.Colors.Primary
 
 local ERROR_KEYS: { [string]: string } = {
 	CalendarClosed = "adventErrorClosed",
@@ -136,7 +136,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	status.Size = UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0)
 	status.TextWrapped = true
 
-	local closeButton = textButton(footer, "CloseButton", localized("adventClose"), RED)
+	local closeButton = textButton(footer, "CloseButton", localized("adventClose"), SAND)
 	closeButton.AnchorPoint = Vector2.new(1, 1)
 	closeButton.Position = UDim2.fromScale(1, 1)
 	closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)
@@ -178,7 +178,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 			if isOpened then
 				stateKey, color, active = "adventDoorOpened", SAND, false
 			elseif door <= today then
-				stateKey, color, active = "adventDoorOpen", GOLD, not inFlight
+				stateKey, color, active = "adventDoorOpen", PRIMARY, not inFlight
 			else
 				stateKey, color, active = "adventDoorLocked", ROW, false
 			end

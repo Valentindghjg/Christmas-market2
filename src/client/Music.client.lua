@@ -36,7 +36,6 @@ local textButton = UiKit.button
 
 local PANEL = UiKit.Colors.Panel
 local SAND = UiKit.Colors.Sand
-local RED = UiKit.Colors.Red
 
 local BUSY_CODES: { [string]: boolean } = {
 	RateLimited = true,
@@ -119,7 +118,7 @@ local status = textLabel(footer, "Status", "", UiTheme.TextSize.Small)
 status.Size = UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0)
 status.TextWrapped = true
 
-local closeButton = textButton(footer, "CloseButton", localized("musicClose"), RED)
+local closeButton = textButton(footer, "CloseButton", localized("musicClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(1, 1)
 closeButton.Position = UDim2.fromScale(1, 1)
 closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)

@@ -33,10 +33,9 @@ local corner = UiKit.corner
 
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
-local GOLD = UiKit.Colors.Gold
+local SELECTED = UiKit.Colors.Selected
 local GOLD_TEXT = UiKit.Colors.GoldText
 local PRIMARY = UiKit.Colors.Primary
-local RED = UiKit.Colors.Red
 local SAND = UiKit.Colors.Sand
 local DARK = UiKit.Colors.DarkText
 
@@ -61,7 +60,7 @@ end
 
 local function setButton(button: TextButton, text: string, active: boolean)
 	button.Text = text
-	button.BackgroundColor3 = if active then GOLD else SAND
+	UiKit.setFill(button, if active then PRIMARY else SAND)
 	button.Active = active
 end
 
@@ -143,7 +142,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	status.Size = UDim2.new(1, -(CLAIM_WIDTH + 8), 1, 0)
 	status.TextWrapped = true
 
-	local closeButton = textButton(footer, "CloseButton", localized("questsClose"), RED)
+	local closeButton = textButton(footer, "CloseButton", localized("questsClose"), SAND)
 	closeButton.AnchorPoint = Vector2.new(1, 1)
 	closeButton.Position = UDim2.fromScale(1, 1)
 	closeButton.Size = UDim2.fromOffset(CLAIM_WIDTH, BUTTON_HEIGHT)
@@ -306,7 +305,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		local claimable = dailyClaimable()
 		local nextDay = dailyNext()
 		for index, label in ipairs(dayLabels) do
-			local color = if index == nextDay and claimable then GOLD elseif index < nextDay then SAND else ROW
+			local color = if index == nextDay and claimable then SELECTED elseif index < nextDay then SAND else ROW
 			label.BackgroundColor3 = color
 			label.TextColor3 = DARK
 		end

@@ -260,7 +260,7 @@ function PricingTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 			end
 		end
 		autoButton.Text = PricingView.autoText(pricing.automatic, fmt)
-		autoButton.BackgroundColor3 = if pricing.automatic == true then colors.Gold else colors.Sand
+		autoButton.BackgroundColor3 = if pricing.automatic == true then colors.Selected else colors.Sand
 	end
 
 	return { render = render }

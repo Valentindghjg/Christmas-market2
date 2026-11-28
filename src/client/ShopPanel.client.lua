@@ -22,10 +22,9 @@ local BUTTON_HEIGHT = UiTheme.MinTouch
 local ROW_HEIGHT = 96
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
-local GOLD = UiKit.Colors.Gold
+local SELECTED = UiKit.Colors.Selected
 local GOLD_TEXT = UiKit.Colors.GoldText
 local PRIMARY = UiKit.Colors.Primary
-local RED = UiKit.Colors.Red
 local SAND = UiKit.Colors.Sand
 
 local textLabel = UiKit.label
@@ -103,7 +102,7 @@ listLayout.Parent = productList
 
 local status = UiKit.listStatus(productList, "ShopStatus")
 
-local closeButton = textButton(footer, "Close", localized("shopClose"), RED)
+local closeButton = textButton(footer, "Close", localized("shopClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(0, 1)
 closeButton.Position = UDim2.fromScale(0, 1)
 closeButton.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
@@ -216,7 +215,7 @@ end
 local function render()
 	clearRows()
 	for _, id in ipairs(ShopConfig.Categories) do
-		categoryButtons[id].BackgroundColor3 = if id == selected then GOLD else SAND
+		categoryButtons[id].BackgroundColor3 = if id == selected then SELECTED else SAND
 	end
 	if catalog == nil then
 		return
