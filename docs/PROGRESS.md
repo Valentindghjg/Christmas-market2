@@ -70,3 +70,10 @@ Archived 2026-11-28 (entries CM2-UIFIX, CM2-V2-SNOW/HIDE/SLIM9, CM2-V2-ORD, CM2-
 - Observation: 55 of 130 (Supplier) and 57 of 137 (Land) ImageLabels with Image set read IsLoaded=false, likely not currently rendered (other tabs or hidden rows); the 54 preloaded skins are all ready, so it does not block.
 - Console: "ContentId rbxassetid://203785492 Asset type does not match" x6 (unrelated, known) and the known rojo-serve Lighting warnings.
 - Own decisions (implementer, all minor): `table.clone` in `report()`, "NoStatus" fallback text, helpers `listedNames`, `pendingNames`, `warnFailures`, `WARN_LIST_LIMIT = 8`, `moderationState`, substring match of the moderation state.
+
+## 2026-11-28 CM2-RAILSKIN (tier S, plan `docs/plans/CM2-RAILSKIN.md`)
+- Changes: every rail button now has FredokaOne, Panel fill, Sand icon badge and snow cap (VIBE4e tier split removed: `RAIL_PRIMARY_BELOW`, `tierFill`); `UiTheme.RailFullWidth`, `RailTextMin`, `railTextSize`; narrow phone cells shrink text through `UITextSizeConstraint` + `TextScaled`. Grep for `RAIL_PRIMARY|fontFace("Light")` matches only the `textBox` line.
+- Checks (reviewer, temp worktree at HEAD with only the 3 RAILSKIN code and test files; VIBE2B and HANG41 excluded): stylua OK; selene 0/0/0; headless 908 run, 908 passed, 0 failed (906 + 2); `rojo build default` OK.
+- Studio (Haiku playtester, owner session, save "Playtest A", Plot 1, read-only): 8 of 10 buttons visible (Lot Manager, Shop, Quests, Saves, My team, Find players, Music, Hide HUD), all FredokaOne, Panel fill, badge IsLoaded=true, SnowCap SnowMid present; widest label "Lot Manager" 72x13 in 136x40; `probe HudRailUI` {ok, checked 8, strokeChecked 8, problems []}; screenshot uniform. Console: only the known 203785492 warning and rojo-serve Lighting warnings.
+- Not measured (queued in "Studio-Test ausstehend" for the RC6 full run): Advent and Event buttons (hidden: AdventPhase=Before, no event), 1024x710 and phone 667x317 / 666x374 readings (CM2-UIP).
+- Own decisions (implementer): none.

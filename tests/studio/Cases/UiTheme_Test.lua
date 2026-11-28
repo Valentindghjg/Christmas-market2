@@ -387,6 +387,31 @@ return function(t)
 		expect.equal(one.railCanvas, 56)
 	end)
 
+	-- CM2-RAILSKIN: every rail button shares one style; the text size follows the button width.
+	t.test("rail text size", function()
+		expect.equal(UiTheme.railTextSize(136), 15)
+		expect.equal(UiTheme.railTextSize(100), 15)
+		expect.equal(UiTheme.railTextSize(99), 13)
+		expect.equal(UiTheme.railTextSize(72), 13)
+	end)
+
+	t.test("rail badge leaves text room", function()
+		local icon = UiTheme.Icon
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local pad = if m.compact then icon.padCompact else icon.pad
+			local left = if m.compact then icon.leftCompact else icon.left
+			local gap = if m.compact then icon.gapCompact else icon.gap
+			for _, count in ipairs({ 6, 8, 9 }) do
+				for _, b in ipairs(UiTheme.hudLayout(m, count).railButtons) do
+					if b.w >= UiTheme.RailFullWidth then
+						expect.truthy(b.w - pad - (left + icon.badgePad) - gap >= 80)
+					end
+				end
+			end
+		end
+	end)
+
 	-- CM2-V2-HIDE: nine phone buttons stay reachable whether the rail scrolls or not.
 	t.test("keeps nine phone rail buttons reachable", function()
 		for _, size in ipairs(PHONES) do

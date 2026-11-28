@@ -103,6 +103,7 @@ Queue of tasks whose Studio playtest is deferred to the next batch run (skill `c
 - **CM2-UI1** (plan `docs/archive/plans/CM2-UI1.md`; 22a1, ticked): open: phone and tablet → UIP. (PlotPicker over Finder dim passed 2026-11-28 via CM2-UI2 step 4.)
 - **CM2-UI3M** (plan `docs/plans/CM2-UI3M.md`; 22a3c, ticked): desktop H4b 0 on all 6 tabs passed 2026-11-28; open: phone readings of the Lot Manager → UIP.
 - **CM2-UI3D** (plan `docs/archive/plans/CM2-UI3D.md`; 22a3b, ticked): Advent and Event desktop windows passed 2026-11-28 (CM2-UI3M run); open: phone readings and the overlap rule (no H4b probe in the runner) → UIP.
+- **CM2-RAILSKIN** (plan `docs/plans/CM2-RAILSKIN.md`; ticked): open for the RC6 full run: label fit of the Advent and Event rail buttons (hidden in the 2026-11-28 session: AdventPhase=Before, no event); 1024x710 and phones 667x317, 666x374 with `probe "HudRailUI"` 0 and no clipped label -> UIP (CM2-UIP).
 
 ## How to work
 - Work in dependency order (see "Rules for the order"); a task ends with implementation, tests, a PROGRESS entry, the commit SHA and reviewer evidence, never on code generation alone.
@@ -202,6 +203,7 @@ Tier: S/M/L/MODEL estimate. "Covers" lists the old tickets a line replaces or ab
     - (d) `probe` 0 problems on the HUD and every window, desktop and the phone sizes the runner can emulate; tutorial hints point at a visible target; tap targets ≥ 44 px.
     - (e) `UiTheme_Test` phone baselines kept or deliberately replaced (new values and the reason in the plan and PROGRESS); compact phone limits of PRODUCT_SPEC "UI look" hold.
     - (f) No change to saves, money, inventory, purchases or remotes. Standard checks; desktop Studio steps queued for CM2-RC5; phone readings → CM2-UIP.
+- [x] **CM2-RAILSKIN Every rail button in the festive style** · S · done 2026-11-28 (plan `docs/plans/CM2-RAILSKIN.md`; headless 908/908 = 906 + 2; Studio desktop 8 of 10 buttons PASS, probe `HudRailUI` 0 problems; Advent, Event, 1024x710 and phone readings queued). Replaces the VIBE4e tier split.
 - [x] **CM2-UISKIN UI skin preload (instance preload, bounded retry, report)** · L · done 2026-11-28 (plan `docs/plans/CM2-UISKIN.md`): cause of the missing snow, garland and frame was the string preload (Failure) in `UiSkins`; instances preload Success, 54/54 ready in Studio, moderation 54 approved; headless 906/906.
 - [x] **CM2-RC5FIX Studio FPS vs server work** · L · done 2026-11-28 (plan `docs/plans/CM2-RC5FIX.md` incl. Amendment 1; DECISION_LOG "CM2-RC5FIX Studio FPS vs server work"): soak 03a gates on server frame work (<= 16 ms), car-park sign and lamps passable for customers, step 41 gap >= 2.5; headless 896/896; Studio smoke 13/13, route probe 0 hits, step 41 x3, soak 10 min 8/8. Follow-up note: `tests/studio/Playtest/Steps/Map.lua:217` still gates on 55 FPS. CM2-RC5 still runs the full run.
 - [ ] **CM2-RC5 New release candidate after 0d** · S (Studio runs and docs only) · Depends: the 0d tasks done by the cut line and any fix task filed for them; waits for the CM2-VIBE4 merge until the owner's publish time, else runs without it (VIBE4 then ships as the first update). Accept as CM2-RC4 (archive):

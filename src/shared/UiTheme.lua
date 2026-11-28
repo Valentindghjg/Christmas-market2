@@ -281,6 +281,12 @@ UiTheme.Heading = { role = "Title", textSize = UiTheme.TextSize.Title, stroke = 
 -- Desktop rail: px between the rail edge and its buttons, room for the 2 px Border stroke and the hover scale.
 UiTheme.RailInset = 6
 UiTheme.RailScrollBar = 4
+-- Rail buttons at least this wide use the Body text size; narrower (phone overflow) cells shrink the text.
+UiTheme.RailFullWidth = 100
+UiTheme.RailTextMin = 9
+function UiTheme.railTextSize(width: number): number
+	return if width >= UiTheme.RailFullWidth then UiTheme.TextSize.Body else UiTheme.TextSize.Small
+end
 -- CM2-V2-HIDE: the ScreenGuis the "Hide HUD" button disables. Never HudRailUI, TutorialUI,
 -- SavePickerUI, PlotPickerUI, StockingUI or BreakAreaUI.
 UiTheme.HudHideGuis = {

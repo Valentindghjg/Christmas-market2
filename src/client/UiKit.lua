@@ -2615,13 +2615,7 @@ local MODAL_RAIL: { [string]: string } = {
 	Finder = "FinderButton",
 	Music = "MusicButton",
 }
--- Rail slots below this are the primary group (chunky tile with a badge and snow); the rest is quieter.
-local RAIL_PRIMARY_BELOW = 50
 local railActiveState: { [TextButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-
-local function tierFill(railButton: TextButton): Color3
-	return if railButton.LayoutOrder < RAIL_PRIMARY_BELOW then colors.Panel else colors.Row
-end
 
 -- Icon and snow cap of one rail button for the current compact state (idempotent).
 local function styleRailButton(railButton: TextButton, compact: boolean)
@@ -2629,12 +2623,8 @@ local function styleRailButton(railButton: TextButton, compact: boolean)
 	if type(icon) ~= "string" then
 		return
 	end
-	if railButton.LayoutOrder < RAIL_PRIMARY_BELOW then
-		UiKit.setIcon(railButton, icon, "left", compact, "Sand")
-		UiKit.snowCap(railButton, 10 * (if compact then skinTheme.compactDecor else 1))
-	else
-		UiKit.setIcon(railButton, icon, "left", compact)
-	end
+	UiKit.setIcon(railButton, icon, "left", compact, "Sand")
+	UiKit.snowCap(railButton, 10 * (if compact then skinTheme.compactDecor else 1))
 end
 
 -- Active rail button (its modal is open): Selected fill, thick outline and the accent badge.
@@ -2645,7 +2635,7 @@ local function applyRailActive()
 		local active = activeName ~= nil and railButton.Name == activeName
 		if railActiveState[railButton] ~= active then
 			railActiveState[railButton] = active
-			UiKit.setFill(railButton, if active then colors.Selected else tierFill(railButton))
+			UiKit.setFill(railButton, if active then colors.Selected else colors.Panel)
 			UiKit.setSelected(railButton, active)
 			if railButton:GetAttribute("IconName") ~= nil then
 				UiKit.setIconAccent(railButton, active)
@@ -2686,8 +2676,8 @@ local function applyRail()
 		local b = layout.railButtons[index]
 		railButton.Position = UDim2.fromOffset(b.x, b.y)
 		railButton.Size = UDim2.fromOffset(b.w, b.h)
-		local primary = railButton.LayoutOrder < RAIL_PRIMARY_BELOW
-		railButton.TextSize = if primary and b.w >= 100 then UiTheme.TextSize.Body else UiTheme.TextSize.Small
+		railButton.TextSize = UiTheme.railTextSize(b.w)
+		railButton.TextScaled = b.w < UiTheme.RailFullWidth
 		if
 			railButton:GetAttribute("RailIcon") ~= nil
 			and (railButton:GetAttribute("IconCompact") == true) ~= m.compact
@@ -2724,14 +2714,18 @@ end
 -- Rail slots: 10 LotManagerButton, 20 Shop, 30 Quests, 40 Advent, 50 SavesButton, 60 TeamButton,
 -- 70 FinderButton, 80 MusicButton, 90 HideHudButton. Buttons start hidden; the owner of a button shows it.
 -- Phones: buttons that do not fit above the thumbstick go right of row 1 (CM2-UVF13).
--- iconName (a UiAssets icon without the "icon_" prefix) puts an icon on the tile; slots below 50 are the primary group.
+-- iconName (a UiAssets icon without the "icon_" prefix) puts an icon on the tile; puts an icon badge and snow on the tile.
 function UiKit.addRailButton(name: string, textKey: string, order: number, iconName: string?): TextButton
 	local frame = ensureRail()
-	local primary = order < RAIL_PRIMARY_BELOW
-	local railButton = UiKit.button(frame, name, UiKit.localized(textKey), if primary then colors.Panel else colors.Row)
+	local railButton = UiKit.button(frame, name, UiKit.localized(textKey), colors.Panel)
 	railButton.LayoutOrder = order
-	railButton.FontFace = UiTheme.fontFace(if primary then "Title" else "Light")
-	railButton.TextSize = if primary then UiTheme.TextSize.Body else UiTheme.TextSize.Small
+	railButton.FontFace = UiTheme.fontFace("Title")
+	railButton.TextSize = UiTheme.TextSize.Body
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.Name = "RailTextLimit"
+	limit.MaxTextSize = UiTheme.TextSize.Small
+	limit.MinTextSize = UiTheme.RailTextMin
+	limit.Parent = railButton
 	railButton:SetAttribute("RailIcon", iconName)
 	if iconName ~= nil then
 		local m = railMetrics
