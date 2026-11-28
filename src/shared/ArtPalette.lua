@@ -46,6 +46,32 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	-- Map (CM2-10c, PROVISIONAL)
 	MountainRock = { rgb = { 116, 126, 140 }, material = "SmoothPlastic" },
 	MountainRockShade = { rgb = { 86, 96, 112 }, material = "SmoothPlastic" },
+	-- Lot ground (CM2-VIBE2, PROVISIONAL)
+	LotStraw = { rgb = { 206, 172, 116 }, material = "Sand" },
+	-- Greenery (CM2-VIBE3, PROVISIONAL)
+	BushGreen = { rgb = { 70, 138, 64 }, material = "SmoothPlastic" },
+	BushGreenShade = { rgb = { 44, 98, 48 }, material = "SmoothPlastic" },
+	GrassDry = { rgb = { 156, 150, 86 }, material = "SmoothPlastic" },
+	-- String lights (CM2-VIBE3W, PROVISIONAL)
+	BulbWarm = { rgb = { 255, 214, 140 }, material = "SmoothPlastic" },
+	BulbAmber = { rgb = { 255, 166, 64 }, material = "SmoothPlastic" },
+	BulbRed = { rgb = { 226, 64, 56 }, material = "SmoothPlastic" },
+	BulbGreen = { rgb = { 92, 196, 110 }, material = "SmoothPlastic" },
+	-- Lush trees (CM2-VIBE5, PROVISIONAL)
+	ForestNeedle = { rgb = { 38, 122, 62 }, material = "SmoothPlastic" },
+	ForestNeedleShade = { rgb = { 24, 88, 48 }, material = "SmoothPlastic" },
+	NeedleLushDeep = { rgb = { 30, 110, 76 }, material = "SmoothPlastic" },
+	NeedleLushDeepShade = { rgb = { 18, 76, 54 }, material = "SmoothPlastic" },
+	NeedleLushGreen = { rgb = { 46, 136, 72 }, material = "SmoothPlastic" },
+	NeedleLushGreenShade = { rgb = { 28, 96, 54 }, material = "SmoothPlastic" },
+	NeedleLushSage = { rgb = { 80, 142, 106 }, material = "SmoothPlastic" },
+	NeedleLushSageShade = { rgb = { 52, 104, 78 }, material = "SmoothPlastic" },
+	NeedleLushBlue = { rgb = { 84, 136, 160 }, material = "SmoothPlastic" },
+	NeedleLushBlueShade = { rgb = { 54, 98, 124 }, material = "SmoothPlastic" },
+	NeedleLushSilver = { rgb = { 150, 200, 192 }, material = "SmoothPlastic" },
+	NeedleLushSilverShade = { rgb = { 100, 152, 150 }, material = "SmoothPlastic" },
+	NeedleLushHolly = { rgb = { 26, 114, 62 }, material = "SmoothPlastic" },
+	NeedleLushHollyShade = { rgb = { 16, 80, 44 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette

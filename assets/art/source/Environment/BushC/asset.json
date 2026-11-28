@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Environment/BushC",
+	"displayName": "Bush C",
+	"tier": "B",
+	"version": 2,
+	"maxTriangles": 200,
+	"maxMeshParts": 3,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "125403156777133",
+		"sourceSha256": "e2f81f9b6f2d1d900bc271142fb19f0388df8f6e6dd0e2a8cbf018fba84a2504",
+		"uploadedAt": "2026-11-28T18:48:48Z"
+	}
+}

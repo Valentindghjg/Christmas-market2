@@ -5,11 +5,13 @@
 -- paletteColor, setCollisionGroup, group, reportMissing) come from WorldService.
 -- Also holds WorldService's lot-frame helpers for fitting the HQ art (Amendment 1), which keep
 -- WorldService under its 1500-line cap.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ArtLibrary = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArtLibrary"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local LotArt = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LotArt"))
 local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
+local MapWorld = require(script.Parent:WaitForChild("MapWorld"))
 
 local LotFenceWorld = {}
 
@@ -17,6 +19,27 @@ local RAIL_HEIGHTS = { 1.4, 2.4 }
 local POST_SIZE = Vector3.new(0.5, 3, 0.5)
 local POST_Y = 2.05
 local POST_SPACING = 8
+
+-- One string-light bulb (CM2-VIBE3W): a small ball in its daytime material, tagged NightGlow so the client
+-- switches it to Neon at night. Shared with LotGateWorld.
+function LotFenceWorld.bulb(parent: Instance, name: string, cframe: CFrame, colorKey: string): Part
+	local config = GameConfig.StringLights
+	local bulb = Instance.new("Part")
+	bulb.Name = name
+	bulb.Shape = Enum.PartType.Ball
+	bulb.Size = Vector3.one * config.BulbDiameter
+	bulb.CFrame = cframe
+	bulb.Color = MapWorld.paletteColor(colorKey)
+	bulb.Material = Enum.Material[config.DayMaterial]
+	bulb.Anchored = true
+	bulb.CanCollide = false
+	bulb.CanQuery = false
+	bulb.CanTouch = false
+	bulb.CastShadow = false
+	bulb.Parent = parent
+	CollectionService:AddTag(bulb, GameConfig.DayCycle.NightGlowTag)
+	return bulb
+end
 
 -- The Part fallback: per box a Model named by its id with Rail_1/Rail_2 over the whole box and
 -- posts Post_k at both ends and evenly every <= 8 studs.
@@ -90,6 +113,24 @@ local function buildArt(plot: Model, fence: Model, growth: number, helpers, rail
 			descendant.CastShadow = false
 		end
 	end
+	-- CM2-VIBE3W: the string lights along the top rails; the lit bulbs of the front runs carry a PointLight.
+	local lights = Instance.new("Model")
+	lights.Name = "StringLights"
+	local bulbY = baseY + GameConfig.StringLights.RailBulbY
+	local bulbs = LotArt.railBulbs(growth)
+	for index, entry in bulbs do
+		local bulb = LotFenceWorld.bulb(
+			lights,
+			"Bulb_" .. index,
+			CFrame.new(helpers.lotPosition(plot, entry.x, entry.z, bulbY)),
+			entry.color
+		)
+		if entry.lit then
+			MapWorld.nightLight(bulb, GameConfig.DayCycle.StringLight)
+		end
+	end
+	lights:SetAttribute("BulbCount", #bulbs)
+	lights.Parent = fence
 end
 
 -- Rebuilds `visuals.LotFence` for expansion level `growth`: the FenceRail8 / FencePost art when

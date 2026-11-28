@@ -3,15 +3,21 @@
 return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
+	local ArtPalette = require(Shared:WaitForChild("ArtPalette"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
 	local Localization = require(Shared:WaitForChild("Localization"))
+	local LotArt = require(Shared:WaitForChild("LotArt"))
 	local MapLayout = require(Shared:WaitForChild("MapLayout"))
 	local expect = t.expect
 
 	-- The contract's 298 models left out the 4 benches; its triangle and MeshPart totals include them.
 	-- CM2-10DW adds the 110 dressing pieces (302 -> 412 models, 149700 -> 179700, 1051 -> 1351 budget);
 	-- CM2-10IW adds the 77 infrastructure pieces (412 -> 489 models, 179260 -> 203580 triangles, 1335 -> 1572 MeshParts).
-	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 219260, 1635, 532
+	-- CM2-VIBE2 trades 46 firs and 10 small clusters for 100 tall clusters (489 -> 533 models,
+	-- 203580 -> 285540 triangles, 1572 -> 1794 MeshParts); CM2-VIBE3W adds the 52 roadside greenery pieces
+	-- (533 -> 585 models, 285540 -> 292980 triangles, 1794 -> 1886 MeshParts) and 6 x 16 lot greenery slots
+	-- on top (world 681 / 308220 / 2054); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
+	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 310000, 2100, 700
 
 	local function inside(box, zone)
 		return box.minX >= zone.minX - 1e-9
@@ -95,11 +101,11 @@ return function(t)
 		expect.equal(cars.maxZ, -16)
 	end)
 
-	t.test("keeps the 120 reserve firs inside their plot's reserve", function()
+	t.test("keeps the 72 reserve clusters inside their plot's reserve", function()
 		local perPlot = {}
 		for _, piece in ipairs(MapLayout.pieces()) do
 			if piece.group == "Reserve" then
-				expect.equal(piece.artPath, "Environment/ForestFir")
+				expect.equal(piece.artPath, "Environment/ForestClusterA")
 				local plot = MapLayout.PLOTS[piece.plot]
 				perPlot[piece.plot] = (perPlot[piece.plot] or 0) + 1
 				local footprint = MapLayout.footprint(piece)
@@ -110,7 +116,7 @@ return function(t)
 			end
 		end
 		for index = 1, 6 do
-			expect.equal(perPlot[index], 20)
+			expect.equal(perPlot[index], 12)
 		end
 	end)
 
@@ -131,9 +137,9 @@ return function(t)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
-		expect.equal(meshParts, 1572)
-		expect.equal(models, 489)
-		expect.equal(triangles, 203580)
+		expect.equal(meshParts, 1886)
+		expect.equal(models, 585)
+		expect.equal(triangles, 292980)
 	end)
 
 	t.test("hides reserve rows only where the lot reaches them, levels 0-6", function()
@@ -163,13 +169,24 @@ return function(t)
 		end
 	end)
 
+	local function isZonePiece(piece)
+		return string.find(piece.id, "^ForestA_") ~= nil
+			or string.find(piece.id, "^ForestB_") ~= nil
+			or string.find(piece.id, "^Rock_") ~= nil
+	end
+
+	local function isNearPiece(piece)
+		return piece.group == "Reserve" or (piece.group == "Forest" and not isZonePiece(piece))
+	end
+
 	t.test("keeps forest pieces inside their zones and apart", function()
-		local solid = {}
+		local zonePieces, forest = {}, {}
 		for _, piece in ipairs(MapLayout.pieces()) do
 			local footprint = MapLayout.footprint(piece)
 			local zones = nil
-			if string.find(piece.id, "^ForestA_") or string.find(piece.id, "^ForestB_") or piece.group == "Rocks" then
+			if isZonePiece(piece) then
 				zones = MapLayout.ZONES
+				table.insert(zonePieces, footprint)
 			elseif string.find(piece.id, "^GapFir_") then
 				zones = MapLayout.GAP_ZONES
 			end
@@ -181,21 +198,204 @@ return function(t)
 				assert(found, piece.id .. " is outside every zone")
 			end
 			if piece.group == "Forest" or piece.group == "Rocks" or piece.group == "Reserve" then
-				table.insert(solid, footprint)
+				table.insert(forest, footprint)
 			end
 		end
-		expect.equal(#solid, 120 + 32 + 40 + 30 + 24)
-		-- Strict for every pair, reserve included: positive penetration on both axes is an overlap.
-		for first = 1, #solid do
-			for second = first + 1, #solid do
-				local a, b = solid[first], solid[second]
-				local depth = math.min(
-					math.min(a.maxX, b.maxX) - math.max(a.minX, b.minX),
-					math.min(a.maxZ, b.maxZ) - math.max(a.minZ, b.minZ)
+		expect.equal(#zonePieces, 26 + 20 + 24)
+		expect.equal(#forest, 70 + 72 + 96 + 24 + 10 + 10 + 8)
+		-- Zone pieces keep strictly apart from every forest piece, near walls included.
+		for _, a in ipairs(zonePieces) do
+			for _, b in ipairs(forest) do
+				if a.id ~= b.id then
+					local depth = math.min(
+						math.min(a.maxX, b.maxX) - math.max(a.minX, b.minX),
+						math.min(a.maxZ, b.maxZ) - math.max(a.minZ, b.minZ)
+					)
+					assert(depth <= 1e-9, string.format("%s overlaps %s by %.2f", a.id, b.id, depth))
+				end
+			end
+		end
+		-- Near pieces overlap by design (the wall closes ranks) but keep their centres apart.
+		local near = {}
+		for _, piece in ipairs(MapLayout.pieces()) do
+			if isNearPiece(piece) then
+				table.insert(near, { piece = piece, box = MapLayout.footprint(piece) })
+			end
+		end
+		expect.equal(#near, 72 + 96 + 24 + 10 + 10 + 8)
+		for first = 1, #near do
+			for second = first + 1, #near do
+				local a, b = near[first], near[second]
+				local distance = math.sqrt((a.piece.x - b.piece.x) ^ 2 + (a.piece.z - b.piece.z) ^ 2)
+				local meanWidth = ((a.box.maxX - a.box.minX) + (b.box.maxX - b.box.minX)) / 2
+				assert(
+					distance >= MapLayout.NEAR_SPACING * meanWidth - 1e-9,
+					string.format("%s and %s stand %.2f apart", a.piece.id, b.piece.id, distance)
 				)
-				assert(depth <= 1e-9, string.format("%s overlaps %s by %.2f", a.id, b.id, depth))
 			end
 		end
+	end)
+
+	t.test("near trees are tall and clear of fixed pieces (CM2-VIBE2)", function()
+		local obstacles, forest = {}, {}
+		for _, piece in ipairs(MapLayout.pieces()) do
+			local group = piece.group
+			if group == "Forest" or group == "Rocks" or group == "Reserve" then
+				table.insert(forest, piece)
+			elseif group ~= "Mountains" then
+				table.insert(obstacles, MapLayout.footprint(piece))
+			end
+			if isNearPiece(piece) then
+				local height = (MapLayout.ART[piece.artPath].h :: number) * piece.scale
+				assert(height >= MapLayout.NEAR_MIN_HEIGHT - 1e-9, string.format("%s is %.2f tall", piece.id, height))
+			end
+		end
+		for _, piece in ipairs(forest) do
+			local footprint = MapLayout.footprint(piece)
+			for _, box in ipairs(obstacles) do
+				local distance = MapLayout.distance(footprint, box)
+				assert(
+					distance >= MapLayout.FIXED_CLEARANCE - 1e-9,
+					string.format("%s is %.3f from %s", piece.id, distance, tostring(box.id))
+				)
+			end
+		end
+	end)
+
+	t.test("sightGap measures the largest uncovered stretch", function()
+		expect.equal(MapLayout.sightGap({}, 0, 10), 10)
+		expect.equal(MapLayout.sightGap({ { -5, 15 } }, 0, 10), 0)
+		expect.equal(MapLayout.sightGap({ { 6, 12 }, { -2, 3 } }, 0, 10), 3)
+		expect.equal(MapLayout.sightGap({ { 1, 4 }, { 2, 3 } }, 0, 10), 6)
+		expect.equal(MapLayout.sightGap({ { 2, 5 } }, 0, 10), 5)
+	end)
+
+	t.test("no view through the back of any plot (CM2-VIBE2)", function()
+		for index, plot in ipairs(MapLayout.PLOTS) do
+			local side = if plot.z < 0 then "S" else "N"
+			for level = 0, MapLayout.MAX_LEVEL do
+				local hidden = MapLayout.hiddenRowCount(level)
+				local intervals = {}
+				for _, piece in ipairs(MapLayout.pieces()) do
+					local wall = string.find(piece.id, "^WallBack_" .. side .. "_") ~= nil
+					local reserve = piece.group == "Reserve" and piece.plot == index and (piece.row :: number) > hidden
+					if wall or reserve then
+						local box = MapLayout.footprint(piece)
+						local half = MapLayout.CANOPY * (box.maxX - box.minX) / 2
+						table.insert(intervals, { piece.x - half, piece.x + half })
+					end
+				end
+				local gap = MapLayout.sightGap(intervals, plot.x - 44, plot.x + 53)
+				assert(
+					gap < MapLayout.SIGHT_GAP,
+					string.format("plot %d level %d keeps a %.2f stud view through the back", index, level, gap)
+				)
+			end
+		end
+	end)
+
+	t.test("no view through the plot sides (CM2-VIBE2)", function()
+		local strips = { { -194, -153 }, { -58, -43 }, { 52, 67 }, { 162, 191 } }
+		for stripIndex, strip in ipairs(strips) do
+			for _, sign in ipairs({ 1, -1 }) do
+				local intervals = {}
+				for _, piece in ipairs(MapLayout.pieces()) do
+					if
+						isNearPiece(piece)
+						and piece.group ~= "Reserve"
+						and piece.x >= strip[1]
+						and piece.x <= strip[2]
+					then
+						if piece.z * sign > 0 then
+							local box = MapLayout.footprint(piece)
+							local half = MapLayout.CANOPY * (box.maxZ - box.minZ) / 2
+							table.insert(intervals, { math.abs(piece.z) - half, math.abs(piece.z) + half })
+						end
+					end
+					if stripIndex == 4 then
+						local building = if sign > 0 then "Buildings/VillageShop" else "Buildings/FireStation"
+						if piece.artPath == building then
+							local box = MapLayout.footprint(piece)
+							local from, to = math.abs(box.minZ), math.abs(box.maxZ)
+							table.insert(intervals, { math.min(from, to), math.max(from, to) })
+						end
+					end
+				end
+				local gap = MapLayout.sightGap(intervals, 53, 150)
+				assert(
+					gap < MapLayout.SIGHT_GAP,
+					string.format("strip %d side %d keeps a %.2f stud view", stripIndex, sign, gap)
+				)
+			end
+		end
+	end)
+
+	t.test("far zones are twice as dense (CM2-VIBE2)", function()
+		for _, piece in ipairs(MapLayout.pieces()) do
+			if isZonePiece(piece) then
+				assert(piece.scale >= 1.45 - 1e-9, piece.id .. " is smaller than the far scales")
+			end
+		end
+		-- The pre-VIBE2 rectangles with their old cluster counts; the footprint areas are the old a / b units.
+		local rects = {
+			{ id = "W_N", minX = -410, maxX = -242, minZ = 22, maxZ = 260, a = 6, b = 5 },
+			{ id = "W_S", minX = -410, maxX = -242, minZ = -260, maxZ = -22, a = 6, b = 5 },
+			{ id = "C_N", minX = -194, maxX = 410, minZ = 156, maxZ = 260, a = 9, b = 6 },
+			{ id = "C_S", minX = -194, maxX = 410, minZ = -260, maxZ = -156, a = 9, b = 6 },
+			{ id = "SP_N", minX = -194, maxX = -156, minZ = 52, maxZ = 156, a = 1, b = 1 },
+			{ id = "SP_S", minX = -194, maxX = -156, minZ = -156, maxZ = -52, a = 1, b = 1 },
+			{ id = "NE", minX = 165, maxX = 410, minZ = 78, maxZ = 156, a = 3, b = 2 },
+			{ id = "SE", minX = 165, maxX = 410, minZ = -156, maxZ = -78, a = 3, b = 2 },
+			{ id = "E", minX = 286, maxX = 410, minZ = -80, maxZ = 80, a = 2, b = 2 },
+		}
+		for _, rect in ipairs(rects) do
+			local area = 0
+			for _, piece in ipairs(MapLayout.pieces()) do
+				if
+					piece.group == "Forest"
+					and piece.x >= rect.minX
+					and piece.x <= rect.maxX
+					and piece.z >= rect.minZ
+					and piece.z <= rect.maxZ
+				then
+					local art = MapLayout.ART[piece.artPath]
+					area += art.w * art.l * piece.scale ^ 2
+				end
+			end
+			local old = rect.a * 448.41 + rect.b * 188.52
+			assert(area >= 2 * old, string.format("%s holds %.0f, needs %.0f", rect.id, area, 2 * old))
+		end
+	end)
+
+	t.test("foreground trees frame the views (CM2-VIBE2)", function()
+		local count = 0
+		local boxes = {}
+		for _, box in ipairs(MapLayout.keepOut()) do
+			if string.find(box.id, "^Lot_") or string.find(box.id, "^Cars_") then
+				table.insert(boxes, box)
+			end
+		end
+		for _, piece in ipairs(MapLayout.pieces()) do
+			if string.find(piece.id, "^Foreground_") then
+				count += 1
+				expect.equal(piece.scale, 2.2)
+				local footprint = MapLayout.footprint(piece)
+				for _, box in ipairs(boxes) do
+					local distance = MapLayout.distance(footprint, box)
+					assert(distance >= 40, string.format("%s is %.1f from %s", piece.id, distance, box.id))
+				end
+			end
+		end
+		expect.equal(count, 8)
+	end)
+
+	t.test("the lot ground is warm straw (CM2-VIBE2)", function()
+		local straw = ArtPalette.LotStraw
+		expect.truthy(straw ~= nil)
+		local r, g, b = straw.rgb[1], straw.rgb[2], straw.rgb[3]
+		expect.truthy(r > g and g > b)
+		expect.truthy(r >= 180)
+		expect.equal(straw.material, "Sand")
 	end)
 
 	t.test("generates the same layout on every call", function()
@@ -244,9 +444,9 @@ return function(t)
 			end
 			return count
 		end
-		expect.equal(size(fallback), 15)
-		expect.equal(size(skip), 17)
-		expect.equal(#missing, 32)
+		expect.equal(size(fallback), 17)
+		expect.equal(size(skip), 20)
+		expect.equal(#missing, 37)
 		local seen = {}
 		for _, entry in ipairs(missing) do
 			expect.equal(entry.code, "MissingArtAsset")
@@ -255,7 +455,7 @@ return function(t)
 		end
 
 		local partial, partialMissing = MapLayout.plan(fakeRoot({ "Environment/ForestFir" }), ArtLibrary.find)
-		expect.equal(#partialMissing, 31)
+		expect.equal(#partialMissing, 36)
 		for _, placement in ipairs(partial) do
 			if placement.piece.artPath == "Environment/ForestFir" then
 				expect.equal(placement.mode, "Art")
@@ -334,6 +534,127 @@ return function(t)
 		end
 		expect.equal(fallback, 62)
 		expect.equal(skip, 20)
+	end)
+
+	t.test("places the 52 roadside greenery pieces (CM2-VIBE3W)", function()
+		local byId = {}
+		local total = 0
+		for _, piece in ipairs(MapLayout.pieces()) do
+			if piece.group == "Greenery" then
+				expect.falsy(byId[piece.id])
+				byId[piece.id] = piece
+				total += 1
+			end
+		end
+		expect.equal(#MapLayout.GREENERY, 26)
+		expect.equal(total, 52)
+		local bushes = {}
+		for nn, entry in ipairs(MapLayout.GREENERY) do
+			local north = byId[string.format("Green_%02d_N", nn)]
+			local south = byId[string.format("Green_%02d_S", nn)]
+			expect.truthy(north ~= nil and south ~= nil)
+			expect.equal(north.artPath, MapLayout.GREENERY_CODES[entry.code])
+			expect.equal(south.artPath, north.artPath)
+			expect.equal(south.x, north.x)
+			expect.equal(south.z, -north.z)
+			expect.equal(north.yaw, 0)
+			expect.equal(south.yaw, 180)
+			expect.equal(north.scale, 1)
+			expect.equal(north.y, 0)
+			local low, high = 21.5, 28
+			if north.x <= -240 then
+				low, high = 18.5, 26
+			end
+			assert(
+				math.abs(north.z) >= low and math.abs(north.z) <= high,
+				string.format("%s at z %.2f outside %.1f-%.1f", north.id, north.z, low, high)
+			)
+			if entry.code == "BB" or entry.code == "BC" then
+				table.insert(bushes, north)
+				table.insert(bushes, south)
+			end
+		end
+		expect.equal(#bushes, 16)
+		for i = 1, #bushes do
+			for j = i + 1, #bushes do
+				local dx, dz = bushes[i].x - bushes[j].x, bushes[i].z - bushes[j].z
+				expect.truthy(math.sqrt(dx * dx + dz * dz) >= 8)
+			end
+		end
+	end)
+
+	-- The lot greenery (LotArt.GREENERY) in world boxes on a plot.
+	local function lotGreeneryBoxes(plot)
+		local boxes = {}
+		for nn, slot in ipairs(LotArt.GREENERY) do
+			local box = LotArt.greeneryBox(slot)
+			local z1, z2 = plot.z + plot.facing * box.minZ, plot.z + plot.facing * box.maxZ
+			table.insert(boxes, {
+				id = string.format("Greenery_%02d", nn),
+				minX = plot.x + box.minX,
+				maxX = plot.x + box.maxX,
+				minZ = math.min(z1, z2),
+				maxZ = math.max(z1, z2),
+			})
+		end
+		return boxes
+	end
+
+	t.test("lot greenery clears the map on all 6 plots (CM2-VIBE3W)", function()
+		expect.equal(#LotArt.GREENERY, 16)
+		local isTree = {
+			["Environment/ForestFir"] = true,
+			["Environment/ForestClusterA"] = true,
+			["Environment/ForestClusterB"] = true,
+		}
+		for index, plot in ipairs(MapLayout.PLOTS) do
+			local boxes = lotGreeneryBoxes(plot)
+			for _, piece in ipairs(MapLayout.pieces()) do
+				if piece.group ~= "Mountains" then
+					local footprint = MapLayout.footprint(piece)
+					for _, box in ipairs(boxes) do
+						if isTree[piece.artPath] then
+							local centre = { minX = piece.x, maxX = piece.x, minZ = piece.z, maxZ = piece.z }
+							local distance = MapLayout.distance(box, centre)
+							assert(
+								distance >= 1.5 - 1e-9,
+								string.format(
+									"plot %d %s is %.3f from the centre of %s",
+									index,
+									box.id,
+									distance,
+									piece.id
+								)
+							)
+						else
+							local distance = MapLayout.distance(box, footprint)
+							assert(
+								distance >= 1.0 - 1e-9,
+								string.format("plot %d %s is %.3f from %s", index, box.id, distance, piece.id)
+							)
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	t.test("world budget with lot greenery (CM2-VIBE3W)", function()
+		local triangles, meshParts, models = MapLayout.budget(MapLayout.pieces())
+		local lotTriangles, lotMeshParts, lotModels = LotArt.greeneryBudget()
+		expect.equal(lotTriangles, 2540)
+		expect.equal(lotMeshParts, 28)
+		expect.equal(lotModels, 16)
+		local plots = #MapLayout.PLOTS
+		triangles += plots * lotTriangles
+		meshParts += plots * lotMeshParts
+		models += plots * lotModels
+		expect.equal(triangles, 308220)
+		expect.equal(meshParts, 2054)
+		expect.equal(models, 681)
+		expect.truthy(triangles <= MAX_TRIANGLES)
+		expect.truthy(meshParts <= MAX_MESHPARTS)
+		expect.truthy(models <= MAX_MODELS)
 	end)
 
 	t.test("places the 77 infrastructure pieces from the contract (CM2-10IW)", function()

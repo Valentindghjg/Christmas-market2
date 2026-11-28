@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Environment/GrassTuftA",
+	"displayName": "Grass Tuft A",
+	"tier": "B",
+	"version": 2,
+	"maxTriangles": 80,
+	"maxMeshParts": 1,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "92873760254235",
+		"sourceSha256": "57d36425630484c06e20749f2ab3799a27a154a091d8387cfe514787e0c38b3d",
+		"uploadedAt": "2026-11-28T18:48:57Z"
+	}
+}

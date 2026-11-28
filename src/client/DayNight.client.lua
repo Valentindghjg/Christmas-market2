@@ -39,6 +39,14 @@ local function setLight(instance: Instance, on: boolean)
 	end
 end
 
+-- CM2-VIBE3W: NightGlow parts (string-light bulbs) switch material, Neon at night.
+local glowConfig = GameConfig.StringLights
+local function setGlow(instance: Instance, on: boolean)
+	if instance:IsA("BasePart") then
+		instance.Material = Enum.Material[if on then glowConfig.NightMaterial else glowConfig.DayMaterial]
+	end
+end
+
 local function setLights(on: boolean)
 	if on == lightsOn then
 		return
@@ -47,10 +55,16 @@ local function setLights(on: boolean)
 	for _, instance in CollectionService:GetTagged(Config.NightLightTag) do
 		setLight(instance, on)
 	end
+	for _, instance in CollectionService:GetTagged(Config.NightGlowTag) do
+		setGlow(instance, on)
+	end
 end
 
 CollectionService:GetInstanceAddedSignal(Config.NightLightTag):Connect(function(instance: Instance)
 	setLight(instance, lightsOn == true)
+end)
+CollectionService:GetInstanceAddedSignal(Config.NightGlowTag):Connect(function(instance: Instance)
+	setGlow(instance, lightsOn == true)
 end)
 
 local function apply(blend: number)

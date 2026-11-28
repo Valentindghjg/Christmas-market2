@@ -9,6 +9,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local LotArt = require(Shared:WaitForChild("LotArt"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local LotArtWorld = require(script.Parent:WaitForChild("LotArtWorld"))
+local LotFenceWorld = require(script.Parent:WaitForChild("LotFenceWorld"))
 local MapWorld = require(script.Parent:WaitForChild("MapWorld"))
 
 local LotGateWorld = {}
@@ -124,6 +125,18 @@ function LotGateWorld.build(plot: Model, ctx: LotArtWorld.Ctx): Model
 	if face and face:IsA("Attachment") then
 		buildSign(model, face)
 	end
+	-- CM2-VIBE3W: the string lights along the gate beam (no PointLight; the gate lights stay).
+	local lights = Instance.new("Model")
+	lights.Name = "StringLights"
+	for index, entry in LotArt.gateBulbs() do
+		LotFenceWorld.bulb(
+			lights,
+			"Bulb_" .. index,
+			pose * CFrame.new(entry.x, GameConfig.StringLights.GateBulbY, 0),
+			entry.color
+		)
+	end
+	lights.Parent = model
 	ctx.setCollisionGroup(model, ctx.group)
 	model.Parent = plot
 	return model

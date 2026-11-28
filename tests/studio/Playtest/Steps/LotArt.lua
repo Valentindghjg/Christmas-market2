@@ -12,6 +12,10 @@
 -- CM2-GATEW: each plot also has the `LotGate` art at lot (28, 28), y at the map ground, front to
 -- the road, one off `NightLight` in each of `Light1` and `Light2`, and a name board that mirrors
 -- the lot sign's `NameSource` and text.
+-- CM2-VIBE3W: `LotGreenery` holds one `Greenery_<nn>` per non-skipped slot of `LotArt.GREENERY` at its
+-- lot-frame position (grass tufts do not collide, nothing casts a shadow); `LotGate.StringLights`
+-- holds 13 bulbs and `LotFence.StringLights` `BulbCount` = `#LotArt.railBulbs(level)` bulbs tagged
+-- `NightGlow`, in `SmoothPlastic` on the server.
 return function(ctx: any)
 	local R = ctx.R
 	local S = ctx.S
@@ -79,6 +83,64 @@ return function(ctx: any)
 		local plot = plotFolder(plotId)
 		check(plot ~= nil and plot:IsA("Model") and plot.PrimaryPart ~= nil, plotId .. " is missing")
 		return plot :: Model
+	end
+
+	-- Every child of a StringLights model is a tagged ball in the daytime material (collision off).
+	local function bulbCheck(label: string, lights: Instance, expected: number)
+		local bulbs = 0
+		for _, child in lights:GetChildren() do
+			check(child:IsA("Part"), string.format("%s holds a non-Part %s", label, child.Name))
+			local bulb = child :: Part
+			bulbs += 1
+			check(
+				CollectionService:HasTag(bulb, GameConfig.DayCycle.NightGlowTag),
+				bulb:GetFullName() .. " is not tagged"
+			)
+			check(
+				bulb.Material == Enum.Material[GameConfig.StringLights.DayMaterial],
+				bulb:GetFullName() .. " material is " .. bulb.Material.Name
+			)
+			check(
+				not bulb.CanCollide and not bulb.CanQuery and not bulb.CanTouch and not bulb.CastShadow,
+				bulb:GetFullName() .. " collides, is queried or casts a shadow"
+			)
+		end
+		check(bulbs == expected, string.format("%s holds %d bulbs, expected %d", label, bulbs, expected))
+	end
+
+	-- `LotGreenery`: a child per slot whose model exists (or a bush stand-in), at its lot position.
+	local function greeneryCheck(plotId: string, plot: Model)
+		local greenery = model(plot, "LotGreenery", plotId .. " LotGreenery")
+		local root = ctx.ArtLibrary.root(ctx.ReplicatedStorage)
+		local expected = 0
+		for nn, slot in LotArt.GREENERY do
+			local path = LotArt.GREENERY_CODES[slot.code]
+			local hasArt = ctx.ArtLibrary.find(root, path) ~= nil
+			local child = greenery:FindFirstChild(string.format("Greenery_%02d", nn))
+			if hasArt or LotArt.GREENERY_ART[path].fallback ~= nil then
+				expected += 1
+				check(child ~= nil and child:IsA("Model"), string.format("%s Greenery_%02d is missing", plotId, nn))
+				local piece = child :: Model
+				expectAt(plotId .. " " .. piece.Name, plot, piece:GetPivot(), slot.x, slot.z, POSITION_TOLERANCE)
+				for _, descendant in piece:GetDescendants() do
+					if descendant:IsA("BasePart") then
+						check(not descendant.CastShadow, descendant:GetFullName() .. " casts a shadow")
+						if string.sub(slot.code, 1, 1) == "T" then
+							check(
+								not descendant.CanCollide and not descendant.CanTouch and not descendant.CanQuery,
+								descendant:GetFullName() .. " is a tuft that collides"
+							)
+						end
+					end
+				end
+			else
+				check(child == nil, string.format("%s Greenery_%02d should be skipped", plotId, nn))
+			end
+		end
+		check(
+			#greenery:GetChildren() == expected,
+			string.format("%s LotGreenery has %d children, expected %d", plotId, #greenery:GetChildren(), expected)
+		)
 	end
 
 	-- (f) Five bundles on Bay_1 of a free plot: art, bottoms on the deck top and the second row.
@@ -284,6 +346,21 @@ return function(ctx: any)
 				)
 				fences += 1
 				pieces += count
+
+				-- (e2) String lights (CM2-VIBE3W): one bulb per railBulbs entry, tagged, daytime material.
+				local lights = fence:FindFirstChild("StringLights")
+				check(lights ~= nil, plotId .. " LotFence has no StringLights")
+				local expectedBulbs = #LotArt.railBulbs(fenceLevel)
+				check(
+					(lights :: Instance):GetAttribute("BulbCount") == expectedBulbs,
+					string.format(
+						"%s LotFence BulbCount is %s, expected %d",
+						plotId,
+						tostring((lights :: Instance):GetAttribute("BulbCount")),
+						expectedBulbs
+					)
+				)
+				bulbCheck(plotId .. " LotFence", lights :: Instance, expectedBulbs)
 			end
 
 			-- (g) The entrance gate (CM2-GATEW): art, pose, two night lights, mirrored name.
@@ -327,6 +404,14 @@ return function(ctx: any)
 				)
 			)
 			gates += 1
+
+			-- (h) Gate string lights (CM2-VIBE3W): 13 tagged bulbs, no light of their own.
+			local gateLights = gate:FindFirstChild("StringLights")
+			check(gateLights ~= nil, plotId .. " LotGate has no StringLights")
+			bulbCheck(plotId .. " LotGate", gateLights :: Instance, GameConfig.StringLights.GateBulbs)
+
+			-- (i) Lot greenery (CM2-VIBE3W): one model per non-skipped slot, tufts walk-through, no shadows.
+			greeneryCheck(plotId, plot)
 		end
 		check(fences >= 1, "no plot has a LotFence")
 

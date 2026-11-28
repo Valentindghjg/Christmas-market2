@@ -147,9 +147,47 @@ return function(ctx: any)
 		check(gone, visitId .. " still present 5 s after its tree was loaded")
 	end
 
+	-- CM2-RC5FIX A4: the visit's avatar HumanoidRootPart height over R's plot top, or "n/a".
+	local function avatarDy(visitId: string): string
+		local plot = plotFolder(R.plotId)
+		local customers = plot and plot:FindFirstChild("Customers")
+		if not (plot and plot:IsA("Model") and plot.PrimaryPart and customers) then
+			return "n/a"
+		end
+		local primary = plot.PrimaryPart :: BasePart
+		local top = primary.Position.Y + primary.Size.Y / 2
+		for _, model in customers:GetChildren() do
+			if model:GetAttribute("NpcVisitId") == visitId then
+				local root = model:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					return string.format("%.2f", root.Position.Y - top)
+				end
+				return "n/a"
+			end
+		end
+		return "n/a"
+	end
+
+	-- CM2-RC5FIX A4: the `decision` of the visit's last decision-log entry, or "none".
+	local function lastDecision(npcs: any, visitId: string): string
+		local log = npcs.decisionLog
+		if type(log) == "table" then
+			for index = #log, 1, -1 do
+				local entry = log[index]
+				if entry.visitId == visitId then
+					return if entry.decision ~= nil then tostring(entry.decision) else "none"
+				end
+			end
+		end
+		return "none"
+	end
+
 	-- One wave of buying customers: each walks the full path, waits at its car and leaves
 	-- once a player loads its tree.
 	local function npcWave(profiles: { number })
+		local waveStart = os.clock()
+		-- CM2-RC5FIX A4: the last observation of each visit, for the vanish detail.
+		local lastSeen: { [string]: { state: string, history: string, snaps: number, at: number, dy: string } } = {}
 		local ids: { string } = {}
 		local seen: { [string]: { reserved: boolean, carried: boolean } } = {}
 		for _, profile in profiles do
@@ -204,7 +242,30 @@ return function(ctx: any)
 				if not loaded[visitId] then
 					all = false
 					local customer = findNpc(npcs, visitId)
-					check(customer ~= nil, visitId .. " vanished before WaitingAtCar")
+					if customer == nil then
+						local last = lastSeen[visitId]
+						error(
+							string.format(
+								"%s vanished before WaitingAtCar (last seen %s at %.1f s, history %s, snaps %d, dy %s, decision %s) | %s",
+								visitId,
+								if last then last.state else "never seen",
+								if last then last.at else 0,
+								if last then last.history else "none",
+								if last then last.snaps else 0,
+								if last then last.dy else "n/a",
+								lastDecision(npcs, visitId),
+								snapLogOf(visitId)
+							),
+							0
+						)
+					end
+					lastSeen[visitId] = {
+						state = tostring(customer.state),
+						history = table.concat(customer.history, ">"),
+						snaps = customer.snaps,
+						at = os.clock() - waveStart,
+						dy = avatarDy(visitId),
+					}
 					if customer.state == "WaitingAtCar" then
 						checkWaiting(visitId, customer)
 						loadAndAwaitDeparture(visitId, customer.orderNumber)

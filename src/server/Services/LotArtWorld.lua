@@ -9,6 +9,7 @@ local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local LotArt = require(Shared:WaitForChild("LotArt"))
 local LotFenceWorld = require(script.Parent:WaitForChild("LotFenceWorld"))
+local MapWorld = require(script.Parent:WaitForChild("MapWorld"))
 
 local LotArtWorld = {}
 
@@ -138,6 +139,52 @@ function LotArtWorld.decorFence(plot: Model, x: number, z: number, ctx: Ctx): Mo
 		)
 		clone.Parent = model
 	end
+	model.Parent = plot
+	return model
+end
+
+-- The lot greenery (CM2-VIBE3W): Model `LotGreenery` in the plot with `Greenery_<nn>` per LotArt.GREENERY
+-- slot, standing on the ground outside the level-0 fence. A bush without art becomes the Part bush;
+-- any other missing model is left out. Grass tufts do not collide; nothing casts a shadow.
+function LotArtWorld.greenery(plot: Model, ctx: Ctx): Model
+	local model = Instance.new("Model")
+	model.Name = "LotGreenery"
+	local root = ArtLibrary.root(ReplicatedStorage)
+	local facing = ctx.facing(plot)
+	local baseY = ctx.lotTop(plot) - LotArt.FENCE_BASE_DROP
+	for nn, slot in LotArt.GREENERY do
+		local path = LotArt.GREENERY_CODES[slot.code]
+		local art = LotArt.GREENERY_ART[path]
+		local pivot = CFrame.new(ctx.lotPosition(plot, slot.x, slot.z, baseY))
+			* CFrame.Angles(0, LotArt.greeneryYaw(slot, facing), 0)
+		local name = string.format("Greenery_%02d", nn)
+		local piece: Model? = nil
+		local choice = LotArt.choose(root, ArtLibrary.find, path)
+		if choice.mode == "Art" then
+			local clone = ArtLibrary.prepareClone(choice.template)
+			clone.Name = name
+			clone:PivotTo(pivot)
+			clone.Parent = model
+			piece = clone
+		else
+			ctx.reportMissing(path, choice.code or "MissingArtAsset")
+			if art.fallback == "Bush" then
+				piece = MapWorld.bushFallback(model, name, pivot, art.w, art.h)
+			end
+		end
+		if piece ~= nil then
+			piece:SetAttribute("GreeneryCode", slot.code)
+			if string.sub(slot.code, 1, 1) == "T" then
+				MapWorld.softenTuft(piece)
+			end
+			for _, descendant in piece:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					descendant.CastShadow = false
+				end
+			end
+		end
+	end
+	ctx.setCollisionGroup(model, ctx.group)
 	model.Parent = plot
 	return model
 end

@@ -2,7 +2,7 @@
 
 blender -b --factory-startup --python assets/art/source/Environment/VillageTree/build.py -- --out assets/art/source/Environment/VillageTree/model.blend
 
-Units are studs, Z up, front = -Y, origin = trunk foot. Values: docs/plans/CM2-10a.md;
+Units are studs, Z up, front = -Y, origin = trunk foot. Values: docs/plans/CM2-10a.md, lush tiers docs/plans/CM2-VIBE5.md;
 final values also in DECISION_LOG ("CM2-10 map layout and landmarks").
 """
 
@@ -16,17 +16,21 @@ PLANTER_R, PLANTER_TOP_R, PLANTER_H = 15.0, 14.2, 1.2
 MOUND_R, MOUND_H = 13.8, 0.6
 TRUNK_R, TRUNK_H = 1.8, 8.0
 # canopy tiers: rim radius, base z, height, star points
+# CM2-VIBE5: 8 lush, more overlapping tiers (docs/plans/CM2-VIBE5.md)
 TIERS = [
-    (13.0, 6.0, 10.0, 9),
-    (11.2, 12.5, 9.5, 9),
-    (9.2, 19.0, 9.0, 8),
-    (7.2, 25.5, 8.5, 8),
-    (5.2, 32.0, 8.0, 7),
+    (13.0, 6.0, 11.0, 9),
+    (11.8, 10.6, 10.5, 9),
+    (10.5, 15.2, 10.0, 9),
+    (9.1, 19.8, 9.5, 8),
+    (7.7, 24.4, 9.0, 8),
+    (6.2, 29.0, 8.5, 8),
+    (4.7, 33.5, 8.0, 7),
     (3.2, 38.0, 8.0, 7),
 ]
-INNER, DROOP, SNOW = 0.84, 0.08, 0.40
-SNOW_FROM = 0.35  # lower than tree_common (0.5): the tiers overlap more, so the band must start lower to show
-BAUBLES_PER_TIER = (8, 7, 6, 5, 4, 2)  # 32 on the rims
+INNER, DROOP, SNOW = 0.84, 0.08, 0.33
+SNOW_FROM = 0.22  # lower than tree_common (0.5): the tiers overlap more, so the band must start lower to show
+BAUBLES_PER_TIER = (7, 6, 5, 5, 4, 3, 2, 0)  # 32 on the rims
+NEEDLE, NEEDLE_SHADE = "NeedleLushDeep", "NeedleLushDeepShade"
 BAUBLE_KEYS = ("RoofRed", "GoldAccent", "GlassBlue")
 BULBS, TURNS, BULB_Z = 48, 3, (7.0, 40.0)
 STAR_Z, STAR_SIZE, STAR_DEPTH = 46.0, 4.0, 0.6
@@ -111,10 +115,10 @@ def build():
     # dark cores, needle tiers, snow bands (as tree_common.build)
     for tier in tiers:
         depth = tier["h"] * 1.12
-        K.cone("NeedlesCore", "NeedleDeepShade", T.CORE_RATIO * tier["R"], 0.0, depth,
+        K.cone("NeedlesCore", NEEDLE_SHADE, T.CORE_RATIO * tier["R"], 0.0, depth,
                (0, 0, tier["z"] - 0.12 * tier["h"] + depth / 2), verts=8)
     for tier in tiers:
-        T.star_cone("Needles", "NeedleDeep", tier["R"], T.R_TOP * tier["R"], tier["h"], (0, 0, tier["z"]),
+        T.star_cone("Needles", NEEDLE, tier["R"], T.R_TOP * tier["R"], tier["h"], (0, 0, tier["z"]),
                     tier["twist"], tier["p"], INNER, DROOP)
     for tier in tiers:
         s = T._tier_band(tier, SNOW_FROM, SNOW_FROM + SNOW, T.SNOW_SCALE, T.SNOW_LIFT)

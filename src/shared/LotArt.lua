@@ -25,6 +25,18 @@ export type Piece = {
 
 export type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
 
+-- A lot greenery slot in the lot frame; `run` is "Front" or "Left" (CM2-VIBE3W).
+export type GreenerySlot = { code: string, x: number, z: number, run: string }
+export type GreeneryArt = {
+	w: number,
+	l: number,
+	h: number,
+	triangles: number,
+	meshParts: number,
+	fallback: string?,
+}
+export type Bulb = { box: string, x: number, z: number, color: string, lit: boolean }
+
 LotArt.PATHS = {
 	Counter = "Props/CheckoutCounter",
 	Bay = "Props/ReceivingBay",
@@ -48,6 +60,47 @@ LotArt.GATE_POST_X = GameConfig.Placement.Gate.PostX -- post centre from the gat
 LotArt.GATE_POST_HALF = GameConfig.Placement.Gate.PostHalf -- 1.5 x 1.5 posts
 LotArt.BUNDLE_ROW = 1.0
 LotArt.BUNDLE_SPACING = 1.2
+
+-- CM2-VIBE3W (PROVISIONAL, docs "Greenery (CM2-VIBE3)"): W x L x H, triangle and MeshPart budget of the
+-- six greenery models; `fallback` names the Part stand-in (a bush), nil when the model is simply skipped.
+LotArt.GREENERY_ART = {
+	["Environment/BushA"] = { w = 4.6, l = 3.0, h = 2.4, triangles = 360, meshParts = 3, fallback = "Bush" },
+	["Environment/BushB"] = { w = 3.2, l = 2.2, h = 1.8, triangles = 280, meshParts = 3, fallback = "Bush" },
+	["Environment/BushC"] = { w = 2.2, l = 1.6, h = 1.3, triangles = 200, meshParts = 3, fallback = "Bush" },
+	["Environment/GrassTuftA"] = { w = 1.6, l = 1.6, h = 1.5, triangles = 80, meshParts = 1, fallback = nil },
+	["Environment/GrassTuftB"] = { w = 1.8, l = 1.8, h = 1.1, triangles = 80, meshParts = 1, fallback = nil },
+	["Environment/Stump"] = { w = 3.6, l = 2.1, h = 1.2, triangles = 260, meshParts = 3, fallback = nil },
+} :: { [string]: GreeneryArt }
+
+LotArt.GREENERY_CODES = {
+	BA = "Environment/BushA",
+	BB = "Environment/BushB",
+	BC = "Environment/BushC",
+	TA = "Environment/GrassTuftA",
+	TB = "Environment/GrassTuftB",
+	ST = "Environment/Stump",
+} :: { [string]: string }
+
+-- The 16 slots outside the level-0 fence (lot frame x, z toward the road); index = the nn of
+-- `Greenery_<nn>`. Front: along the road fence; Left: along the left fence.
+LotArt.GREENERY = {
+	{ code = "BA", x = -36.0, z = 29.7, run = "Front" },
+	{ code = "TA", x = -32.4, z = 29.0, run = "Front" },
+	{ code = "TB", x = -29.5, z = 29.1, run = "Front" },
+	{ code = "TA", x = -17.0, z = 29.0, run = "Front" },
+	{ code = "TA", x = -11.4, z = 29.0, run = "Front" },
+	{ code = "TA", x = 11.4, z = 29.0, run = "Front" },
+	{ code = "TB", x = 17.0, z = 29.1, run = "Front" },
+	{ code = "ST", x = 31.0, z = 29.3, run = "Front" },
+	{ code = "BA", x = 36.2, z = 29.7, run = "Front" },
+	{ code = "TA", x = 39.4, z = 29.0, run = "Front" },
+	{ code = "BB", x = -42.4, z = 20, run = "Left" },
+	{ code = "TA", x = -42.1, z = 16.5, run = "Left" },
+	{ code = "BC", x = -42.1, z = 8, run = "Left" },
+	{ code = "TB", x = -42.2, z = -2, run = "Left" },
+	{ code = "BB", x = -42.4, z = -12, run = "Left" },
+	{ code = "TA", x = -42.1, z = -16, run = "Left" },
+} :: { GreenerySlot }
 
 local counterBox = GameConfig.Customers.Npc.Path.Counter
 LotArt.COUNTER = {
@@ -82,6 +135,35 @@ function LotArt.roadYaw(facing: number): number
 		return math.pi
 	end
 	return 0
+end
+
+-- The yaw of a greenery slot: the front run faces the road; the left run faces -x (its width runs along z).
+function LotArt.greeneryYaw(slot: GreenerySlot, facing: number): number
+	if slot.run == "Left" then
+		return math.pi / 2
+	end
+	return LotArt.roadYaw(facing)
+end
+
+-- The lot-frame footprint of a greenery slot: W along x on the front run, along z on the left run.
+function LotArt.greeneryBox(slot: GreenerySlot): Box
+	local art = LotArt.GREENERY_ART[LotArt.GREENERY_CODES[slot.code]]
+	local halfX, halfZ = art.w / 2, art.l / 2
+	if slot.run == "Left" then
+		halfX, halfZ = halfZ, halfX
+	end
+	return { minX = slot.x - halfX, maxX = slot.x + halfX, minZ = slot.z - halfZ, maxZ = slot.z + halfZ }
+end
+
+-- Triangles, MeshParts and models of one lot's greenery (maxima per art entry).
+function LotArt.greeneryBudget(): (number, number, number)
+	local triangles, meshParts = 0, 0
+	for _, slot in LotArt.GREENERY do
+		local art = LotArt.GREENERY_ART[LotArt.GREENERY_CODES[slot.code]]
+		triangles += art.triangles
+		meshParts += art.meshParts
+	end
+	return triangles, meshParts, #LotArt.GREENERY
 end
 
 -- Yaw that points model -X along the lot-frame run (dirX, dirZ).
@@ -161,6 +243,58 @@ function LotArt.fenceSegments(level: any): { Piece }
 		end
 	end
 	return pieces
+end
+
+local function bulbColor(index: number): string
+	local colors = GameConfig.StringLights.Colors
+	return colors[(index - 1) % #colors + 1]
+end
+
+-- The string-light bulbs on the fence top rails (CM2-VIBE3W): five per Rail piece, spaced
+-- BulbSpacing along the run around the piece centre; colours cycle per fence box; the middle
+-- bulb of each LitRuns box also carries a PointLight (`lit`). 5 x (25 + 2 x level).
+function LotArt.railBulbs(level: any): { Bulb }
+	local config = GameConfig.StringLights
+	local bulbs: { Bulb } = {}
+	local perBox: { [string]: { Bulb } } = {}
+	for _, piece in LotArt.fenceSegments(level) do
+		if piece.kind == "Rail" then
+			local list = perBox[piece.box]
+			if list == nil then
+				list = {}
+				perBox[piece.box] = list
+			end
+			for k = 1, config.BulbsPerRail do
+				local offset = (k - (config.BulbsPerRail + 1) / 2) * config.BulbSpacing
+				local bulb: Bulb = {
+					box = piece.box,
+					x = piece.x + piece.dirX * offset,
+					z = piece.z + piece.dirZ * offset,
+					color = bulbColor(#list + 1),
+					lit = false,
+				}
+				table.insert(list, bulb)
+				table.insert(bulbs, bulb)
+			end
+		end
+	end
+	for _, box in config.LitRuns do
+		local list = perBox[box]
+		if list ~= nil then
+			list[math.ceil(#list / 2)].lit = true
+		end
+	end
+	return bulbs
+end
+
+-- The gate beam's bulbs (CM2-VIBE3W): GateBulbs along x around the gate pivot.
+function LotArt.gateBulbs(): { { x: number, color: string } }
+	local config = GameConfig.StringLights
+	local bulbs: { { x: number, color: string } } = {}
+	for k = 1, config.GateBulbs do
+		table.insert(bulbs, { x = (k - (config.GateBulbs + 1) / 2) * config.BulbSpacing, color = bulbColor(k) })
+	end
+	return bulbs
 end
 
 -- A decorative fence: one rail at (x, z) and its end post 4 studs ahead along +X.

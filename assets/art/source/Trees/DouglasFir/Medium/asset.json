@@ -3,13 +3,13 @@
 	"artPath": "Trees/DouglasFir/Medium",
 	"displayName": "Douglas Fir Medium",
 	"tier": "A",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": "79362053698357",
-		"sourceSha256": "73d5b71d2a36e007bc61be123c0c6d730dd1092872a8f93481419b85d177fd07",
-		"uploadedAt": "2026-11-24T18:15:33Z"
+		"modelAssetId": "112250628822794",
+		"sourceSha256": "f58332fe870303b4cb497b7f6ac42a2b0c9cb664706c567c6ec0f7f25e751f09",
+		"uploadedAt": "2026-11-28T19:54:07Z"
 	}
 }

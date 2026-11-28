@@ -14,6 +14,7 @@ local AdventCalendar = require(ReplicatedStorage:WaitForChild("Shared"):WaitForC
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
 local DailyRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DailyRewards"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local NpcPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NpcPath"))
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
@@ -39,6 +40,29 @@ end
 
 local function success(data: any?)
 	return { ok = true, data = data }
+end
+
+-- One 5-s measurement window of perfProbe and npcLoadTest (CM2-RC5FIX A1).
+type Window = {
+	fps: number,
+	maxFrameMs: number,
+	physicsMs: number,
+	heartbeatMs: number,
+	contacts: number,
+	moving: number,
+	live: number,
+	staff: number,
+}
+
+-- The feature groups perfProbe may hide (CM2-RC5FIX A2).
+local PERF_HIDE_GROUPS = { Greenery = true, StringLights = true, Forest = true, Shadows = true, Effects = true }
+
+-- One Stats reading (CM2-RC5FIX A1); -1 when the read fails or is not a number.
+local function stat(name: string): number
+	local ok, value = pcall(function()
+		return (game:GetService("Stats") :: any)[name]
+	end)
+	return if ok and type(value) == "number" then value else -1
 end
 
 function StudioTestService.install(context)
@@ -661,18 +685,46 @@ function StudioTestService.install(context)
 		return success()
 	end
 
-	-- Fills every plot to its NPC budget with load-test NPCs, counts Heartbeat frames in 5-s
-	-- windows, then removes what is left. arg.staff == true (CM2-25/26) also walks 2 load
-	-- staff per plot; their snaps count in `snaps`.
-	function commands.npcLoadTest(arg)
-		local Npc = GameConfig.Customers.Npc
-		local seconds = 60
-		if type(arg) == "table" and type(arg.seconds) == "number" and arg.seconds == arg.seconds then
-			seconds = math.clamp(math.floor(arg.seconds), 10, 120)
+	-- One 5-s Heartbeat window per count (CM2-RC5FIX A1): frame rate, the longest frame and the
+	-- Stats readings at its end, plus the live NPC and staff counts. Returns windows, min, mean.
+	local function measureWindows(count: number): ({ Window }, number, number)
+		local windows: { Window } = {}
+		local minFps = math.huge
+		local fpsSum = 0
+		for _ = 1, count do
+			local frames = 0
+			local maxDt = 0
+			local connection = RunService.Heartbeat:Connect(function(dt)
+				frames += 1
+				maxDt = math.max(maxDt, dt)
+			end)
+			local started = os.clock()
+			task.wait(5)
+			connection:Disconnect()
+			local fps = frames / math.max(os.clock() - started, 1e-3)
+			minFps = math.min(minFps, fps)
+			fpsSum += fps
+			table.insert(windows, {
+				fps = fps,
+				maxFrameMs = maxDt * 1000,
+				physicsMs = stat("PhysicsStepTimeMs"),
+				heartbeatMs = stat("HeartbeatTimeMs"),
+				contacts = stat("ContactsCount"),
+				moving = stat("MovingPrimitivesCount"),
+				live = npc:count(),
+				staff = staff:count(),
+			})
 		end
-		local withStaff = type(arg) == "table" and arg.staff == true
-		local before = npc:snapshot().loadSnaps
-		local staffBefore = staff:snapshot().loadSnaps
+		if count <= 0 then
+			return windows, 0, 0
+		end
+		return windows, minFps, fpsSum / count
+	end
+
+	-- Fills every plot to its NPC budget with load NPCs (and 2 load staff per plot when withStaff),
+	-- each living `seconds`. Returns the spawned customers and staff.
+	local function spawnLoadAll(seconds: number, withStaff: boolean): (number, number)
+		local Npc = GameConfig.Customers.Npc
 		local spawned = 0
 		for _, plotId in ipairs(GameConfig.PersonalPlotIds) do
 			spawned += npc:spawnLoad(plotId, Npc.MaxPerPlot - npc:countOnPlot(plotId), seconds)
@@ -683,25 +735,11 @@ function StudioTestService.install(context)
 				staffSpawned += staff:spawnLoad(plotId, 2, seconds)
 			end
 		end
-		local peakStaff = 0
-		local windows = math.floor(seconds / 5)
-		local peakLive = 0
-		local minFps = math.huge
-		local fpsSum = 0
-		for _ = 1, windows do
-			local frames = 0
-			local connection = RunService.Heartbeat:Connect(function()
-				frames += 1
-			end)
-			local started = os.clock()
-			task.wait(5)
-			connection:Disconnect()
-			local fps = frames / math.max(os.clock() - started, 1e-3)
-			minFps = math.min(minFps, fps)
-			fpsSum += fps
-			peakLive = math.max(peakLive, npc:count())
-			peakStaff = math.max(peakStaff, staff:count())
-		end
+		return spawned, staffSpawned
+	end
+
+	-- Waits until no load NPC is left (at most DepartSeconds + 1).
+	local function awaitLoadDeparture()
 		local function loadLeft(): boolean
 			for _, visit in npc:snapshot().visits do
 				if visit.loadTest then
@@ -710,24 +748,375 @@ function StudioTestService.install(context)
 			end
 			return false
 		end
-		local deadline = os.clock() + Npc.DepartSeconds + 1
+		local deadline = os.clock() + GameConfig.Customers.Npc.DepartSeconds + 1
 		while loadLeft() and os.clock() < deadline do
 			task.wait(0.1)
 		end
+	end
+
+	-- Fills every plot to its NPC budget with load-test NPCs, counts Heartbeat frames in 5-s
+	-- windows, then removes what is left. arg.staff == true (CM2-25/26) also walks 2 load
+	-- staff per plot; their snaps count in `snaps`.
+	function commands.npcLoadTest(arg)
+		local seconds = 60
+		if type(arg) == "table" and type(arg.seconds) == "number" and arg.seconds == arg.seconds then
+			seconds = math.clamp(math.floor(arg.seconds), 10, 120)
+		end
+		local withStaff = type(arg) == "table" and arg.staff == true
+		local before = npc:snapshot().loadSnaps
+		local staffBefore = staff:snapshot().loadSnaps
+		local spawned, staffSpawned = spawnLoadAll(seconds, withStaff)
+		local windowCount = math.floor(seconds / 5)
+		local windows, minFps, meanFps = measureWindows(windowCount)
+		local peakLive = 0
+		local peakStaff = 0
+		for _, window in ipairs(windows) do
+			peakLive = math.max(peakLive, window.live)
+			peakStaff = math.max(peakStaff, window.staff)
+		end
+		awaitLoadDeparture()
 		local left = npc:clearLoad()
 		staff:clearLoad()
 		local staffSnaps = staff:snapshot().loadSnaps - staffBefore
 		return success({
 			spawned = spawned,
 			peakLive = peakLive,
-			windows = windows,
-			minFps = if windows > 0 then minFps else 0,
-			meanFps = if windows > 0 then fpsSum / windows else 0,
+			windows = windowCount,
+			minFps = minFps,
+			meanFps = meanFps,
 			snaps = npc:snapshot().loadSnaps - before + staffSnaps,
 			left = left,
 			staffSpawned = staffSpawned,
 			peakStaff = peakStaff,
 		})
+	end
+
+	-- CM2-RC5FIX A2: asynchronous performance probe. Hides the named feature groups, measures
+	-- 2 idle windows and (with `load`) the NPC load windows, restores every hide in reverse
+	-- order, and writes the JSON result to the ServerStorage attribute PerfProbeResult.
+	local function validHide(value: unknown): boolean
+		if value == nil then
+			return true
+		end
+		if type(value) ~= "table" then
+			return false
+		end
+		local list = value :: { [unknown]: unknown }
+		local count = 0
+		for _ in pairs(list) do
+			count += 1
+		end
+		for index = 1, count do
+			local name = list[index]
+			if type(name) ~= "string" or not PERF_HIDE_GROUPS[name] then
+				return false
+			end
+		end
+		return true
+	end
+
+	-- Validates the perfProbe argument; returns valid, seconds, staff, load and the hide list.
+	local function perfArgument(arg: any): (boolean, number, boolean, boolean, { string })
+		if arg == nil then
+			return true, 30, true, true, {}
+		end
+		if type(arg) ~= "table" then
+			return false, 0, false, false, {}
+		end
+		for key in pairs(arg) do
+			if key ~= "seconds" and key ~= "staff" and key ~= "load" and key ~= "hide" then
+				return false, 0, false, false, {}
+			end
+		end
+		local seconds = 30
+		if arg.seconds ~= nil then
+			if type(arg.seconds) ~= "number" or arg.seconds ~= arg.seconds then
+				return false, 0, false, false, {}
+			end
+			seconds = math.clamp(math.floor(arg.seconds), 10, 120)
+		end
+		if arg.staff ~= nil and type(arg.staff) ~= "boolean" then
+			return false, 0, false, false, {}
+		end
+		if arg.load ~= nil and type(arg.load) ~= "boolean" then
+			return false, 0, false, false, {}
+		end
+		if not validHide(arg.hide) then
+			return false, 0, false, false, {}
+		end
+		local hide: { string } = {}
+		if arg.hide ~= nil then
+			for _, name in ipairs(arg.hide) do
+				table.insert(hide, name)
+			end
+		end
+		return true, seconds, arg.staff ~= false, arg.load ~= false, hide
+	end
+
+	local function memoryMb(): number
+		local ok, value = pcall(function()
+			return game:GetService("Stats"):GetTotalMemoryUsageMb()
+		end)
+		return if ok and type(value) == "number" then value else -1
+	end
+
+	-- Applies one hide group; every change pushes its restore onto `restores`.
+	local function applyHide(name: string, restores: { () -> () })
+		local world = workspace:FindFirstChild("ChristmasMarketWorld")
+		local map = world and world:FindFirstChild("Map")
+		local plots = world and world:FindFirstChild("Plots")
+		local Lighting = game:GetService("Lighting")
+		local function detach(instance: Instance?)
+			if instance == nil then
+				return
+			end
+			local target = instance :: Instance
+			local parent = target.Parent
+			target.Parent = nil
+			table.insert(restores, function()
+				target.Parent = parent
+			end)
+		end
+		local function setValue(instance: Instance?, property: string, value: any)
+			if instance == nil then
+				return
+			end
+			local target = instance :: any
+			local saved = target[property]
+			target[property] = value
+			table.insert(restores, function()
+				target[property] = saved
+			end)
+		end
+		if name == "Greenery" then
+			detach(map and map:FindFirstChild("Greenery"))
+			if plots then
+				for _, plot in ipairs(plots:GetChildren()) do
+					detach(plot:FindFirstChild("LotGreenery"))
+				end
+			end
+		elseif name == "StringLights" then
+			if plots then
+				local found: { Instance } = {}
+				for _, descendant in ipairs(plots:GetDescendants()) do
+					if descendant:IsA("Model") and descendant.Name == "StringLights" then
+						table.insert(found, descendant)
+					end
+				end
+				for _, model in ipairs(found) do
+					detach(model)
+				end
+			end
+		elseif name == "Forest" then
+			detach(map and map:FindFirstChild("Forest"))
+			detach(map and map:FindFirstChild("Reserve"))
+		elseif name == "Shadows" then
+			setValue(Lighting, "GlobalShadows", false)
+		elseif name == "Effects" then
+			for _, effect in ipairs({ "CM2Bloom", "CM2SunRays", "CM2ColorCorrection" }) do
+				setValue(Lighting:FindFirstChild(effect), "Enabled", false)
+			end
+			detach(Lighting:FindFirstChild("CM2Atmosphere"))
+		end
+	end
+
+	function commands.perfProbe(arg)
+		local valid, seconds, withStaff, withLoad, hide = perfArgument(arg)
+		if not valid then
+			return failure("BadArgument")
+		end
+		if ServerStorage:GetAttribute("PerfProbeStatus") == "running" then
+			return failure("Busy")
+		end
+		ServerStorage:SetAttribute("PerfProbeStatus", "running")
+		ServerStorage:SetAttribute("PerfProbeResult", "")
+		task.spawn(function()
+			local result: { [string]: any } = {
+				hide = hide,
+				load = withLoad,
+				staff = withStaff,
+				idle = {},
+				windows = {},
+				idleMinFps = 0,
+				idleMeanFps = 0,
+				minFps = 0,
+				meanFps = 0,
+				worstWindow = 0,
+				spawned = 0,
+				staffSpawned = 0,
+				snaps = 0,
+				left = 0,
+				memoryStartMb = -1,
+				memoryEndMb = -1,
+			}
+			local restores: { () -> () } = {}
+			local loadActive = false
+			local ok, message = pcall(function()
+				for _, name in ipairs(hide) do
+					applyHide(name, restores)
+				end
+				task.wait(3)
+				result.memoryStartMb = memoryMb()
+				result.idle, result.idleMinFps, result.idleMeanFps = measureWindows(2)
+				if withLoad then
+					local before = npc:snapshot().loadSnaps
+					local staffBefore = staff:snapshot().loadSnaps
+					loadActive = true
+					result.spawned, result.staffSpawned = spawnLoadAll(seconds, withStaff)
+					local windows, minFps, meanFps = measureWindows(math.floor(seconds / 5))
+					result.windows, result.minFps, result.meanFps = windows, minFps, meanFps
+					local worst = 0
+					for index, window in ipairs(windows) do
+						if worst == 0 or window.fps < windows[worst].fps then
+							worst = index
+						end
+					end
+					result.worstWindow = worst
+					awaitLoadDeparture()
+					result.left = npc:clearLoad()
+					staff:clearLoad()
+					loadActive = false
+					result.snaps = npc:snapshot().loadSnaps - before + (staff:snapshot().loadSnaps - staffBefore)
+				end
+			end)
+			-- On an error mid-load the load NPCs are still removed.
+			if loadActive then
+				pcall(function()
+					npc:clearLoad()
+					staff:clearLoad()
+				end)
+			end
+			result.memoryEndMb = memoryMb()
+			for index = #restores, 1, -1 do
+				pcall(restores[index])
+			end
+			result.primitives = stat("PrimitivesCount")
+			result.instances = stat("InstanceCount")
+			if not ok then
+				result.error = tostring(message)
+			end
+			local encoded, json = pcall(function()
+				return HttpService:JSONEncode(result)
+			end)
+			ServerStorage:SetAttribute(
+				"PerfProbeResult",
+				if encoded then json else HttpService:JSONEncode({ error = "EncodeFailed: " .. tostring(json) })
+			)
+			ServerStorage:SetAttribute("PerfProbeStatus", "done")
+		end)
+		return success({ started = true })
+	end
+
+	-- CM2-RC5FIX A3: samples every customer route leg of each plot (at most 1 stud apart) with an
+	-- NPC-sized box in the CustomerNpc collision group and lists the colliding non-avatar parts.
+	local function isPersonalPlot(plotId: unknown): boolean
+		return type(plotId) == "string" and table.find(GameConfig.PersonalPlotIds, plotId) ~= nil
+	end
+
+	local function holdsHumanoid(part: Instance): boolean
+		local model = part:FindFirstAncestorOfClass("Model")
+		while model ~= nil do
+			if model:FindFirstChildOfClass("Humanoid") ~= nil then
+				return true
+			end
+			model = model:FindFirstAncestorOfClass("Model")
+		end
+		return false
+	end
+
+	local function isVibe(fullName: string): boolean
+		for _, marker in ipairs({ ".Greenery.", "LotGreenery", "StringLights", ".Forest.", ".Reserve." }) do
+			if string.find(fullName, marker, 1, true) ~= nil then
+				return true
+			end
+		end
+		return false
+	end
+
+	function commands.npcRouteProbe(arg)
+		local plotIds: { string }
+		if arg == nil then
+			plotIds = GameConfig.PersonalPlotIds
+		elseif type(arg) == "table" and isPersonalPlot(arg.plotId) then
+			plotIds = { arg.plotId }
+		else
+			return failure("UnknownPlot")
+		end
+		local world = workspace:FindFirstChild("ChristmasMarketWorld")
+		local plots = world and world:FindFirstChild("Plots")
+		local params = OverlapParams.new()
+		params.CollisionGroup = GameConfig.Customers.Npc.CollisionGroups.Npc
+		params.RespectCanCollide = true
+		local samples = 0
+		local vibeHits = 0
+		local counts: { [string]: number } = {}
+		for _, plotId in ipairs(plotIds) do
+			local plot = plots and plots:FindFirstChild(plotId)
+			if plot and plot:IsA("Model") and plot.PrimaryPart then
+				local primary = plot.PrimaryPart :: BasePart
+				local c = { x = primary.Position.X, z = primary.Position.Z }
+				local top = primary.Position.Y + primary.Size.Y / 2
+				local level = plot:GetAttribute("LotExpansionLevel") or 0
+				local function sample(p: { x: number, z: number })
+					local w = NpcPath.toWorld(c, p)
+					samples += 1
+					local vibe = false
+					local found = workspace:GetPartBoundsInBox(
+						CFrame.new(w.x, top + 2.9, w.z),
+						Vector3.new(4.2, 4.6, 4.2),
+						params
+					)
+					for _, part in ipairs(found) do
+						if not holdsHumanoid(part) then
+							local name = part:GetFullName()
+							counts[name] = (counts[name] or 0) + 1
+							if isVibe(name) then
+								vibe = true
+							end
+						end
+					end
+					if vibe then
+						vibeHits += 1
+					end
+				end
+				for space = 1, 4 do
+					local legs = {
+						{ NpcPath.door(space), NpcPath.aisle(space) },
+						{ NpcPath.aisle(space), NpcPath.queueSlot(4) },
+						{ NpcPath.queueSlot(4), NpcPath.queueSlot(1) },
+						{ NpcPath.queueSlot(1), NpcPath.door(space) },
+					}
+					for _, leg in ipairs(legs) do
+						local points = { leg[1] }
+						for _, waypoint in ipairs(NpcPath.route(leg[1], leg[2], level)) do
+							table.insert(points, waypoint)
+						end
+						for index = 1, #points - 1 do
+							local a, b = points[index], points[index + 1]
+							local steps = math.max(1, math.ceil(NpcPath.distance(a, b) / 1.0))
+							for step = 0, steps do
+								local t = step / steps
+								sample({ x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t })
+							end
+						end
+					end
+				end
+			end
+		end
+		local hits = {}
+		for name, count in pairs(counts) do
+			table.insert(hits, { name = name, count = count, vibe = isVibe(name) })
+		end
+		table.sort(hits, function(a, b)
+			if a.count ~= b.count then
+				return a.count > b.count
+			end
+			return a.name < b.name
+		end)
+		while #hits > 20 do
+			table.remove(hits)
+		end
+		return success({ samples = samples, vibeHits = vibeHits, hits = hits })
 	end
 
 	-- Robux shop (CM2-46a). Nothing here prompts or charges: receipts are simulated.

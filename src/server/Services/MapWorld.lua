@@ -20,10 +20,12 @@ export type MapKit = {
 	reportMissing: (string, string) -> (),
 }
 
-local GROUPS = { "Landmarks", "Square", "Street", "Forest", "Rocks", "Mountains", "Dressing", "Infrastructure" }
+local GROUPS =
+	{ "Landmarks", "Square", "Street", "Forest", "Rocks", "Mountains", "Dressing", "Infrastructure", "Greenery" }
 -- Art paths whose model carries a night light (the street lamp, CM2-10IW: bus stops and the shop).
 local LIT_PATHS = { ["Props/LampPost"] = true, ["Props/BusStop"] = true, ["Buildings/VillageShop"] = true }
-local NO_SHADOW_GROUPS = { Forest = true, Rocks = true, Mountains = true, Reserve = true }
+local NO_SHADOW_GROUPS = { Forest = true, Rocks = true, Mountains = true, Reserve = true, Greenery = true }
+local TUFT_PATHS = { ["Environment/GrassTuftA"] = true, ["Environment/GrassTuftB"] = true }
 local ROWS = 4
 
 -- Reserve rows per plot, kept so the rows can leave the world and come back.
@@ -100,6 +102,41 @@ local function flatPart(kit: MapKit, model: Model, name: string, size: Vector3, 
 	return instance
 end
 
+-- Grass tufts (CM2-VIBE3W) are walk-through scenery: nothing in them collides, touches or is hit by a query.
+function MapWorld.softenTuft(model: Instance)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+			descendant.CanQuery = false
+		end
+	end
+end
+
+-- The Part stand-in of a bush (CM2-VIBE3W): two balls of diameter h side by side across the width w.
+-- Shared with LotArtWorld, whose lot greenery needs it without a MapLayout piece.
+function MapWorld.bushFallback(parent: Instance, name: string, pivot: CFrame, w: number, h: number): Model
+	local model = Instance.new("Model")
+	model.Name = name
+	model:SetAttribute("MapFallback", true)
+	for index, side in { -1, 1 } do
+		local lobe = Instance.new("Part")
+		lobe.Name = "Lobe_" .. index
+		lobe.Shape = Enum.PartType.Ball
+		lobe.Size = Vector3.new(h, h, h)
+		lobe.Anchored = true
+		lobe.CanCollide = true
+		lobe.CastShadow = false
+		lobe.Material = Enum.Material.SmoothPlastic
+		lobe.Color = paletteColor("BushGreen")
+		lobe.CFrame = pivot * CFrame.new(side * (w - h) / 2, h / 2 - 0.2, 0)
+		lobe.Parent = model
+	end
+	model.WorldPivot = pivot
+	model.Parent = parent
+	return model
+end
+
 -- Fallback Parts ----------------------------------------------------------------------------
 
 local function offsetPart(
@@ -140,6 +177,10 @@ local function newModel(parent: Instance, piece: MapLayout.Piece): Model
 end
 
 local FALLBACKS: { [string]: (MapKit, Instance, MapLayout.Piece, CFrame) -> Model } = {
+	Bush = function(_kit, parent, piece, pivot)
+		local art = MapLayout.ART[piece.artPath]
+		return MapWorld.bushFallback(parent, piece.id, pivot, art.w, art.h :: number)
+	end,
 	Fir = function(kit, parent, piece, pivot)
 		local model = treeAt(kit, parent, piece.id, pivot, Vector3.zero, 1.2 * piece.scale)
 		model:SetAttribute("MapFallback", true)
@@ -580,6 +621,9 @@ local function placePiece(kit: MapKit, placement: MapLayout.Placement, parent: I
 		model = FALLBACKS[fallback](kit, parent, piece, pivot)
 	end
 	model:SetAttribute("MapPiece", piece.id)
+	if TUFT_PATHS[piece.artPath] then
+		MapWorld.softenTuft(model)
+	end
 	if LIT_PATHS[piece.artPath] then
 		addLampLight(model)
 	end

@@ -30,6 +30,7 @@ return function(ctx: any)
 	local snap = ctx.snap
 
 	local Progression = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")) :: any
+	local LotArt = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LotArt")) :: any
 	local Config = GameConfig.Progression
 	local Placement = GameConfig.Placement
 
@@ -364,6 +365,32 @@ return function(ctx: any)
 								string.format("level %d %s.%s at %s", level, expected.id, descendant.Name, boxText(box))
 							)
 							note(not overlaps(box, standBox), string.format("level %d fence enters Stand", level))
+						end
+					end
+				end
+				-- CM2-VIBE3W: the string-light bulbs follow the fence boxes at every level.
+				local lights = (fence :: Instance):FindFirstChild("StringLights")
+				if note(lights ~= nil, string.format("level %d LotFence has no StringLights", level)) then
+					local bulbs = (lights :: Instance):GetChildren()
+					local expectedBulbs = #LotArt.railBulbs(level)
+					note(
+						#bulbs == expectedBulbs,
+						string.format("level %d has %d bulbs, expected %d", level, #bulbs, expectedBulbs)
+					)
+					for _, bulb in bulbs do
+						if bulb:IsA("BasePart") then
+							local box = lotBox(plot, bulb)
+							local near = false
+							for _, expected in Progression.fenceBoxes(level) do
+								if within(box, expected, 0.3) then
+									near = true
+									break
+								end
+							end
+							note(
+								near,
+								string.format("level %d %s at %s is off the fence", level, bulb.Name, boxText(box))
+							)
 						end
 					end
 				end

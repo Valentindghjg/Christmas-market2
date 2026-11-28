@@ -3,13 +3,13 @@
 	"artPath": "Trees/FrasierFir/Small",
 	"displayName": "Fraser Fir Small",
 	"tier": "A",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 800,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": "123556016569169",
-		"sourceSha256": "0f698c4ba239c62c5918aaf38305c7221ab965f799df87d7928ad3ebe8e2169d",
-		"uploadedAt": "2026-11-24T18:16:00Z"
+		"modelAssetId": "134789503160030",
+		"sourceSha256": "8ab1fa01ec6ce51eb6d718f91415ffbd696b0f7fb9f531f6b96e91c27e1c34b3",
+		"uploadedAt": "2026-11-28T19:54:40Z"
 	}
 }

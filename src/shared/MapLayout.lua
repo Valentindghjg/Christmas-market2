@@ -3,6 +3,7 @@
 -- docs/MODEL_INTEGRATION.md "Map layout (CM2-10)"). No Roblox types: the headless tests run it.
 -- World frame: y up, road along X; a lot's frame is (lx, depth), world z = cz + facing * depth.
 local GameConfig = require(script.Parent.GameConfig)
+local LotArt = require(script.Parent.LotArt)
 
 local MapLayout = {}
 
@@ -39,7 +40,7 @@ export type Surface = {
 export type Wall = { id: string, x: number, y: number, z: number, sx: number, sy: number, sz: number }
 export type Placement = { piece: Piece, mode: string, template: any }
 export type Missing = { path: string, code: string }
-export type ArtEntry = { w: number, l: number, triangles: number, meshParts: number, fallback: string? }
+export type ArtEntry = { w: number, l: number, h: number?, triangles: number, meshParts: number, fallback: string? }
 export type Zone = {
 	id: string,
 	minX: number,
@@ -59,6 +60,12 @@ MapLayout.MAX_LEVEL = 6
 -- CM2-FLICK: technical thresholds of the coplanar-surface check (not contract values).
 MapLayout.COPLANAR_TOLERANCE = 0.02
 MapLayout.COPLANAR_MIN_AREA = 0.1
+-- CM2-VIBE2 (PROVISIONAL, docs "Forest wall (CM2-VIBE2)"): the near-tree rules the tests check.
+MapLayout.NEAR_MIN_HEIGHT = 25.6 -- 1.6 x the 16-stud fir
+MapLayout.NEAR_SPACING = 0.25 -- near pieces stand at least 0.25 x their mean width apart (centre to centre)
+MapLayout.CANOPY = 0.8 -- the share of a footprint the crown fills in a sight-line projection
+MapLayout.SIGHT_GAP = 2.0 -- the largest open stretch a sight line may keep
+MapLayout.FIXED_CLEARANCE = 0.5 -- forest to fixed, dressing and infrastructure footprints
 
 local BRIDGE = "Buildings/CoveredBridge"
 local TREE = "Environment/VillageTree"
@@ -92,6 +99,11 @@ local BUS_STOP = "Props/BusStop"
 local SHED = "Buildings/GarageShed"
 local SHOP = "Buildings/VillageShop"
 local FIRE = "Buildings/FireStation"
+local BUSH_B = "Environment/BushB"
+local BUSH_C = "Environment/BushC"
+local TUFT_A = "Environment/GrassTuftA"
+local TUFT_B = "Environment/GrassTuftB"
+local STUMP = "Environment/Stump"
 
 -- W x L (docs "Map art"), triangle and MeshPart budget per model (docs "Map layout (CM2-10)").
 MapLayout.ART = {
@@ -102,9 +114,9 @@ MapLayout.ART = {
 	[SIGN] = { w = 8.6, l = 1.0, triangles = 220, meshParts = 3, fallback = "Sign" },
 	[LAMP] = { w = 1.13, l = 1.13, triangles = 160, meshParts = 3, fallback = "Lamp" },
 	[BENCH] = { w = 4.96, l = 1.82, triangles = 240, meshParts = 3, fallback = nil },
-	[FIR] = { w = 8.75, l = 8.67, triangles = 240, meshParts = 3, fallback = "Fir" },
-	[CLUSTER_A] = { w = 21.81, l = 20.56, triangles = 1000, meshParts = 4, fallback = "ClusterA" },
-	[CLUSTER_B] = { w = 14.26, l = 13.22, triangles = 700, meshParts = 4, fallback = "ClusterB" },
+	[FIR] = { w = 8.75, l = 8.67, h = 16, triangles = 240, meshParts = 3, fallback = "Fir" },
+	[CLUSTER_A] = { w = 21.81, l = 20.56, h = 28, triangles = 1000, meshParts = 4, fallback = "ClusterA" },
+	[CLUSTER_B] = { w = 14.26, l = 13.22, h = 20, triangles = 700, meshParts = 4, fallback = "ClusterB" },
 	[ROCK] = { w = 7.4, l = 4.5, triangles = 300, meshParts = 3, fallback = nil },
 	[PEAK] = { w = 220, l = 180, triangles = 1000, meshParts = 4, fallback = nil },
 	[RIDGE] = { w = 300, l = 150, triangles = 1000, meshParts = 4, fallback = nil },
@@ -128,6 +140,12 @@ MapLayout.ART = {
 	[SHED] = { w = 9.0, l = 9.0, triangles = 1400, meshParts = 6, fallback = nil },
 	[SHOP] = { w = 24, l = 18, triangles = 3000, meshParts = 10, fallback = nil },
 	[FIRE] = { w = 26, l = 20, triangles = 3000, meshParts = 10, fallback = nil },
+	-- CM2-VIBE3W: the roadside greenery shares the lot greenery's entries.
+	[BUSH_B] = LotArt.GREENERY_ART[BUSH_B],
+	[BUSH_C] = LotArt.GREENERY_ART[BUSH_C],
+	[TUFT_A] = LotArt.GREENERY_ART[TUFT_A],
+	[TUFT_B] = LotArt.GREENERY_ART[TUFT_B],
+	[STUMP] = LotArt.GREENERY_ART[STUMP],
 } :: { [string]: ArtEntry }
 
 MapLayout.COUNTS = {
@@ -138,9 +156,9 @@ MapLayout.COUNTS = {
 	[SIGN] = 7,
 	[LAMP] = 32,
 	[BENCH] = 12,
-	[FIR] = 162,
-	[CLUSTER_A] = 40,
-	[CLUSTER_B] = 30,
+	[FIR] = 116,
+	[CLUSTER_A] = 140,
+	[CLUSTER_B] = 20,
 	[ROCK] = 24,
 	[PEAK] = 6,
 	[RIDGE] = 7,
@@ -163,6 +181,11 @@ MapLayout.COUNTS = {
 	[SHED] = 2,
 	[SHOP] = 1,
 	[FIRE] = 1,
+	[BUSH_B] = 8,
+	[BUSH_C] = 8,
+	[TUFT_A] = 16,
+	[TUFT_B] = 16,
+	[STUMP] = 4,
 } :: { [string]: number }
 
 -- Plots 1-3 sit at z -75 facing +1 (toward the road), plots 4-6 at z 75 facing -1.
@@ -175,16 +198,16 @@ MapLayout.PLOTS = {
 	{ x = 110, z = 75, facing = -1 },
 } :: { PlotSpot }
 
--- Disjoint subsets of the contract's forest zones; a / b = ForestClusterA / B, rocks = RockCluster.
+-- Far forest (CM2-VIBE2): disjoint zones; a / b = ForestClusterA / B, rocks = RockCluster.
 MapLayout.ZONES = {
 	{ id = "W_N", minX = -410, maxX = -242, minZ = 22, maxZ = 260, a = 6, b = 5, rocks = 4 },
 	{ id = "W_S", minX = -410, maxX = -242, minZ = -260, maxZ = -22, a = 6, b = 5, rocks = 4 },
-	{ id = "C_N", minX = -194, maxX = 410, minZ = 156, maxZ = 260, a = 9, b = 6, rocks = 5 },
-	{ id = "C_S", minX = -194, maxX = 410, minZ = -260, maxZ = -156, a = 9, b = 6, rocks = 5 },
-	{ id = "SP_N", minX = -194, maxX = -156, minZ = 52, maxZ = 156, a = 1, b = 1, rocks = 0 },
-	{ id = "SP_S", minX = -194, maxX = -156, minZ = -156, maxZ = -52, a = 1, b = 1, rocks = 0 },
-	{ id = "NE", minX = 165, maxX = 410, minZ = 78, maxZ = 156, a = 3, b = 2, rocks = 2 },
-	{ id = "SE", minX = 165, maxX = 410, minZ = -156, maxZ = -78, a = 3, b = 2, rocks = 2 },
+	{ id = "BK_N", minX = -194, maxX = 190, minZ = 200, maxZ = 260, a = 0, b = 0, rocks = 3 },
+	{ id = "BK_S", minX = -194, maxX = 190, minZ = -260, maxZ = -200, a = 0, b = 0, rocks = 3 },
+	{ id = "C_N", minX = 192, maxX = 410, minZ = 156, maxZ = 260, a = 3, b = 2, rocks = 2 },
+	{ id = "C_S", minX = 192, maxX = 410, minZ = -260, maxZ = -156, a = 3, b = 2, rocks = 2 },
+	{ id = "NE", minX = 194, maxX = 410, minZ = 78, maxZ = 156, a = 3, b = 2, rocks = 2 },
+	{ id = "SE", minX = 194, maxX = 410, minZ = -156, maxZ = -78, a = 3, b = 2, rocks = 2 },
 	{ id = "E", minX = 286, maxX = 410, minZ = -80, maxZ = 80, a = 2, b = 2, rocks = 2 },
 } :: { Zone }
 
@@ -196,23 +219,27 @@ MapLayout.GAP_ZONES = {
 	{ id = "Gap_E_S", minX = 52, maxX = 67, minZ = -153, maxZ = -51 },
 } :: { Box }
 
-local RESERVE_DEPTHS = { -36, -46, -56, -66 }
-local RESERVE_COLUMNS = { -30, -15, 0, 15, 30 }
-local RESERVE_JITTER = 1.5 -- x jitter; the hide rule stays conservative with it
-local RESERVE_Z_JITTER = 0.6 -- rows 10 apart: 10 - 1.2 = 8.8 > 8.75, the largest fir z extent
-local FIR_HALF_LENGTH = 4.375 -- ForestFir half width
+-- CM2-VIBE2: four rows of ForestClusterA behind each lot (depth in the lot frame, columns lx).
+local RESERVE_ROWS: { { depth: number, scale: number, columns: { number } } } = {
+	{ depth = -40.8, scale = 1.0, columns = { -27.5, -9.17, 9.17, 27.5 } },
+	{ depth = -48.8, scale = 1.0, columns = { -18.33, 18.33 } },
+	{ depth = -56.8, scale = 1.0, columns = { -27.5, -9.17, 9.17, 27.5 } },
+	{ depth = -64.29, scale = 0.95, columns = { -18.33, 18.33 } },
+}
+local RESERVE_JITTER = 1.0 -- x jitter only
 local HIDE_CLEARANCE = 3
 
 local YAWS = { 0, 90, 180, 270 }
-local SCALES = { 0.9, 1.0, 1.1 }
+local WALL_YAWS = { 0, 180 } -- every near piece and the reserve: the footprint keeps its x and z extents
+local FAR_SCALES = { 1.45, 1.6, 1.75 }
 
 -- Reserve hide rule -----------------------------------------------------------------------
 
--- Smallest lot expansion level whose lot edge comes within 3 studs of the row's nearest fir
--- edge (worst-case jitter); MAX_LEVEL + 1 when no level does.
+-- Smallest lot expansion level whose lot edge comes within 3 studs of the row's nearest cluster
+-- edge; MAX_LEVEL + 1 when no level does.
 function MapLayout.hideLevel(row: number): number
-	local depth = RESERVE_DEPTHS[row]
-	local gap = math.abs(depth) - FIR_HALF_LENGTH - RESERVE_JITTER
+	local entry = RESERVE_ROWS[row]
+	local gap = math.abs(entry.depth) - MapLayout.ART[CLUSTER_A].l * entry.scale / 2
 	for level = 0, MapLayout.MAX_LEVEL do
 		local lotEdge = GameConfig.Placement.LotHalfDepth + GameConfig.Placement.BackDepthPerLevel * level
 		if gap - lotEdge < HIDE_CLEARANCE then
@@ -225,7 +252,7 @@ end
 function MapLayout.hiddenRowCount(level: number): number
 	local whole = math.floor(level)
 	local count = 0
-	for row = 1, #RESERVE_DEPTHS do
+	for row = 1, #RESERVE_ROWS do
 		if MapLayout.hideLevel(row) <= whole then
 			count += 1
 		end
@@ -584,6 +611,55 @@ local function infraPieces(): { Piece }
 	return list
 end
 
+MapLayout.GREENERY_CODES = {
+	BB = BUSH_B,
+	BC = BUSH_C,
+	TA = TUFT_A,
+	TB = TUFT_B,
+	ST = STUMP,
+} :: { [string]: string }
+
+-- CM2-VIBE3W placement contract (docs "Greenery (CM2-VIBE3)"): the roadside clusters (a bush with a
+-- tuft pair, 01-24) and stumps (25-26) on the north half, mirrored to the south by greeneryPieces.
+MapLayout.GREENERY = {
+	{ code = "BB", x = -166, z = 25.5 },
+	{ code = "TA", x = -168.2, z = 25.9 },
+	{ code = "TB", x = -163.7, z = 25.2 },
+	{ code = "BC", x = -74.5, z = 23 },
+	{ code = "TA", x = -76.2, z = 23.4 },
+	{ code = "TB", x = -72.7, z = 22.7 },
+	{ code = "BB", x = 35.5, z = 23 },
+	{ code = "TA", x = 33.3, z = 23.4 },
+	{ code = "TB", x = 37.8, z = 22.7 },
+	{ code = "BC", x = 58.5, z = 26 },
+	{ code = "TA", x = 56.8, z = 26.4 },
+	{ code = "TB", x = 60.3, z = 25.7 },
+	{ code = "BB", x = 145.5, z = 23 },
+	{ code = "TA", x = 143.3, z = 23.4 },
+	{ code = "TB", x = 147.8, z = 22.7 },
+	{ code = "BC", x = -410, z = 22 },
+	{ code = "TA", x = -411.7, z = 22.4 },
+	{ code = "TB", x = -408.2, z = 21.7 },
+	{ code = "BB", x = -357, z = 22 },
+	{ code = "TA", x = -359.2, z = 22.4 },
+	{ code = "TB", x = -354.7, z = 21.7 },
+	{ code = "BC", x = -300, z = 24 },
+	{ code = "TA", x = -301.7, z = 24.4 },
+	{ code = "TB", x = -298.2, z = 23.7 },
+	{ code = "ST", x = 182, z = 25 },
+	{ code = "ST", x = -310, z = 20.5 },
+} :: { { code: string, x: number, z: number } }
+
+local function greeneryPieces(): { Piece }
+	local list: { Piece } = {}
+	for nn, e in ipairs(MapLayout.GREENERY) do
+		local path = MapLayout.GREENERY_CODES[e.code]
+		table.insert(list, fixed(string.format("Green_%02d_N", nn), path, "Greenery", e.x, 0, e.z, 0))
+		table.insert(list, fixed(string.format("Green_%02d_S", nn), path, "Greenery", e.x, 0, -e.z, 180))
+	end
+	return list
+end
+
 -- Wires (CM2-10IW): per side the poles 01 -> 10 in order, WireA to WireA and WireB to WireB.
 function MapLayout.wires(): { { from: string, to: string, attachment: string } }
 	local list: { { from: string, to: string, attachment: string } } = {}
@@ -605,8 +681,9 @@ local function overlaps(a: Box, b: Box, grow: number): boolean
 	return a.minX - grow < b.maxX and b.minX - grow < a.maxX and a.minZ - grow < b.maxZ and b.minZ - grow < a.maxZ
 end
 
--- Fresh generation: reserve firs, plot-gap firs, then the forest and rock zones, all from one
--- Park-Miller stream so the layout is identical on every server.
+-- Fresh generation (CM2-VIBE2): the reserve, the plot-gap firs, the near walls and the foreground
+-- trees, then the far forest and rock zones, all from one Park-Miller stream so the layout is
+-- identical on every server.
 function MapLayout.generate(): { Piece }
 	local state = MapLayout.SEED
 	local function nextRandom(): number
@@ -624,46 +701,111 @@ function MapLayout.generate(): { Piece }
 	local generated: { Piece } = {}
 	local boxes: { Box } = {}
 
+	-- A near piece: tall tree standing in the lot reserve, a gap strip, a wall or the foreground.
+	local function near(
+		id: string,
+		artPath: string,
+		group: string,
+		x: number,
+		z: number,
+		scale: number,
+		yaw: number
+	): Piece
+		local piece = fixed(id, artPath, group, x, 0, z, yaw)
+		piece.scale = scale
+		table.insert(generated, piece)
+		table.insert(boxes, MapLayout.footprint(piece))
+		return piece
+	end
+
 	for plotIndex, plot in ipairs(MapLayout.PLOTS) do
-		for row, depth in ipairs(RESERVE_DEPTHS) do
-			for column, lx in ipairs(RESERVE_COLUMNS) do
+		for row, entry in ipairs(RESERVE_ROWS) do
+			for column, lx in ipairs(entry.columns) do
 				local x = plot.x + lx + rand(-RESERVE_JITTER, RESERVE_JITTER)
-				local z = plot.z + plot.facing * (depth + rand(-RESERVE_Z_JITTER, RESERVE_Z_JITTER))
-				local piece = fixed(
-					string.format("Reserve_Plot_%02d_%d_%d", plotIndex, row, column),
-					FIR,
-					"Reserve",
-					x,
-					0,
-					z,
-					pick(YAWS)
-				)
+				local z = plot.z + plot.facing * entry.depth
+				local id = string.format("Reserve_Plot_%02d_%d_%d", plotIndex, row, column)
+				local piece = near(id, CLUSTER_A, "Reserve", x, z, entry.scale, pick(WALL_YAWS))
 				piece.plot = plotIndex
 				piece.row = row
-				table.insert(generated, piece)
-				table.insert(boxes, MapLayout.footprint(piece))
 			end
 		end
 	end
 
-	local strips: { { x: number, minZ: number, maxZ: number } } = {
-		{ x = -50.5, minZ = 51, maxZ = 153 },
-		{ x = -50.5, minZ = -153, maxZ = -51 },
-		{ x = 59.5, minZ = 51, maxZ = 153 },
-		{ x = 59.5, minZ = -153, maxZ = -51 },
+	-- Plot gaps: 24 firs per strip at a 3.79396 pitch, alternating scale 1.7 and 1.6.
+	local strips: { { x: number, sign: number } } = {
+		{ x = -50.5, sign = 1 },
+		{ x = -50.5, sign = -1 },
+		{ x = 59.5, sign = 1 },
+		{ x = 59.5, sign = -1 },
 	}
 	local gapIndex = 0
 	for _, strip in strips do
-		for k = 1, 8 do
+		for k = 1, 24 do
 			gapIndex += 1
-			local z = strip.minZ + 102 * (k - 0.5) / 8 + rand(-1.5, 1.5)
-			local x = strip.x + rand(-2, 2)
-			local piece = fixed(string.format("GapFir_%02d", gapIndex), FIR, "Forest", x, 0, z, 0)
-			piece.scale = pick(SCALES)
-			piece.yaw = pick(YAWS)
-			table.insert(generated, piece)
+			local z = strip.sign * (51 + 7.3695 + (k - 1) * 3.79396)
+			local x, scale = strip.x, 1.7
+			if k % 2 == 0 then
+				scale = 1.6
+				x += if k % 4 == 2 then 0.5 else -0.5
+			end
+			near(string.format("GapFir_%02d", gapIndex), FIR, "Forest", x, z, scale, pick(WALL_YAWS))
+		end
+	end
+
+	local sides: { { name: string, sign: number } } = { { name = "S", sign = -1 }, { name = "N", sign = 1 } }
+	for _, side in sides do
+		for k = 1, 12 do
+			local x = -192 + 19.629 + (k - 1) * 30.9765
+			local z = side.sign * (if k % 2 == 1 then 172 else 179)
+			near(string.format("WallBack_%s_%02d", side.name, k), CLUSTER_A, "Forest", x, z, 1.8, pick(WALL_YAWS))
+		end
+	end
+	local westZ = { 64.4, 83.2, 102.0, 120.8, 139.6 }
+	for _, side in sides do
+		for k, z in ipairs(westZ) do
+			local id = string.format("WallWest_%s_%d", side.name, k)
+			near(id, CLUSTER_A, "Forest", -168.5, side.sign * z, 1.3, pick(WALL_YAWS))
+		end
+	end
+	local eastZ = { 94, 109.2, 124.4, 139.6 }
+	for _, side in sides do
+		local firZ = if side.sign > 0 then 78.44 else 79.44 -- the shop and the fire station differ in depth
+		near(string.format("WallEast_%s_0", side.name), FIR, "Forest", 176.5, side.sign * firZ, 1.6, pick(WALL_YAWS))
+		for k, z in ipairs(eastZ) do
+			local id = string.format("WallEast_%s_%d", side.name, k)
+			near(id, CLUSTER_A, "Forest", 176.5, side.sign * z, 1.3, pick(WALL_YAWS))
+		end
+	end
+
+	-- Foreground: approach road, square side and north-east; north first per pair.
+	local foreground: { { x: number, z: number } } = {
+		{ x = -275, z = 65 },
+		{ x = -345, z = 70 },
+		{ x = 300, z = 55 },
+		{ x = 330, z = 105 },
+	}
+	local foregroundIndex = 0
+	for _, entry in foreground do
+		for _, sign in { 1, -1 } do
+			foregroundIndex += 1
+			local id = string.format("Foreground_%02d", foregroundIndex)
+			near(id, FIR, "Forest", entry.x, sign * entry.z, 2.2, pick(YAWS))
+		end
+	end
+
+	-- The zones keep clear of every fixed (not the mountains), dressing and infrastructure piece.
+	local dressing = dressingPieces()
+	local infra = infraPieces()
+	for _, piece in list do
+		if piece.group ~= "Mountains" then
 			table.insert(boxes, MapLayout.footprint(piece))
 		end
+	end
+	for _, piece in dressing do
+		table.insert(boxes, MapLayout.footprint(piece))
+	end
+	for _, piece in infra do
+		table.insert(boxes, MapLayout.footprint(piece))
 	end
 
 	local counters = { [CLUSTER_A] = 0, [CLUSTER_B] = 0, [ROCK] = 0 }
@@ -673,7 +815,7 @@ function MapLayout.generate(): { Piece }
 		local id = string.format("%s%02d", prefixes[artPath], counters[artPath])
 		for _ = 1, 200 do
 			local piece = fixed(id, artPath, group, 0, 0, 0, 0)
-			piece.scale = pick(SCALES)
+			piece.scale = pick(FAR_SCALES)
 			piece.yaw = pick(YAWS)
 			local half = MapLayout.footprint(piece) -- centred on the origin: half extents
 			local hx, hz = half.maxX, half.maxZ
@@ -710,10 +852,13 @@ function MapLayout.generate(): { Piece }
 	for _, piece in generated do
 		table.insert(list, piece)
 	end
-	for _, piece in dressingPieces() do
+	for _, piece in dressing do
 		table.insert(list, piece)
 	end
-	for _, piece in infraPieces() do
+	for _, piece in infra do
+		table.insert(list, piece)
+	end
+	for _, piece in greeneryPieces() do
 		table.insert(list, piece)
 	end
 	return list
@@ -725,6 +870,27 @@ function MapLayout.pieces(): { Piece }
 		cached = MapLayout.generate()
 	end
 	return cached :: { Piece }
+end
+
+-- CM2-VIBE2: the largest uncovered stretch of [lo, hi] when every interval {from, to} is open
+-- ground to nothing (a sight line through the tree wall). Pure; the input is not mutated.
+function MapLayout.sightGap(intervals: { { number } }, lo: number, hi: number): number
+	local sorted: { { number } } = table.clone(intervals)
+	table.sort(sorted, function(left: { number }, right: { number })
+		return left[1] < right[1]
+	end)
+	local largest = 0
+	local covered = lo
+	for _, interval in sorted do
+		if interval[1] > covered then
+			largest = math.max(largest, math.min(interval[1], hi) - covered)
+		end
+		covered = math.max(covered, interval[2])
+		if covered >= hi then
+			return largest
+		end
+	end
+	return math.max(largest, hi - covered)
 end
 
 function MapLayout.budget(pieces: { Piece }): (number, number, number)
