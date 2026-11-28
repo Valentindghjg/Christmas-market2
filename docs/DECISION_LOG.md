@@ -444,3 +444,11 @@ Source: owner chat 2026-11-28 late evening (German), relayed by the parallel "Ba
 - C3: step 41 queue gap check `gap >= 3` -> `gap >= 2.5` (slots 3.5 apart, readings 2.97/3.0/3.1, NPCs never collide with each other; 2.5 still clears a scaled R15 body of about 2.2).
 - D4: step 37 PASS x3 in Phase A, so the RC5 "visit:3 vanished before WaitingAtCar" is recorded as a flake with these readings; no step 37 code change (the 37d snap flake stays CM2-NPCSNAP).
 - No comparison run against `a8c8ef3`: the Studio client is capped near 15 FPS on both builds, so it cannot separate a client regression from noise. If devices show low FPS, the first lever is `Lighting.Technology` "ShadowMap" (not in this task).
+
+## 2026-11-29 — Hub listing: experience name, promo text, translations, icon (owner)
+Relayed by the parallel UI session, which made the Hub changes with the owner's OK and verified them via the API. Marketing text only; no code, no product, no publication.
+- Experience name (English source): "Sell Christmas Trees [1st Advent Special]". Translations: de "Weihnachtsbäume verkaufen [1. Advent Special]", fr "Vends des sapins de Noël [Spécial 1er Avent]", es "Vende árboles de Navidad [Especial 1.er Adviento]", pt "Venda árvores de Natal [Especial 1º Advento]". The in-game title stays "Christmas Tree Village" (PRODUCT_SPEC).
+- Promotional text (Hub maximum 25 characters): "🎄 Sell trees, get rich!".
+- Description: the de/fr/es/pt translations were rewritten by hand (du/tu form, errors fixed); the English source is unchanged (705 characters).
+- Icon: the owner chose a new square icon, prepared locally as `marketing/icon_symbol_512.png` (not committed). The owner uploads it; OPEN until uploaded (RELEASE_CHECKLIST B5.3b). Thumbnail: the owner keeps the current one.
+- No new tasks (owner: "Nach rc6 keine neuen aufgaben").
