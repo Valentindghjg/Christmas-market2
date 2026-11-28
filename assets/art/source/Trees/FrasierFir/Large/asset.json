@@ -3,13 +3,13 @@
 	"artPath": "Trees/FrasierFir/Large",
 	"displayName": "Fraser Fir Large",
 	"tier": "A",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 1200,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": "93358112749882",
-		"sourceSha256": "ecb9a30c424c4f943d9f254cc76fbe8c58dc95be594503d1836c6f96c4418f24",
-		"uploadedAt": "2026-11-24T18:16:24Z"
+		"modelAssetId": "117687891030972",
+		"sourceSha256": "f3dab47e79524b5663c48d68bad99c3913e1e6c2e08e5a178b2ce744f454d504",
+		"uploadedAt": "2026-11-28T19:55:07Z"
 	}
 }

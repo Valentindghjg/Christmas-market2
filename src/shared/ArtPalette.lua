@@ -62,6 +62,12 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	ForestNeedleShade = { rgb = { 24, 88, 48 }, material = "SmoothPlastic" },
 	NeedleLushDeep = { rgb = { 30, 110, 76 }, material = "SmoothPlastic" },
 	NeedleLushDeepShade = { rgb = { 18, 76, 54 }, material = "SmoothPlastic" },
+	NeedleLushGreen = { rgb = { 46, 136, 72 }, material = "SmoothPlastic" },
+	NeedleLushGreenShade = { rgb = { 28, 96, 54 }, material = "SmoothPlastic" },
+	NeedleLushSage = { rgb = { 80, 142, 106 }, material = "SmoothPlastic" },
+	NeedleLushSageShade = { rgb = { 52, 104, 78 }, material = "SmoothPlastic" },
+	NeedleLushBlue = { rgb = { 84, 136, 160 }, material = "SmoothPlastic" },
+	NeedleLushBlueShade = { rgb = { 54, 98, 124 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette

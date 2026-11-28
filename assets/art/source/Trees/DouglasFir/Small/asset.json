@@ -3,13 +3,13 @@
 	"artPath": "Trees/DouglasFir/Small",
 	"displayName": "Douglas Fir Small",
 	"tier": "A",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 800,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": "85476281495620",
-		"sourceSha256": "c61ba874bade9028513198dfb3befefcf4682bba95040c2fc7c801ba68095bb4",
-		"uploadedAt": "2026-11-24T18:15:23Z"
+		"modelAssetId": "129645197810666",
+		"sourceSha256": "86cd1e6f1818f2877a84a92dd3a9c6fd38f218e19df6c096edfe7636a40c08b0",
+		"uploadedAt": "2026-11-28T19:53:51Z"
 	}
 }

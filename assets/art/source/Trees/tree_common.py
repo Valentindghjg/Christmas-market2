@@ -22,55 +22,59 @@ SPECIAL_SIZE = {"H": 10.4, "R": 3.3}
 
 # Species table (plan CM2-12). r: factor x class R, or "abs" for an absolute radius.
 # tiers: per size. t: visible trunk / H. taper: radius loss bottom -> top tier.
-# overlap: tier height x n / crown. p, inner: star rim points and notch ratio.
+# hf: tier height / crown (CM2-VIBE5). p, inner: star rim points and notch ratio.
 # droop: point drop as a fraction of tier height (negative = tips turn up).
-# snow: snow band as a fraction of tier height. accent: extra parts.
+# snow: snow share of a tier's visible band (step / h). accent: extra parts.
+# p_size: per-size p override (CM2-VIBE5 budget fallback: FrasierFir Small 8 -> 7, 800 tris).
+# CM2-VIBE5: 8 / 9 / 10 overlapping tiers (specials 10), lush keys; B3 sets the specials' keys.
 SPECIES = {
     "DouglasFir": {
-        "needle": "NeedleGreen", "core": "NeedleGreenShade", "r": 1.0,
-        "tiers": {"Small": 4, "Medium": 5, "Large": 6},
-        "t": 0.138, "taper": 0.75, "overlap": 1.15, "p": 9, "inner": 0.88,
-        "droop": 0.102, "snow": 0.40, "leader": 0.10, "trunk_top": None, "accent": None, "seed": 101,
+        "needle": "NeedleLushGreen", "core": "NeedleLushGreenShade", "r": 1.0,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.138, "taper": 0.75, "hf": 0.34, "p": 9, "inner": 0.88,
+        "droop": 0.102, "snow": 0.27,  # plan 0.45; VIBE5 round 3 (drooping points read white-dominant)
+        "leader": 0.10, "trunk_top": None, "accent": None, "seed": 101,
     },
     "FrasierFir": {
-        "needle": "NeedleDeep", "core": "NeedleDeepShade", "r": 0.85,
-        "tiers": {"Small": 5, "Medium": 6, "Large": 7},
-        "t": 0.10, "taper": 0.80, "overlap": 1.19, "p": 8, "inner": 0.82,
-        "droop": -0.06, "snow": 0.345, "leader": 0.10, "trunk_top": None, "accent": "frost", "seed": 202,
+        "needle": "NeedleLushDeep", "core": "NeedleLushDeepShade", "r": 0.85,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.10, "taper": 0.80, "hf": 0.34, "p": 8, "inner": 0.82,
+        "droop": -0.06, "snow": 0.40, "p_size": {"Small": 7},
+        "leader": 0.10, "trunk_top": None, "accent": "frost", "seed": 202,
     },
     "NobleFir": {
-        "needle": "NeedleSage", "core": "NeedleSageShade", "r": 1.0,
-        "tiers": {"Small": 3, "Medium": 4, "Large": 5},
-        "t": 0.14, "taper": 0.70, "overlap": 0.85, "p": 7, "inner": 0.70,
-        "droop": -0.04, "snow": 0.40, "leader": 0.10, "trunk_top": 0.85, "accent": None, "seed": 303,
+        "needle": "NeedleLushSage", "core": "NeedleLushSageShade", "r": 1.0,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.14, "taper": 0.70, "hf": 0.30, "p": 7, "inner": 0.70,
+        "droop": -0.04, "snow": 0.50, "leader": 0.10, "trunk_top": None, "accent": None, "seed": 303,  # was 0.85: poked through the top tier (VIBE5)
     },
     "BlueSpruce": {
-        "needle": "NeedleBlue", "core": "NeedleBlueShade", "r": 1.0,
-        "tiers": {"Small": 5, "Medium": 6, "Large": 7},
-        "t": 0.08, "taper": 0.82, "overlap": 1.11, "p": 11, "inner": 0.86,
-        "droop": 0.0, "snow": 0.2875, "leader": 0.14, "trunk_top": None, "accent": None, "seed": 404,
+        "needle": "NeedleLushBlue", "core": "NeedleLushBlueShade", "r": 1.0,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.08, "taper": 0.82, "hf": 0.34, "p": 11, "inner": 0.86,
+        "droop": 0.0, "snow": 0.35, "leader": 0.14, "trunk_top": None, "accent": None, "seed": 404,
     },
     "FrostcrownFir": {
         "needle": "NeedleSilver", "core": "NeedleSilverShade", "r": "abs",
-        "tiers": {"Large": 6}, "special": True,
-        "t": 0.10, "taper": 0.75, "overlap": 1.15, "p": 9, "inner": 0.78,
-        "droop": 0.10, "snow": 0.5175, "leader": 0.10, "trunk_top": None, "accent": "frost+topper", "seed": 505,
+        "tiers": {"Large": 10}, "special": True,
+        "t": 0.10, "taper": 0.75, "hf": 0.34, "p": 9, "inner": 0.78,
+        "droop": 0.10, "snow": 0.60, "leader": 0.10, "trunk_top": None, "accent": "frost+topper", "seed": 505,
     },
     "HollyberrySpruce": {
         "needle": "NeedleDeep", "core": "NeedleDeepShade", "r": "abs",
-        "tiers": {"Large": 7}, "special": True,
-        "t": 0.08, "taper": 0.82, "overlap": 1.11, "p": 11, "inner": 0.86,
-        "droop": 0.0, "snow": 0.345, "leader": 0.10, "trunk_top": None, "accent": "berries", "seed": 606,
+        "tiers": {"Large": 10}, "special": True,
+        "t": 0.08, "taper": 0.82, "hf": 0.34, "p": 11, "inner": 0.86,
+        "droop": 0.0, "snow": 0.40, "leader": 0.10, "trunk_top": None, "accent": "berries", "seed": 606,
     },
 }
 
 R_TOP = 0.15  # top ring radius of a tier, as a fraction of its rim radius
-SNOW_FROM = 0.5  # snow band starts at this fraction of the tier height
+SNOW_OVER = 0.03  # snow band ends this fraction of the tier height above the next tier's base (plan 0.10; VIBE5 round 2)
 SNOW_SCALE = 1.04
 SNOW_LIFT = 0.06  # studs above the tier surface
 FROST_DEPTH = 0.12  # frost underside depth, fraction of tier height
 FROST_INNER = 0.88  # frost skirt narrows to this fraction of the rim radius
-CORE_RATIO = 0.55
+CORE_RATIO = 0.45
 TOPPER_SIZE = 1.0  # star across (studs)
 TOPPER_THICK = 0.3
 TOPPER_LIFT = 0.45  # star centre above the leader tip
@@ -172,18 +176,19 @@ def build(species, size):
     H = cls["H"]
     R = cls["R"] if sp["r"] == "abs" else cls["R"] * sp["r"]
     n = sp["tiers"][size]
-    p, inner, droop, taper = sp["p"], sp["inner"], sp["droop"], sp["taper"]
+    p, inner, droop, taper = sp.get("p_size", {}).get(size, sp["p"]), sp["inner"], sp["droop"], sp["taper"]
     accent = sp["accent"] or ""
     K.seed(sp["seed"] + list(SIZES).index(size))
 
     tip = H - (TOPPER_LIFT + TOPPER_SIZE / 2 if "topper" in accent else 0.0)
     leader_h = sp["leader"] * H
     crown_top = tip - 0.85 * leader_h  # leader base sinks 15% into the top tier
-    h_guess = (crown_top - sp["t"] * H) / n * sp["overlap"]
+    h_guess = (crown_top - sp["t"] * H) * sp["hf"]
     base = sp["t"] * H + max(droop, 0.0) * h_guess  # bottom points end at t x H
     crown = crown_top - base
-    h = crown / n * sp["overlap"]
+    h = sp["hf"] * crown
     step = (crown - h) / (n - 1)
+    s_vis = step / h  # visible band of a tier, as a fraction of its height
 
     tiers = []
     for i in range(n):
@@ -197,21 +202,18 @@ def build(species, size):
     trunk_top = (sp["trunk_top"] or 0.0) * H or base + 0.5 * crown
     K.cylinder("Trunk", "BarkBrown", 0.11 * R, trunk_top, (0, 0, trunk_top / 2), verts=6)
     K.cone("RootFlare", "BarkBrownShade", 0.2 * R, 0.11 * R, 0.04 * H, (0, 0, 0.02 * H), verts=6)
-    # dark core under and inside each tier
-    for tier in tiers:
-        depth = tier["h"] * 1.12
-        K.cone("NeedlesCore", sp["core"], CORE_RATIO * tier["R"], 0.0, depth,
-               (0, 0, tier["z"] - 0.12 * tier["h"] + depth / 2), verts=8)
-    # needle tiers and leader
-    for tier in tiers:
+    # one dark core inside the whole crown
+    K.cone("NeedlesCore", sp["core"], CORE_RATIO * R, 0.0, crown, (0, 0, base + crown / 2), verts=8)
+    # needle tiers (tops hidden in the next tier, except the top one) and leader
+    for i, tier in enumerate(tiers):
         star_cone("Needles", sp["needle"], tier["R"], R_TOP * tier["R"], tier["h"], (0, 0, tier["z"]),
-                  tier["twist"], p, inner, droop)
+                  tier["twist"], p, inner, droop, cap_top=i == n - 1)
     K.cone("Leader", sp["needle"], 0.12 * R, 0.0, leader_h, (0, 0, tip - leader_h / 2), verts=6)
     # snow band on every tier (its bottom lies inside the tier)
-    for tier in tiers:
-        s = _tier_band(tier, SNOW_FROM, SNOW_FROM + sp["snow"], SNOW_SCALE, SNOW_LIFT)
+    for i, tier in enumerate(tiers):
+        s = _tier_band(tier, (1 - sp["snow"]) * s_vis, s_vis + SNOW_OVER, SNOW_SCALE, SNOW_LIFT)
         star_cone("Snow", "SnowWhite", s["R"], s["r_top"], s["depth"], (0, 0, s["z"]), s["twist"], p,
-                  s["inner"], s["droop"], cap_bottom=False)
+                  s["inner"], s["droop"], cap_bottom=False, cap_top=i == n - 1)
     # accents
     if "frost" in accent:
         # silvery underside: the tier rim mirrored downwards (flipped about X)
