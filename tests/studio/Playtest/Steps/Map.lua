@@ -258,6 +258,41 @@ return function(ctx: any)
 			check(folder:GetAttribute("HiddenRows") == hidden, context .. ": HiddenRows attribute is wrong")
 		end
 
+		-- CM2-VIBE2: the lot ground and the expansion pad are warm straw (palette LotStraw, matte Sand).
+		local ArtPalette = require(Shared:WaitForChild("ArtPalette")) :: any
+		local straw = ArtPalette.LotStraw
+		local function checkStraw(owner: Instance?, name: string, context: string)
+			local ground = owner and owner:FindFirstChild(name)
+			check(ground ~= nil and ground:IsA("BasePart"), string.format("%s: no %s", context, name))
+			local part = ground :: BasePart
+			local color = string.format(
+				"%d,%d,%d",
+				math.round(part.Color.R * 255),
+				math.round(part.Color.G * 255),
+				math.round(part.Color.B * 255)
+			)
+			local expected = table.concat(straw.rgb, ",")
+			check(
+				color == expected and part.Material == Enum.Material[straw.material],
+				string.format(
+					"%s: lot ground %s (%s), expected %s %s",
+					context,
+					color,
+					part.Material.Name,
+					expected,
+					straw.material
+				)
+			)
+		end
+		for index = 1, 6 do
+			local name = string.format("Plot_%02d", index)
+			checkStraw(plotFolder(name), "LotGround", name)
+		end
+		local function checkPad(context: string)
+			local visuals = (plotModel :: Instance):FindFirstChild("ProgressionVisuals")
+			checkStraw(visuals, "LotExpansionPad", plotId .. " " .. context)
+		end
+
 		local hiddenCounts: { number } = {}
 		local ok, failure = pcall(function()
 			for level = 0, MapLayout.MAX_LEVEL do
@@ -274,11 +309,18 @@ return function(ctx: any)
 			end
 			check(WorldService.applyLotExpansionVisual(plotId, 1), "applyLotExpansionVisual(1) failed")
 			expectRows(1, "applyLotExpansionVisual 1")
+			checkPad("level 1")
 		end)
 		check(WorldService.applyLotExpansionVisual(plotId, prev), "restoring the lot level failed")
 		expectRows(MapLayout.hiddenRowCount(prev), "restored level " .. tostring(prev))
+		checkPad("restored level " .. tostring(prev))
 		check(ok, tostring(failure))
-		return string.format("hidden %s; restored level %s", table.concat(hiddenCounts, ","), tostring(prev))
+		return string.format(
+			"hidden %s; restored level %s; lot ground %s",
+			table.concat(hiddenCounts, ","),
+			tostring(prev),
+			table.concat(straw.rgb, ",")
+		)
 	end)
 
 	-- Step 69 (CM2-FLICK, read-only): flat ground-level Parts must not share a top height where

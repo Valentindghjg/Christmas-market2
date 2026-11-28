@@ -4,6 +4,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
+local ArtPalette = require(Shared:WaitForChild("ArtPalette"))
 local AssetCatalog = require(Shared:WaitForChild("AssetCatalog"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -715,8 +716,8 @@ function WorldService.build()
 			"LotGround",
 			Vector3.new(80, 0.5, 54),
 			center + Vector3.new(0, 0.3, 0),
-			Color3.fromRGB(224, 239, 244),
-			Enum.Material.Snow
+			paletteColor("LotStraw"),
+			Enum.Material[ArtPalette.LotStraw.material]
 		)
 		ground.CanCollide = true
 		plot.PrimaryPart = ground
@@ -813,8 +814,8 @@ function WorldService.applyLotExpansionVisual(plotId: string, level: number)
 		"LotExpansionPad",
 		Vector3.new(80, 0.18, 54 + depth * growth),
 		(plot.PrimaryPart :: BasePart).Position + Vector3.new(0, -0.05, plotFacing(plot) * (-(depth / 2) * growth)),
-		Color3.fromRGB(224, 239, 244),
-		Enum.Material.Snow
+		paletteColor("LotStraw"),
+		Enum.Material[ArtPalette.LotStraw.material]
 	)
 	pad:SetAttribute("LotExpansionLevel", growth)
 	plot:SetAttribute("LotExpansionLevel", growth)
