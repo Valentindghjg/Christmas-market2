@@ -96,3 +96,10 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Own decisions (accepted, minor): shared wood-ring options table, Advent rail button found by path, `DayLabel.AutoLocalize` false, UICorner on LotStatusLabel, toast `card()` then `pill`, `pressRail` without click sound, `RailIcon` attribute, rail labels `teamButton`/`finderButton` shortened.
 - Open: (a) long rail labels beside the icon on the 118 px compact rail, Studio probe only; (b) the toast badge does not fade with `animateToast` (needs a recursive fade of the badge parts; follow-up for VIBE4f).
 - Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
+
+## 2026-11-28 CM2-VIBE4f Placement bars: segmented sizes, toggles, stepper, one primary action (tier M, branch ui/vibe4)
+- Changes: `UiTheme.stockingBarLayout` (11-cell single row, 6-unit two rows, desktop frame 12 px up), `Localization` keys, `StockingMode` (S/M/L segments, wells, Row/Return toggles, icon-only spacing stepper, R key cap, plaque, waiting count, info icon), `BreakAreaMode` (SizeSmall, icons, plaque), tests.
+- Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 876 run, 876 passed, 0 failed (873 + 3); `ui_scan` 0 hits; rojo build PASS.
+- Own decisions (accepted, minor): KeyCap sibling of Rotate, `UiKit.clearIcon` on compact, `restyle` helper only on state change, ListWell flat fallback for wells and key cap.
+- Reviewer fixes (main-session decisions): F key restored as "next size with trees" (`nextSize`, wraps, no-op if none); GapDown/GapUp icon-only (`IconCenter`, empty text); `stockingStoreHint` en/de updated to "Return tree" / "Baum zurück". Unused `stockingHeader*`, `stockingSize` keys stay.
+- Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
