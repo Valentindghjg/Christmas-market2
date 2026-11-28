@@ -283,6 +283,7 @@ end
 local function updateSizeButtons()
 	for size, button in pairs(sizeButtons) do
 		button.BackgroundColor3 = if size == selectedSize then SELECTED else SAND
+		UiKit.setSelected(button, size == selectedSize)
 	end
 end
 

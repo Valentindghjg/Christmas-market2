@@ -279,6 +279,7 @@ render = function(data)
 	for size, button in pairs(sizeButtons) do
 		button.Visible = owner
 		button.BackgroundColor3 = if size == data.size then SELECTED else SAND
+		UiKit.setSelected(button, size == data.size)
 	end
 	-- Solo saves have no invite code, so the owner gets no New code button (CM2-UVF6).
 	newCode.Visible = owner and not solo

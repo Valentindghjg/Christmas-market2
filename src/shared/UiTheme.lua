@@ -106,6 +106,8 @@ export type SupplierRowLayout = {
 	plus: Box,
 	max: Box,
 	sell: Box?,
+	badge: Box?,
+	chip: Box?,
 }
 
 export type PricingCardLayout = {
@@ -918,13 +920,40 @@ function UiTheme.supplierRowLayout(pageWidth: number, sellView: boolean, compact
 	-- Compact (22a3c): the text takes its own 44 px line and the controls sit below it.
 	local stacked = compact == true
 	local y = if stacked then 44 else 0
+	-- CM2-VIBE4g: a tree badge (36 px) and, in the buy view, a demand chip (100 px) take room from the
+	-- text; below 140 px of text the chip drops out first, then the badge. Compact keeps neither.
+	local textX = 0
+	local textW = if stacked then W else math.max(0, W - 208 - o)
+	local badge: Box? = nil
+	local chip: Box? = nil
+	if not stacked then
+		badge = box(0, 4, 36, 36)
+		textX = 44
+		textW = W - 208 - o - 44
+		if not sellView then
+			chip = box(W - 208 - 108, 11, 100, 22)
+			textW -= 112
+		end
+		if textW < 140 and chip ~= nil then
+			chip = nil
+			textW += 112
+		end
+		if textW < 140 then
+			badge = nil
+			textX = 0
+			textW += 44
+		end
+		textW = math.max(0, textW)
+	end
 	return {
-		text = if stacked then box(0, 0, W, 44) else box(0, 0, math.max(0, W - 208 - o), 44),
+		text = if stacked then box(0, 0, W, 44) else box(textX, 0, textW, 44),
 		minus = box(W - 200 - o, y, 44, 44),
 		qty = box(W - 152 - o, y, 44, 44),
 		plus = box(W - 104 - o, y, 44, 44),
 		max = box(W - 56 - o, y, 56, 44),
 		sell = if sellView then box(W - 96, y, 96, 44) else nil,
+		badge = badge,
+		chip = chip,
 	}
 end
 

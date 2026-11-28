@@ -867,6 +867,52 @@ return function(t)
 		end
 	end)
 
+	-- CM2-VIBE4g: the tree badge and the demand chip join the row; text keeps 140 px or they drop out.
+	t.test("supplier row boxes", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { size.w, size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, size)
+		end
+		for _, size in ipairs(sizes) do
+			local m, body = supplierBody(size)
+			for _, sellView in ipairs({ false, true }) do
+				local row = UiTheme.supplierRowLayout(body.w, sellView, m.compact)
+				local boxes = { row.text, row.minus, row.qty, row.plus, row.max }
+				for _, optional in ipairs({ row.badge, row.chip, row.sell }) do
+					if optional then
+						table.insert(boxes, optional)
+					end
+				end
+				for index, b in ipairs(boxes) do
+					for other = index + 1, #boxes do
+						expect.falsy(UiTheme.overlaps(b, boxes[other]))
+					end
+				end
+				if row.badge or row.chip then
+					expect.truthy(row.text.w >= 140)
+				end
+				if sellView then
+					expect.equal(row.chip, nil)
+				end
+				if m.compact then
+					expect.equal(row.badge, nil)
+					expect.equal(row.chip, nil)
+				end
+			end
+		end
+	end)
+
+	t.test("supplier row decor at 1920", function()
+		local m, body = supplierBody({ 1920, 1022 })
+		local row = UiTheme.supplierRowLayout(body.w, false, m.compact)
+		expect.truthy(row.badge ~= nil)
+		expect.truthy(row.chip ~= nil)
+		expect.equal(row.text.x, 44)
+	end)
+
 	t.test("Pricing card fits the page and keeps 44 px controls (CM2-UVF12)", function()
 		for _, size in ipairs({ { 666, 374 }, { 667, 375 }, { 666, 324 }, { 780, 302 } }) do
 			local m = UiTheme.metrics(size[1], size[2])
@@ -1138,7 +1184,8 @@ return function(t)
 			local a, b = plain[id] :: UiTheme.Box, explicit[id] :: UiTheme.Box
 			expectBox(a, b.x, b.y, b.w, b.h)
 		end
-		expect.equal(plain.text.w, 400)
+		expect.equal(plain.text.w, 356)
+		expect.equal(plain.text.x, 44)
 	end)
 
 	-- CM2-UICLIP: the ClipInset constants and helpers.

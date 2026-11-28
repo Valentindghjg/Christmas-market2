@@ -71,7 +71,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	UiKit.cornerClose(closeButton)
 	local cashLabel = UiKit.label(frame, "ManagerCash", "", UiTheme.TextSize.Chip, true)
 	cashLabel.TextXAlignment = Enum.TextXAlignment.Right
-	cashLabel.TextColor3 = colors.GoldText
+	UiKit.setCardKind(cashLabel, "tint", "Primary")
 	cashLabel.Visible = false
 
 	local tabBar = Instance.new("ScrollingFrame")
@@ -185,7 +185,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local function updateTabs(animate: boolean?)
 		for tabId, tabButton in pairs(tabButtons) do
 			local selected = tabId == selectedId
-			tabButton.BackgroundColor3 = if selected then colors.Selected else colors.Sand
+			UiKit.setFill(tabButton, if selected then colors.Primary else colors.Sand)
 			UiKit.setSelected(tabButton, selected)
 			if tabButton:GetAttribute("IconName") ~= nil then
 				UiKit.setIconAccent(tabButton, selected)

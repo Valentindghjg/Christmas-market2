@@ -34,6 +34,7 @@ bar.Active = false
 bar.Visible = false
 bar.Parent = gui
 UiKit.card(bar)
+UiKit.festive(bar, { garland = false })
 
 local hintText = UiKit.label(bar, "HintText", "", BAR.textSize)
 hintText.TextWrapped = true
@@ -85,6 +86,9 @@ local function applyLayout()
 	skipButton.Size = UDim2.fromOffset(layout.skip.w, layout.skip.h)
 	textShown = layout.showText
 	hintText.Visible = layout.showText
+	if layout.showText then
+		UiKit.setIcon(hintText, "info", "left")
+	end
 end
 
 local function setDocked(value: boolean)

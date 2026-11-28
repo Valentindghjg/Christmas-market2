@@ -33,11 +33,9 @@ local corner = UiKit.corner
 
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
-local SELECTED = UiKit.Colors.Selected
 local GOLD_TEXT = UiKit.Colors.GoldText
 local PRIMARY = UiKit.Colors.Primary
 local SAND = UiKit.Colors.Sand
-local DARK = UiKit.Colors.DarkText
 
 local ERROR_KEYS: { [string]: string } = {
 	AlreadyClaimed = "rewardErrorClaimed",
@@ -314,9 +312,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		local claimable = dailyClaimable()
 		local nextDay = dailyNext()
 		for index, label in ipairs(dayLabels) do
-			local color = if index == nextDay and claimable then SELECTED elseif index < nextDay then SAND else ROW
+			local color = if index == nextDay and claimable then PRIMARY elseif index < nextDay then SAND else ROW
 			label.BackgroundColor3 = color
-			label.TextColor3 = DARK
+			label.TextColor3 = UiKit.textOn(color)
 		end
 		if claimable then
 			setButton(dailyButton, localizedFormat("dailyClaim", nextDay), not inFlight)

@@ -36,6 +36,10 @@ type Row = {
 	plus: TextButton,
 	max: TextButton,
 	sell: TextButton,
+	badge: Frame,
+	chip: TextLabel,
+	well: Frame,
+	demandKind: string?,
 }
 
 local SupplierTab = {}
@@ -43,6 +47,7 @@ local SupplierTab = {}
 local SIZE_KEYS = { Small = "sizeSmall", Medium = "sizeMedium", Large = "sizeLarge" }
 local DISABLED_TRANSPARENCY = 0.45
 local CART_PREVIEW_LINES = 3
+local CHIP_MIN_TEXT = 10
 
 local function speciesName(speciesId: string): string
 	local tree = GameConfig.Trees[speciesId]
@@ -119,10 +124,22 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 
 	local orderButton = UiKit.button(page, "OrderTrees", localized("placeOrder"), colors.Primary, 15)
 	local clearButton = UiKit.button(page, "ClearCart", localized("clearCart"), colors.Sand, 13)
+	-- CM2-VIBE4g: a warm sand card behind the cart controls (placed in applyLayout).
+	local cartCard = Instance.new("Frame")
+	cartCard.Name = "CartCard"
+	cartCard.BackgroundColor3 = colors.Sand
+	cartCard.BorderSizePixel = 0
+	cartCard.ZIndex = 0
+	cartCard.Active = false
+	cartCard.Interactable = false
+	cartCard.Parent = page
+	UiKit.corner(cartCard, UiTheme.CornerRadius.Panel)
+	UiKit.setCardKind(cartCard, "cardSand")
 	local recommendButton = UiKit.button(page, "AddRecommended", localized("loading"), colors.Sand, 13)
 	local status = UiKit.label(page, "SupplierStatus", localized("loading"), 13)
 	local cartInfo = UiKit.label(page, "CartInfo", "", 13)
 	local cartLines = UiKit.label(page, "CartLines", "", 13)
+	cartInfo.FontFace = UiTheme.fontFace("Title")
 	local sellHint = UiKit.label(page, "SellHint", localizedFormat("sellBackHint", sellBackPercent()), 13)
 	for _, wrapped in ipairs({ cartInfo, cartLines, sellHint }) do
 		wrapped.TextWrapped = true
@@ -146,6 +163,29 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 			frame.BackgroundTransparency = 1
 			frame.BorderSizePixel = 0
 			frame.Parent = page
+			-- CM2-VIBE4g: the sand well sits behind the stepper; the badge and demand chip decorate the row.
+			local well = Instance.new("Frame")
+			well.Name = "StepWell"
+			well.BackgroundColor3 = colors.Sand
+			well.BorderSizePixel = 0
+			well.ZIndex = 0
+			well.Active = false
+			well.Interactable = false
+			well.Parent = frame
+			UiKit.corner(well, UiTheme.CornerRadius.Button)
+			UiKit.setCardKind(well, "well")
+			local badge = UiKit.iconBadge(frame, "tree", 36, "PineTint", "Pine")
+			local chip = UiKit.label(frame, "DemandChip", "", UiTheme.TextSize.Small)
+			chip.FontFace = UiTheme.fontFace("Title")
+			chip.TextXAlignment = Enum.TextXAlignment.Center
+			chip.TextScaled = true
+			chip.Active = false
+			local chipLimit = Instance.new("UITextSizeConstraint")
+			chipLimit.MaxTextSize = UiTheme.TextSize.Small
+			chipLimit.MinTextSize = CHIP_MIN_TEXT
+			chipLimit.Parent = chip
+			UiKit.corner(chip, UiTheme.CornerRadius.Button)
+			UiKit.setCardKind(chip, "tint", "Muted")
 			local qty = UiKit.label(frame, "Qty", "0", 15)
 			qty.TextXAlignment = Enum.TextXAlignment.Center
 			local row: Row = {
@@ -165,6 +205,10 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 				plus = UiKit.button(frame, "Plus", "+", colors.Sand, 17),
 				max = UiKit.button(frame, "Max", localized("maxButton"), colors.Sand, 13),
 				sell = UiKit.button(frame, "Sell", "", colors.Primary, 12),
+				badge = badge,
+				chip = chip,
+				well = well,
+				demandKind = nil,
 			}
 			table.insert(rows, row)
 		end
@@ -317,6 +361,19 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 			else "supplierBuyRowInfo"
 		local info = localizedFormat(infoKey, number(wholesale[row.key]), number(stock[row.key]))
 		row.info.Text = info
+		local demandKind = if demand[row.key] == "High"
+			then "High"
+			elseif demand[row.key] == "Low" then "Low"
+			else "Normal"
+		row.chip.Text = localized("demand" .. demandKind)
+		if row.demandKind ~= demandKind then
+			row.demandKind = demandKind
+			UiKit.setCardKind(
+				row.chip,
+				"tint",
+				if demandKind == "High" then "Valid" elseif demandKind == "Low" then "Brick" else "Muted"
+			)
+		end
 		local count = cart[row.key] or 0
 		row.qty.Text = tostring(count)
 		local canAdd = lastSummary ~= nil and SupplierCart.maxAdd(cart, row.speciesId, row.sizeId, limits()) >= 1
@@ -373,15 +430,16 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 
 	local function renderView()
 		local buy = mode == "Buy"
-		modeBuy.BackgroundColor3 = if buy then colors.Selected else colors.Sand
+		UiKit.setFill(modeBuy, if buy then colors.Selected else colors.Sand)
 		UiKit.setSelected(modeBuy, buy)
-		modeSell.BackgroundColor3 = if buy then colors.Sand else colors.Selected
+		UiKit.setFill(modeSell, if buy then colors.Sand else colors.Selected)
 		UiKit.setSelected(modeSell, not buy)
 		orderButton.Visible = buy
 		clearButton.Visible = buy
 		recommendButton.Visible = buy
 		cartInfo.Visible = buy
 		cartLines.Visible = buy
+		cartCard.Visible = buy
 		sellHint.Visible = not buy
 
 		orderRowCount = if buy then #OrderStatus.rows(orderMemory, os.clock()) else 0
@@ -413,6 +471,20 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 				place(row.qty, rowLayout.qty)
 				place(row.plus, rowLayout.plus)
 				place(row.max, rowLayout.max)
+				place(row.well, {
+					x = rowLayout.minus.x - 2,
+					y = rowLayout.minus.y - 2,
+					w = rowLayout.plus.x + rowLayout.plus.w - rowLayout.minus.x + 4,
+					h = rowLayout.minus.h + 4,
+				})
+				row.badge.Visible = rowLayout.badge ~= nil
+				if rowLayout.badge then
+					place(row.badge, rowLayout.badge)
+				end
+				row.chip.Visible = buy and rowLayout.chip ~= nil
+				if rowLayout.chip then
+					place(row.chip, rowLayout.chip)
+				end
 				if rowLayout.sell then
 					place(row.sell, rowLayout.sell)
 				end
@@ -470,6 +542,15 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		place(status, layout.status)
 		place(cartInfo, layout.cartInfo)
 		place(cartLines, layout.cartLines)
+		local cartBoxes = { layout.placeOrder, layout.clear, layout.cartInfo, layout.cartLines }
+		local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
+		for _, placed in ipairs(cartBoxes) do
+			left = math.min(left, placed.x)
+			top = math.min(top, placed.y)
+			right = math.max(right, placed.x + placed.w)
+			bottom = math.max(bottom, placed.y + placed.h)
+		end
+		place(cartCard, { x = left - 6, y = top - 6, w = right - left + 12, h = bottom - top + 12 })
 		for _, item in ipairs({ refreshLabel, status, cartInfo, cartLines, sellHint, stockingHint, customerLine }) do
 			item.TextSize = layout.textSize
 		end

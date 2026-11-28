@@ -4,6 +4,15 @@ return function(t)
 		require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Localization"))
 	local expect = t.expect
 
+	t.test("demand keys", function()
+		for _, key in ipairs({ "demandHigh", "demandNormal", "demandLow" }) do
+			expect.truthy(Localization.get("en", key) ~= key)
+			expect.truthy(Localization.get("de", key) ~= key)
+		end
+		expect.equal(Localization.get("en", "demandHigh"), "High demand")
+		expect.equal(Localization.get("de", "demandLow"), "Wenig Nachfrage")
+	end)
+
 	t.test("returns German translations", function()
 		expect.equal(Localization.get("de", "cash"), "Geld")
 	end)
@@ -467,7 +476,7 @@ return function(t)
 		expect.equal(Localization.format("en", "adventDoorOpen", 4), "4\nOpen")
 		expect.equal(Localization.format("en", "adventDoorOpened", 4), "4\nOpened")
 		expect.equal(Localization.format("en", "adventDoorLocked", 4), "4\nLocked")
-		for _, key in ipairs({ "demandHigh", "demandLow", "cartMore", "dailyDay", "dailyRewardCash" }) do
+		for _, key in ipairs({ "cartMore", "dailyDay", "dailyRewardCash" }) do
 			expect.equal(Localization.Strings.en[key], nil)
 			expect.equal(Localization.Strings.de[key], nil)
 		end

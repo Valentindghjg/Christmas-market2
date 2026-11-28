@@ -219,6 +219,7 @@ local function render()
 	clearRows()
 	for _, id in ipairs(ShopConfig.Categories) do
 		categoryButtons[id].BackgroundColor3 = if id == selected then SELECTED else SAND
+		UiKit.setSelected(categoryButtons[id], id == selected)
 	end
 	if catalog == nil then
 		return
