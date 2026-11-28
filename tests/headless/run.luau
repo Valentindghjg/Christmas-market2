@@ -287,6 +287,35 @@ do
 		warn("[FAIL] main.server > Notify drains client sends | " .. tostring(err))
 	end
 end
+-- CM2-UIPOLISH: stylua once merged two statements into `f(x)(y).Text = ...` (a call on the call result).
+-- No `name(...)(word` may appear in src; comments are stripped first.
+total += 1
+do
+	local hits: { string } = {}
+	local function scan(dir: string)
+		for _, entry in ipairs(fs.readDir(dir)) do
+			local path = dir .. "/" .. entry
+			if fs.isDir(path) then
+				scan(path)
+			elseif string.match(entry, "%.lua$") then
+				local line = 0
+				for text in string.gmatch(fs.readFile(path) .. "\n", "([^\n]*)\n") do
+					line += 1
+					if string.find(string.gsub(text, "%-%-.*$", ""), "[%w_%]]%b()%([%w_]") then
+						table.insert(hits, path .. ":" .. line)
+					end
+				end
+			end
+		end
+	end
+	scan("src")
+	if #hits == 0 then
+		print("[PASS] src > no merged call statements")
+	else
+		failures += 1
+		warn("[FAIL] src > no merged call statements | " .. table.concat(hits, ", "))
+	end
+end
 -- CM2-VIBE1: both project files must carry the Lighting node of GameConfig.Lighting (Static + Day).
 local serde = require("@lune/serde")
 local function sameValue(actual: any, want: any): boolean

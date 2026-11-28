@@ -1288,17 +1288,37 @@ local function newSnowCap(parent: GuiObject, zIndex: number): Frame
 	return cap
 end
 
--- A snow cap inside the top edge of a single control (no outset, so a clipping rail never cuts it).
-function UiKit.snowCap(target: GuiObject, height: number)
+local snowBound: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- A snow cap along the top edge of a single control (CM2-UIPOLISH): edge to edge over the padded box, overhang px
+-- past each side (default Festive.snowOverhang; pass 0 inside a clipping rail with no inset). Re-lays out when
+-- a UIPadding of the target changes and when the skins finish loading.
+function UiKit.snowCap(target: GuiObject, height: number, overhang: number?)
 	local cap = newSnowCap(target, zLayer.icon)
-	cap.Position = UDim2.fromOffset(0, 0)
-	cap.Size = UDim2.new(1, 0, 0, height)
-	layoutSnow(cap, height)
-	UiSkins.onReady(function()
-		if cap.Parent ~= nil then
-			layoutSnow(cap, height)
+	target:SetAttribute("SnowHeight", height)
+	target:SetAttribute("SnowOverhang", if overhang ~= nil then overhang else festiveTheme.snowOverhang)
+	local function relayout()
+		local capHeight = target:GetAttribute("SnowHeight")
+		local capOverhang = target:GetAttribute("SnowOverhang")
+		if type(capHeight) ~= "number" or type(capOverhang) ~= "number" then
+			return
 		end
-	end)
+		local left, right, top = paddingOf(target)
+		local box = UiTheme.snowCapBox(left, right, top, capOverhang)
+		cap.Position = UDim2.fromOffset(box.x, box.y)
+		cap.Size = UDim2.new(1, box.w, 0, capHeight)
+		layoutSnow(cap, capHeight)
+	end
+	if not snowBound[target] then
+		snowBound[target] = true
+		watchPaddings(target, {}, relayout)
+		UiSkins.onReady(function()
+			if cap.Parent ~= nil then
+				relayout()
+			end
+		end)
+	end
+	relayout()
 end
 
 -- Festive window --------------------------------------------------------------------------------
@@ -1528,7 +1548,7 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 		container.BorderSizePixel = 0
 		container.Active = false
 		container.Interactable = false
-		container.ZIndex = zLayer.skin
+		container.ZIndex = zLayer.icon
 		container.Visible = false
 		container.Parent = host
 		local text = Instance.new("TextLabel")
@@ -1784,7 +1804,8 @@ local CARD_PIECES: { [string]: string } = {
 
 -- CM2-VIBE4c: the skin of a card or plate. kind "tint" tints the white badge with colors[tint]; a text target
 -- then gets Cream outlined text and the tint as its flat fallback fill. kind "none" removes the skin.
-function UiKit.setCardKind(frame: GuiObject, kind: string, tint: string?)
+-- CM2-UIPOLISH: a textColor name with kind "tint" sets that text colour and drops the text outline (calm pill).
+function UiKit.setCardKind(frame: GuiObject, kind: string, tint: string?, textColor: string?)
 	local piece = CARD_PIECES[kind]
 	if kind ~= "tint" then
 		skinWith(frame, piece, nil, nil)
@@ -1794,10 +1815,11 @@ function UiKit.setCardKind(frame: GuiObject, kind: string, tint: string?)
 	if color then
 		frame.BackgroundColor3 = color
 	end
+	local calm = if textColor ~= nil then colors[textColor] else nil
 	if frame:IsA("TextLabel") or frame:IsA("TextButton") then
-		frame.TextColor3 = colors.Cream
+		frame.TextColor3 = calm or colors.Cream
 	end
-	skinWith(frame, piece, color, true)
+	skinWith(frame, piece, color, calm == nil)
 end
 
 -- A drop shadow or dim layer behind a window.
@@ -2624,7 +2646,11 @@ local function styleRailButton(railButton: TextButton, compact: boolean)
 		return
 	end
 	UiKit.setIcon(railButton, icon, "left", compact, "Sand")
-	UiKit.snowCap(railButton, 10 * (if compact then skinTheme.compactDecor else 1))
+	UiKit.snowCap(
+		railButton,
+		10 * (if compact then skinTheme.compactDecor else 1),
+		if compact then 0 else festiveTheme.snowOverhang
+	)
 end
 
 -- Active rail button (its modal is open): Selected fill, thick outline and the accent badge.

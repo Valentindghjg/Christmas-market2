@@ -74,6 +74,22 @@ UiKit.setIcon(dayLabel, "clock", "left", true, "Primary")
 lotStatusLabel.BackgroundTransparency = 0
 UiKit.corner(lotStatusLabel, UiTheme.CornerRadius.Button)
 UiKit.setCardKind(lotStatusLabel, "tint", "Muted")
+-- CM2-UIPOLISH: a sage dot marks Open (the pill keeps Sand and dark text, so state is not hue alone).
+local openDot = Instance.new("Frame")
+openDot.Name = "OpenDot"
+openDot.Size = UDim2.fromOffset(8, 8)
+openDot.AnchorPoint = Vector2.new(0, 0.5)
+openDot.Position = UDim2.new(0, 10, 0.5, 0)
+openDot.BackgroundColor3 = UiKit.Colors.Valid
+openDot.BorderSizePixel = 0
+openDot.ZIndex = UiTheme.Skin.z.icon
+openDot.Active = false
+openDot.Interactable = false
+openDot.Visible = false
+local openDotCorner = Instance.new("UICorner")
+openDotCorner.CornerRadius = UDim.new(0.5, 0)
+openDotCorner.Parent = openDot
+openDot.Parent = lotStatusLabel
 local chipLabels: { [string]: TextLabel } = {
 	Cash = cashLabel,
 	Reputation = reputationLabel,
@@ -191,11 +207,14 @@ updateMiniCards = function()
 	local showDaily = free and player:GetAttribute("DailyClaimable") == true
 	local wanted: { TextButton } = {}
 	if showAdvent then
-		table.insert(wanted, miniAdvent)(miniAdvent:FindFirstChild("Sub") :: TextLabel).Text =
-			localizedFormat("miniAdventSub", doorCount)
+		table.insert(wanted, miniAdvent)
+		local sub = miniAdvent:FindFirstChild("Sub") :: TextLabel
+		sub.Text = localizedFormat("miniAdventSub", doorCount)
 	end
 	if showDaily then
-		table.insert(wanted, miniDaily)(miniDaily:FindFirstChild("Sub") :: TextLabel).Text = localized("miniDailySub")
+		table.insert(wanted, miniDaily)
+		local sub = miniDaily:FindFirstChild("Sub") :: TextLabel
+		sub.Text = localized("miniDailySub")
 	end
 	local boxes = UiTheme.miniCardBoxes(currentMetrics, #wanted)
 	miniAdvent.Visible = false
@@ -278,7 +297,12 @@ local function updateReady()
 		then localized("hudLotOpen")
 		elseif errorCode ~= nil then localized("hudLotPaused")
 		else localized("hudLotClosed")
-	UiKit.setCardKind(lotStatusLabel, "tint", if ready then "Valid" elseif errorCode ~= nil then "Gold" else "Muted")
+	if ready then
+		UiKit.setCardKind(lotStatusLabel, "tint", "Sand", "DarkText")
+	else
+		UiKit.setCardKind(lotStatusLabel, "tint", if errorCode ~= nil then "Gold" else "Muted")
+	end
+	openDot.Visible = ready
 	-- The Lot Manager only works on a running save.
 	lotManagerButton.Visible = ready
 	hideHudButton.Visible = ready

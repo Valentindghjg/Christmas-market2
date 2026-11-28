@@ -25,7 +25,10 @@ function ModalCoordinator.new(): Coordinator
 
 	local function notify()
 		for _, listener in ipairs(table.clone(listeners)) do
-			listener()
+			local ok, err = pcall(listener)
+			if not ok then
+				warn("[ModalCoordinator] listener failed: " .. tostring(err))
+			end
 		end
 	end
 

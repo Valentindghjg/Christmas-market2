@@ -33,7 +33,6 @@ bar.BorderSizePixel = 0
 bar.Active = false
 bar.Visible = false
 bar.Parent = gui
-UiKit.card(bar)
 UiKit.festive(bar, { garland = false })
 
 local hintText = UiKit.label(bar, "HintText", "", BAR.textSize)

@@ -1635,4 +1635,40 @@ return function(t)
 		expect.equal(#UiTheme.miniCardBoxes(UiTheme.metrics(1920, 1022), 2), 2)
 		expect.equal(#UiTheme.miniCardBoxes(UiTheme.metrics(1920, 1022), 0), 0)
 	end)
+
+	t.test("snow cap spans the tile", function()
+		local box = UiTheme.snowCapBox(44, 0, 0, 2)
+		expect.equal(box.x, -46)
+		expect.equal(box.y, 0)
+		expect.equal(box.w, 48)
+		-- Tile width 136 with the cap at the padding origin (44): the cap runs from -2 to 140.
+		expect.equal(44 + box.x, -2)
+		expect.equal((136 - 44 - 0) + box.w, 140)
+		local none = UiTheme.snowCapBox(0, 0, 0, 0)
+		expect.equal(none.x, 0)
+		expect.equal(none.y, 0)
+		expect.equal(none.w, 0)
+		local padded = UiTheme.snowCapBox(10, 6, 4, 2)
+		expect.equal(padded.x, -12)
+		expect.equal(padded.y, -4)
+		expect.equal(padded.w, 20)
+	end)
+
+	t.test("Open pill clears the sign snow", function()
+		expect.equal(UiTheme.signSnowClear(false), 12)
+		expect.equal(UiTheme.signSnowClear(true), 6)
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local lot
+			for _, chip in ipairs(UiTheme.hudLayout(m, 6).chips) do
+				if chip.id == "Lot" then
+					lot = chip.box
+				end
+			end
+			expect.truthy(lot ~= nil)
+			expect.equal(lot.y, UiTheme.signSnowClear(m.compact))
+			expect.equal(lot.y + lot.h, 36)
+			expect.truthy(lot.h >= 24)
+		end
+	end)
 end

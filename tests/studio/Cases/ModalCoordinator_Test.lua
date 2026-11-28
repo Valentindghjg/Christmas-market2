@@ -172,4 +172,19 @@ return function(t)
 		modals.setBase(nil)
 		expect.equal(calls, 0)
 	end)
+
+	t.test("a failing listener does not stop the others", function()
+		local modals = ModalCoordinator.new()
+		local secondCalls = 0
+		modals.onChange(function()
+			error("listener boom")
+		end)
+		modals.onChange(function()
+			secondCalls += 1
+		end)
+		expect.truthy(pcall(function()
+			modals.claim("Team", function() end)
+		end))
+		expect.equal(secondCalls, 1)
+	end)
 end

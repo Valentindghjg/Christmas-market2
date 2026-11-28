@@ -235,6 +235,8 @@ UiTheme.Festive = {
 	shadowSpread = 24,
 	shadowDrop = 6,
 	snowHeight = 24,
+	-- CM2-UIPOLISH: px a rail tile's or mini card's snow cap reaches past each side edge (desktop).
+	snowOverhang = 2,
 	garlandHeight = 20,
 	garlandMinWidth = 320,
 	plaquePad = 14,
@@ -622,6 +624,23 @@ function UiTheme.festiveOutset(m: Metrics): number
 	return if m.compact then UiTheme.Festive.outsetCompact else UiTheme.Festive.outset
 end
 
+-- CM2-UIPOLISH: offset (added to scale 1 for x/w) of a snow cap that spans a padded control edge to edge,
+-- grown by overhang px on each side; y lifts it back over the top padding.
+function UiTheme.snowCapBox(
+	padLeft: number,
+	padRight: number,
+	padTop: number,
+	overhang: number
+): { x: number, y: number, w: number }
+	return { x = -padLeft - overhang, y = -padTop, w = padLeft + padRight + 2 * overhang }
+end
+
+-- CM2-UIPOLISH: px of the HUD sign's snow that reach into its content (12 desktop, 6 compact).
+function UiTheme.signSnowClear(compact: boolean): number
+	local k = if compact then UiTheme.Skin.compactDecor else 1
+	return math.max(0, (UiTheme.Festive.snowHeight - UiTheme.Festive.ring) * k)
+end
+
 function UiTheme.metrics(width: number, height: number): Metrics
 	local w = math.max(0, math.floor(width))
 	local h = math.max(0, math.floor(height))
@@ -649,7 +668,8 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 	local x = 0
 	for _, def in ipairs(CHIP_DEFS) do
 		if def.id ~= "Day" or m.showDay then
-			table.insert(chips, { id = def.id, box = box(x, 0, def.width, CHIP_HEIGHT) })
+			local clear = if def.id == "Lot" then UiTheme.signSnowClear(m.compact) else 0
+			table.insert(chips, { id = def.id, box = box(x, clear, def.width, CHIP_HEIGHT - clear) })
 			x += def.width + CHIP_GAP
 		end
 	end
