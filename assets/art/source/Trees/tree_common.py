@@ -55,16 +55,18 @@ SPECIES = {
         "droop": 0.0, "snow": 0.35, "leader": 0.14, "trunk_top": None, "accent": None, "seed": 404,
     },
     "FrostcrownFir": {
-        "needle": "NeedleSilver", "core": "NeedleSilverShade", "r": "abs",
+        "needle": "NeedleLushSilver", "core": "NeedleLushSilverShade", "r": "abs",
         "tiers": {"Large": 10}, "special": True,
         "t": 0.10, "taper": 0.75, "hf": 0.34, "p": 9, "inner": 0.78,
-        "droop": 0.10, "snow": 0.60, "leader": 0.10, "trunk_top": None, "accent": "frost+topper", "seed": 505,
+        "droop": 0.10, "snow": 0.24,  # plan 0.60; VIBE5 B3 rounds 2-3 (drooping points read white-dominant)
+        "leader": 0.10, "trunk_top": None, "accent": "frost+topper", "seed": 505,
     },
     "HollyberrySpruce": {
-        "needle": "NeedleDeep", "core": "NeedleDeepShade", "r": "abs",
+        "needle": "NeedleLushHolly", "core": "NeedleLushHollyShade", "r": "abs",
         "tiers": {"Large": 10}, "special": True,
         "t": 0.08, "taper": 0.82, "hf": 0.34, "p": 11, "inner": 0.86,
-        "droop": 0.0, "snow": 0.40, "leader": 0.10, "trunk_top": None, "accent": "berries", "seed": 606,
+        "droop": 0.0, "snow": 0.32,  # plan 0.40; VIBE5 B3 round 2 (bands read striped, berries lost)
+        "leader": 0.10, "trunk_top": None, "accent": "berries", "seed": 606,
     },
 }
 

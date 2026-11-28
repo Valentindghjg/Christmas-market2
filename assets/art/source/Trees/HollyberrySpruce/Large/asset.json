@@ -3,13 +3,13 @@
 	"artPath": "Trees/HollyberrySpruce/Large",
 	"displayName": "Hollyberry Spruce Large",
 	"tier": "A",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 1600,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": "109431284114952",
-		"sourceSha256": "d149ddcff8483601e01e8b705427c3c0cdc019644bbc9b3b125b3930a3c7a996",
-		"uploadedAt": "2026-11-24T18:17:40Z"
+		"modelAssetId": "92659867383642",
+		"sourceSha256": "6411ad79e54f9de6a057815392891e15670cf46a4939117165b6b22fd09a30d9",
+		"uploadedAt": "2026-11-28T20:02:13Z"
 	}
 }

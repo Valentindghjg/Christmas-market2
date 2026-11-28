@@ -3,13 +3,13 @@
 	"artPath": "Trees/FrostcrownFir/Large",
 	"displayName": "Frostcrown Fir Large",
 	"tier": "A",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 1600,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": "97931006450750",
-		"sourceSha256": "65b359212932fee118c27a8f0045bf2dcf44b6d8d07ea8f6a99fbbd2d170ca59",
-		"uploadedAt": "2026-11-24T18:17:32Z"
+		"modelAssetId": "90773421793650",
+		"sourceSha256": "dfa30ec302484e539c9a282dedcfb335c8a66220f1d80406748c170c539a96a0",
+		"uploadedAt": "2026-11-28T20:01:59Z"
 	}
 }
