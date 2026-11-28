@@ -66,3 +66,11 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Implementer own decisions (minor, allowed): `Gold` dropped from the shaded-fill contrast loop (never a text fill), extra contrast pairs (DarkText on Selected, SandHover, Disabled; GoldText on Selected), `HeaderInset == 2` assert, local renames GOLD to SELECTED/PRIMARY, private hover helpers.
 - Known edge: `setEnabled(button, false)` without a fill while hovered keeps the hover colour (no caller does this).
 - Studio: deferred to the CM2-RC5 queue. Not run, nothing claimed.
+
+## 2026-11-28 CM2-VIBE4b UI v2 assets: 54 Figma PNGs, Open Cloud upload, `UiAssets` (tier M, branch ui/vibe4)
+- Changes: `assets/ui/` (54 PNGs, manifest, `uploads.json`, README, crop_sheet.py, spec and SVG sources), `tools/ui/ui_assets.luau` + `lib/Pipeline.luau` (check, upload, generate, status), `OpenCloud.upload` `kind` parameter and `imageIdFromDecal`, generated `src/shared/UiAssets.lua`. PRODUCT_SPEC "UI look" and "Vibe pass" (5) updated. Nothing on screen changes yet.
+- Upload (implementer, own PC): 54/54 Decals, 54 Image IDs, all moderation Approved; no id 0 in `UiAssets`; no `rbxassetid` in `src/client`.
+- Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 859 run, 859 passed, 0 failed (856 + 3); `tests/tools/ui_assets.luau` 7/7; `art_pipeline.luau` 22/22; `ui_assets check` ok (54 pieces); rojo build PASS.
+- `status` (Asset Delivery) not re-run by the reviewer; the upload run reported all Approved.
+- Studio: deferred to the CM2-RC6 queue (no runtime change; part c uses the pieces).
+- Own decisions (all minor): description from `artPath = "UI v2 <name>"` (step 2 over the Data section); a matching sha with a null imageId only resolves the id; `upload` stops at the first failure; `--!strict` header on the generated module; testable logic in `tools/ui/lib/Pipeline.luau` (extra file).
