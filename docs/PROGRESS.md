@@ -59,3 +59,10 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 855 run, 855 passed, 0 failed (includes `LightingBlend_Test` and the 2 project-file checks); `rojo build` default and release both OK; `release.project.json` still ignores `StudioTestService`.
 - Implementer own decisions (minor, allowed): require path, only colour arrays rounded, two-way key assert, `table.clone`, colours 4 decimals.
 - Studio: deferred (batch), runs inside CM2-RC5 (client readings at ClockTime 14 and 22, NightLight, snow rate 60, step 61, probe 0; note the `rojo serve` Technology caveat). Not run, nothing claimed.
+
+## 2026-11-28 CM2-VIBE4a Cream style kit (tier M, plan `docs/plans/CM2-VIBE4a.md`, branch `ui/vibe4`)
+- Changes: cream/beige `UiTheme` palette (new `Selected`, `SandHover`), Builder Sans, 1 px strokes, `UiStyle.hoverFill`, UiKit hover/press fill swap (Primary to Header, Sand to SandHover), Muted text on disabled fills, flat `headerBand` with `HeaderRule`, close buttons Sand, selected fills `Selected`, claim actions Primary, WorldLabels billboard cards; PRODUCT_SPEC "UI look" and vibe item (5) updated.
+- Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 856 run, 856 passed, 0 failed; `ui_scan` 0 hits in 25 client files; `rojo build` OK; `grep Colors.Red` shows only destructive buttons and the two invalid-ghost colours.
+- Implementer own decisions (minor, allowed): `Gold` dropped from the shaded-fill contrast loop (never a text fill), extra contrast pairs (DarkText on Selected, SandHover, Disabled; GoldText on Selected), `HeaderInset == 2` assert, local renames GOLD to SELECTED/PRIMARY, private hover helpers.
+- Known edge: `setEnabled(button, false)` without a fill while hovered keeps the hover colour (no caller does this).
+- Studio: deferred to the CM2-RC5 queue. Not run, nothing claimed.
