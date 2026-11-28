@@ -1,0 +1,115 @@
+--!strict
+-- CM2-VIBE4b: the generated UiAssets module (pieces, slices, content lookup).
+return function(t)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local UiAssets = require(Shared:WaitForChild("UiAssets"))
+	local expect = t.expect
+
+	local required = {
+		"btn_primary",
+		"btn_primary_pressed",
+		"btn_secondary",
+		"btn_secondary_pressed",
+		"btn_close",
+		"btn_disabled",
+		"card_lip",
+		"card_lip_active",
+		"card_sand_lip",
+		"well_sand",
+		"pill_lip",
+		"badge_white",
+		"badge_round_white",
+		"plaque",
+		"window_frame",
+		"window_shadow",
+		"snow_tile",
+		"snow_end_left",
+		"snow_end_right",
+		"garland_tile",
+	}
+	local iconKeys = {
+		"cash",
+		"reputation",
+		"day",
+		"night",
+		"clock",
+		"store",
+		"lotmanager",
+		"shop",
+		"quests",
+		"saves",
+		"team",
+		"findplayers",
+		"music",
+		"hide",
+		"settings",
+		"close",
+		"tree",
+		"supplier",
+		"pricing",
+		"employees",
+		"land",
+		"analytics",
+		"decor",
+		"calendar",
+		"event",
+		"gift",
+		"rotate",
+		"row",
+		"place",
+		"returnbay",
+		"plus",
+		"minus",
+		"chevronleft",
+		"info",
+	}
+
+	t.test("required pieces", function()
+		local names = table.clone(required)
+		for _, key in ipairs(iconKeys) do
+			table.insert(names, "icon_" .. key)
+		end
+		expect.equal(#names, 54)
+		for _, name in ipairs(names) do
+			local piece = UiAssets.Pieces[name]
+			expect.truthy(piece)
+			expect.equal(piece.id >= 0 and piece.id == math.floor(piece.id), true)
+		end
+		for _, key in ipairs(iconKeys) do
+			local piece = UiAssets.Pieces["icon_" .. key]
+			expect.equal(piece.tint, true)
+			expect.equal(piece.size[1], 32)
+			expect.equal(piece.size[2], 32)
+		end
+	end)
+
+	t.test("slices fit", function()
+		for name, piece in pairs(UiAssets.Pieces) do
+			local slice = piece.slice
+			if slice ~= nil then
+				local width, height = piece.size[1] * UiAssets.Scale, piece.size[2] * UiAssets.Scale
+				expect.equal(slice[1] <= slice[3] and slice[2] <= slice[4], true)
+				expect.equal(slice[1] >= 0 and slice[2] >= 0 and slice[3] <= width and slice[4] <= height, true)
+			end
+			expect.truthy(name)
+		end
+	end)
+
+	t.test("content", function()
+		local pieces = UiAssets.Pieces :: { [string]: UiAssets.Piece }
+		local enabled = UiAssets.Enabled
+		pieces.zz_test = { id = 7, size = { 1, 1 }, tint = false }
+		pieces.zz_zero = { id = 0, size = { 1, 1 }, tint = false }
+		local ok, err = pcall(function()
+			expect.equal(UiAssets.content("zz_zero"), nil)
+			expect.equal(UiAssets.content("zz_unknown"), nil)
+			expect.equal(UiAssets.content("zz_test"), "rbxassetid://7")
+			UiAssets.Enabled = false
+			expect.equal(UiAssets.content("zz_test"), nil)
+		end)
+		UiAssets.Enabled = enabled
+		pieces.zz_test = nil
+		pieces.zz_zero = nil
+		assert(ok, err)
+	end)
+end

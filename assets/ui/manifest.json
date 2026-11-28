@@ -1,0 +1,828 @@
+{
+ "source": "Figma file tdqR6YjMoXikKkTFAGLCb7 'Christmas Tree Village UI', node 10:326 'EXPORT SHEET (v2 skins)', exported 2026-11-28 at 4x (PNG). Our own design (Claude for the owner); no third-party assets.",
+ "scale": 4,
+ "pieces": [
+  {
+   "name": "btn_primary",
+   "file": "btn_primary.png",
+   "logicalSize": [
+    64,
+    56
+   ],
+   "pixelSize": [
+    256,
+    224
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    56,
+    192,
+    152
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "btn_primary_pressed",
+   "file": "btn_primary_pressed.png",
+   "logicalSize": [
+    64,
+    56
+   ],
+   "pixelSize": [
+    256,
+    224
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    56,
+    192,
+    152
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "btn_secondary",
+   "file": "btn_secondary.png",
+   "logicalSize": [
+    64,
+    56
+   ],
+   "pixelSize": [
+    256,
+    224
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    56,
+    192,
+    152
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "btn_secondary_pressed",
+   "file": "btn_secondary_pressed.png",
+   "logicalSize": [
+    64,
+    56
+   ],
+   "pixelSize": [
+    256,
+    224
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    56,
+    192,
+    152
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "btn_close",
+   "file": "btn_close.png",
+   "logicalSize": [
+    64,
+    56
+   ],
+   "pixelSize": [
+    256,
+    224
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    56,
+    192,
+    152
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "btn_disabled",
+   "file": "btn_disabled.png",
+   "logicalSize": [
+    64,
+    56
+   ],
+   "pixelSize": [
+    256,
+    224
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    56,
+    192,
+    152
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "card_lip",
+   "file": "card_lip.png",
+   "logicalSize": [
+    72,
+    72
+   ],
+   "pixelSize": [
+    288,
+    288
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    72,
+    72,
+    216,
+    208
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "card_lip_active",
+   "file": "card_lip_active.png",
+   "logicalSize": [
+    72,
+    72
+   ],
+   "pixelSize": [
+    288,
+    288
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    72,
+    72,
+    216,
+    208
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "card_sand_lip",
+   "file": "card_sand_lip.png",
+   "logicalSize": [
+    72,
+    72
+   ],
+   "pixelSize": [
+    288,
+    288
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    72,
+    72,
+    216,
+    208
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "well_sand",
+   "file": "well_sand.png",
+   "logicalSize": [
+    64,
+    48
+   ],
+   "pixelSize": [
+    256,
+    192
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    64,
+    192,
+    128
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "pill_lip",
+   "file": "pill_lip.png",
+   "logicalSize": [
+    80,
+    40
+   ],
+   "pixelSize": [
+    320,
+    160
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    88,
+    72,
+    232,
+    88
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "badge_white",
+   "file": "badge_white.png",
+   "logicalSize": [
+    40,
+    40
+   ],
+   "pixelSize": [
+    160,
+    160
+   ],
+   "tint": true,
+   "sliceCenterPx": [
+    48,
+    48,
+    112,
+    112
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "badge_round_white",
+   "file": "badge_round_white.png",
+   "logicalSize": [
+    40,
+    40
+   ],
+   "pixelSize": [
+    160,
+    160
+   ],
+   "tint": true,
+   "sliceCenterPx": [
+    80,
+    80,
+    80,
+    80
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "plaque",
+   "file": "plaque.png",
+   "logicalSize": [
+    96,
+    52
+   ],
+   "pixelSize": [
+    384,
+    208
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    72,
+    64,
+    312,
+    144
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "window_frame",
+   "file": "window_frame.png",
+   "logicalSize": [
+    160,
+    160
+   ],
+   "pixelSize": [
+    640,
+    640
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    160,
+    160,
+    480,
+    480
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "window_shadow",
+   "file": "window_shadow.png",
+   "logicalSize": [
+    200,
+    200
+   ],
+   "pixelSize": [
+    800,
+    800
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    240,
+    240,
+    560,
+    560
+   ],
+   "sliceScale": 0.25
+  },
+  {
+   "name": "snow_tile",
+   "file": "snow_tile.png",
+   "logicalSize": [
+    120,
+    32
+   ],
+   "pixelSize": [
+    480,
+    128
+   ],
+   "tint": false,
+   "tileSizeLogical": [
+    120,
+    32
+   ]
+  },
+  {
+   "name": "snow_end_left",
+   "file": "snow_end_left.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": false
+  },
+  {
+   "name": "snow_end_right",
+   "file": "snow_end_right.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": false
+  },
+  {
+   "name": "garland_tile",
+   "file": "garland_tile.png",
+   "logicalSize": [
+    200,
+    34
+   ],
+   "pixelSize": [
+    800,
+    136
+   ],
+   "tint": false,
+   "tileSizeLogical": [
+    200,
+    34
+   ]
+  },
+  {
+   "name": "icon_cash",
+   "file": "icon_cash.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_reputation",
+   "file": "icon_reputation.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_day",
+   "file": "icon_day.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_night",
+   "file": "icon_night.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_clock",
+   "file": "icon_clock.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_store",
+   "file": "icon_store.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_lotmanager",
+   "file": "icon_lotmanager.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_shop",
+   "file": "icon_shop.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_quests",
+   "file": "icon_quests.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_saves",
+   "file": "icon_saves.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_team",
+   "file": "icon_team.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_findplayers",
+   "file": "icon_findplayers.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_music",
+   "file": "icon_music.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_hide",
+   "file": "icon_hide.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_settings",
+   "file": "icon_settings.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_close",
+   "file": "icon_close.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_tree",
+   "file": "icon_tree.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_supplier",
+   "file": "icon_supplier.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_pricing",
+   "file": "icon_pricing.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_employees",
+   "file": "icon_employees.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_land",
+   "file": "icon_land.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_analytics",
+   "file": "icon_analytics.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_decor",
+   "file": "icon_decor.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_calendar",
+   "file": "icon_calendar.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_event",
+   "file": "icon_event.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_gift",
+   "file": "icon_gift.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_rotate",
+   "file": "icon_rotate.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_row",
+   "file": "icon_row.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_place",
+   "file": "icon_place.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_returnbay",
+   "file": "icon_returnbay.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_plus",
+   "file": "icon_plus.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_minus",
+   "file": "icon_minus.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_chevronleft",
+   "file": "icon_chevronleft.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  },
+  {
+   "name": "icon_info",
+   "file": "icon_info.png",
+   "logicalSize": [
+    32,
+    32
+   ],
+   "pixelSize": [
+    128,
+    128
+   ],
+   "tint": true
+  }
+ ]
+}

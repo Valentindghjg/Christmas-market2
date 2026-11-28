@@ -1,0 +1,254 @@
+--!nonstrict
+-- Headless tests of the UI v2 asset pipeline (CM2-VIBE4b): Decal multipart, Image ID extraction,
+-- idempotent upload, ambiguous uploads, deterministic generation, and the real manifest check.
+-- Run: lune run tests/tools/ui_assets.luau
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+
+local Config = require("../../tools/art/lib/Config")
+local OpenCloud = require("../../tools/art/lib/OpenCloud")
+local Pipeline = require("../../tools/ui/lib/Pipeline")
+
+local run, passed, failed = 0, 0, 0
+local function test(name: string, fn: () -> ())
+	run += 1
+	local ok, err = pcall(fn)
+	if ok then
+		passed += 1
+		print(string.format("[UI-TEST] PASS %s", name))
+	else
+		failed += 1
+		print(string.format("[UI-TEST] FAIL %s | %s", name, tostring(err)))
+	end
+end
+local function eq(actual: any, expected: any, label: string?)
+	if actual ~= expected then
+		error(
+			string.format(
+				"%sexpected %s, got %s",
+				if label then label .. ": " else "",
+				tostring(expected),
+				tostring(actual)
+			),
+			2
+		)
+	end
+end
+local function truthy(value: any, label: string?)
+	if not value then
+		error((label or "expected truthy") .. ", got " .. tostring(value), 2)
+	end
+end
+
+local KEY = "TEST-KEY-do-not-print-123"
+local session = { apiKey = KEY, creator = { userId = "42" } }
+local TMP = "tests/fixtures/ui_assets_tmp"
+
+local function fakeDeps(handler: (any, number) -> (any, string?))
+	local log, sleeps = {}, {}
+	local deps = {
+		request = function(req: any)
+			table.insert(log, req)
+			return handler(req, #log)
+		end,
+		sleep = function(seconds: number)
+			table.insert(sleeps, seconds)
+		end,
+	}
+	return deps, log, sleeps
+end
+
+local function json(status: number, value: any): any
+	return { status = status, body = serde.encode("json", value), headers = {} }
+end
+
+-- A Decal that uploads at once as asset 900 and delivers an XML body naming image 555.
+local function happyHandler(req: any)
+	if req.method == "POST" then
+		return json(200, { done = true, response = { assetId = "900" } })
+	end
+	if req.url == Config.DELIVERY_URL .. "900" then
+		return json(200, { location = "https://cdn.example/decal" })
+	end
+	return { status = 200, body = "<url>http://www.roblox.com/asset/?id=555</url>", headers = {} }
+end
+
+local function makeFixture()
+	if fs.isDir(TMP) then
+		fs.removeDir(TMP)
+	end
+	fs.writeDir(TMP .. "/png")
+	fs.writeFile(TMP .. "/png/btn_primary.png", "PNGBYTES-A")
+	fs.writeFile(TMP .. "/png/icon_cash.png", "PNGBYTES-B")
+	fs.writeFile(
+		TMP .. "/manifest.json",
+		serde.encode("json", {
+			source = "test",
+			scale = 4,
+			pieces = {
+				{
+					name = "icon_cash",
+					file = "icon_cash.png",
+					logicalSize = { 32, 32 },
+					pixelSize = { 128, 128 },
+					tint = true,
+				},
+				{
+					name = "btn_primary",
+					file = "btn_primary.png",
+					logicalSize = { 64, 56 },
+					pixelSize = { 256, 224 },
+					tint = false,
+					sliceCenterPx = { 64, 56, 192, 152 },
+					sliceScale = 0.25,
+				},
+			},
+		})
+	)
+end
+
+test("decal multipart", function()
+	local deps, log = fakeDeps(function()
+		return json(200, { done = true, response = { assetId = "900" } })
+	end)
+	local decalId = OpenCloud.upload(deps, session, "UI v2 btn_primary", "CM2 UI btn_primary", "PNGBYTES", {
+		assetType = "Decal",
+		fileName = "btn_primary.png",
+		contentType = "image/png",
+	})
+	eq(decalId, "900")
+	truthy(string.find(log[1].body, '"assetType":"Decal"', 1, true), "assetType")
+	truthy(string.find(log[1].body, 'filename="btn_primary.png"', 1, true), "filename")
+	truthy(string.find(log[1].body, "Content-Type: image/png", 1, true), "content type")
+	truthy(string.find(log[1].body, "CM2 UI btn_primary", 1, true), "display name")
+	eq(log[1].headers["x-api-key"], KEY)
+end)
+
+test("image id from decal", function()
+	eq(OpenCloud.imageIdFromDecal("<url>http://www.roblox.com/asset/?id=123</url>"), "123")
+	eq(OpenCloud.imageIdFromDecal("Texture rbxassetid://45 end"), "45")
+	eq(OpenCloud.imageIdFromDecal("asset/?id=7 and rbxassetid://8"), "7")
+	eq(OpenCloud.imageIdFromDecal("nothing here"), nil)
+end)
+
+test("upload is idempotent", function()
+	makeFixture()
+	local deps, log, sleeps = fakeDeps(happyHandler)
+	local ctx = { dir = TMP, deps = deps, session = session, log = function() end }
+	local counts, code = Pipeline.upload(ctx, {})
+	eq(code, nil)
+	eq(counts.uploaded, 2)
+	eq(#sleeps, 1, "one wait between two uploads")
+	eq(sleeps[1], Config.RATE_LIMIT_WAIT)
+	local records = Pipeline.loadRecords(TMP)
+	eq(records.btn_primary.decalId, "900")
+	eq(records.btn_primary.imageId, "555")
+	eq(records.btn_primary.sha256, serde.hash("sha256", "PNGBYTES-A"))
+
+	local before = #log
+	local again = Pipeline.upload(ctx, {})
+	eq(again.skipped, 2)
+	eq(again.uploaded, 0)
+	eq(#log, before, "second run makes 0 requests")
+
+	-- --force uploads again; a changed file uploads again.
+	local forced = Pipeline.upload(ctx, { force = true })
+	eq(forced.uploaded, 2)
+	fs.writeFile(TMP .. "/png/icon_cash.png", "PNGBYTES-CHANGED")
+	local changed = Pipeline.upload(ctx, {})
+	eq(changed.uploaded, 1)
+	eq(changed.skipped, 1)
+	fs.removeDir(TMP)
+end)
+
+test("unresolved image id is resolved later without a new upload", function()
+	makeFixture()
+	local decalReady = false
+	local deps, log = fakeDeps(function(req)
+		if req.method == "POST" then
+			return json(200, { done = true, response = { assetId = "900" } })
+		end
+		if not decalReady then
+			return { status = 404, body = "not yet", headers = {} }
+		end
+		return happyHandler(req)
+	end)
+	local ctx = { dir = TMP, deps = deps, session = session, log = function() end }
+	Pipeline.upload(ctx, {})
+	eq(Pipeline.loadRecords(TMP).btn_primary.imageId, nil)
+	decalReady = true
+	local posts = 0
+	for _, req in ipairs(log) do
+		if req.method == "POST" then
+			posts += 1
+		end
+	end
+	local counts = Pipeline.upload(ctx, {})
+	eq(counts.uploaded, 0)
+	eq(counts.resolved, 2)
+	eq(Pipeline.loadRecords(TMP).btn_primary.imageId, "555")
+	local postsAfter = 0
+	for _, req in ipairs(log) do
+		if req.method == "POST" then
+			postsAfter += 1
+		end
+	end
+	eq(postsAfter, posts, "no new upload")
+	fs.removeDir(TMP)
+end)
+
+test("ambiguous upload is not recorded", function()
+	makeFixture()
+	local deps, log = fakeDeps(function()
+		return nil, "connection reset " .. KEY
+	end)
+	local ctx = { dir = TMP, deps = deps, session = session, log = function() end }
+	local counts, code, detail = Pipeline.upload(ctx, {})
+	eq(code, "ART_UPLOAD_AMBIGUOUS")
+	eq(counts.uploaded, 0)
+	eq(#log, 1, "never retried")
+	eq(next(Pipeline.loadRecords(TMP)), nil, "nothing recorded")
+	truthy(not string.find(detail, KEY, 1, true), "key scrubbed")
+	fs.removeDir(TMP)
+end)
+
+test("generate is deterministic", function()
+	makeFixture()
+	local manifest = Pipeline.loadManifest(TMP)
+	local records = {
+		btn_primary = { sha256 = "x", decalId = "900", imageId = "555", uploadedAt = "2026-11-28T00:00:00Z" },
+		icon_cash = { sha256 = "y", decalId = "901", imageId = nil, uploadedAt = "2026-11-28T00:00:00Z" },
+	}
+	local first = Pipeline.generate(manifest, records)
+	local second = Pipeline.generate(manifest, records)
+	eq(first, second)
+	truthy(
+		string.find(
+			first,
+			"btn_primary = { id = 555, size = { 64, 56 }, slice = { 64, 56, 192, 152 }, tint = false },",
+			1,
+			true
+		)
+	)
+	truthy(
+		string.find(first, "icon_cash = { id = 0, size = { 32, 32 }, tint = true },", 1, true),
+		"null imageId is id 0"
+	)
+	truthy(string.find(first, "btn_primary") < string.find(first, "icon_cash"), "sorted by name")
+	eq(Pipeline.generate(manifest, {}), Pipeline.generate(manifest, {}))
+	-- records encode deterministically with sorted keys
+	eq(Pipeline.encodeRecords(records), Pipeline.encodeRecords(records))
+	truthy(string.find(Pipeline.encodeRecords(records), '"imageId": null', 1, true))
+	fs.removeDir(TMP)
+end)
+
+test("the committed manifest passes check", function()
+	local problems = Pipeline.check("assets/ui")
+	eq(#problems, 0, table.concat(problems, "; "))
+end)
+
+print(string.format("[UI-TEST] SUMMARY %d run, %d passed, %d failed", run, passed, failed))
+if failed > 0 then
+	process.exit(1)
+end

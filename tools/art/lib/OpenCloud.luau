@@ -48,7 +48,11 @@ local function randomHex(length: number): string
 	return table.concat(digits)
 end
 
-local function multipart(boundary: string, requestJson: string, fbx: string): string
+export type Kind = { assetType: string, fileName: string, contentType: string }
+
+local MODEL_KIND: Kind = { assetType = "Model", fileName = "model.fbx", contentType = "model/fbx" }
+
+local function multipart(boundary: string, requestJson: string, bytes: string, kind: Kind): string
 	return table.concat({
 		"--" .. boundary,
 		'Content-Disposition: form-data; name="request"',
@@ -56,10 +60,10 @@ local function multipart(boundary: string, requestJson: string, fbx: string): st
 		"",
 		requestJson,
 		"--" .. boundary,
-		'Content-Disposition: form-data; name="fileContent"; filename="model.fbx"',
-		"Content-Type: model/fbx",
+		'Content-Disposition: form-data; name="fileContent"; filename="' .. kind.fileName .. '"',
+		"Content-Type: " .. kind.contentType,
 		"",
-		fbx,
+		bytes,
 		"--" .. boundary .. "--",
 		"",
 	}, "\r\n")
@@ -75,17 +79,20 @@ local function assetIdText(value: any): string?
 	return nil
 end
 
--- POST the FBX, then poll the operation until the model asset id is known.
+-- POST the file, then poll the operation until the asset id is known. `kind` defaults to a model FBX;
+-- the UI pipeline passes { "Decal", "<name>.png", "image/png" } (CM2-VIBE4b).
 function OpenCloud.upload(
 	deps: any,
 	session: Session,
 	artPath: string,
 	displayName: string,
-	fbx: string
+	fbx: string,
+	kind: Kind?
 ): (string?, string?, string?)
+	local fileKind: Kind = kind or MODEL_KIND
 	local boundary = "cm2art" .. randomHex(16)
 	local requestJson = serde.encode("json", {
-		assetType = "Model",
+		assetType = fileKind.assetType,
 		displayName = displayName,
 		description = "Christmas Tree Village art: " .. artPath,
 		creationContext = { creator = session.creator },
@@ -101,7 +108,7 @@ function OpenCloud.upload(
 				["x-api-key"] = session.apiKey,
 				["Content-Type"] = "multipart/form-data; boundary=" .. boundary,
 			},
-			body = multipart(boundary, requestJson, fbx),
+			body = multipart(boundary, requestJson, fbx, fileKind),
 		})
 		if response == nil then
 			-- The upload may have reached Roblox: never retry, check the Creator Dashboard.
@@ -182,6 +189,11 @@ function OpenCloud.download(deps: any, session: Session, assetId: string): (stri
 		end
 	end
 	return nil, "ART_DOWNLOAD_FAILED", string.format("asset %s, last status %s", assetId, lastStatus)
+end
+
+-- The Image ID inside a downloaded Decal body (XML or binary rbxm): the first asset/?id=N, else rbxassetid://N.
+function OpenCloud.imageIdFromDecal(body: string): string?
+	return string.match(body, "asset/%?id=(%d+)") or string.match(body, "rbxassetid://(%d+)")
 end
 
 -- "user:123" or "group:456" -> the creator table of the upload request.
