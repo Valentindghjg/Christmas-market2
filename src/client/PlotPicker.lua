@@ -65,7 +65,7 @@ end
 
 local panel = frame("Panel")
 local title = UiKit.label(panel, "Title", localized("plotPickerTitle"), UiTheme.TextSize.Title)
-UiKit.headerBand(title)
+UiKit.headerBand(title, "land", "center")
 local prevButton = UiKit.button(panel, "Prev", localized("plotPickerPrev"), SAND, 20)
 local nextButton = UiKit.button(panel, "Next", localized("plotPickerNext"), SAND, 20)
 local plotNumber = UiKit.label(panel, "PlotNumber", "", CONFIG.numberTextSize)
@@ -77,13 +77,16 @@ local message = UiKit.label(panel, "Message", "", UiTheme.TextSize.Small)
 message.AutoLocalize = false
 local backButton = UiKit.button(panel, "Back", localized("plotPickerBack"), SAND, 16)
 local chooseButton = UiKit.button(panel, "Choose", localized("plotPickerChoose"), PRIMARY, 16)
+UiKit.setIcon(chooseButton, "place", "left")
 
 local confirm = frame("Confirm")
 confirm.ZIndex = 2
 local confirmText = UiKit.label(confirm, "ConfirmText", "", 16)
 confirmText.TextWrapped = true
 local yesButton = UiKit.button(confirm, "Yes", localized("plotPickerYes"), PRIMARY)
+UiKit.setIcon(yesButton, "place", "left")
 local noButton = UiKit.button(confirm, "No", localized("plotPickerNo"), SAND)
+UiKit.setIcon(noButton, "close", "left")
 
 local function place(object: GuiObject, b: UiTheme.Box)
 	object.Position = UDim2.fromOffset(b.x, b.y)

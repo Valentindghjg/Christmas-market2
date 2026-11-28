@@ -113,7 +113,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	UiKit.padding(panel, 12)
 
 	local title = textLabel(panel, "Title", localized("questsTitle"), 22)
-	UiKit.headerBand(title)
+	UiKit.headerBand(title, "quests", "center")
 	title.Size = UDim2.new(1, 0, 0, 30)
 
 	local list = Instance.new("ScrollingFrame")
@@ -146,6 +146,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	closeButton.AnchorPoint = Vector2.new(1, 1)
 	closeButton.Position = UDim2.fromScale(1, 1)
 	closeButton.Size = UDim2.fromOffset(CLAIM_WIDTH, BUTTON_HEIGHT)
+	UiKit.setButtonKind(closeButton, "close")
+	UiKit.setIcon(closeButton, "close", "left")
+	UiKit.cornerClose(closeButton)
 
 	UiKit.bindDialog(gui, { frame = panel, list = list, footer = footer, rightHeader = title }, UiTheme.Dialogs.Quests)
 
@@ -181,6 +184,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	local dailyButton = textButton(list, "DailyClaimButton", "", SAND)
 	dailyButton.LayoutOrder = 3
 	dailyButton.Size = UDim2.new(1, -8, 0, BUTTON_HEIGHT)
+	UiKit.setIcon(dailyButton, "gift", "left")
 
 	local groupLine = listFrame(list, "GroupLine", 4, BUTTON_HEIGHT)
 	groupLine.Visible = false
@@ -247,6 +251,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		claim.AnchorPoint = Vector2.new(1, 0.5)
 		claim.Position = UDim2.fromScale(1, 0.5)
 		claim.Size = UDim2.fromOffset(CLAIM_WIDTH, BUTTON_HEIGHT)
+		UiKit.setIcon(claim, "place", "left")
 		setButton(claim, localized("questClaim"), false)
 		questRows[slot] = {
 			frame = frame,

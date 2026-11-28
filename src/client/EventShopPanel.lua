@@ -77,7 +77,7 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 	UiKit.padding(panel, 12)
 
 	local title = textLabel(panel, "Title", "", 22)
-	UiKit.headerBand(title)
+	UiKit.headerBand(title, "event", "center")
 	title.Size = UDim2.new(1, 0, 0, 30)
 
 	local countdown = textLabel(panel, "Countdown", "", UiTheme.TextSize.Small)
@@ -119,6 +119,9 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 	closeButton.AnchorPoint = Vector2.new(1, 1)
 	closeButton.Position = UDim2.fromScale(1, 1)
 	closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)
+	UiKit.setButtonKind(closeButton, "close")
+	UiKit.setIcon(closeButton, "close", "left")
+	UiKit.cornerClose(closeButton)
 
 	UiKit.bindDialog(
 		gui,

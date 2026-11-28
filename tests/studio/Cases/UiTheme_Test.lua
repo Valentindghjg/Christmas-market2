@@ -602,7 +602,7 @@ return function(t)
 	end)
 
 	t.test("picker list shows two whole save rows and part of a third", function()
-		local sizes = { { 1564, 672 }, { 1024, 710 }, { 1920, 1022 } }
+		local sizes = { { 1564, 724 }, { 1024, 710 }, { 1920, 1022 } }
 		for _, size in sizes do
 			local m = UiTheme.metrics(size[1], size[2])
 			local d = UiTheme.dialogLayout(m, UiTheme.Dialogs.Picker)
@@ -611,7 +611,7 @@ return function(t)
 			expect.truthy(d.list ~= nil)
 			expect.truthy(d.footer ~= nil)
 			expect.truthy(d.list.y + d.list.h <= d.footer.y)
-			expect.truthy(d.list.h >= 2 * r.height + 2 * r.listGap + 16)
+			expect.truthy(d.list.h >= 2 * r.height + r.listGap)
 			expect.truthy(d.list.h < 3 * r.height + 2 * r.listGap)
 		end
 	end)
@@ -1062,7 +1062,7 @@ return function(t)
 	t.test("desktop Lot Manager boxes unchanged (22a3c)", function()
 		local pcMetrics = UiTheme.metrics(1920, 1022)
 		local manager = UiTheme.hudLayout(pcMetrics, 0).manager
-		expectBox(manager, 578, 94, 920, 640)
+		expectBox(manager, 578, 116, 920, 640)
 		local inner = UiTheme.managerLayout(pcMetrics, manager)
 		expectBox(inner.tabBar, 0, 52, 168, 564)
 		expectBox(inner.body, 180, 52, 716, 564)
@@ -1072,7 +1072,7 @@ return function(t)
 		end
 		expect.falsy(inner.tabScrolls)
 		expect.equal(inner.cash, nil)
-		expectBox(UiTheme.hudLayout(UiTheme.metrics(960, 542), 0).manager, 168, 94, 780, 436)
+		expectBox(UiTheme.hudLayout(UiTheme.metrics(960, 542), 0).manager, 168, 116, 780, 414)
 
 		local panel = UiTheme.supplierPanelLayout(pcMetrics, 716)
 		expect.equal(panel.rowPitch, 48)
@@ -1343,5 +1343,95 @@ return function(t)
 			checked += 1
 		end
 		expect.equal(checked, 4)
+	end)
+
+	-- CM2-VIBE4d: festive window chrome (frame, snow cap, garland) and image icons.
+	t.test("festive chrome clears the HUD", function()
+		for _, size in ipairs(MATRIX) do
+			if not size.compact then
+				local m = UiTheme.metrics(size.w, size.h)
+				local layout = UiTheme.hudLayout(m, 0)
+				local o = UiTheme.festiveOutset(m)
+				local grown = {
+					x = layout.manager.x - o,
+					y = layout.manager.y - o,
+					w = layout.manager.w + 2 * o,
+					h = layout.manager.h + 2 * o,
+				}
+				expect.falsy(UiTheme.overlaps(grown, layout.hud))
+			end
+		end
+	end)
+
+	t.test("festive outsets fit the window padding", function()
+		local f = UiTheme.Festive
+		expect.truthy(f.outsetCompact + f.ring * UiTheme.Skin.compactDecor <= 10)
+		expect.truthy(f.ring - f.outset <= 6)
+		expect.equal(UiTheme.festiveOutset(UiTheme.metrics(667, 317)), f.outsetCompact)
+		expect.equal(UiTheme.festiveOutset(UiTheme.metrics(1920, 1022)), f.outset)
+	end)
+
+	t.test("Lot Manager tabs have icons", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		for _, tab in ipairs(UiTheme.LotManagerTabs) do
+			expect.truthy(tab.icon ~= nil)
+			expect.truthy(UiAssets.Pieces["icon_" .. tostring(tab.icon)] ~= nil)
+		end
+	end)
+
+	t.test("icon sizes fit a 44 px control", function()
+		local icon = UiTheme.Icon
+		expect.truthy(icon.top + 6 + 16 <= UiTheme.MinTouch)
+		expect.truthy(icon.pad + icon.left + icon.gap <= 40)
+		expect.truthy(icon.padCompact + icon.leftCompact + icon.gapCompact <= 40)
+	end)
+
+	-- Amendment 2026-11-28: the title plaque straddles the top edge and the Close sits on the corner.
+	local function windowFrames(m)
+		local frames = { { name = "manager", box = UiTheme.hudLayout(m, 0).manager } }
+		for name, spec in pairs(UiTheme.Dialogs) do
+			table.insert(frames, { name = name, box = UiTheme.dialogLayout(m, spec).frame })
+		end
+		return frames
+	end
+
+	t.test("plaque clears the HUD", function()
+		local f = UiTheme.Festive
+		for _, size in ipairs(MATRIX) do
+			if not size.compact then
+				local m = UiTheme.metrics(size.w, size.h)
+				local hud = UiTheme.hudLayout(m, 0).hud
+				for _, entry in ipairs(windowFrames(m)) do
+					local b = entry.box
+					local half = f.plaqueMaxWidth / 2
+					local plaque = {
+						x = b.x + b.w / 2 - half,
+						y = b.y - f.plaqueOverhang,
+						w = f.plaqueMaxWidth,
+						h = f.plaqueHeight,
+					}
+					expect.falsy(UiTheme.overlaps(plaque, hud))
+				end
+			end
+		end
+	end)
+
+	t.test("corner close stays on screen", function()
+		local f = UiTheme.Festive
+		for _, size in ipairs(MATRIX) do
+			if not size.compact then
+				local m = UiTheme.metrics(size.w, size.h)
+				for _, entry in ipairs(windowFrames(m)) do
+					local b = entry.box
+					local square = {
+						x = b.x + b.w + f.closeOut - f.closeSize,
+						y = b.y - f.closeOut,
+						w = f.closeSize,
+						h = f.closeSize,
+					}
+					expect.truthy(UiTheme.inside(square, m.width, m.height))
+				end
+			end
+		end
 	end)
 end

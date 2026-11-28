@@ -83,7 +83,7 @@ UiKit.window(panel)
 UiKit.padding(panel, 12)
 
 local title = textLabel(panel, "Title", localized("musicTitle"), 22)
-UiKit.headerBand(title)
+UiKit.headerBand(title, "music", "center")
 title.Size = UDim2.new(1, 0, 0, 30)
 
 local controls = Instance.new("Frame")
@@ -122,6 +122,9 @@ local closeButton = textButton(footer, "CloseButton", localized("musicClose"), S
 closeButton.AnchorPoint = Vector2.new(1, 1)
 closeButton.Position = UDim2.fromScale(1, 1)
 closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)
+UiKit.setButtonKind(closeButton, "close")
+UiKit.setIcon(closeButton, "close", "left")
+UiKit.cornerClose(closeButton)
 
 UiKit.bindDialog(gui, { frame = panel, list = controls, footer = footer, rightHeader = title }, UiTheme.Dialogs.Music)
 

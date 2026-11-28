@@ -54,7 +54,7 @@ UiKit.window(panel)
 UiKit.padding(panel, 12)
 
 local title = textLabel(panel, "Title", localized("shopTitle"), 22)
-UiKit.headerBand(title)
+UiKit.headerBand(title, "shop", "center")
 title.Size = UDim2.new(0.5, 0, 0, 30)
 
 local boostLine = textLabel(panel, "BoostLine", "", UiTheme.TextSize.Small)
@@ -106,6 +106,9 @@ local closeButton = textButton(footer, "Close", localized("shopClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(0, 1)
 closeButton.Position = UDim2.fromScale(0, 1)
 closeButton.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
+UiKit.setButtonKind(closeButton, "close")
+UiKit.setIcon(closeButton, "close", "left")
+UiKit.cornerClose(closeButton)
 
 UiKit.bindDialog(gui, { frame = panel, list = productList, footer = footer }, UiTheme.Dialogs.Shop)
 

@@ -63,9 +63,12 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local inset = UiKit.padding(frame, 12)
 
 	local title = UiKit.label(frame, "Title", UiKit.localized("lotManagerTitle"), UiTheme.TextSize.Title)
-	UiKit.headerBand(title)
+	UiKit.headerBand(title, "lotmanager", "center")
 	local closeButton =
 		UiKit.button(frame, "CloseLotManager", UiKit.localized("lotManagerClose"), colors.Sand, UiTheme.TextSize.Body)
+	UiKit.setButtonKind(closeButton, "close")
+	UiKit.setIcon(closeButton, "close", "left")
+	UiKit.cornerClose(closeButton)
 	local cashLabel = UiKit.label(frame, "ManagerCash", "", UiTheme.TextSize.Chip, true)
 	cashLabel.TextXAlignment = Enum.TextXAlignment.Right
 	cashLabel.TextColor3 = colors.GoldText
@@ -184,6 +187,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			local selected = tabId == selectedId
 			tabButton.BackgroundColor3 = if selected then colors.Selected else colors.Sand
 			UiKit.setSelected(tabButton, selected)
+			UiKit.setIconAccent(tabButton, selected)
 		end
 		placeIndicator(animate == true)
 		revealSelected()
@@ -336,6 +340,9 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			for index, tab in ipairs(UiTheme.LotManagerTabs) do
 				local tabBox = layout.tabs[index]
 				local tabButton = tabButtons[tab.id]
+				if tab.icon then
+					UiKit.setIcon(tabButton, tab.icon, "left", m.compact, "Sand")
+				end
 				if tabBox then
 					tabButton.Position = UDim2.fromOffset(tabBox.x, tabBox.y)
 					tabButton.Size = UDim2.fromOffset(tabBox.w, tabBox.h)

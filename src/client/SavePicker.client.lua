@@ -65,7 +65,7 @@ local picker = dialogFrame("Picker")
 picker.Visible = false
 
 local title = textLabel(picker, "Title", localized("savePickerTitle"), 22)
-UiKit.headerBand(title)
+UiKit.headerBand(title, "saves", "center")
 title.Size = UDim2.new(0.6, -4, 0, 30)
 
 local hint = textLabel(picker, "Hint", localized("savePickerHint"), UiTheme.TextSize.Small)
@@ -167,6 +167,7 @@ local backToGame = textButton(footer, "BackToGame", localized("saveBack"), SAND)
 backToGame.AnchorPoint = Vector2.new(1, 1)
 backToGame.Position = UDim2.fromScale(1, 1)
 backToGame.Size = UDim2.new(0.4, -4, 0, BUTTON_HEIGHT)
+UiKit.setIcon(backToGame, "chevronleft", "left")
 backToGame.Visible = false
 
 -- Delete confirmation, over the picker.
@@ -175,7 +176,7 @@ confirm.ZIndex = 2
 confirm.Visible = false
 
 local confirmTitle = textLabel(confirm, "Title", localized("saveDeleteTitle"), 22)
-UiKit.headerBand(confirmTitle)
+UiKit.headerBand(confirmTitle, "close")
 confirmTitle.Size = UDim2.new(1, 0, 0, 30)
 
 local warning = textLabel(confirm, "Warning", localized("saveDeleteWarning"), 15)
@@ -198,6 +199,7 @@ confirmName.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
 local confirmDelete = textButton(confirm, "ConfirmDelete", localized("saveDeleteConfirm"), RED)
 confirmDelete.Position = UDim2.fromOffset(0, 202)
 confirmDelete.Size = UDim2.new(0.5, -4, 0, BUTTON_HEIGHT)
+UiKit.setIcon(confirmDelete, "close", "left")
 
 local confirmCancel = textButton(confirm, "Cancel", localized("saveCancel"), SAND)
 confirmCancel.AnchorPoint = Vector2.new(1, 0)
@@ -429,6 +431,7 @@ local function buildRow(index: number, entry)
 
 	local elsewhere = entry.elsewhere == true
 	local playButton = rowButton("Play", localized(if elsewhere then "saveJoinServer" else "savePlay"), PRIMARY, 0)
+	UiKit.setIcon(playButton, "place", "left")
 	UiKit.onActivated(playButton, function()
 		if elsewhere then
 			teleportTo({ saveId = entry.saveId })

@@ -46,7 +46,7 @@ export type DialogSpec = {
 	compactTop: number?,
 }
 
-export type TabDef = { id: string, labelKey: string, module: string }
+export type TabDef = { id: string, labelKey: string, module: string, icon: string? }
 
 export type HudLayout = {
 	hud: Box,
@@ -223,6 +223,41 @@ UiTheme.Skin = {
 	z = { frame = -2, decor = -1, skin = 0, text = 1, icon = 2 },
 }
 
+-- CM2-VIBE4d festive window chrome (PROVISIONAL): px at full size; on compact screens every value except
+-- outsetCompact is scaled by Skin.compactDecor. plaque* and close* belong to the desktop title plaque across
+-- the top edge and the Close on the corner (amendment 2026-11-28).
+UiTheme.Festive = {
+	outset = 8,
+	outsetCompact = 4,
+	ring = 12,
+	shadowSpread = 24,
+	shadowDrop = 6,
+	snowHeight = 24,
+	garlandHeight = 20,
+	garlandMinWidth = 320,
+	plaquePad = 14,
+	tileSnow = { 120, 32 },
+	tileGarland = { 200, 34 },
+	plaqueHeight = 44,
+	plaqueOverhang = 22,
+	plaqueMaxWidth = 360,
+	closeSize = 44,
+	closeOut = 8,
+}
+
+-- CM2-VIBE4d image icons on buttons and labels (PROVISIONAL): px of the icon, its inset from the control edge
+-- and the gap to the text; the Compact values apply on phones. badgePad grows a badge behind an icon.
+UiTheme.Icon = {
+	left = 20,
+	leftCompact = 16,
+	top = 18,
+	pad = 10,
+	padCompact = 8,
+	gap = 8,
+	gapCompact = 6,
+	badgePad = 6,
+}
+
 -- CM2-UI1 kit tokens (PROVISIONAL): strokes in px, transparencies 0..1.
 UiTheme.Style = {
 	StrokeControl = 1,
@@ -385,15 +420,16 @@ UiTheme.Leaderboard = {
 
 -- The six Lot Manager tabs in the OBSERVED order (REFERENCE_GAME_LIVE_TEST section 4).
 UiTheme.LotManagerTabs = {
-	{ id = "Supplier", labelKey = "tabSupplier", module = "SupplierTab" },
-	{ id = "Catalog", labelKey = "catalog", module = "CatalogTab" },
-	{ id = "Pricing", labelKey = "pricing", module = "PricingTab" },
-	{ id = "Employees", labelKey = "employees", module = "EmployeesTab" },
-	{ id = "Land", labelKey = "land", module = "LandTab" },
-	{ id = "Analytics", labelKey = "analytics", module = "AnalyticsTab" },
+	{ id = "Supplier", labelKey = "tabSupplier", module = "SupplierTab", icon = "supplier" },
+	{ id = "Catalog", labelKey = "catalog", module = "CatalogTab", icon = "tree" },
+	{ id = "Pricing", labelKey = "pricing", module = "PricingTab", icon = "pricing" },
+	{ id = "Employees", labelKey = "employees", module = "EmployeesTab", icon = "employees" },
+	{ id = "Land", labelKey = "land", module = "LandTab", icon = "land" },
+	{ id = "Analytics", labelKey = "analytics", module = "AnalyticsTab", icon = "analytics" },
 } :: { TabDef }
 
--- Picker heightScale 0.92 (CM2-UVF5): at 672 px safe height and above the list shows two whole save rows and part of a third.
+-- Picker heightScale 0.92 (CM2-UVF5): the list shows two whole save rows and part of a third (from 710 px safe height with the
+-- 22 px plaque overhang of CM2-VIBE4d, which starts the frame lower).
 UiTheme.Dialogs = {
 	Picker = {
 		listTop = 60,
@@ -570,6 +606,11 @@ local function box(x: number, y: number, w: number, h: number): Box
 	return { x = x, y = y, w = math.max(0, w), h = math.max(0, h) }
 end
 
+-- Px the festive frame reaches outside a window on this screen.
+function UiTheme.festiveOutset(m: Metrics): number
+	return if m.compact then UiTheme.Festive.outsetCompact else UiTheme.Festive.outset
+end
+
 function UiTheme.metrics(width: number, height: number): Metrics
 	local w = math.max(0, math.floor(width))
 	local h = math.max(0, math.floor(height))
@@ -655,7 +696,8 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		manager = box(math.floor((m.width - w) / 2), math.floor((m.height - h) / 2), w, h)
 	else
 		local left = m.margin + m.railWidth + GAP
-		local top = m.margin + HUD_HEIGHT + GAP
+		-- The title plaque straddles the top edge: its upper half needs plaqueOverhang px above the frame.
+		local top = m.margin + HUD_HEIGHT + GAP + UiTheme.Festive.plaqueOverhang
 		local availableWidth = math.max(0, m.width - left - m.margin)
 		local managerWidth = math.min(availableWidth, MANAGER_MAX_WIDTH)
 		local managerHeight = math.min(m.height - top - m.margin, MANAGER_MAX_HEIGHT)
@@ -887,7 +929,10 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 	else
 		local w = math.min(spec.maxWidth, math.floor(m.width * spec.widthScale))
 		local h = math.min(spec.maxHeight, math.floor(m.height * spec.heightScale))
-		frame = box(math.floor((m.width - w) / 2), math.floor((m.height - h) / 2), w, h)
+		-- The title plaque straddles the top edge: the frame starts at least plaqueOverhang px below the HUD row.
+		local x = math.floor((m.width - w) / 2)
+		local y = math.max(math.floor((m.height - h) / 2), m.margin + HUD_HEIGHT + GAP + UiTheme.Festive.plaqueOverhang)
+		frame = box(x, y, w, math.min(h, m.height - m.margin - y))
 	end
 	local iw = math.max(0, frame.w - 24)
 	local ih = math.max(0, frame.h - 24)

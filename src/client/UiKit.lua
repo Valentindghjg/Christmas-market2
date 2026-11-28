@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -299,31 +300,9 @@ local function disconnectAll(list: { RBXScriptConnection })
 	table.clear(list)
 end
 
--- Sizes child to cover target's whole box including its first UIPadding (children sit inside the padding),
--- grown by outset px on every side; extra() gives the px to trim at the bottom and to shift down.
--- Re-runs when a padding changes. Returns the update function.
-local function cover(
-	target: GuiObject,
-	child: GuiObject,
-	outset: number,
-	connections: { RBXScriptConnection },
-	extra: (() -> (number, number))?
-): () -> ()
+-- Calls update now and whenever a UIPadding of target (also one added later) changes a side.
+local function watchPaddings(target: GuiObject, connections: { RBXScriptConnection }, update: () -> ())
 	local watched: { [Instance]: boolean } = {}
-	local function update()
-		local padL, padR, padT, padB = 0, 0, 0, 0
-		local padding = target:FindFirstChildWhichIsA("UIPadding")
-		if padding then
-			padL, padR = padding.PaddingLeft.Offset, padding.PaddingRight.Offset
-			padT, padB = padding.PaddingTop.Offset, padding.PaddingBottom.Offset
-		end
-		local trim, shift = 0, 0
-		if extra then
-			trim, shift = extra()
-		end
-		child.Position = UDim2.fromOffset(-padL - outset, -padT - outset + shift)
-		child.Size = UDim2.new(1, padL + padR + 2 * outset, 1, padT + padB + 2 * outset - trim)
-	end
 	local function watch(padding: UIPadding)
 		if watched[padding] then
 			return
@@ -347,6 +326,46 @@ local function cover(
 			end
 		end)
 	)
+end
+
+-- The px of target's first UIPadding: left, right, top, bottom (all 0 without one).
+local function paddingOf(target: GuiObject): (number, number, number, number)
+	local padding = target:FindFirstChildWhichIsA("UIPadding")
+	if padding then
+		return padding.PaddingLeft.Offset,
+			padding.PaddingRight.Offset,
+			padding.PaddingTop.Offset,
+			padding.PaddingBottom.Offset
+	end
+	return 0, 0, 0, 0
+end
+
+-- Sizes child to cover target's whole box including its first UIPadding (children sit inside the padding),
+-- grown by outset px on every side; extra() gives the px to trim at the bottom and to shift down. outsets()
+-- (CM2-VIBE4d) replaces outset with the px on the top and the sides and the px at the bottom.
+-- Re-runs when a padding changes. Returns the update function.
+local function cover(
+	target: GuiObject,
+	child: GuiObject,
+	outset: number,
+	connections: { RBXScriptConnection },
+	extra: (() -> (number, number))?,
+	outsets: (() -> (number, number))?
+): () -> ()
+	local function update()
+		local padL, padR, padT, padB = paddingOf(target)
+		local trim, shift = 0, 0
+		if extra then
+			trim, shift = extra()
+		end
+		local side, bottom = outset, outset
+		if outsets then
+			side, bottom = outsets()
+		end
+		child.Position = UDim2.fromOffset(-padL - side, -padT - side + shift)
+		child.Size = UDim2.new(1, padL + padR + 2 * side, 1, padT + padB + side + bottom - trim)
+	end
+	watchPaddings(target, connections, update)
 	update()
 	return update
 end
@@ -356,17 +375,13 @@ local function skinFillName(target: GuiObject): string?
 	return fillName((hoverBase :: any)[target] or target.BackgroundColor3)
 end
 
-local function sliceScale(target: GuiObject, info: UiAssets.Piece): number
-	local scale = skinTheme.sliceScale
-	if target:GetAttribute("KitCompact") == true then
-		scale *= skinTheme.compactDecor
-	end
+-- scale shrunk until the fixed corners of info's 9-slice fit a width x height box.
+local function fitSlice(scale: number, width: number, height: number, info: UiAssets.Piece): number
 	local slice = info.slice
 	if slice then
 		-- Small targets never squash the fixed corners: the scale shrinks until they fit.
 		local fixedW = slice[1] + info.size[1] * UiAssets.Scale - slice[3]
 		local fixedH = slice[2] + info.size[2] * UiAssets.Scale - slice[4]
-		local width, height = target.AbsoluteSize.X, target.AbsoluteSize.Y
 		if fixedW > 0 and width > 0 then
 			scale = math.min(scale, width / fixedW)
 		end
@@ -375,6 +390,14 @@ local function sliceScale(target: GuiObject, info: UiAssets.Piece): number
 		end
 	end
 	return scale
+end
+
+local function sliceScale(target: GuiObject, info: UiAssets.Piece): number
+	local scale = skinTheme.sliceScale
+	if target:GetAttribute("KitCompact") == true then
+		scale *= skinTheme.compactDecor
+	end
+	return fitSlice(scale, target.AbsoluteSize.X, target.AbsoluteSize.Y, info)
 end
 
 local function removeProxy(target: GuiObject, record: SkinRecord)
@@ -397,6 +420,30 @@ local function proxyTransparency(target: GuiObject, record: SkinRecord): number
 		return 0
 	end
 	return wanted
+end
+
+-- The proxy covers the target's whole box, so it carries the target's text padding itself (CM2-VIBE4d: icon inset).
+local function mirrorPadding(target: GuiObject, proxy: GuiObject)
+	local source = target:FindFirstChildWhichIsA("UIPadding")
+	local found = proxy:FindFirstChild("KitPad")
+	if not source then
+		if found then
+			found:Destroy()
+		end
+		return
+	end
+	local mirror: UIPadding
+	if found and found:IsA("UIPadding") then
+		mirror = found
+	else
+		mirror = Instance.new("UIPadding")
+		mirror.Name = "KitPad"
+		mirror.Parent = proxy
+	end
+	mirror.PaddingLeft = source.PaddingLeft
+	mirror.PaddingRight = source.PaddingRight
+	mirror.PaddingTop = source.PaddingTop
+	mirror.PaddingBottom = source.PaddingBottom
 end
 
 local function ensureProxy(target: TextLabel | TextButton, record: SkinRecord, outlined: boolean)
@@ -464,6 +511,7 @@ local function ensureProxy(target: TextLabel | TextButton, record: SkinRecord, o
 		end
 		table.insert(record.proxyConnections, target.ChildAdded:Connect(cloneConstraint))
 		record.updateProxy = cover(target, proxy, 0, record.proxyConnections, function()
+			mirrorPadding(target, proxy)
 			return UiStyle.pieceLip(record.piece or ""), textShift[target] or 0
 		end)
 		proxy.Parent = target
@@ -482,8 +530,10 @@ local function ensureProxy(target: TextLabel | TextButton, record: SkinRecord, o
 		end
 		local value = stroke :: UIStroke
 		value.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		value.Color = colors.TextStroke
-		value.Thickness = skinTheme.textOutline
+		-- The title plaque has its own dark brown outline (CM2-VIBE4d).
+		local onPlaque = record.piece == "plaque"
+		value.Color = if onPlaque then colors.PlaqueStroke else colors.TextStroke
+		value.Thickness = if onPlaque then skinTheme.plaqueOutline else skinTheme.textOutline
 		value:SetAttribute("KitTextOutline", true)
 	elseif stroke then
 		stroke:Destroy()
@@ -792,8 +842,597 @@ function UiKit.setEnabled(button: GuiButton, enabled: boolean, fill: Color3?)
 	refreshButtonSkin(button)
 end
 
--- Title band for a window's Title label: flat, DarkText on the window fill with a 1 px Outline rule below.
-function UiKit.headerBand(title: TextLabel)
+-- CM2-VIBE4d festive windows and image icons -----------------------------------------------------------------
+-- Window chrome (wood frame, snow cap, garland), the title plaque, tinted icons on buttons and labels, and the
+-- close button on the window corner. Every piece exists only while its image is ready (UiSkins); without images
+-- the flat look stays complete. All decoration is Active = false so taps reach the controls.
+local festiveTheme = UiTheme.Festive
+local iconTheme = UiTheme.Icon
+local zLayer = skinTheme.z
+
+-- True when the ScreenGui around item is a compact (phone) layout; UiKit.onLayout sets the attribute.
+local function guiCompact(item: GuiObject): boolean
+	local gui = item:FindFirstAncestorWhichIsA("ScreenGui")
+	return gui ~= nil and gui:GetAttribute("KitCompact") == true
+end
+
+-- Calls callback now, and whenever the compact state of item's ScreenGui changes (also after a re-parent).
+local function watchCompact(item: GuiObject, callback: () -> ())
+	local connection: RBXScriptConnection? = nil
+	local function bind()
+		if connection then
+			connection:Disconnect()
+			connection = nil
+		end
+		local gui = item:FindFirstAncestorWhichIsA("ScreenGui")
+		if gui then
+			connection = gui:GetAttributeChangedSignal("KitCompact"):Connect(callback)
+		end
+		callback()
+	end
+	item.AncestryChanged:Connect(bind)
+	bind()
+end
+
+-- The window frame around item: the nearest ancestor with the "Open" UIScale of UiKit.window.
+local function findWindow(item: GuiObject): GuiObject?
+	local current = item.Parent
+	while current do
+		if current:IsA("GuiObject") then
+			local open = current:FindFirstChild("Open")
+			if open and open:IsA("UIScale") then
+				return current
+			end
+		end
+		current = current.Parent
+	end
+	return nil
+end
+
+-- Width in px without the open animation's scale (a scale of 0 in Size means the width is the offset).
+local function logicalWidth(item: GuiObject): number
+	local size = item.Size
+	if size.X.Scale == 0 then
+		return size.X.Offset
+	end
+	local scale = 1
+	local host = if item:FindFirstChild("Open") then item else findWindow(item)
+	local open = if host then host:FindFirstChild("Open") else nil
+	if open and open:IsA("UIScale") and open.Scale > 0 then
+		scale = open.Scale
+	end
+	return item.AbsoluteSize.X / scale
+end
+
+-- Shows or hides a button's text. A skinned target keeps its own text at 1 behind the proxy, so the proxy
+-- carries the value (see wantedText); an unskinned target takes it directly.
+local function setTextShown(target: TextLabel | TextButton, shown: boolean)
+	local record = skins[target]
+	local proxy = target:FindFirstChild("KitText")
+	if record and record.applied and proxy and proxy:IsA("TextLabel") then
+		wantedText[target] = if shown then 0 else 1
+		proxy.TextTransparency = proxyTransparency(target, record)
+	else
+		wantedText[target] = nil
+		target.TextTransparency = if shown then 0 else 1
+	end
+end
+
+-- Icons ---------------------------------------------------------------------------------------
+
+local iconBound: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function iconContent(name: string): string?
+	return UiSkins.content("icon_" .. name)
+end
+
+local function iconImage(parent: GuiObject, size: number, content: string, color: Color3): ImageLabel
+	local found = parent:FindFirstChild("Icon")
+	local icon: ImageLabel
+	if found and found:IsA("ImageLabel") then
+		icon = found
+	else
+		if found then
+			found:Destroy()
+		end
+		icon = Instance.new("ImageLabel")
+		icon.Name = "Icon"
+		icon.BackgroundTransparency = 1
+		icon.BorderSizePixel = 0
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Active = false
+		icon.Interactable = false
+		icon.ZIndex = zLayer.icon
+		icon.Parent = parent
+	end
+	icon.Image = content
+	icon.ImageColor3 = color
+	icon.Size = UDim2.fromOffset(size, size)
+	return icon
+end
+
+-- A round badge fill behind an icon: the tinted white badge image, or a round Frame in the colour until it is ready.
+local function badgeBack(badge: GuiObject, color: Color3)
+	local found = badge:FindFirstChild("Back")
+	local back: Frame
+	if found and found:IsA("Frame") then
+		back = found
+	else
+		back = Instance.new("Frame")
+		back.Name = "Back"
+		back.BorderSizePixel = 0
+		back.Active = false
+		back.Interactable = false
+		back.Size = UDim2.fromScale(1, 1)
+		back.ZIndex = zLayer.skin
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = back
+		back.Parent = badge
+	end
+	back.BackgroundColor3 = color
+	skinWith(back, "badge_round_white", color, nil)
+end
+
+local function removeIconParts(target: GuiObject)
+	for _, name in ipairs({ "Icon", "IconBadge" }) do
+		local part = target:FindFirstChild(name)
+		if part then
+			part:Destroy()
+		end
+	end
+end
+
+local function layoutIcon(target: GuiObject)
+	local name = target:GetAttribute("IconName")
+	if type(name) ~= "string" then
+		return
+	end
+	local content = iconContent(name)
+	if not content then
+		-- Not ready: no icon and no extra padding.
+		removeIconParts(target)
+		return
+	end
+	local placement = if target:GetAttribute("IconPlacement") == "top" then "top" else "left"
+	local compact = target:GetAttribute("IconCompact") == true
+	local centered = target:GetAttribute("IconCenter") == true and placement == "left"
+	local badgeName = target:GetAttribute("IconBadge")
+	local accent = target:GetAttribute("IconAccent")
+	local padPx = if compact then iconTheme.padCompact else iconTheme.pad
+	local gapPx = if compact then iconTheme.gapCompact else iconTheme.gap
+	local size = if placement == "top" then iconTheme.top elseif compact then iconTheme.leftCompact else iconTheme.left
+	local hasBadge = type(badgeName) == "string"
+	local occupied = if hasBadge then size + iconTheme.badgePad else size
+
+	-- The padding that makes room: the target's first UIPadding, else an IconInset of our own.
+	local pad = target:FindFirstChildWhichIsA("UIPadding")
+	if not pad then
+		pad = Instance.new("UIPadding")
+		pad.Name = "IconInset"
+		pad.Parent = target
+		target:SetAttribute("IconOwnPad", true)
+	end
+	local own = target:GetAttribute("IconOwnPad") == true
+	local baseLeft, baseTop = padPx, 0
+	if not own then
+		if target:GetAttribute("IconBaseLeft") == nil then
+			target:SetAttribute("IconBaseLeft", pad.PaddingLeft.Offset)
+			target:SetAttribute("IconBaseTop", pad.PaddingTop.Offset)
+		end
+		baseLeft = target:GetAttribute("IconBaseLeft") :: number
+		baseTop = target:GetAttribute("IconBaseTop") :: number
+	end
+	if placement == "top" then
+		pad.PaddingLeft = UDim.new(0, baseLeft)
+		pad.PaddingTop = UDim.new(0, baseTop + occupied + 6)
+	else
+		pad.PaddingTop = UDim.new(0, baseTop)
+		if centered then
+			pad.PaddingLeft = UDim.new(0, if own then 0 else baseLeft)
+		else
+			pad.PaddingLeft = UDim.new(0, baseLeft + occupied + gapPx)
+		end
+	end
+
+	-- Colours: gold when accented, else the text colour; on a badge Cream (Gold while the accent is off).
+	local badgeColor = colors.Sand
+	local iconColor: Color3
+	if hasBadge then
+		badgeColor = if accent == true
+			then colors.Header
+			elseif accent == false then colors.Sand
+			else (colors[badgeName :: string] or colors.Sand)
+		iconColor = if accent == false then colors.Gold else colors.Cream
+	elseif accent == true then
+		iconColor = colors.Gold
+	else
+		iconColor = (target :: any).TextColor3
+	end
+
+	local holder: GuiObject
+	if hasBadge then
+		local stray = target:FindFirstChild("Icon")
+		if stray then
+			stray:Destroy()
+		end
+		local found = target:FindFirstChild("IconBadge")
+		local badge: Frame
+		if found and found:IsA("Frame") then
+			badge = found
+		else
+			badge = Instance.new("Frame")
+			badge.Name = "IconBadge"
+			badge.BackgroundTransparency = 1
+			badge.BorderSizePixel = 0
+			badge.Active = false
+			badge.Interactable = false
+			badge.ZIndex = zLayer.icon
+			badge.Parent = target
+		end
+		badge.BackgroundColor3 = badgeColor
+		badge.Size = UDim2.fromOffset(occupied, occupied)
+		badgeBack(badge, badgeColor)
+		local icon = iconImage(badge, size - 4, content, iconColor)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		holder = badge
+	else
+		local strayBadge = target:FindFirstChild("IconBadge")
+		if strayBadge then
+			strayBadge:Destroy()
+		end
+		holder = iconImage(target, size, content, iconColor)
+	end
+	if centered then
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.5, 0.5)
+	elseif placement == "top" then
+		holder.AnchorPoint = Vector2.new(0.5, 0)
+		holder.Position = UDim2.new(0.5, 0, 0, -(occupied + 3))
+	else
+		holder.AnchorPoint = Vector2.new(0, 0.5)
+		holder.Position = UDim2.new(0, -(occupied + gapPx), 0.5, 0)
+	end
+	if placement == "left" and not centered and (target:IsA("TextLabel") or target:IsA("TextButton")) then
+		target.TextXAlignment = Enum.TextXAlignment.Left
+	end
+end
+
+local function bindIcon(target: GuiObject)
+	if iconBound[target] then
+		return
+	end
+	iconBound[target] = true
+	target:GetPropertyChangedSignal("TextColor3"):Connect(function()
+		layoutIcon(target)
+	end)
+	target:GetAttributeChangedSignal("IconCenter"):Connect(function()
+		layoutIcon(target)
+	end)
+	UiSkins.onReady(function()
+		if target.Parent ~= nil then
+			layoutIcon(target)
+		end
+	end)
+end
+
+-- Puts a tinted image icon on a text control without ever replacing its text. placement "left" puts it before the
+-- text, "top" above it. compact uses the smaller phone sizes. badge (a Colors name) sits the icon on a round badge.
+-- Idempotent; the icon appears once its image is ready and adds no padding before that.
+function UiKit.setIcon(
+	target: TextLabel | TextButton,
+	name: string,
+	placement: string,
+	compact: boolean?,
+	badge: string?
+)
+	target:SetAttribute("IconName", name)
+	target:SetAttribute("IconPlacement", placement)
+	target:SetAttribute("IconCompact", if compact == true then true else nil)
+	target:SetAttribute("IconBadge", badge)
+	bindIcon(target)
+	layoutIcon(target)
+end
+
+-- Gold icon while on; on a badge the badge swaps between Header (on) and Sand (off) and the icon between Cream and Gold.
+function UiKit.setIconAccent(target: TextLabel | TextButton, on: boolean)
+	target:SetAttribute("IconAccent", on)
+	layoutIcon(target)
+end
+
+-- Removes an icon and gives the padding back.
+local function clearIcon(target: GuiObject)
+	if target:GetAttribute("IconName") == nil then
+		return
+	end
+	for _, attribute in ipairs({ "IconName", "IconPlacement", "IconCompact", "IconBadge", "IconAccent", "IconCenter" }) do
+		target:SetAttribute(attribute, nil)
+	end
+	removeIconParts(target)
+	local pad = target:FindFirstChildWhichIsA("UIPadding")
+	if pad then
+		if target:GetAttribute("IconOwnPad") == true then
+			pad.PaddingLeft = UDim.new(0, 0)
+			pad.PaddingTop = UDim.new(0, 0)
+		else
+			local left, top = target:GetAttribute("IconBaseLeft"), target:GetAttribute("IconBaseTop")
+			if type(left) == "number" and type(top) == "number" then
+				pad.PaddingLeft = UDim.new(0, left)
+				pad.PaddingTop = UDim.new(0, top)
+			end
+		end
+	end
+	target:SetAttribute("IconBaseLeft", nil)
+	target:SetAttribute("IconBaseTop", nil)
+end
+
+-- A px x px badge in parent: a round fill in colors[fill] with the icon (px - 10, colors[iconColor or "Cream"])
+-- centred on it. The caller positions it.
+function UiKit.iconBadge(parent: GuiObject, name: string, px: number, fill: string, iconColor: string?): Frame
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.BackgroundTransparency = 1
+	badge.BorderSizePixel = 0
+	badge.Active = false
+	badge.Interactable = false
+	badge.Size = UDim2.fromOffset(px, px)
+	badge.ZIndex = zLayer.icon
+	badge.Parent = parent
+	badgeBack(badge, colors[fill] or colors.Sand)
+	local function build()
+		local content = iconContent(name)
+		if content and badge.Parent ~= nil then
+			local icon = iconImage(badge, px - 10, content, colors[iconColor or "Cream"] or colors.Cream)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+		end
+	end
+	build()
+	UiSkins.onReady(build)
+	return badge
+end
+
+-- Snow ----------------------------------------------------------------------------------------
+
+local function snowImage(cap: Frame, name: string, pieceName: string): ImageLabel?
+	local found = cap:FindFirstChild(name)
+	local content = UiSkins.content(pieceName)
+	if not content then
+		if found then
+			found:Destroy()
+		end
+		return nil
+	end
+	local image: ImageLabel
+	if found and found:IsA("ImageLabel") then
+		image = found
+	else
+		image = Instance.new("ImageLabel")
+		image.Name = name
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		image.Active = false
+		image.Interactable = false
+		image.Parent = cap
+	end
+	image.Image = content
+	return image
+end
+
+-- Fills a SnowCap frame of the given height: round ends and a tiled middle.
+local function layoutSnow(cap: Frame, height: number)
+	local left = snowImage(cap, "SnowLeft", "snow_end_left")
+	if left then
+		left.Size = UDim2.fromOffset(height, height)
+		left.Position = UDim2.fromOffset(0, 0)
+	end
+	local right = snowImage(cap, "SnowRight", "snow_end_right")
+	if right then
+		right.AnchorPoint = Vector2.new(1, 0)
+		right.Size = UDim2.fromOffset(height, height)
+		right.Position = UDim2.fromScale(1, 0)
+	end
+	local middle = snowImage(cap, "SnowMid", "snow_tile")
+	if middle then
+		local tile = festiveTheme.tileSnow
+		middle.ScaleType = Enum.ScaleType.Tile
+		middle.TileSize = UDim2.fromOffset(tile[1] * height / tile[2], height)
+		middle.Position = UDim2.fromOffset(height, 0)
+		middle.Size = UDim2.new(1, -2 * height, 1, 0)
+	end
+end
+
+local function newSnowCap(parent: GuiObject, zIndex: number): Frame
+	local found = parent:FindFirstChild("SnowCap")
+	if found and found:IsA("Frame") then
+		return found
+	end
+	local cap = Instance.new("Frame")
+	cap.Name = "SnowCap"
+	cap.BackgroundTransparency = 1
+	cap.BorderSizePixel = 0
+	cap.Active = false
+	cap.Interactable = false
+	cap.ZIndex = zIndex
+	cap.Parent = parent
+	return cap
+end
+
+-- A snow cap inside the top edge of a single control (no outset, so a clipping rail never cuts it).
+function UiKit.snowCap(target: GuiObject, height: number)
+	local cap = newSnowCap(target, zLayer.icon)
+	cap.Position = UDim2.fromOffset(0, 0)
+	cap.Size = UDim2.new(1, 0, 0, height)
+	layoutSnow(cap, height)
+	UiSkins.onReady(function()
+		if cap.Parent ~= nil then
+			layoutSnow(cap, height)
+		end
+	end)
+end
+
+-- Festive window --------------------------------------------------------------------------------
+
+-- flat true: the code look (fill, outline and shade); false: the frame image shows instead.
+local function festiveFlat(frame: GuiObject, flat: boolean)
+	if flat then
+		local original = frame:GetAttribute("KitBgT")
+		if type(original) == "number" then
+			frame.BackgroundTransparency = original
+			frame:SetAttribute("KitBgT", nil)
+		end
+	else
+		if frame:GetAttribute("KitBgT") == nil then
+			frame:SetAttribute("KitBgT", frame.BackgroundTransparency)
+		end
+		frame.BackgroundTransparency = 1
+	end
+	setFlatLook(frame, flat)
+end
+
+type FestiveOptions = { garland: boolean?, snow: boolean?, outset: number?, outsetBottom: number? }
+
+-- The Figma window chrome around frame: a wood frame image, a snow cap on the top edge and a garland under it.
+-- Reaches at most the outset (festiveOutset) px outside the frame, never changes a layout box and is re-applied
+-- when the padding, the size, the compact state or the images change.
+function UiKit.festive(frame: GuiObject, opts: FestiveOptions?)
+	local options = opts or {}
+	local function layout()
+		local compact = guiCompact(frame)
+		local k = if compact then skinTheme.compactDecor else 1
+		local side = options.outset or (if compact then festiveTheme.outsetCompact else festiveTheme.outset)
+		local bottom = options.outsetBottom or side
+		local padL, padR, padT, padB = paddingOf(frame)
+		local growW = padL + padR + 2 * side
+		local growH = padT + padB + side + bottom
+
+		-- Wood frame.
+		local frameInfo = UiAssets.Pieces.window_frame
+		local frameContent = UiSkins.content("window_frame")
+		local skin = frame:FindFirstChild("FrameSkin")
+		if frameContent and frameInfo then
+			local image: ImageLabel
+			if skin and skin:IsA("ImageLabel") then
+				image = skin
+			else
+				image = Instance.new("ImageLabel")
+				image.Name = "FrameSkin"
+				image.BackgroundTransparency = 1
+				image.BorderSizePixel = 0
+				image.Active = false
+				image.Interactable = false
+				image.ZIndex = zLayer.frame
+				image.Parent = frame
+			end
+			image.Image = frameContent
+			local slice = frameInfo.slice
+			if slice then
+				image.ScaleType = Enum.ScaleType.Slice
+				image.SliceCenter = Rect.new(slice[1], slice[2], slice[3], slice[4])
+			end
+			image.Position = UDim2.fromOffset(-padL - side, -padT - side)
+			image.Size = UDim2.new(1, growW, 1, growH)
+			image.SliceScale = fitSlice(
+				skinTheme.sliceScale * k,
+				frame.AbsoluteSize.X + 2 * side,
+				frame.AbsoluteSize.Y + side + bottom,
+				frameInfo
+			)
+			festiveFlat(frame, false)
+		else
+			if skin then
+				skin:Destroy()
+			end
+			festiveFlat(frame, true)
+		end
+
+		-- Snow cap.
+		local cap = frame:FindFirstChild("SnowCap")
+		if options.snow ~= false then
+			local height = festiveTheme.snowHeight * k
+			local box = newSnowCap(frame, zLayer.decor)
+			box.Position = UDim2.fromOffset(-padL - side, -padT - side)
+			box.Size = UDim2.new(1, growW, 0, height)
+			layoutSnow(box, height)
+		elseif cap then
+			cap:Destroy()
+		end
+
+		-- Garland: hidden when the window is narrower than garlandMinWidth.
+		local garland = frame:FindFirstChild("Garland")
+		local garlandContent = UiSkins.content("garland_tile")
+		if options.garland ~= false and garlandContent and frame.AbsoluteSize.X >= festiveTheme.garlandMinWidth then
+			local height = festiveTheme.garlandHeight * k
+			local ring = festiveTheme.ring * k
+			local image: ImageLabel
+			if garland and garland:IsA("ImageLabel") then
+				image = garland
+			else
+				image = Instance.new("ImageLabel")
+				image.Name = "Garland"
+				image.BackgroundTransparency = 1
+				image.BorderSizePixel = 0
+				image.Active = false
+				image.Interactable = false
+				image.ZIndex = zLayer.decor
+				image.ScaleType = Enum.ScaleType.Tile
+				image.Parent = frame
+			end
+			image.Image = garlandContent
+			local tile = festiveTheme.tileGarland
+			image.TileSize = UDim2.fromOffset(tile[1] * height / tile[2], height)
+			image.Position = UDim2.fromOffset(ring - side - padL, ring - side - padT - 2)
+			image.Size = UDim2.new(1, padL + padR + 2 * side - 2 * ring, 0, height)
+		elseif garland then
+			garland:Destroy()
+		end
+	end
+
+	local connections: { RBXScriptConnection } = {}
+	watchPaddings(frame, connections, layout)
+	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	watchCompact(frame, layout)
+	UiSkins.onReady(function()
+		if frame.Parent ~= nil then
+			layout()
+		end
+	end)
+end
+
+-- Title plaque -----------------------------------------------------------------------------------
+
+local textWidths: { [string]: number } = {}
+
+-- Width in px of the title's text, without truncation (cached; yields on the first lookup of a text).
+local function measureText(label: TextLabel): number
+	local font = label.FontFace
+	local key = string.format("%s|%s|%s|%s", label.Text, tostring(label.TextSize), font.Family, tostring(font.Weight))
+	local cached = textWidths[key]
+	if cached then
+		return cached
+	end
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text = label.Text
+	params.Font = font
+	params.Size = label.TextSize
+	params.Width = 10000
+	local ok, bounds = pcall(function()
+		return TextService:GetTextBoundsAsync(params)
+	end)
+	local width = if ok then bounds.X else label.TextBounds.X
+	if ok then
+		textWidths[key] = width
+	end
+	return width
+end
+
+-- Title band for a window's Title label. Flat (until the plaque image is ready): DarkText on the window fill
+-- with a 1 px Outline rule below. Ready: the Title becomes a dark wood plaque (UiKit.skin "plaque") that hugs its
+-- text. With straddle ("center" or "left"), on a regular screen, the plaque instead is a Frame "TitlePlaque" in
+-- the window that straddles the top edge; the Title keeps its box and text but is invisible. iconName
+-- (UiAssets "icon_<name>") puts an icon before the text once its image is ready.
+function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?)
 	UiKit.decorate(title, "header")
 	title.BackgroundTransparency = 1
 	title.TextColor3 = colors.DarkText
@@ -818,6 +1457,268 @@ function UiKit.headerBand(title: TextLabel)
 	local pad = inset :: UIPadding
 	pad.PaddingLeft = UDim.new(0, UiTheme.Style.HeaderInset)
 	pad.PaddingRight = UDim.new(0, UiTheme.Style.HeaderInset)
+
+	local rule = title:FindFirstChild("HeaderRule") :: Frame
+	local plaqueFrame: Frame? = nil
+	local plaqueLabel: TextLabel? = nil
+	local hugWidth: number? = nil
+	local hugSkin: ImageLabel? = nil
+	local hugConnection: RBXScriptConnection? = nil
+	local token = 0
+
+	local function applyHug()
+		local skin = title:FindFirstChild("Skin")
+		local width = hugWidth
+		if not (skin and skin:IsA("ImageLabel") and width) then
+			return
+		end
+		if skin ~= hugSkin then
+			if hugConnection then
+				hugConnection:Disconnect()
+			end
+			hugSkin = skin
+			hugConnection = skin:GetPropertyChangedSignal("Size"):Connect(applyHug)
+		end
+		local size = skin.Size
+		if size.X.Scale ~= 0 or size.X.Offset ~= width then
+			skin.Size = UDim2.new(0, width, size.Y.Scale, size.Y.Offset)
+		end
+	end
+
+	local function ensurePlaque(host: GuiObject): (Frame, TextLabel)
+		if plaqueFrame and plaqueLabel and plaqueFrame.Parent == host then
+			return plaqueFrame, plaqueLabel
+		end
+		local old = host:FindFirstChild("TitlePlaque")
+		if old then
+			old:Destroy()
+		end
+		local container = Instance.new("Frame")
+		container.Name = "TitlePlaque"
+		container.BackgroundTransparency = 1
+		container.BorderSizePixel = 0
+		container.Active = false
+		container.Interactable = false
+		container.ZIndex = zLayer.skin
+		container.Visible = false
+		container.Parent = host
+		local text = Instance.new("TextLabel")
+		text.Name = "PlaqueText"
+		text.BackgroundTransparency = 1
+		text.BorderSizePixel = 0
+		text.Active = false
+		text.Interactable = false
+		text.Size = UDim2.fromScale(1, 1)
+		text.ZIndex = zLayer.text
+		text.TextXAlignment = Enum.TextXAlignment.Left
+		text.TextTruncate = Enum.TextTruncate.AtEnd
+		text.TextWrapped = false
+		text.FontFace = title.FontFace
+		text.TextSize = title.TextSize
+		text.TextColor3 = colors.PlaqueText
+		text.AutoLocalize = title.AutoLocalize
+		text.Text = title.Text
+		text.Parent = container
+		local inner = Instance.new("UIPadding")
+		inner.Name = "HeaderInset"
+		inner.PaddingLeft = UDim.new(0, festiveTheme.plaquePad)
+		inner.PaddingRight = UDim.new(0, festiveTheme.plaquePad)
+		inner.Parent = text
+		local stroke = Instance.new("UIStroke")
+		stroke.Name = "TextOutline"
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		stroke.Color = colors.PlaqueStroke
+		stroke.Thickness = skinTheme.plaqueOutline
+		stroke:SetAttribute("KitTextOutline", true)
+		stroke.Parent = text
+		title:GetPropertyChangedSignal("Text"):Connect(function()
+			text.Text = title.Text
+		end)
+		UiKit.skin(container, "plaque")
+		plaqueFrame, plaqueLabel = container, text
+		return container, text
+	end
+
+	local function applyBand(textWidth: number)
+		local compact = guiCompact(title)
+		local plaqueReady = UiSkins.content("plaque") ~= nil
+		local parent = title.Parent
+		local host = if parent and parent:IsA("GuiObject") then parent else nil
+		local straddleOn = plaqueReady and straddle ~= nil and not compact and host ~= nil
+		local iconReady = iconName ~= nil and iconContent(iconName) ~= nil
+		if plaqueFrame then
+			plaqueFrame.Visible = straddleOn
+		end
+
+		if straddleOn and host then
+			UiKit.skin(title, nil)
+			clearIcon(title)
+			title.TextTransparency = 1
+			rule.Visible = false
+			if hugConnection then
+				hugConnection:Disconnect()
+				hugConnection = nil
+				hugSkin = nil
+			end
+			local container, text = ensurePlaque(host)
+			container.Visible = true
+			text:SetAttribute("IconBaseLeft", nil)
+			if iconName then
+				UiKit.setIcon(text, iconName, "left", false)
+			end
+			local iconSpace = if iconReady then iconTheme.left + iconTheme.gap else 0
+			local hostWidth = logicalWidth(host)
+			local width = math.min(textWidth + 2 * festiveTheme.plaquePad + iconSpace, festiveTheme.plaqueMaxWidth)
+			if hostWidth > 0 then
+				width = math.min(width, hostWidth - 2 * (festiveTheme.closeSize + 16))
+			end
+			width = math.max(width, 0)
+			local padL, padR, padT = paddingOf(host)
+			local y = -padT - festiveTheme.plaqueHeight / 2
+			container.Size = UDim2.fromOffset(width, festiveTheme.plaqueHeight)
+			if straddle == "left" then
+				container.AnchorPoint = Vector2.new(0, 0)
+				container.Position = UDim2.fromOffset(16 - padL, y)
+			else
+				container.AnchorPoint = Vector2.new(0.5, 0)
+				container.Position = UDim2.new(0.5, (padR - padL) / 2, 0, y)
+			end
+			return
+		end
+
+		-- In the header row: flat band, or the plaque skin on the Title itself.
+		title.TextTransparency = 0
+		local side = if plaqueReady then festiveTheme.plaquePad else UiTheme.Style.HeaderInset
+		pad.PaddingLeft = UDim.new(0, side)
+		pad.PaddingRight = UDim.new(0, side)
+		title:SetAttribute("IconBaseLeft", nil)
+		if iconName then
+			UiKit.setIcon(title, iconName, "left", compact)
+		end
+		if plaqueReady then
+			title.TextColor3 = colors.PlaqueText
+			rule.Visible = false
+			skinWith(title, "plaque", nil, true)
+			local iconSpace = if iconReady
+				then (if compact then iconTheme.leftCompact + iconTheme.gapCompact else iconTheme.left + iconTheme.gap)
+				else 0
+			hugWidth = math.min(logicalWidth(title), textWidth + 2 * festiveTheme.plaquePad + iconSpace)
+			applyHug()
+		else
+			title.TextColor3 = colors.DarkText
+			rule.Visible = true
+			UiKit.skin(title, nil)
+			hugWidth = nil
+		end
+	end
+
+	local function refresh()
+		token += 1
+		local mine = token
+		task.spawn(function()
+			local width = measureText(title)
+			if mine == token and title.Parent ~= nil then
+				applyBand(width)
+			end
+		end)
+	end
+
+	title:GetPropertyChangedSignal("Text"):Connect(refresh)
+	title:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
+	UiSkins.onReady(refresh)
+	watchCompact(title, refresh)
+	local host = title.Parent
+	if host and host:IsA("GuiObject") then
+		host:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
+		host:GetPropertyChangedSignal("Visible"):Connect(refresh)
+		watchPaddings(host, {}, refresh)
+	end
+end
+
+-- Close button on the window's top-right corner (desktop): a closeSize square closeOut px outside the frame,
+-- showing the close icon (the glyph "X" until the icon is ready). Phones keep the button's own layout box and text.
+-- Call after UiKit.setButtonKind(button, "close"), UiKit.setIcon(button, "close", "left") and the dialog layout.
+function UiKit.cornerClose(button: TextButton)
+	local window = findWindow(button)
+	if not window then
+		return
+	end
+	local originalAnchor, originalPosition, originalSize, originalText =
+		button.AnchorPoint, button.Position, button.Size, button.Text
+	local cornerPosition: UDim2? = nil
+	local cornerSize: UDim2? = nil
+	local scheduled = false
+
+	local function apply()
+		scheduled = false
+		if button.Parent == nil then
+			return
+		end
+		if guiCompact(button) then
+			if cornerPosition ~= nil and button.Position == cornerPosition and button.Size == cornerSize then
+				button.AnchorPoint = originalAnchor
+				button.Position = originalPosition
+				button.Size = originalSize
+			end
+			cornerPosition, cornerSize = nil, nil
+			button.Text = originalText
+			button:SetAttribute("IconCenter", nil)
+			setTextShown(button, true)
+			return
+		end
+		local padL, _, padT = paddingOf(window)
+		local x = logicalWidth(window) - padL - festiveTheme.closeSize + festiveTheme.closeOut
+		local y = -padT - festiveTheme.closeOut
+		-- Position is relative to the button's parent: take the offsets of the ancestors up to the window away.
+		local current = button.Parent
+		while current and current ~= window do
+			if current:IsA("GuiObject") then
+				local left, _, top = paddingOf(current)
+				x -= current.Position.X.Offset - current.AnchorPoint.X * current.Size.X.Offset + left
+				y -= current.Position.Y.Offset - current.AnchorPoint.Y * current.Size.Y.Offset + top
+			end
+			current = current.Parent
+		end
+		cornerPosition = UDim2.fromOffset(math.round(x), math.round(y))
+		cornerSize = UDim2.fromOffset(festiveTheme.closeSize, festiveTheme.closeSize)
+		if button.AnchorPoint ~= Vector2.new(0, 0) then
+			button.AnchorPoint = Vector2.new(0, 0)
+		end
+		if button.Position ~= cornerPosition then
+			button.Position = cornerPosition
+		end
+		if button.Size ~= cornerSize then
+			button.Size = cornerSize
+		end
+		button.Text = UiKit.localized("closeGlyph")
+		button:SetAttribute("IconCenter", true)
+		setTextShown(button, iconContent("close") == nil)
+	end
+	local function schedule()
+		if scheduled then
+			return
+		end
+		scheduled = true
+		task.defer(apply)
+	end
+
+	button:GetPropertyChangedSignal("Position"):Connect(schedule)
+	button:GetPropertyChangedSignal("Size"):Connect(schedule)
+	window:GetPropertyChangedSignal("Size"):Connect(schedule)
+	window:GetPropertyChangedSignal("AbsoluteSize"):Connect(schedule)
+	watchPaddings(window, {}, schedule)
+	local current = button.Parent
+	while current and current ~= window do
+		if current:IsA("GuiObject") then
+			for _, property in ipairs({ "Position", "Size", "AnchorPoint" }) do
+				current:GetPropertyChangedSignal(property):Connect(schedule)
+			end
+			watchPaddings(current, {}, schedule)
+		end
+		current = current.Parent
+	end
+	UiSkins.onReady(schedule)
+	watchCompact(button, schedule)
 end
 
 -- Selected tabs and mode buttons: a thicker Header-green outline.
@@ -886,7 +1787,7 @@ end
 
 -- Window chrome: kit decorations, a shadow (and optionally a dim layer) that follows the frame's
 -- Visible, and the open motion. The frame itself hides at once.
-function UiKit.window(frame: Frame, options: { dim: boolean? }?)
+function UiKit.window(frame: Frame, options: { dim: boolean?, garland: boolean? }?)
 	UiKit.decorate(frame, "window")
 	local open = frame:FindFirstChild("Open") :: UIScale
 	local parent = frame.Parent :: Instance
@@ -926,6 +1827,64 @@ function UiKit.window(frame: Frame, options: { dim: boolean? }?)
 	if dim then
 		table.insert(layers, { layer = dim, shown = style.DimTransparency })
 	end
+
+	-- CM2-VIBE4d: the blurred shadow image replaces the flat shadow fill once it is ready.
+	local function applyShadowSkin()
+		local info = UiAssets.Pieces.window_shadow
+		local content = UiSkins.content("window_shadow")
+		local found = shadow:FindFirstChild("ShadowSkin")
+		if not (info and content) then
+			if found then
+				found:Destroy()
+			end
+			layers[1].shown = style.ShadowTransparency
+			if shadow.Visible then
+				shadow.BackgroundTransparency = style.ShadowTransparency
+			end
+			return
+		end
+		local k = if guiCompact(frame) then skinTheme.compactDecor else 1
+		local spread = festiveTheme.shadowSpread * k
+		local image: ImageLabel
+		if found and found:IsA("ImageLabel") then
+			image = found
+		else
+			image = Instance.new("ImageLabel")
+			image.Name = "ShadowSkin"
+			image.BackgroundTransparency = 1
+			image.BorderSizePixel = 0
+			image.Active = false
+			image.Interactable = false
+			image.ZIndex = zLayer.skin
+			image.ScaleType = Enum.ScaleType.Slice
+			image.Parent = shadow
+		end
+		image.Image = content
+		local slice = info.slice
+		if slice then
+			image.SliceCenter = Rect.new(slice[1], slice[2], slice[3], slice[4])
+		end
+		image.Position = UDim2.fromOffset(-spread, -spread + festiveTheme.shadowDrop * k)
+		image.Size = UDim2.new(1, 2 * spread, 1, 2 * spread)
+		image.SliceScale = fitSlice(
+			skinTheme.sliceScale * k,
+			shadow.AbsoluteSize.X + 2 * spread,
+			shadow.AbsoluteSize.Y + 2 * spread,
+			info
+		)
+		layers[1].shown = 1
+		if shadow.Visible then
+			shadow.BackgroundTransparency = 1
+		end
+	end
+	shadow:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyShadowSkin)
+	watchCompact(frame, applyShadowSkin)
+	UiSkins.onReady(function()
+		if frame.Parent ~= nil then
+			applyShadowSkin()
+		end
+	end)
+	UiKit.festive(frame, { garland = options == nil or options.garland ~= false })
 
 	local function show(animate: boolean)
 		for _, item in ipairs(layers) do
@@ -1429,6 +2388,7 @@ end
 -- while empty) so long server messages fit; a new message scrolls the list to the top.
 function UiKit.listStatus(list: ScrollingFrame, name: string): TextLabel
 	local value = UiKit.label(list, name, "", UiTheme.TextSize.Small)
+	value.TextColor3 = colors.Muted
 	value.LayoutOrder = -1
 	value.Size = UDim2.new(1, -8, 0, 0)
 	value.AutomaticSize = Enum.AutomaticSize.Y
@@ -1467,7 +2427,10 @@ end
 function UiKit.onLayout(gui: ScreenGui, callback: (UiTheme.Metrics) -> ()): RBXScriptConnection
 	local function apply()
 		local size = gui.AbsoluteSize
-		callback(UiTheme.metrics(size.X, size.Y))
+		local m = UiTheme.metrics(size.X, size.Y)
+		-- CM2-VIBE4d: festive chrome and icons read the compact state from the ScreenGui.
+		gui:SetAttribute("KitCompact", m.compact)
+		callback(m)
 	end
 	apply()
 	return gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(apply)

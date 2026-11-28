@@ -57,7 +57,7 @@ UiKit.window(panel, { dim = true })
 UiKit.padding(panel, 12)
 
 local title = textLabel(panel, "Title", localized("finderTitle"), 22)
-UiKit.headerBand(title)
+UiKit.headerBand(title, "findplayers", "center")
 title.Size = UDim2.new(1, 0, 0, 30)
 
 local hint = textLabel(panel, "Hint", localized("finderHint"), UiTheme.TextSize.Small)
@@ -141,6 +141,9 @@ local closeButton = textButton(footer, "Close", localized("teamClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(0, 1)
 closeButton.Position = UDim2.new(0, 0, 1, -CLOSE_BOTTOM)
 closeButton.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
+UiKit.setButtonKind(closeButton, "close")
+UiKit.setIcon(closeButton, "close", "left")
+UiKit.cornerClose(closeButton)
 
 UiKit.bindDialog(
 	gui,

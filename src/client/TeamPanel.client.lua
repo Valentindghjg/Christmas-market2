@@ -49,7 +49,7 @@ UiKit.window(panel)
 UiKit.padding(panel, 12)
 
 local title = textLabel(panel, "Title", localized("teamTitle"), 22)
-UiKit.headerBand(title)
+UiKit.headerBand(title, "team", "center")
 title.Size = UDim2.new(1, 0, 0, 30)
 
 local seatsLine = textLabel(panel, "SeatsLine", "", 15)
@@ -120,6 +120,9 @@ local closeButton = textButton(footer, "Close", localized("teamClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(1, 1)
 closeButton.Position = UDim2.fromScale(1, 1)
 closeButton.Size = UDim2.new(0.5, -4, 0, BUTTON_HEIGHT)
+UiKit.setButtonKind(closeButton, "close")
+UiKit.setIcon(closeButton, "close", "left")
+UiKit.cornerClose(closeButton)
 
 -- The seats, code and hint lines stay full width on regular screens; on phones they take the left
 -- column so the footer can sit beside them (22a3b).

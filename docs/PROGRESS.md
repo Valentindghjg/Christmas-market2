@@ -82,3 +82,10 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Own decisions (minor): `HOVER_FILLS` + Header, Valid, SandHover, Cream; KitCompact read from the target; private helpers; hover tint applied inside skin apply; `setCardKind("tint")`; `UiSkins.start()` at UiKit require; hook `skins` returns `UiSkins.report()`; setEnabled clears pressed; a skin sets target `TextTransparency = 1`.
 - No headless test for the UiKit guards (needs Roblox instances); covered by the Studio playtest.
 - Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
+
+## 2026-11-28 CM2-VIBE4d festive windows and image icons (tier M, branch ui/vibe4, incl. Amendment 2026-11-28)
+- Changes: `UiTheme` (`Festive`, `Icon`, `festiveOutset`, `TabDef.icon`, manager and dialog top +22 px plaque overhang), `UiKit` (`festive` frame/snow cap/garland, window and shadow images, `headerBand` with `TitlePlaque`, `setIcon`, `setIconAccent`, `iconBadge`, `snowCap`, `cornerClose`), `closeGlyph`, 10 call-site files, Lot Manager tab icons.
+- Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 868 run, 868 passed, 0 failed (862 + 6); `ui_scan` 0 (implementer); rojo build PASS.
+- Own decisions: public `UiKit.cornerClose` (accepted, call sites need it); desktop test expectations changed (manager y 94 to 116, 960x542 box 168,116,780,414); Picker test now 1564x724 with a lower bound of two rows plus one gap (weaker than before, see follow-up 5).
+- Follow-ups for the planner: (1) footers holding only Close show an empty strip on desktop; Team/Finder lose the Close slot; (2) plaque lower half overlaps the header row (Shop BoostLine), PlotPicker not shifted for the overhang; (3) phone Lot Manager 100 px tab column may wrap "Employees" with the icon; (4) skin attribute `KitCompact` for `sliceScale` on targets is never set; (5) Picker test expectation was relaxed beyond the plan's rule.
+- Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
