@@ -268,6 +268,7 @@ local function buildBar(current: Session)
 	frame.Parent = gui
 	UiKit.window(frame)
 	local header = UiKit.label(frame, "Header", "", UiTheme.TextSize.Body)
+	UiKit.headerBand(header, "employees", "left")
 	local reason = UiKit.label(frame, "Reason", "", UiTheme.TextSize.Small)
 	reason.TextColor3 = UiKit.Colors.Muted
 	current.header = header
@@ -288,6 +289,9 @@ local function buildBar(current: Session)
 		UiKit.onActivated(button, actions[id])
 		current.buttons[id] = button
 	end
+	UiKit.setIcon(current.buttons.Rotate, "rotate", "left")
+	UiKit.setIcon(current.buttons.Place, "place", "left")
+	UiKit.setIcon(current.buttons.Cancel, "close", "left")
 	-- On PC the pointer stays put while the mouse is over the bar, so its buttons can be used.
 	table.insert(
 		current.connections,
@@ -307,7 +311,7 @@ local function buildBar(current: Session)
 		UiKit.onLayout(gui, function(m)
 			local layout = UiTheme.stockingBarLayout(m)
 			local box = layout.frame
-			local first = layout.controls.Size
+			local first = layout.controls.SizeSmall
 			local buttonY = first.y
 			local height = buttonY + first.h + BAR_PADDING
 			placeBox(frame, box.x, box.y + box.h - height, box.w, height)

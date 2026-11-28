@@ -507,7 +507,19 @@ return function(t)
 
 	-- CM2-G14: the stocking bar stays in the safe area, clear of the HUD and the toast.
 	t.test("keeps the stocking bar inside the safe area", function()
-		local ids = { "Size", "Rotate", "Row", "GapDown", "Gap", "GapUp", "Store", "Place", "Done" }
+		local ids = {
+			"SizeSmall",
+			"SizeMedium",
+			"SizeLarge",
+			"Rotate",
+			"Row",
+			"GapDown",
+			"Gap",
+			"GapUp",
+			"Store",
+			"Done",
+			"Place",
+		}
 		local function checkBar(w: number, h: number)
 			local m = UiTheme.metrics(w, h)
 			local bar = UiTheme.stockingBarLayout(m)
@@ -549,6 +561,38 @@ return function(t)
 		for _, control in pairs(tiny.controls) do
 			expect.truthy(control.x >= 0 and control.y >= 0)
 			noNegativeSize(control)
+		end
+	end)
+
+	-- CM2-VIBE4f: the controls group as S/M/L segments, a spacing stepper and a double-wide Place.
+	t.test("groups the stocking controls (CM2-VIBE4f)", function()
+		for _, size in ipairs(MATRIX) do
+			local bar = UiTheme.stockingBarLayout(UiTheme.metrics(size.w, size.h))
+			local c = bar.controls
+			expect.truthy(c.SizeSmall.x < c.SizeMedium.x and c.SizeMedium.x < c.SizeLarge.x)
+			expect.equal(c.SizeSmall.y, c.SizeMedium.y)
+			expect.equal(c.SizeMedium.y, c.SizeLarge.y)
+			expect.truthy(c.GapDown.x < c.Gap.x and c.Gap.x < c.GapUp.x)
+			expect.equal(c.GapDown.y, c.Gap.y)
+			expect.equal(c.Gap.y, c.GapUp.y)
+			expect.equal(c.Place.w, 2 * c.SizeSmall.w + 6)
+			for id, control in pairs(c) do
+				if id ~= "Place" then
+					expect.equal(control.w, c.SizeSmall.w)
+				end
+				expect.truthy(control.w >= UiTheme.MinTouch)
+				expect.truthy(control.h >= UiTheme.MinTouch)
+			end
+		end
+	end)
+
+	t.test("desktop stocking bar clears the bottom (CM2-VIBE4f)", function()
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			if not m.compact then
+				local frame = UiTheme.stockingBarLayout(m).frame
+				expect.truthy(frame.y + frame.h <= m.height - 24)
+			end
 		end
 	end)
 
@@ -691,7 +735,7 @@ return function(t)
 			expect.truthy(bar.reason.h >= 2 * UiTheme.TextSize.Small + 4)
 			expect.truthy(bar.header.h >= UiTheme.TextSize.Body + 2)
 			expect.falsy(UiTheme.overlaps(bar.header, bar.reason))
-			expect.truthy(bar.reason.y + bar.reason.h <= bar.controls.Size.y)
+			expect.truthy(bar.reason.y + bar.reason.h <= bar.controls.SizeSmall.y)
 			local ids = {}
 			for id in pairs(bar.controls) do
 				table.insert(ids, id)
@@ -712,7 +756,7 @@ return function(t)
 		expect.equal(pc.reason.h, 18)
 		local regular = UiTheme.stockingBarLayout(UiTheme.metrics(720, 520))
 		expect.truthy(regular.twoRows)
-		expect.equal(regular.controls.Size.y, 52)
+		expect.equal(regular.controls.SizeSmall.y, 52)
 		expect.equal(regular.reason.h, 16)
 	end)
 

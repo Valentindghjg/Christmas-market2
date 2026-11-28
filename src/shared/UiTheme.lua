@@ -1051,9 +1051,22 @@ end
 local STOCKING_GAP = 6
 local STOCKING_PADDING = 8
 local STOCKING_MAX_WIDTH = 760
-local STOCKING_SINGLE_ROW = { "Size", "Rotate", "Row", "GapDown", "Gap", "GapUp", "Store", "Place", "Done" }
-local STOCKING_TOP_ROW = { "Size", "Rotate", "Row", "Store", "Done" }
-local STOCKING_BOTTOM_ROW = { "GapDown", "Gap", "GapUp", "Place" }
+local STOCKING_DESKTOP_LIFT = 12 -- CM2-VIBE4f: the regular bar sits 12 px higher (>= 24 px from the screen bottom)
+local STOCKING_SINGLE_ROW = {
+	"SizeSmall",
+	"SizeMedium",
+	"SizeLarge",
+	"Rotate",
+	"Row",
+	"GapDown",
+	"Gap",
+	"GapUp",
+	"Store",
+	"Done",
+	"Place",
+}
+local STOCKING_TOP_ROW = { "SizeSmall", "SizeMedium", "SizeLarge", "Rotate", "Store", "Done" }
+local STOCKING_BOTTOM_ROW = { "Row", "GapDown", "Gap", "GapUp", "Place" }
 
 local function clampedBox(x: number, y: number, w: number, h: number): Box
 	return { x = math.max(0, x), y = math.max(0, y), w = math.max(0, w), h = math.max(0, h) }
@@ -1071,12 +1084,17 @@ function UiTheme.stockingBarLayout(m: Metrics): StockingBarLayout
 		end
 	end
 	local regularWidth = math.min(STOCKING_MAX_WIDTH, m.width - 2 * (m.margin + m.railWidth + RAIL_SIDE_PADDING))
-	local singleUnit = math.floor((regularWidth - 2 * STOCKING_PADDING - 8 * STOCKING_GAP) / 10)
+	local singleUnit = math.floor((regularWidth - 2 * STOCKING_PADDING - 11 * STOCKING_GAP) / 12)
 	if not m.compact and singleUnit >= UiTheme.MinTouch then
 		local w = regularWidth
 		row(STOCKING_SINGLE_ROW, 58, singleUnit)
 		return {
-			frame = clampedBox(math.floor((m.width - w) / 2), m.height - m.margin - 110, w, 110),
+			frame = clampedBox(
+				math.floor((m.width - w) / 2),
+				m.height - m.margin - 110 - STOCKING_DESKTOP_LIFT,
+				w,
+				110
+			),
 			header = clampedBox(8, 8, w - 16, 22),
 			reason = clampedBox(8, 32, w - 16, 18),
 			controls = controls,
@@ -1084,12 +1102,12 @@ function UiTheme.stockingBarLayout(m: Metrics): StockingBarLayout
 		}
 	end
 	local w = if m.compact then math.floor(0.5 * m.width) else regularWidth
-	local unit = math.floor((w - 2 * STOCKING_PADDING - 4 * STOCKING_GAP) / 5)
+	local unit = math.floor((w - 2 * STOCKING_PADDING - 5 * STOCKING_GAP) / 6)
 	row(STOCKING_TOP_ROW, if m.compact then 58 else 52, unit)
 	row(STOCKING_BOTTOM_ROW, if m.compact then 106 else 102, unit)
 	local x = if m.compact then math.floor(0.3 * m.width) else math.floor((m.width - w) / 2)
 	return {
-		frame = clampedBox(x, m.height - m.margin - 154, w, 154),
+		frame = clampedBox(x, m.height - m.margin - 154 - (if m.compact then 0 else STOCKING_DESKTOP_LIFT), w, 154),
 		header = if m.compact then clampedBox(8, 4, w - 16, 18) else clampedBox(8, 8, w - 16, 20),
 		reason = if m.compact then clampedBox(8, 24, w - 16, 32) else clampedBox(8, 30, w - 16, 16),
 		controls = controls,

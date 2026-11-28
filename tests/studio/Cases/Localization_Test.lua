@@ -24,6 +24,34 @@ return function(t)
 		)
 	end)
 
+	-- CM2-VIBE4f: the stocking bar's segmented sizes, plaque, waiting count, toggles and stepper.
+	t.test("stocking keys (CM2-VIBE4f)", function()
+		local expected = {
+			stockingSizeSegment = { "%s · %d", "%s · %d" },
+			sizeShortSmall = { "S", "K" },
+			sizeShortMedium = { "M", "M" },
+			sizeShortLarge = { "L", "G" },
+			stockingPlacing = { "Placing %s", "Platziere %s" },
+			stockingWaiting = { "%d trees waiting", "%d Bäume warten" },
+			stockingRowOn = { "Row", "Reihe" },
+			stockingRowOff = { "Row", "Reihe" },
+			stockingStoreOn = { "Return", "Zurück" },
+			stockingStoreOff = { "Return", "Zurück" },
+			stockingStoreAction = { "Return tree", "Baum zurück" },
+			stockingGap = { "Spacing %s", "Abstand %s" },
+			stockingRowHint = {
+				"Places up to %d trees in a row. Use − and + to change the spacing.",
+				"Setzt bis zu %d Bäume in einer Reihe. Mit − und + änderst du den Abstand.",
+			},
+		}
+		for key, texts in pairs(expected) do
+			expect.equal(Localization.Strings.en[key], texts[1])
+			expect.equal(Localization.Strings.de[key], texts[2])
+		end
+		expect.equal(Localization.format("en", "stockingSizeSegment", "S", 3), "S · 3")
+		expect.equal(Localization.format("de", "stockingWaiting", 4), "4 Bäume warten")
+	end)
+
 	-- The spec requires localized keys rather than hardcoded prose in both languages.
 	t.test("defines every key in both languages", function()
 		for key in pairs(Localization.Strings.en) do

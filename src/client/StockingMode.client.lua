@@ -31,6 +31,7 @@ local TAP_PIXELS = 12
 local STORE_PICK_DISTANCE = 4
 local RESULT_SECONDS = 2
 local BAY_CHANGED_SECONDS = 1.5
+local GAP_MIN_TEXT = 10 -- smallest size the spacing label scales down to
 
 type Session = {
 	token: number,
@@ -63,6 +64,11 @@ type Session = {
 	highlight: Highlight,
 	header: TextLabel,
 	reason: TextLabel,
+	waiting: TextLabel,
+	gapLabel: TextLabel,
+	keyCap: TextLabel,
+	sizeWell: Frame,
+	gapWell: Frame,
 	buttons: { [string]: TextButton },
 }
 
@@ -269,6 +275,9 @@ local function hint(current: Session): string
 	if current.storeOn then
 		return UiKit.localized("stockingStoreHint")
 	end
+	if current.rowOn then
+		return UiKit.localizedFormat("stockingRowHint", math.min(count(current.bay, current.sizeId), PLACEMENT.RowMax))
+	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 		return UiKit.localized("stockingHintTouch")
 	end
@@ -282,6 +291,14 @@ local function setButton(button: TextButton, text: string, enabled: boolean?)
 	end
 end
 
+-- Restyles a button only when its state signature changes (render runs every frame).
+local function restyle(button: TextButton, signature: string, apply: () -> ())
+	if button:GetAttribute("BarState") ~= signature then
+		button:SetAttribute("BarState", signature)
+		apply()
+	end
+end
+
 local function render(current: Session)
 	local bay = current.bay
 	local available = count(bay, current.sizeId)
@@ -292,13 +309,9 @@ local function render(current: Session)
 			available = count(bay, other)
 		end
 	end
-	current.header.Text = UiKit.localizedFormat(
-		if current.compact then "stockingHeaderCompact" else "stockingHeader",
-		speciesName(current.speciesId),
-		count(bay, "Small"),
-		count(bay, "Medium"),
-		count(bay, "Large")
-	)
+	current.header.Text = UiKit.localizedFormat("stockingPlacing", speciesName(current.speciesId))
+	current.waiting.Text =
+		UiKit.localizedFormat("stockingWaiting", count(bay, "Small") + count(bay, "Medium") + count(bay, "Large"))
 
 	local carrying = player.Character ~= nil and (player.Character :: Model):FindFirstChild("CarriedTree") ~= nil
 	local reasonText: string? = nil
@@ -378,13 +391,39 @@ local function render(current: Session)
 	current.placeValid = valid
 
 	local buttons = current.buttons
-	setButton(buttons.Size, UiKit.localizedFormat("stockingSize", UiKit.localized("size" .. current.sizeId)))
+	for _, sizeId in ipairs(GameConfig.SizeIds) do
+		local button = buttons["Size" .. sizeId]
+		local trees = count(bay, sizeId)
+		local selected = sizeId == current.sizeId
+		setButton(button, UiKit.localizedFormat("stockingSizeSegment", UiKit.localized("sizeShort" .. sizeId), trees))
+		restyle(button, `{trees > 0}:{selected}`, function()
+			UiKit.setEnabled(button, trees > 0, if selected then UiKit.Colors.Primary else UiKit.Colors.Sand)
+			UiKit.setSelected(button, selected)
+		end)
+	end
 	setButton(buttons.Rotate, UiKit.localized("stockingRotate"))
-	setButton(buttons.Row, UiKit.localized(if current.rowOn then "stockingRowOn" else "stockingRowOff"))
-	setButton(buttons.GapDown, "-")
-	setButton(buttons.Gap, UiKit.localizedFormat("stockingGap", string.format("%.1f", current.gap)))
-	setButton(buttons.GapUp, "+")
-	setButton(buttons.Store, UiKit.localized(if current.storeOn then "stockingStoreOn" else "stockingStoreOff"))
+	current.keyCap.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	local rowOn = current.rowOn
+	setButton(buttons.Row, UiKit.localized(if rowOn then "stockingRowOn" else "stockingRowOff"))
+	restyle(buttons.Row, tostring(rowOn), function()
+		UiKit.setFill(buttons.Row, if rowOn then UiKit.Colors.Valid else UiKit.Colors.Sand)
+		UiKit.setSelected(buttons.Row, rowOn)
+		UiKit.setIconAccent(buttons.Row, rowOn)
+	end)
+	setButton(buttons.GapDown, "") -- icon-only stepper (minus / plus icons, centred)
+	setButton(buttons.GapUp, "")
+	current.gapLabel.Text = UiKit.localizedFormat("stockingGap", string.format("%.1f", current.gap))
+	buttons.GapDown.Visible = rowOn
+	buttons.GapUp.Visible = rowOn
+	current.gapLabel.Visible = rowOn
+	current.gapWell.Visible = rowOn
+	local storeOn = current.storeOn
+	setButton(buttons.Store, UiKit.localized(if storeOn then "stockingStoreOn" else "stockingStoreOff"))
+	restyle(buttons.Store, tostring(storeOn), function()
+		UiKit.setFill(buttons.Store, if storeOn then UiKit.Colors.Selected else UiKit.Colors.Sand)
+		UiKit.setSelected(buttons.Store, storeOn)
+		UiKit.setIconAccent(buttons.Store, storeOn)
+	end)
 	local placeText = if current.storeOn
 		then UiKit.localized("stockingStoreAction")
 		elseif current.rowOn and current.placeCount > 1 then UiKit.localizedFormat(
@@ -452,17 +491,24 @@ local function place()
 	end
 end
 
-local function cycleSize(current: Session)
+local function chooseSize(current: Session, sizeId: string)
+	if count(current.bay, sizeId) > 0 then
+		current.sizeId = sizeId
+	end
+	render(current)
+end
+
+-- The F key: the next size (wrapping around) that has trees; nothing changes when none has.
+local function nextSize(current: Session)
 	local sizes = GameConfig.SizeIds
-	local start = table.find(sizes, current.sizeId) or 1
+	local start = table.find(sizes, current.sizeId) or 0
 	for offset = 1, #sizes do
 		local candidate = sizes[(start - 1 + offset) % #sizes + 1]
 		if count(current.bay, candidate) > 0 then
-			current.sizeId = candidate
-			break
+			chooseSize(current, candidate)
+			return
 		end
 	end
-	render(current)
 end
 
 local function rotate(current: Session)
@@ -497,15 +543,51 @@ local function buildBar(current: Session)
 	frame.Parent = gui
 	UiKit.window(frame)
 	local header = UiKit.label(frame, "Header", "", UiTheme.TextSize.Body)
+	UiKit.headerBand(header, "tree", "left")
 	local reason = UiKit.label(frame, "Reason", "", UiTheme.TextSize.Small)
 	reason.TextColor3 = UiKit.Colors.Muted
 	reason.TextWrapped = true
 	reason.TextTruncate = Enum.TextTruncate.None
+	local waiting = UiKit.label(frame, "Waiting", "", UiTheme.TextSize.Small)
+	waiting.TextColor3 = UiKit.Colors.GoldText
+	waiting.TextXAlignment = Enum.TextXAlignment.Right
+	waiting.TextWrapped = false
+	local gapLabel = UiKit.label(frame, "Gap", "", UiTheme.TextSize.Small)
+	gapLabel.TextXAlignment = Enum.TextXAlignment.Center
+	gapLabel.TextWrapped = true
+	gapLabel.TextScaled = true
+	local gapLimit = Instance.new("UITextSizeConstraint")
+	gapLimit.MaxTextSize = UiTheme.TextSize.Small
+	gapLimit.MinTextSize = GAP_MIN_TEXT
+	gapLimit.Parent = gapLabel
+	local function newWell(name: string): Frame
+		local well = Instance.new("Frame")
+		well.Name = name
+		well.BackgroundColor3 = UiKit.Colors.ListWell
+		well.BorderSizePixel = 0
+		well.ZIndex = 0
+		well.Active = false
+		well.Interactable = false
+		well.Parent = frame
+		UiKit.corner(well, UiTheme.CornerRadius.Button)
+		UiKit.setCardKind(well, "well")
+		return well
+	end
 	current.header = header
 	current.reason = reason
+	current.waiting = waiting
+	current.gapLabel = gapLabel
+	current.sizeWell = newWell("SizeWell")
+	current.gapWell = newWell("GapWell")
 	local actions: { [string]: () -> () } = {
-		Size = function()
-			cycleSize(current)
+		SizeSmall = function()
+			chooseSize(current, "Small")
+		end,
+		SizeMedium = function()
+			chooseSize(current, "Medium")
+		end,
+		SizeLarge = function()
+			chooseSize(current, "Large")
 		end,
 		Rotate = function()
 			rotate(current)
@@ -516,7 +598,6 @@ local function buildBar(current: Session)
 		GapDown = function()
 			changeGap(current, -1)
 		end,
-		Gap = function() end,
 		GapUp = function()
 			changeGap(current, 1)
 		end,
@@ -532,24 +613,80 @@ local function buildBar(current: Session)
 		UiKit.onActivated(button, action)
 		current.buttons[id] = button
 	end
+	local icons = {
+		Rotate = "rotate",
+		Row = "row",
+		Store = "returnbay",
+		Done = "close",
+	}
+	for id, icon in pairs(icons) do
+		UiKit.setIcon(current.buttons[id], icon, "top")
+	end
+	-- The spacing stepper is icon-only: the icon is centred on the button.
+	for id, icon in pairs({ GapDown = "minus", GapUp = "plus" }) do
+		current.buttons[id]:SetAttribute("IconCenter", true)
+		UiKit.setIcon(current.buttons[id], icon, "left")
+	end
+	UiKit.setIcon(current.buttons.Place, "place", "left")
+	-- The key cap sits over Rotate's corner as a sibling: the icon padding on Rotate would shift a child.
+	local keyCap =
+		UiKit.label(frame, "KeyCap", UserInputService:GetStringForKeyCode(Enum.KeyCode.R), UiTheme.TextSize.Small)
+	keyCap.AutoLocalize = false
+	keyCap.ZIndex = 3
+	keyCap.BackgroundColor3 = UiKit.Colors.ListWell
+	keyCap.BackgroundTransparency = 0
+	UiKit.corner(keyCap, 4)
+	keyCap.FontFace = UiTheme.fontFace("Title")
+	keyCap.TextXAlignment = Enum.TextXAlignment.Center
+	keyCap.TextTruncate = Enum.TextTruncate.None
+	keyCap.Active = false
+	keyCap.Interactable = false
+	UiKit.setCardKind(keyCap, "well")
+	current.keyCap = keyCap
 	local function placeBox(item: GuiObject, box: UiTheme.Box)
 		item.Position = UDim2.fromOffset(box.x, box.y)
 		item.Size = UDim2.fromOffset(box.w, box.h)
+	end
+	-- A well behind the controls from first to last, grown by 2 px.
+	local function placeWell(well: Frame, first: UiTheme.Box, last: UiTheme.Box)
+		placeBox(well, {
+			x = first.x - 2,
+			y = first.y - 2,
+			w = last.x + last.w - first.x + 4,
+			h = first.h + 4,
+		})
 	end
 	table.insert(
 		current.connections,
 		UiKit.onLayout(gui, function(m)
 			current.compact = m.compact
 			local layout = UiTheme.stockingBarLayout(m)
+			local controls = layout.controls
 			placeBox(frame, layout.frame)
-			placeBox(header, layout.header)
 			placeBox(reason, layout.reason)
+			if m.compact then
+				waiting.Visible = false
+				placeBox(header, layout.header)
+				UiKit.clearIcon(reason)
+			else
+				local box = layout.header
+				placeBox(header, { x = box.x, y = box.y, w = box.w - 168, h = box.h })
+				placeBox(waiting, { x = box.x + box.w - 160, y = box.y, w = 160, h = box.h })
+				waiting.Visible = true
+				UiKit.setIcon(reason, "info", "left")
+			end
 			for id, button in pairs(current.buttons) do
-				local box = layout.controls[id]
+				local box = controls[id]
 				if box then
 					placeBox(button, box)
 				end
 			end
+			placeBox(gapLabel, controls.Gap)
+			placeWell(current.sizeWell, controls.SizeSmall, controls.SizeLarge)
+			placeWell(current.gapWell, controls.GapDown, controls.GapUp)
+			local cap = current.keyCap
+			cap.Position = UDim2.fromOffset(controls.Rotate.x + controls.Rotate.w - 22, controls.Rotate.y + 4)
+			cap.Size = UDim2.fromOffset(18, 18)
 		end)
 	)
 end
@@ -623,6 +760,11 @@ local function start(prompt: ProximityPrompt)
 		highlight = highlight,
 		header = nil :: any,
 		reason = nil :: any,
+		waiting = nil :: any,
+		gapLabel = nil :: any,
+		keyCap = nil :: any,
+		sizeWell = nil :: any,
+		gapWell = nil :: any,
 		buttons = {},
 	}
 	for index = 1, GHOST_POOL do
@@ -679,7 +821,7 @@ local function start(prompt: ProximityPrompt)
 		elseif input.UserInputType == Enum.UserInputType.Keyboard then
 			local key = input.KeyCode
 			if key == Enum.KeyCode.F then
-				cycleSize(current)
+				nextSize(current)
 			elseif key == Enum.KeyCode.R then
 				rotate(current)
 			elseif key == Enum.KeyCode.L then
