@@ -89,3 +89,10 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Checks (reviewer): stylua PASS; selene 0/0/0; headless 869 run, 869 passed, 0 failed; `art_pipeline.luau` 22/22; `rojo build` default and release OK; `art.luau verify release.rbxlx` 67 integrated, 0 pending, 0 failed; `art.luau doctor` exit 0.
 - Modeler tuning (reviewed, DECISION_LOG "batch B2"): FrasierFir Small p 7, SNOW_OVER 0.03, DouglasFir snow 0.27, NobleFir trunk height default. No B3 output staged.
 - Studio: deferred (batch), queued with B1 as a RC5 line (step 64 TREE_ART). Not run, nothing claimed. B3 (2 specials) follows; backlog item not ticked.
+
+## 2026-11-28 CM2-VIBE5 batch B3 Special tree art, task complete (tier MODEL, plan `docs/plans/CM2-VIBE5.md` incl. Amendment 1)
+- Two specials rebuilt (`Trees/FrostcrownFir/Large`, `Trees/HollyberrySpruce/Large`, asset.json v3, re-uploaded): 1,158/1,600 tris, 7 MP, 6.41 x 6.50 x 10.4 and 1,542/1,600, 6 MP, 6.52 x 6.51 x 10.4; heights exact, pivot, collider, `TreeBase` and names unchanged. Previews in `assets/art/previews/Trees/`.
+- Checks (reviewer): stylua PASS; selene 0/0/0; headless 869 run, 869 passed, 0 failed; `art_pipeline.luau` 22/22; `rojo build` default and release OK; `art.luau verify release.rbxlx` 67 integrated, 0 pending, 0 failed; `art.luau doctor` exit 0.
+- Own decisions (modeler, reviewed; DECISION_LOG "batch B3"): Frostcrown snow 0.24 (plan 0.60), Hollyberry 0.32 (plan 0.40) for a green/blue-dominant read, as in B2; no budget fallback.
+- Studio: deferred (batch), RC5 line extended (step 64 TREE_ART incl. the 2 specials, step 21 count 67, step 56 overlaps 0). Not run, nothing claimed.
+- CM2-VIBE5 ticked: B1 27c8a37, B2 21343dd, B3 f53ae47.
