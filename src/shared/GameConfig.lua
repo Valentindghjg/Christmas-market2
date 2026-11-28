@@ -573,9 +573,29 @@ GameConfig.DayCycle = {
 	ClientUpdateSeconds = 0.5,
 	DefaultClockTime = 14, -- PROVISIONAL: a player without an active save
 	NightLightTag = "NightLight",
+	NightGlowTag = "NightGlow", -- CM2-VIBE3W: parts that switch to Neon at night (string-light bulbs)
 	LampLight = { range = 16, brightness = 1.5 }, -- PROVISIONAL
 	PlotLight = { range = 14, brightness = 1.2 }, -- PROVISIONAL
 	GateLight = { range = 12, brightness = 1.2 }, -- PROVISIONAL (CM2-GATEW)
+	StringLight = { range = 8, brightness = 0.8 }, -- PROVISIONAL (CM2-VIBE3W)
+}
+
+-- String lights on the lot fence and the gate (CM2-VIBE3W, PROVISIONAL): a bulb is a ball of
+-- BulbDiameter; the rail bulbs sit BulbsPerRail per rail BulbSpacing apart at RailBulbY above the
+-- fence base, the gate carries GateBulbs at GateBulbY. Colours are ArtPalette keys; the client
+-- switches NightGlow parts from DayMaterial to NightMaterial at night. LitRuns are the fence boxes
+-- whose middle bulb also carries a PointLight (DayCycle.StringLight).
+GameConfig.StringLights = {
+	BulbDiameter = 0.28,
+	BulbsPerRail = 5,
+	BulbSpacing = 1.2,
+	RailBulbY = 4.10,
+	GateBulbs = 13,
+	GateBulbY = 12.46,
+	Colors = { "BulbWarm", "BulbAmber", "BulbRed", "BulbGreen" },
+	DayMaterial = "SmoothPlastic",
+	NightMaterial = "Neon",
+	LitRuns = { "FrontLeft", "FrontRight" },
 }
 
 -- Light and colour pass (CM2-VIBE1, docs/plans/CM2-VIBE1.md), all PROVISIONAL engineering look values.

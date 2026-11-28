@@ -52,6 +52,11 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	BushGreen = { rgb = { 70, 138, 64 }, material = "SmoothPlastic" },
 	BushGreenShade = { rgb = { 44, 98, 48 }, material = "SmoothPlastic" },
 	GrassDry = { rgb = { 156, 150, 86 }, material = "SmoothPlastic" },
+	-- String lights (CM2-VIBE3W, PROVISIONAL)
+	BulbWarm = { rgb = { 255, 214, 140 }, material = "SmoothPlastic" },
+	BulbAmber = { rgb = { 255, 166, 64 }, material = "SmoothPlastic" },
+	BulbRed = { rgb = { 226, 64, 56 }, material = "SmoothPlastic" },
+	BulbGreen = { rgb = { 92, 196, 110 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette

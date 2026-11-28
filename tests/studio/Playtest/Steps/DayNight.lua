@@ -6,7 +6,8 @@
 -- 22 lamps, 10 dressing lamps (CM2-10DW), 3 infrastructure lights (CM2-10IW), 2 plot-sign lights and
 -- (CM2-GATEW) 2 gate lights per plot = 59, plus (CM2-PARK) one light per car park lamp
 -- (`CarPark_Lamp_<k>`, 2 per occupied plot: plots whose ProgressionVisuals hold `CarPark_DriveL`),
--- so 63 with R and S.
+-- so 63 with R and S; plus (CM2-VIBE3W) one light per `StringLights.LitRuns` entry on every plot
+-- whose `LotFence` holds a `StringLights` model (2 per plot).
 return function(ctx: any)
 	local R = ctx.R
 	local actOk = ctx.actOk
@@ -107,8 +108,13 @@ return function(ctx: any)
 		local world = workspace:FindFirstChild("ChristmasMarketWorld")
 		local plots = world and world:FindFirstChild("Plots")
 		local carParks = 0
+		local stringLightPlots = 0
 		for _, plot in (if plots then plots:GetChildren() else {}) do
 			local visuals = plot:FindFirstChild("ProgressionVisuals")
+			local fence = visuals and visuals:FindFirstChild("LotFence")
+			if fence and fence:FindFirstChild("StringLights") then
+				stringLightPlots += 1
+			end
 			if visuals and visuals:FindFirstChild("CarPark_DriveL") then
 				carParks += 1
 				for k = 1, LAMPS_PER_CAR_PARK do
@@ -125,7 +131,14 @@ return function(ctx: any)
 			end
 		end
 		local parkingLights = LAMPS_PER_CAR_PARK * carParks
-		local expected = LAMP_COUNT + DRESSING_LAMPS + INFRA_LIGHTS + PLOT_LIGHTS + GATE_LIGHTS + parkingLights
+		local stringLights = #ctx.GameConfig.StringLights.LitRuns * stringLightPlots -- CM2-VIBE3W
+		local expected = LAMP_COUNT
+			+ DRESSING_LAMPS
+			+ INFRA_LIGHTS
+			+ PLOT_LIGHTS
+			+ GATE_LIGHTS
+			+ parkingLights
+			+ stringLights
 		check(lights == expected, string.format("%d night lights, expected %d", lights, expected))
 
 		local map = world and world:FindFirstChild("Map")

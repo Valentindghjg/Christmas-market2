@@ -3,6 +3,7 @@
 -- docs/MODEL_INTEGRATION.md "Map layout (CM2-10)"). No Roblox types: the headless tests run it.
 -- World frame: y up, road along X; a lot's frame is (lx, depth), world z = cz + facing * depth.
 local GameConfig = require(script.Parent.GameConfig)
+local LotArt = require(script.Parent.LotArt)
 
 local MapLayout = {}
 
@@ -98,6 +99,11 @@ local BUS_STOP = "Props/BusStop"
 local SHED = "Buildings/GarageShed"
 local SHOP = "Buildings/VillageShop"
 local FIRE = "Buildings/FireStation"
+local BUSH_B = "Environment/BushB"
+local BUSH_C = "Environment/BushC"
+local TUFT_A = "Environment/GrassTuftA"
+local TUFT_B = "Environment/GrassTuftB"
+local STUMP = "Environment/Stump"
 
 -- W x L (docs "Map art"), triangle and MeshPart budget per model (docs "Map layout (CM2-10)").
 MapLayout.ART = {
@@ -134,6 +140,12 @@ MapLayout.ART = {
 	[SHED] = { w = 9.0, l = 9.0, triangles = 1400, meshParts = 6, fallback = nil },
 	[SHOP] = { w = 24, l = 18, triangles = 3000, meshParts = 10, fallback = nil },
 	[FIRE] = { w = 26, l = 20, triangles = 3000, meshParts = 10, fallback = nil },
+	-- CM2-VIBE3W: the roadside greenery shares the lot greenery's entries.
+	[BUSH_B] = LotArt.GREENERY_ART[BUSH_B],
+	[BUSH_C] = LotArt.GREENERY_ART[BUSH_C],
+	[TUFT_A] = LotArt.GREENERY_ART[TUFT_A],
+	[TUFT_B] = LotArt.GREENERY_ART[TUFT_B],
+	[STUMP] = LotArt.GREENERY_ART[STUMP],
 } :: { [string]: ArtEntry }
 
 MapLayout.COUNTS = {
@@ -169,6 +181,11 @@ MapLayout.COUNTS = {
 	[SHED] = 2,
 	[SHOP] = 1,
 	[FIRE] = 1,
+	[BUSH_B] = 8,
+	[BUSH_C] = 8,
+	[TUFT_A] = 16,
+	[TUFT_B] = 16,
+	[STUMP] = 4,
 } :: { [string]: number }
 
 -- Plots 1-3 sit at z -75 facing +1 (toward the road), plots 4-6 at z 75 facing -1.
@@ -594,6 +611,55 @@ local function infraPieces(): { Piece }
 	return list
 end
 
+MapLayout.GREENERY_CODES = {
+	BB = BUSH_B,
+	BC = BUSH_C,
+	TA = TUFT_A,
+	TB = TUFT_B,
+	ST = STUMP,
+} :: { [string]: string }
+
+-- CM2-VIBE3W placement contract (docs "Greenery (CM2-VIBE3)"): the roadside clusters (a bush with a
+-- tuft pair, 01-24) and stumps (25-26) on the north half, mirrored to the south by greeneryPieces.
+MapLayout.GREENERY = {
+	{ code = "BB", x = -166, z = 25.5 },
+	{ code = "TA", x = -168.2, z = 25.9 },
+	{ code = "TB", x = -163.7, z = 25.2 },
+	{ code = "BC", x = -74.5, z = 23 },
+	{ code = "TA", x = -76.2, z = 23.4 },
+	{ code = "TB", x = -72.7, z = 22.7 },
+	{ code = "BB", x = 35.5, z = 23 },
+	{ code = "TA", x = 33.3, z = 23.4 },
+	{ code = "TB", x = 37.8, z = 22.7 },
+	{ code = "BC", x = 58.5, z = 26 },
+	{ code = "TA", x = 56.8, z = 26.4 },
+	{ code = "TB", x = 60.3, z = 25.7 },
+	{ code = "BB", x = 145.5, z = 23 },
+	{ code = "TA", x = 143.3, z = 23.4 },
+	{ code = "TB", x = 147.8, z = 22.7 },
+	{ code = "BC", x = -410, z = 22 },
+	{ code = "TA", x = -411.7, z = 22.4 },
+	{ code = "TB", x = -408.2, z = 21.7 },
+	{ code = "BB", x = -357, z = 22 },
+	{ code = "TA", x = -359.2, z = 22.4 },
+	{ code = "TB", x = -354.7, z = 21.7 },
+	{ code = "BC", x = -300, z = 24 },
+	{ code = "TA", x = -301.7, z = 24.4 },
+	{ code = "TB", x = -298.2, z = 23.7 },
+	{ code = "ST", x = 182, z = 25 },
+	{ code = "ST", x = -310, z = 20.5 },
+} :: { { code: string, x: number, z: number } }
+
+local function greeneryPieces(): { Piece }
+	local list: { Piece } = {}
+	for nn, e in ipairs(MapLayout.GREENERY) do
+		local path = MapLayout.GREENERY_CODES[e.code]
+		table.insert(list, fixed(string.format("Green_%02d_N", nn), path, "Greenery", e.x, 0, e.z, 0))
+		table.insert(list, fixed(string.format("Green_%02d_S", nn), path, "Greenery", e.x, 0, -e.z, 180))
+	end
+	return list
+end
+
 -- Wires (CM2-10IW): per side the poles 01 -> 10 in order, WireA to WireA and WireB to WireB.
 function MapLayout.wires(): { { from: string, to: string, attachment: string } }
 	local list: { { from: string, to: string, attachment: string } } = {}
@@ -790,6 +856,9 @@ function MapLayout.generate(): { Piece }
 		table.insert(list, piece)
 	end
 	for _, piece in infra do
+		table.insert(list, piece)
+	end
+	for _, piece in greeneryPieces() do
 		table.insert(list, piece)
 	end
 	return list

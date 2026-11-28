@@ -142,7 +142,7 @@ return function(ctx: any)
 		check(workspace.StreamingEnabled, "workspace.StreamingEnabled is off")
 
 		-- (f) no shadow cost from the many small pieces
-		for _, groupName in { "Forest", "Rocks", "Mountains", "Reserve" } do
+		for _, groupName in { "Forest", "Rocks", "Mountains", "Reserve", "Greenery" } do
 			local group = map:FindFirstChild(groupName)
 			check(group ~= nil, "Map." .. groupName .. " is missing")
 			for _, descendant in (group :: Instance):GetDescendants() do

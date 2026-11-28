@@ -3,11 +3,13 @@
 return function(t)
 	local Shared = game:GetService("ReplicatedStorage").Shared
 	local ArtLibrary = require(Shared.ArtLibrary)
+	local ArtPalette = require(Shared.ArtPalette)
 	local GameConfig = require(Shared.GameConfig)
 	local LotArt = require(Shared.LotArt)
 	local MapLayout = require(Shared.MapLayout)
 	local Progression = require(Shared.Progression)
 	local NpcPath = require(Shared.NpcPath)
+	local ParkingArt = require(Shared.ParkingArt)
 	local Stocking = require(Shared.Stocking)
 	local expect = t.expect
 
@@ -295,5 +297,145 @@ return function(t)
 		local rail = LotArt.pieceBox({ box = "Decor", kind = "Rail", x = 10, z = 5, dirX = 1, dirZ = 0 })
 		near(rail.maxX - rail.minX, 8.4)
 		near(rail.maxZ - rail.minZ, 0.9)
+	end)
+
+	local function boxGap(a, b)
+		local dx = math.max(0, a.minX - b.maxX, b.minX - a.maxX)
+		local dz = math.max(0, a.minZ - b.maxZ, b.minZ - a.maxZ)
+		return math.sqrt(dx * dx + dz * dz)
+	end
+
+	t.test("greenery hugs the level-0 fence (CM2-VIBE3W)", function()
+		local corridor = { minX = -10, maxX = 10, minZ = -1000, maxZ = 1000 }
+		local lane = { minX = 43, maxX = 49, minZ = -26, maxZ = 66 }
+		local obstacles = {}
+		for _, box in ipairs(LotArt.gatePostBoxes()) do
+			table.insert(obstacles, box)
+		end
+		for _, box in ipairs(ParkingArt.footprints()) do
+			table.insert(obstacles, box)
+		end
+		for space = 1, 4 do
+			table.insert(obstacles, NpcPath.parkingPad(space))
+		end
+		for nn, slot in ipairs(LotArt.GREENERY) do
+			local box = LotArt.greeneryBox(slot)
+			local label = string.format("Greenery_%02d", nn)
+			near((box.minX + box.maxX) / 2, slot.x)
+			near((box.minZ + box.maxZ) / 2, slot.z)
+			if slot.run == "Front" then
+				expect.truthy(box.minZ - 27.45 >= 0.6 - 1e-9)
+				near(LotArt.greeneryYaw(slot, 1), math.pi)
+				near(LotArt.greeneryYaw(slot, -1), 0)
+			else
+				expect.truthy(-40.45 - box.maxX >= 0.6 - 1e-9)
+				near(LotArt.greeneryYaw(slot, 1), math.pi / 2)
+				near(LotArt.greeneryYaw(slot, -1), math.pi / 2)
+			end
+			expect.falsy(overlaps(box, corridor))
+			expect.truthy(boxGap(box, lane) >= 2)
+			for _, obstacle in ipairs(obstacles) do
+				assert(boxGap(box, obstacle) >= 0.6 - 1e-9, label .. " is too close to an obstacle")
+			end
+			for level = 0, GameConfig.Progression.LotExpansion.maxLevel do
+				for _, x in ipairs({ box.minX, box.maxX }) do
+					for _, z in ipairs({ box.minZ, box.maxZ }) do
+						expect.falsy(NpcPath.inLot({ x = x, z = z }, level))
+					end
+				end
+				for _, fence in ipairs(Progression.fenceBoxes(level)) do
+					assert(boxGap(box, fence) >= 0.6 - 1e-9, label .. " is too close to the fence at level " .. level)
+				end
+			end
+		end
+	end)
+
+	t.test("colliding greenery stays off customer routes (CM2-VIBE3W)", function()
+		local solid = {}
+		for _, slot in ipairs(LotArt.GREENERY) do
+			if slot.code == "BA" or slot.code == "BB" or slot.code == "BC" or slot.code == "ST" then
+				local box = LotArt.greeneryBox(slot)
+				table.insert(solid, {
+					minX = box.minX - 2.1,
+					maxX = box.maxX + 2.1,
+					minZ = box.minZ - 2.1,
+					maxZ = box.maxZ + 2.1,
+				})
+			end
+		end
+		expect.equal(#solid, 6)
+		local function walk(from, to)
+			local previous = from
+			for _, waypoint in ipairs(NpcPath.route(from, to, 0)) do
+				expect.truthy(NpcPath.segmentClear(previous, waypoint, solid))
+				previous = waypoint
+			end
+		end
+		for space = 1, 4 do
+			walk(NpcPath.door(space), NpcPath.aisle(space))
+			walk(NpcPath.aisle(space), NpcPath.door(space))
+		end
+	end)
+
+	t.test("rail bulbs follow the fence at every level (CM2-VIBE3W)", function()
+		local config = GameConfig.StringLights
+		for _, key in ipairs(config.Colors) do
+			expect.truthy(ArtPalette[key] ~= nil)
+			expect.equal(ArtPalette[key].material, "SmoothPlastic")
+		end
+		for level = 0, GameConfig.Progression.LotExpansion.maxLevel do
+			local bulbs = LotArt.railBulbs(level)
+			expect.equal(#bulbs, 125 + 10 * level)
+			local boxes = {}
+			for _, box in ipairs(Progression.fenceBoxes(level)) do
+				boxes[box.id] = box
+			end
+			local avoid = {}
+			for _, piece in ipairs(LotArt.fenceSegments(level)) do
+				if piece.kind == "Post" then
+					table.insert(avoid, { piece.x, piece.z })
+				else
+					table.insert(avoid, { piece.x - 4 * piece.dirX, piece.z - 4 * piece.dirZ })
+				end
+			end
+			local counts, lit, litBoxes = {}, 0, {}
+			for _, bulb in ipairs(bulbs) do
+				local box = boxes[bulb.box]
+				expect.truthy(box ~= nil)
+				if box.maxX - box.minX < box.maxZ - box.minZ then
+					near(bulb.x, (box.minX + box.maxX) / 2, 0.01)
+					expect.truthy(bulb.z >= box.minZ - 0.35 and bulb.z <= box.maxZ + 0.35)
+				else
+					near(bulb.z, (box.minZ + box.maxZ) / 2, 0.01)
+					expect.truthy(bulb.x >= box.minX - 0.35 and bulb.x <= box.maxX + 0.35)
+				end
+				for _, point in ipairs(avoid) do
+					local dx, dz = bulb.x - point[1], bulb.z - point[2]
+					expect.truthy(math.sqrt(dx * dx + dz * dz) >= 0.4)
+				end
+				counts[bulb.box] = (counts[bulb.box] or 0) + 1
+				expect.equal(bulb.color, config.Colors[(counts[bulb.box] - 1) % 4 + 1])
+				if bulb.lit then
+					lit += 1
+					litBoxes[bulb.box] = counts[bulb.box]
+				end
+			end
+			expect.equal(lit, 2)
+			for _, id in ipairs(config.LitRuns) do
+				expect.equal(litBoxes[id], math.ceil(counts[id] / 2))
+			end
+		end
+	end)
+
+	t.test("gate bulbs hang between the posts (CM2-VIBE3W)", function()
+		local config = GameConfig.StringLights
+		local bulbs = LotArt.gateBulbs()
+		expect.equal(#bulbs, 13)
+		for index, bulb in ipairs(bulbs) do
+			expect.truthy(math.abs(bulb.x) <= 7.2 + 1e-9)
+			expect.truthy(math.abs(bulb.x) < 8.15 - config.BulbDiameter / 2)
+			near(bulb.x, -bulbs[14 - index].x)
+			expect.equal(bulb.color, config.Colors[(index - 1) % 4 + 1])
+		end
 	end)
 end

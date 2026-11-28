@@ -750,6 +750,7 @@ function WorldService.build()
 		end
 		buildReceiving(plot)
 		LotGateWorld.build(plot, ART_CTX)
+		LotArtWorld.greenery(plot, ART_CTX)
 		lotSign(plot)
 	end
 

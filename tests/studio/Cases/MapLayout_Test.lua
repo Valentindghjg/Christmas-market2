@@ -6,6 +6,7 @@ return function(t)
 	local ArtPalette = require(Shared:WaitForChild("ArtPalette"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
 	local Localization = require(Shared:WaitForChild("Localization"))
+	local LotArt = require(Shared:WaitForChild("LotArt"))
 	local MapLayout = require(Shared:WaitForChild("MapLayout"))
 	local expect = t.expect
 
@@ -13,8 +14,10 @@ return function(t)
 	-- CM2-10DW adds the 110 dressing pieces (302 -> 412 models, 149700 -> 179700, 1051 -> 1351 budget);
 	-- CM2-10IW adds the 77 infrastructure pieces (412 -> 489 models, 179260 -> 203580 triangles, 1335 -> 1572 MeshParts).
 	-- CM2-VIBE2 trades 46 firs and 10 small clusters for 100 tall clusters (489 -> 533 models,
-	-- 203580 -> 285540 triangles, 1572 -> 1794 MeshParts); the cap is 290000 (PROVISIONAL deviation).
-	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 290000, 2100, 560
+	-- 203580 -> 285540 triangles, 1572 -> 1794 MeshParts); CM2-VIBE3W adds the 52 roadside greenery pieces
+	-- (533 -> 585 models, 285540 -> 292980 triangles, 1794 -> 1886 MeshParts) and 6 x 16 lot greenery slots
+	-- on top (world 681 / 308220 / 2054); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
+	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 310000, 2100, 700
 
 	local function inside(box, zone)
 		return box.minX >= zone.minX - 1e-9
@@ -134,9 +137,9 @@ return function(t)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
-		expect.equal(meshParts, 1794)
-		expect.equal(models, 533)
-		expect.equal(triangles, 285540)
+		expect.equal(meshParts, 1886)
+		expect.equal(models, 585)
+		expect.equal(triangles, 292980)
 	end)
 
 	t.test("hides reserve rows only where the lot reaches them, levels 0-6", function()
@@ -441,9 +444,9 @@ return function(t)
 			end
 			return count
 		end
-		expect.equal(size(fallback), 15)
-		expect.equal(size(skip), 17)
-		expect.equal(#missing, 32)
+		expect.equal(size(fallback), 17)
+		expect.equal(size(skip), 20)
+		expect.equal(#missing, 37)
 		local seen = {}
 		for _, entry in ipairs(missing) do
 			expect.equal(entry.code, "MissingArtAsset")
@@ -452,7 +455,7 @@ return function(t)
 		end
 
 		local partial, partialMissing = MapLayout.plan(fakeRoot({ "Environment/ForestFir" }), ArtLibrary.find)
-		expect.equal(#partialMissing, 31)
+		expect.equal(#partialMissing, 36)
 		for _, placement in ipairs(partial) do
 			if placement.piece.artPath == "Environment/ForestFir" then
 				expect.equal(placement.mode, "Art")
@@ -531,6 +534,127 @@ return function(t)
 		end
 		expect.equal(fallback, 62)
 		expect.equal(skip, 20)
+	end)
+
+	t.test("places the 52 roadside greenery pieces (CM2-VIBE3W)", function()
+		local byId = {}
+		local total = 0
+		for _, piece in ipairs(MapLayout.pieces()) do
+			if piece.group == "Greenery" then
+				expect.falsy(byId[piece.id])
+				byId[piece.id] = piece
+				total += 1
+			end
+		end
+		expect.equal(#MapLayout.GREENERY, 26)
+		expect.equal(total, 52)
+		local bushes = {}
+		for nn, entry in ipairs(MapLayout.GREENERY) do
+			local north = byId[string.format("Green_%02d_N", nn)]
+			local south = byId[string.format("Green_%02d_S", nn)]
+			expect.truthy(north ~= nil and south ~= nil)
+			expect.equal(north.artPath, MapLayout.GREENERY_CODES[entry.code])
+			expect.equal(south.artPath, north.artPath)
+			expect.equal(south.x, north.x)
+			expect.equal(south.z, -north.z)
+			expect.equal(north.yaw, 0)
+			expect.equal(south.yaw, 180)
+			expect.equal(north.scale, 1)
+			expect.equal(north.y, 0)
+			local low, high = 21.5, 28
+			if north.x <= -240 then
+				low, high = 18.5, 26
+			end
+			assert(
+				math.abs(north.z) >= low and math.abs(north.z) <= high,
+				string.format("%s at z %.2f outside %.1f-%.1f", north.id, north.z, low, high)
+			)
+			if entry.code == "BB" or entry.code == "BC" then
+				table.insert(bushes, north)
+				table.insert(bushes, south)
+			end
+		end
+		expect.equal(#bushes, 16)
+		for i = 1, #bushes do
+			for j = i + 1, #bushes do
+				local dx, dz = bushes[i].x - bushes[j].x, bushes[i].z - bushes[j].z
+				expect.truthy(math.sqrt(dx * dx + dz * dz) >= 8)
+			end
+		end
+	end)
+
+	-- The lot greenery (LotArt.GREENERY) in world boxes on a plot.
+	local function lotGreeneryBoxes(plot)
+		local boxes = {}
+		for nn, slot in ipairs(LotArt.GREENERY) do
+			local box = LotArt.greeneryBox(slot)
+			local z1, z2 = plot.z + plot.facing * box.minZ, plot.z + plot.facing * box.maxZ
+			table.insert(boxes, {
+				id = string.format("Greenery_%02d", nn),
+				minX = plot.x + box.minX,
+				maxX = plot.x + box.maxX,
+				minZ = math.min(z1, z2),
+				maxZ = math.max(z1, z2),
+			})
+		end
+		return boxes
+	end
+
+	t.test("lot greenery clears the map on all 6 plots (CM2-VIBE3W)", function()
+		expect.equal(#LotArt.GREENERY, 16)
+		local isTree = {
+			["Environment/ForestFir"] = true,
+			["Environment/ForestClusterA"] = true,
+			["Environment/ForestClusterB"] = true,
+		}
+		for index, plot in ipairs(MapLayout.PLOTS) do
+			local boxes = lotGreeneryBoxes(plot)
+			for _, piece in ipairs(MapLayout.pieces()) do
+				if piece.group ~= "Mountains" then
+					local footprint = MapLayout.footprint(piece)
+					for _, box in ipairs(boxes) do
+						if isTree[piece.artPath] then
+							local centre = { minX = piece.x, maxX = piece.x, minZ = piece.z, maxZ = piece.z }
+							local distance = MapLayout.distance(box, centre)
+							assert(
+								distance >= 1.5 - 1e-9,
+								string.format(
+									"plot %d %s is %.3f from the centre of %s",
+									index,
+									box.id,
+									distance,
+									piece.id
+								)
+							)
+						else
+							local distance = MapLayout.distance(box, footprint)
+							assert(
+								distance >= 1.0 - 1e-9,
+								string.format("plot %d %s is %.3f from %s", index, box.id, distance, piece.id)
+							)
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	t.test("world budget with lot greenery (CM2-VIBE3W)", function()
+		local triangles, meshParts, models = MapLayout.budget(MapLayout.pieces())
+		local lotTriangles, lotMeshParts, lotModels = LotArt.greeneryBudget()
+		expect.equal(lotTriangles, 2540)
+		expect.equal(lotMeshParts, 28)
+		expect.equal(lotModels, 16)
+		local plots = #MapLayout.PLOTS
+		triangles += plots * lotTriangles
+		meshParts += plots * lotMeshParts
+		models += plots * lotModels
+		expect.equal(triangles, 308220)
+		expect.equal(meshParts, 2054)
+		expect.equal(models, 681)
+		expect.truthy(triangles <= MAX_TRIANGLES)
+		expect.truthy(meshParts <= MAX_MESHPARTS)
+		expect.truthy(models <= MAX_MODELS)
 	end)
 
 	t.test("places the 77 infrastructure pieces from the contract (CM2-10IW)", function()
