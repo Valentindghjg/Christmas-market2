@@ -141,6 +141,14 @@ function serverStorage:WaitForChild(childName: string): Node
 	assert(type(result) == "table", string.format("%s has no child %s", self.Name, childName))
 	return result :: Node
 end
+-- CM2-HANG41: StudioTestHook reads and writes PlaytestStatus and PerfProbeStatus.
+local serverStorageAttributes: { [string]: any } = {}
+function serverStorage:GetAttribute(name: string): any
+	return serverStorageAttributes[name]
+end
+function serverStorage:SetAttribute(name: string, value: any)
+	serverStorageAttributes[name] = value
+end
 local unitTest = child(serverStorage, "UnitTest")
 local playtest = child(unitTest, "Playtest")
 child(playtest, "RunPlaytest", "tests/studio/Playtest/RunPlaytest.lua")

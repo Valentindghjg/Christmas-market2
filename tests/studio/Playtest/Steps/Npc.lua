@@ -319,11 +319,15 @@ return function(ctx: any)
 				end
 			end
 			if inBays < need then
+				ctx.phase("douglas order")
 				local data = orderTrees(R.userId, need - inBays)
+				ctx.phase("douglas delivery")
 				advance(DELIVERY_WAIT)
 				awaitDelivery(R.userId, data.orderId)
 			end
+			ctx.phase("douglas pause")
 			task.wait(10) -- stay under the per-action rate limit after ROW_FILL
+			ctx.phase("douglas place")
 			for _ = 1, need do
 				local bay = bayWith(R.userId, 1)
 				check(bay ~= nil, "no bay with a Medium Douglas Fir")

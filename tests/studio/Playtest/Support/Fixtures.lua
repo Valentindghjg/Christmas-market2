@@ -112,9 +112,12 @@ return function(ctx: any)
 	-- Fix round 1 (P1): removes every walking customer at once, expires the open customer
 	-- orders and waits until both plots are clean. Customers stay paused.
 	local function resetCustomers()
+		ctx.phase("reset npcReset")
 		call("pauseCustomers", true)
 		call("npcReset", nil)
+		ctx.phase("reset expire")
 		expireOrders()
+		ctx.phase("reset clean")
 		local function leftover(): string?
 			if not plotClean(R.plotId) then
 				return tostring(R.plotId) .. " order objects"
@@ -146,6 +149,7 @@ return function(ctx: any)
 	local function withNpcCleanup(fn: () -> string?): () -> string?
 		return function()
 			local ok, detail = pcall(fn)
+			ctx.phase("npc reset")
 			local resetOk, resetError = pcall(resetCustomers)
 			if not ok then
 				error(detail, 0)

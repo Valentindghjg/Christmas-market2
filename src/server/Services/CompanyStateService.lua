@@ -68,6 +68,11 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	self._wait = wait or function(seconds: number)
 		task.wait(seconds)
 	end
+	-- One wait step of the section-lock spin (CM2-HANG41); returns the seconds waited. Lazy
+	-- like _wait; tests replace it.
+	self._lockWait = function(): number
+		return task.wait()
+	end
 	-- Service-clock time at which the server began shutting down (CM2-R5).
 	self._shutdownAt = nil
 	self._sessions = {}
@@ -262,27 +267,56 @@ function CompanyStateService:_companyIds(): { string }
 	return ids
 end
 
-function CompanyStateService:_enter(session)
+-- Takes the company's critical section (CM2-HANG41). Sections never yield, so a holder past
+-- GameConfig.SessionLockWaitSeconds is broken: the caller gives up (returns false) and the first
+-- caller to give up warns once with the holder's traceback. It never takes over the lock.
+function CompanyStateService:_enter(session, companyId: string): boolean
+	local waited = 0
 	while session.busy do
-		task.wait()
+		if waited >= GameConfig.SessionLockWaitSeconds then
+			if not session.lockWarned then
+				session.lockWarned = true
+				local holder = if session.busyThread ~= nil then debug.traceback(session.busyThread) else "unknown"
+				warn(
+					string.format(
+						"[ChristmasMarket2] %s section lock held over %d s; a caller gave up. Holder: %s",
+						companyId,
+						GameConfig.SessionLockWaitSeconds,
+						tostring(holder)
+					)
+				)
+			end
+			return false
+		end
+		waited += self._lockWait()
 	end
 	session.busy = true
+	session.busySince = os.clock()
+	session.busyThread = coroutine.running()
+	return true
 end
 
 function CompanyStateService:_leave(session)
 	session.busy = false
+	session.busyThread = nil
+	session.lockWarned = false
 end
 
 -- Runs fn(state) inside the company's critical section. fn must not yield. A runtime
 -- error releases the section and fails the session closed (it is never saved again),
 -- instead of leaving it busy forever and stalling every later caller and server loop.
 function CompanyStateService:_withSession(companyId: string, session, fn)
-	self:_enter(session)
+	if not self:_enter(session, companyId) then
+		return false, "CompanyUnavailable", nil
+	end
 	if not session.healthy or session.unloading or self._sessions[companyId] ~= session then
 		self:_leave(session)
 		return false, "CompanyUnavailable", nil
 	end
-	local tutorialBefore = self:tutorialAttribute(companyId)
+	local gotTutorial, tutorialBefore = pcall(self.tutorialAttribute, self, companyId)
+	if not gotTutorial then
+		tutorialBefore = nil
+	end
 	local ok, first, second = pcall(fn, session.state)
 	self:_leave(session)
 	if not ok then
@@ -406,9 +440,14 @@ function CompanyStateService:unloadCompany(
 	local onRetry = if options ~= nil then options.onRetry else nil
 	session.unloading = true
 	session.unloadStartedAt = self._clock()
-	-- Wait for an in-flight mutation so the final save sees a complete record.
-	self:_enter(session)
-	self:_leave(session)
+	-- Wait for an in-flight mutation so the final save sees a complete record. A lock that
+	-- stays held may guard a half-mutated record: fail closed without a save (CM2-HANG41).
+	if self:_enter(session, companyId) then
+		self:_leave(session)
+	else
+		session.healthy = false
+		session.corrupt = true
+	end
 
 	local outcome = nil
 	local lastError = nil

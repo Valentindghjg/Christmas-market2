@@ -386,6 +386,71 @@ return function(t)
 		expect.equal(saves, 1)
 	end)
 
+	-- CM2-HANG41: the section lock is bounded; a broken holder never wedges a caller.
+	local function countingService()
+		local persistence: any = fakePersistence()
+		persistence.saves = 0
+		local originalSave = persistence.save
+		persistence.save = function(self, companyId, state)
+			persistence.saves += 1
+			return originalSave(self, companyId, state)
+		end
+		local service = Service.new(persistence, function()
+			return 100
+		end, function()
+			return 0
+		end, function() end)
+		expect.truthy(service:loadCompany("personal:42", 42))
+		return service, persistence
+	end
+
+	t.test("a stuck section lock times out with CompanyUnavailable", function()
+		local service = countingService()
+		local session = service._sessions["personal:42"]
+		session.busy = true
+		local waits = 0
+		service._lockWait = function(): number
+			waits += 1
+			return 1
+		end
+		expect.equal(service:handle("personal:42", 42, order("stuck_0001")).errorCode, "CompanyUnavailable")
+		expect.equal(waits, 10)
+		expect.truthy(session.busy)
+	end)
+
+	t.test("a failing tutorial read does not wedge the lock", function()
+		local service = countingService()
+		local session = service._sessions["personal:42"]
+		service.tutorialAttribute = function()
+			error("tutorial read failed", 0)
+		end
+		expect.truthy(service:handle("personal:42", 42, order("tutor_0001")).ok)
+		expect.equal(session.busy, false)
+		-- The second call is a read: a new company cannot afford a second order.
+		local summary = service:handle("personal:42", 42, {
+			version = 1,
+			requestId = "tutor_0002",
+			action = "Company.GetSummary",
+			payload = {},
+		})
+		expect.truthy(summary.ok)
+	end)
+
+	t.test("unload with a stuck lock fails closed without a save", function()
+		local service, persistence = countingService()
+		local session = service._sessions["personal:42"]
+		session.busy = true
+		service._lockWait = function(): number
+			return 1
+		end
+		local savesBefore = persistence.saves
+		local unloaded, reason = service:unloadCompany("personal:42")
+		expect.equal(unloaded, false)
+		expect.equal(reason, "InternalError")
+		expect.equal(persistence.saves, savesBefore)
+		expect.falsy(service:isAvailable("personal:42"))
+	end)
+
 	t.test("tolerates transient save failures until the fail-closed window", function()
 		local clock = 100
 		local persistence = fakePersistence()

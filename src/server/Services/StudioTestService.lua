@@ -385,6 +385,7 @@ function StudioTestService.install(context)
 			return world and world:FindFirstChild("Plots")
 		end)()
 		local staffEntries = staff:snapshot().staff
+		local npcVisits = context.npc:snapshot().visits
 		local users = {}
 		for _, userId in ipairs(arg) do
 			local entry: { [string]: any } = {}
@@ -392,8 +393,17 @@ function StudioTestService.install(context)
 			if companyId ~= nil then
 				local session = companies._sessions[companyId]
 				if session ~= nil then
+					-- CM2-HANG41: how long the section lock is held and by which thread.
+					local busyFor = if session.busy and type(session.busySince) == "number"
+						then os.clock() - session.busySince
+						else 0
+					local busyTrace = if session.busy and session.busyThread ~= nil
+						then string.sub(debug.traceback(session.busyThread), 1, 600)
+						else nil
 					entry.session = {
 						busy = session.busy,
+						busyFor = busyFor,
+						busyTrace = busyTrace,
 						healthy = session.healthy,
 						saving = session.saving,
 						unloading = session.unloading,
@@ -402,6 +412,20 @@ function StudioTestService.install(context)
 					}
 				end
 				local plotId = context.plots:getPlot(companyId)
+				-- CM2-HANG41: walking customers on this user's plot; perfProbe's load NPCs count apart.
+				local live, load = 0, 0
+				if plotId ~= nil then
+					for _, visit in ipairs(npcVisits) do
+						if visit.plotId == plotId then
+							if visit.loadTest then
+								load += 1
+							else
+								live += 1
+							end
+						end
+					end
+				end
+				entry.npc = { live = live, load = load }
 				local plot = if plotId ~= nil and plotsFolder ~= nil then plotsFolder:FindFirstChild(plotId) else nil
 				local displayed = plot and plot:FindFirstChild("DisplayedTrees")
 				local orders = plot and plot:FindFirstChild("CustomerOrders")
@@ -419,7 +443,13 @@ function StudioTestService.install(context)
 			end
 			users[tostring(userId)] = entry
 		end
-		return success({ physicsFps = workspace:GetRealPhysicsFPS(), users = users })
+		return success({
+			physicsFps = workspace:GetRealPhysicsFPS(),
+			users = users,
+			perfProbe = ServerStorage:GetAttribute("PerfProbeStatus"),
+			paused = context.customersPaused(),
+			call = ServerStorage:GetAttribute("PlaytestCall"),
+		})
 	end
 
 	-- Sets one role's energy of the shadow's company: the live record and the saved value.
@@ -947,6 +977,10 @@ function StudioTestService.install(context)
 		local valid, seconds, withStaff, withLoad, hide = perfArgument(arg)
 		if not valid then
 			return failure("BadArgument")
+		end
+		-- CM2-HANG41: a probe fills every plot with load NPCs; never during a playtest run.
+		if ServerStorage:GetAttribute("PlaytestStatus") == "running" then
+			return failure("PlaytestRunning")
 		end
 		if ServerStorage:GetAttribute("PerfProbeStatus") == "running" then
 			return failure("Busy")
@@ -1482,6 +1516,9 @@ function StudioTestService.install(context)
 		end
 		if ServerStorage:GetAttribute("PlaytestStatus") == "running" then
 			return "refused: already running"
+		end
+		if ServerStorage:GetAttribute("PerfProbeStatus") == "running" then
+			return "refused: perfProbe running"
 		end
 		-- Spawned from the hook callback (main script context) so it outlives the caller.
 		task.spawn((require(runner) :: any).run, hook, arg)

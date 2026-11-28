@@ -23,12 +23,14 @@ RunPlaytest.SMOKE = { "02a", "02", "03", "04", "05", "07", "08", "09", "13", "19
 
 local PREFIX = "[PLAYTEST]"
 
--- Refuses unless a Studio server with the test hook is idle. Order: Studio, server, hook, status.
+-- Refuses unless a Studio server with the test hook is idle and no perf probe runs (CM2-HANG41).
+-- Order: Studio, server, hook, status, probe status.
 function RunPlaytest.guard(
 	isStudio: boolean,
 	isServer: boolean,
 	hookPresent: boolean,
-	status: string?
+	status: string?,
+	probeStatus: string?
 ): (boolean, string?)
 	if not isStudio then
 		return false, "NotStudio"
@@ -42,17 +44,84 @@ function RunPlaytest.guard(
 	if status == "running" then
 		return false, "AlreadyRunning"
 	end
+	if probeStatus == "running" then
+		return false, "ProbeRunning"
+	end
 	return true, nil
 end
 
+-- Seconds one hook call may take before Base.invoke fails it (CM2-HANG41).
+local QUICK_HOOK_COMMANDS: { [string]: boolean } = {}
+for _, command in
+	{
+		"snapshot",
+		"npcSnapshot",
+		"staffSnapshot",
+		"act",
+		"npcVisit",
+		"npcGiveUp",
+		"npcReset",
+		"npcNextArrival",
+		"prompt",
+		"advanceClock",
+		"pauseCustomers",
+		"customersPaused",
+		"clock",
+		"visit",
+		"setStaff",
+		"setDay",
+		"setProgression",
+		"shopClearBoosts",
+		"shopPasses",
+		"diagnose",
+		"respawn",
+		"customerOrders",
+	}
+do
+	QUICK_HOOK_COMMANDS[command] = true
+end
+
+function RunPlaytest.hookTimeout(command: string): number
+	if command == "npcLoadTest" then
+		return 400
+	end
+	if QUICK_HOOK_COMMANDS[command] == true then
+		return 60
+	end
+	return 180
+end
+
+-- One heartbeat line while a step runs (CM2-HANG41).
+function RunPlaytest.heartbeatText(id: string, seconds: number, phase: any, call: any): string
+	return string.format(
+		"WAIT %s %ds phase=%s call=%s",
+		id,
+		seconds,
+		if phase == nil then "none" else tostring(phase),
+		if call == nil then "none" else tostring(call)
+	)
+end
+
+-- Seconds between heartbeat lines: 120 in soak, else 30.
+function RunPlaytest.heartbeatSeconds(mode: string): number
+	if mode == "soak" then
+		return 120
+	end
+	return 30
+end
+
 -- Seconds one step may run before the runner aborts it (CM2-12W amendment 1). CLEANUP gets a
--- short fixed budget; "full" steps 600 s; a soak step lasts its minutes plus 600 s.
+-- short fixed budget; "smoke" steps 300 s (CM2-HANG41); "full" steps 600 s; a soak step lasts
+-- its minutes plus 600 s.
 function RunPlaytest.stepTimeout(mode: string, minutes: number, name: string): number
 	if name == "CLEANUP" then
 		return 120
 	end
 	if mode == "soak" then
 		return minutes * 60 + 600
+	end
+	if mode == "smoke" then
+		return 300
 	end
 	return 600
 end
@@ -256,6 +325,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 	ctx.outcome = outcome
 	ctx.addStep = addStep
 	ctx.describeVisits = RunPlaytest.describeVisits
+	ctx.hookTimeout = RunPlaytest.hookTimeout
 	-- Phase marker: steps call ctx.phase(text); a hung run shows where in ServerStorage.PlaytestPhase.
 	local currentId = ""
 	ctx.phase = function(text: string)
@@ -330,23 +400,28 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 		)
 	)
 
-	-- Read-only server state of both test users, requested when a step times out.
-	local function collectDiagnosis(): string
-		local result: any = nil
+	-- One hook call of the runner thread, bounded by DIAG_WAIT_SECONDS (CM2-HANG41, W6). Returns
+	-- true and the response only when the call finished without an error.
+	local function runnerInvoke(command: string, arg: any): (boolean, any)
+		local called, response = false, nil
 		local finished = false
 		task.spawn(function()
-			local ok, response = pcall(function()
-				return hook:Invoke("diagnose", { R.userId, ctx.S.userId })
-			end)
-			if ok then
-				result = response
-			end
+			called, response = pcall(hook.Invoke, hook, command, arg)
 			finished = true
 		end)
 		local waitedSince = os.clock()
 		while not finished and os.clock() - waitedSince < DIAG_WAIT_SECONDS do
 			task.wait(0.1)
 		end
+		if finished and called then
+			return true, response
+		end
+		return false, nil
+	end
+
+	-- Read-only server state of both test users, requested when a step times out.
+	local function collectDiagnosis(): string
+		local finished, result = runnerInvoke("diagnose", { R.userId, ctx.S.userId })
 		if not finished or result == nil then
 			return HttpService:JSONEncode("none")
 		end
@@ -378,23 +453,36 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				done = true
 			end)
 			local stepStart = os.clock()
+			local beat = RunPlaytest.heartbeatSeconds(mode)
+			local nextBeat = beat
 			while not done and os.clock() - stepStart < limit do
 				task.wait(0.5)
+				local elapsed = os.clock() - stepStart
+				if not done and elapsed >= nextBeat then
+					emit(
+						RunPlaytest.heartbeatText(
+							step.id,
+							math.floor(elapsed),
+							ServerStorage:GetAttribute("PlaytestPhase"),
+							ServerStorage:GetAttribute("PlaytestCall")
+						)
+					)
+					nextBeat += beat
+				end
 			end
 			if done then
 				local pauseError = RunPlaytest.pauseGuard(mode, step.name, outcome["02"] == "PASS", function()
-					local called, response = pcall(function()
-						return hook:Invoke("customersPaused", nil)
-					end)
+					local called, response = runnerInvoke("customersPaused", nil)
 					if called and type(response) == "table" and response.ok == true then
 						return response.data
 					end
 					return nil
 				end)
 				if pauseError ~= nil then
-					pcall(function()
-						return hook:Invoke("pauseCustomers", true)
-					end)
+					runnerInvoke("pauseCustomers", true)
+				end
+				if not ok and string.find(tostring(detail), "did not return within", 1, true) ~= nil then
+					emit("DIAG " .. collectDiagnosis())
 				end
 				if ok and pauseError == nil then
 					record(step.id, step.name, "PASS", if type(detail) == "string" then detail else "")
@@ -461,7 +549,8 @@ function RunPlaytest.run(hook: any, options: any)
 		RunService:IsStudio(),
 		RunService:IsServer(),
 		hook ~= nil,
-		ServerStorage:GetAttribute("PlaytestStatus")
+		ServerStorage:GetAttribute("PlaytestStatus"),
+		ServerStorage:GetAttribute("PerfProbeStatus")
 	)
 	if not allowed then
 		print(string.format("%s REFUSED %s", PREFIX, tostring(reason)))

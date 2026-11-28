@@ -32,6 +32,9 @@ GameConfig.DeliverySeconds = 30 -- OBSERVED: actual ETA 25–31 s (REFERENCE §3
 GameConfig.SaveFlushSeconds = 15
 GameConfig.AutosaveSeconds = 60
 GameConfig.SessionLockSeconds = 120
+-- PROVISIONAL (CM2-HANG41): a caller waits at most this long for a company's critical section.
+-- Sections never yield, so a longer hold means a broken holder; the caller gets CompanyUnavailable.
+GameConfig.SessionLockWaitSeconds = 10
 GameConfig.SaveFailClosedSeconds = 90
 -- Final save on unload (CM2-R5, PROVISIONAL). A failed final save is retried after each
 -- delay in turn (8 attempts, 78 s of waits), never past SaveFailClosedSeconds after the

@@ -25,6 +25,40 @@ return function(t)
 		expect.equal(RunPlaytest.stepTimeout("full", 10, "SOAK_FAST"), 600)
 		expect.equal(RunPlaytest.stepTimeout("full", 10, "CLEANUP"), 120)
 		expect.equal(RunPlaytest.stepTimeout("soak", 10, "SOAK_REALTIME"), 1200)
+		expect.equal(RunPlaytest.stepTimeout("smoke", 10, "CHECKOUT_MANUAL"), 300)
+	end)
+
+	-- CM2-HANG41: every hook call, heartbeat and the probe exclusion.
+	t.test("hookTimeout bounds every hook command", function()
+		expect.equal(RunPlaytest.hookTimeout("snapshot"), 60)
+		expect.equal(RunPlaytest.hookTimeout("npcVisit"), 60)
+		expect.equal(RunPlaytest.hookTimeout("act"), 60)
+		expect.equal(RunPlaytest.hookTimeout("rejoin"), 180)
+		expect.equal(RunPlaytest.hookTimeout("shadowLeave"), 180)
+		expect.equal(RunPlaytest.hookTimeout("x"), 180)
+		expect.equal(RunPlaytest.hookTimeout("npcLoadTest"), 400)
+	end)
+
+	t.test("heartbeat names step, seconds, phase and call", function()
+		expect.equal(
+			RunPlaytest.heartbeatText("41", 30, "41 4 queue", "npcVisit"),
+			"WAIT 41 30s phase=41 4 queue call=npcVisit"
+		)
+		expect.equal(RunPlaytest.heartbeatText("41", 30, nil, nil), "WAIT 41 30s phase=none call=none")
+		expect.equal(RunPlaytest.heartbeatSeconds("smoke"), 30)
+		expect.equal(RunPlaytest.heartbeatSeconds("soak"), 120)
+	end)
+
+	t.test("guard refuses while a perf probe runs", function()
+		local probeOk, probeReason = RunPlaytest.guard(true, true, true, "done", "running")
+		expect.falsy(probeOk)
+		expect.equal(probeReason, "ProbeRunning")
+		local busyOk, busyReason = RunPlaytest.guard(true, true, true, "running", "running")
+		expect.falsy(busyOk)
+		expect.equal(busyReason, "AlreadyRunning")
+		local ok, reason = RunPlaytest.guard(true, true, true, "done", "done")
+		expect.truthy(ok)
+		expect.equal(reason, nil)
 	end)
 
 	t.test("guard refuses a concurrent run and accepts a valid call", function()

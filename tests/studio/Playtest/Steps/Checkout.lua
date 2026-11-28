@@ -27,6 +27,7 @@ return function(ctx: any)
 	local check = ctx.check
 	local checkoutPrompt = ctx.checkoutPrompt
 	local counterPart = ctx.counterPart
+	local describeVisits = ctx.describeVisits
 	local displayedCount = ctx.displayedCount
 	local emit = ctx.emit
 	local ensureDouglas = ctx.ensureDouglas
@@ -37,6 +38,7 @@ return function(ctx: any)
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local prompt = ctx.prompt
+	local resetCustomers = ctx.resetCustomers
 	local snap = ctx.snap
 	local teleport = ctx.teleport
 	local withNpcCleanup = ctx.withNpcCleanup
@@ -75,11 +77,22 @@ return function(ctx: any)
 	end
 
 	local function checkoutStep(): string?
+		-- 0. CM2-HANG41: customers left over from an earlier step are reset first.
+		ctx.phase("0 stale")
+		local before = npcSnapshot()
+		if before.count > 0 then
+			emit("NOTE 41 reset " .. before.count .. " stale customer(s): " .. describeVisits(before.visits))
+			resetCustomers()
+			check(npcSnapshot().count == 0, "stale customers survive the reset before 41")
+		end
+
 		-- 1. The manual path needs a save without a Cashier.
+		ctx.phase("1 cashier")
 		local first = snap(R.userId)
 		check(first.staff.Cashier == 0, "player has a Cashier hired; manual checkout needs a save without one")
 
 		-- 2. Trees in the queue and counter area go back to receiving (the Checkout box grew).
+		ctx.phase("2 store")
 		for _, placement in first.placements do
 			local x, z = placement.x, placement.z
 			if type(x) == "number" and type(z) == "number" and x >= 7.5 and x <= 24.5 and z >= -21.5 and z <= 4.5 then
@@ -88,6 +101,7 @@ return function(ctx: any)
 		end
 
 		-- 3. Two Douglas Fir on display.
+		ctx.phase("3 douglas")
 		ensureDouglas(2)
 		local shown = poll(function()
 			return displayedCount(R.plotId) == snap(R.userId).placementCount
@@ -96,6 +110,7 @@ return function(ctx: any)
 		local start = snap(R.userId)
 
 		-- 4. A queue of two: one at the counter, one queued.
+		ctx.phase("4 queue")
 		local one = npcVisit(8)
 		local two = npcVisit(20)
 		local counterId: string? = nil
@@ -125,6 +140,7 @@ return function(ctx: any)
 
 		-- 5. CM2-UVF3: once both have stopped (CM2-25/26 Amendment 3), the queued customer stands
 		-- at slot 2, clear of the counter customer, and the counter customer stands upright.
+		ctx.phase("5 rest")
 		local c = plotCenter()
 		local slot2 = NpcPath.toWorld(c, NpcPath.queueSlot(2))
 		local slot1 = NpcPath.toWorld(c, NpcPath.queueSlot(1))
@@ -174,6 +190,7 @@ return function(ctx: any)
 		check(up >= 0.98, string.format("checkout avatar tilted (UpVector.Y %.3f)", up))
 
 		-- 6. The prompt shows the counter customer's tree and the reserved price.
+		ctx.phase("6 prompt")
 		local counterVisit = findNpc(npcSnapshot(), counter)
 		check(counterVisit ~= nil, counter .. " vanished at the counter")
 		local p1 = counterVisit.salePrice
@@ -198,6 +215,7 @@ return function(ctx: any)
 		)
 
 		-- 7. Capture hold (playtester screenshots, V2).
+		ctx.phase("7 hold")
 		teleport(counterPart())
 		if ctx.holdSeconds > 0 then
 			emit("HOLD 41 checkout queue ready for capture")
@@ -205,6 +223,7 @@ return function(ctx: any)
 		end
 
 		-- 8. Out of reach (Bay_1, > InteractDistance from the counter): nothing happens.
+		ctx.phase("8 reach")
 		local plot = plotFolder(R.plotId)
 		local receiving = plot and plot:FindFirstChild("Receiving")
 		local farBay = receiving and receiving:FindFirstChild("Bay_1")
@@ -214,6 +233,7 @@ return function(ctx: any)
 		check(snap(R.userId).sales == start.sales and stateOf(counter) == "CheckingOut", "checkout worked out of reach")
 
 		-- 9. Double trigger in the same frame: exactly one sale at the reserved price.
+		ctx.phase("9 double")
 		teleport(counterPart())
 		local responses = 0
 		for _ = 1, 2 do
@@ -243,6 +263,7 @@ return function(ctx: any)
 		)
 
 		-- 10. The queued customer moves up and is checked out next.
+		ctx.phase("10 second")
 		local movedUp = poll(function()
 			return stateOf(waiting) == "CheckingOut"
 		end, 15)
@@ -274,6 +295,7 @@ return function(ctx: any)
 		)
 
 		-- 11. Nobody at the counter: the prompt hides.
+		ctx.phase("11 hide")
 		local hidden = poll(function()
 			return not checkoutPrompt().Enabled
 		end, 2)

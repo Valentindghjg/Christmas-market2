@@ -69,8 +69,38 @@ return function(ctx: any)
 	end
 
 	-- Hook helpers -------------------------------------------------------------------------
+	-- Every hook call is bounded by ctx.hookTimeout (CM2-HANG41); ServerStorage.PlaytestCall names
+	-- the call in flight. A handler that does not yield finishes inside task.spawn, so a double
+	-- trigger of two spawned calls stays in one frame.
 	local function invoke(command: string, arg: any): any
-		return hook:Invoke(command, arg)
+		local limit = ctx.hookTimeout(command)
+		ServerStorage:SetAttribute("PlaytestCall", command)
+		local ok, result = false, nil
+		local done = false
+		task.spawn(function()
+			ok, result = pcall(hook.Invoke, hook, command, arg)
+			done = true
+		end)
+		local startedAt = os.clock()
+		while not done and os.clock() - startedAt < limit do
+			task.wait(0.05)
+		end
+		ServerStorage:SetAttribute("PlaytestCall", nil)
+		if not done then
+			error(
+				string.format(
+					"hook %s did not return within %d s at %s",
+					command,
+					limit,
+					tostring(ServerStorage:GetAttribute("PlaytestPhase"))
+				),
+				0
+			)
+		end
+		if not ok then
+			error(result, 0)
+		end
+		return result
 	end
 
 	local function call(command: string, arg: any): any
