@@ -205,24 +205,38 @@ return function(ctx: any)
 			check(signTexts == 6, string.format("%d sign texts, expected 6", signTexts))
 		end
 
-		-- (h) the server keeps its frame rate with the map built
+		-- (h) the server keeps its frame work with the map built
+		-- CM2-VIBE2B A3: gates on server frame work (16 ms) like soak 03a; FPS is reported only (Studio shares one process with the client, CM2-RC5FIX).
 		local frames = 0
 		local started = os.clock()
 		local connection = RunService.Heartbeat:Connect(function()
 			frames += 1
 		end)
-		task.wait(5)
+		local function stat(name: string): number
+			local readOk, value = pcall(function()
+				return (game:GetService("Stats") :: any)[name]
+			end)
+			return if readOk and type(value) == "number" then value else -1
+		end
+		local windows = {}
+		for _ = 1, 5 do
+			task.wait(1)
+			table.insert(windows, { physicsMs = stat("PhysicsStepTimeMs"), heartbeatMs = stat("HeartbeatTimeMs") })
+		end
 		connection:Disconnect()
 		local fps = frames / (os.clock() - started)
-		check(fps >= 55, string.format("server heartbeat %.1f fps, expected >= 55", fps))
+		local StudioTestService = require(ctx.Services:WaitForChild("StudioTestService")) :: any
+		local workOk, worstMs = StudioTestService.serverWorkOk(windows)
+		check(workOk, string.format("server frame work %.1f ms, expected <= 16", worstMs))
 
 		return string.format(
-			"pieces %d (art %d, fallback %d, skip %d), overlaps 0, walls 4, streaming on, server fps %.0f, wires %d, sign texts %d",
+			"pieces %d (art %d, fallback %d, skip %d), overlaps 0, walls 4, streaming on, server fps %.0f (not gated), server work %.1f ms, wires %d, sign texts %d",
 			#placements,
 			art,
 			fallback,
 			skip,
 			fps,
+			worstMs,
 			wires,
 			signTexts
 		)

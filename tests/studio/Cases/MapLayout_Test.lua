@@ -16,7 +16,9 @@ return function(t)
 	-- CM2-VIBE2 trades 46 firs and 10 small clusters for 100 tall clusters (489 -> 533 models,
 	-- 203580 -> 285540 triangles, 1572 -> 1794 MeshParts); CM2-VIBE3W adds the 52 roadside greenery pieces
 	-- (533 -> 585 models, 285540 -> 292980 triangles, 1794 -> 1886 MeshParts) and 6 x 16 lot greenery slots
-	-- on top (world 681 / 308220 / 2054); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
+	-- on top (world 681 / 308220 / 2054); CM2-VIBE2B mixes the reserve (A / B / Fir) and thins the gap
+	-- strips to 15 firs (585 -> 573 models, 292980 -> 269220 triangles, 1886 -> 1832 MeshParts; world
+	-- 669 / 284460 / 2000); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
 	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 310000, 2100, 700
 
 	local function inside(box, zone)
@@ -101,22 +103,143 @@ return function(t)
 		expect.equal(cars.maxZ, -16)
 	end)
 
-	t.test("keeps the 72 reserve clusters inside their plot's reserve", function()
-		local perPlot = {}
+	t.test("keeps the 96 reserve trees inside their plot's reserve", function()
+		local perPlot, artPerPlot = {}, {}
 		for _, piece in ipairs(MapLayout.pieces()) do
 			if piece.group == "Reserve" then
-				expect.equal(piece.artPath, "Environment/ForestClusterA")
+				local art = piece.artPath
+				assert(
+					art == "Environment/ForestClusterA"
+						or art == "Environment/ForestClusterB"
+						or art == "Environment/ForestFir",
+					piece.id .. " has art " .. art
+				)
 				local plot = MapLayout.PLOTS[piece.plot]
 				perPlot[piece.plot] = (perPlot[piece.plot] or 0) + 1
+				artPerPlot[piece.plot] = artPerPlot[piece.plot] or {}
+				artPerPlot[piece.plot][art] = (artPerPlot[piece.plot][art] or 0) + 1
+				if piece.row == 4 then
+					expect.equal(art, "Environment/ForestFir")
+				end
 				local footprint = MapLayout.footprint(piece)
-				assert(footprint.minX >= plot.x - 40 and footprint.maxX <= plot.x + 40, piece.id .. " outside x")
+				assert(
+					footprint.minX >= plot.x - 40 - 1e-9 and footprint.maxX <= plot.x + 40 + 1e-9,
+					piece.id .. " outside x"
+				)
 				local near = plot.facing * (footprint.minZ - plot.z)
 				local far = plot.facing * (footprint.maxZ - plot.z)
 				assert(math.min(near, far) >= -75 and math.max(near, far) <= -30, piece.id .. " outside depth")
 			end
 		end
 		for index = 1, 6 do
-			expect.equal(perPlot[index], 12)
+			expect.equal(perPlot[index], 16)
+			expect.equal(artPerPlot[index]["Environment/ForestClusterA"], 5)
+			expect.equal(artPerPlot[index]["Environment/ForestClusterB"], 4)
+			expect.equal(artPerPlot[index]["Environment/ForestFir"], 7)
+		end
+	end)
+
+	t.test("footprint covers any yaw (CM2-VIBE2B)", function()
+		local function piece(yaw)
+			return {
+				id = "Probe",
+				artPath = "Environment/ForestClusterA",
+				group = "Forest",
+				x = 0,
+				y = 0,
+				z = 0,
+				yaw = yaw,
+				scale = 1,
+			}
+		end
+		local turned = MapLayout.footprint(piece(30))
+		assert(math.abs(turned.maxX - 14.584) < 1e-3, "halfX " .. turned.maxX)
+		assert(math.abs(turned.maxZ - 14.355) < 1e-3, "halfZ " .. turned.maxZ)
+		local right = MapLayout.footprint(piece(90))
+		expect.equal(right.maxX, MapLayout.ART["Environment/ForestClusterA"].l / 2)
+		expect.equal(right.maxZ, MapLayout.ART["Environment/ForestClusterA"].w / 2)
+	end)
+
+	t.test("reserve, gaps and back wall vary like a forest (CM2-VIBE2B)", function()
+		local bands, yaws, strips, back = {}, {}, {}, { S = {}, N = {} }
+		for _, piece in ipairs(MapLayout.pieces()) do
+			if piece.group == "Reserve" then
+				local key = piece.plot * 10 + piece.row
+				bands[key] = bands[key] or {}
+				table.insert(bands[key], piece)
+				yaws[piece.plot] = yaws[piece.plot] or {}
+				yaws[piece.plot][piece.yaw] = true
+			elseif string.find(piece.id, "^GapFir_") then
+				local number = tonumber(string.sub(piece.id, 8))
+				local strip = math.ceil(number / 15)
+				strips[strip] = strips[strip] or {}
+				table.insert(strips[strip], piece)
+			elseif string.find(piece.id, "^WallBack_") then
+				local side = string.sub(piece.id, 10, 10)
+				table.insert(back[side], piece)
+			end
+		end
+		for key, list in pairs(bands) do
+			table.sort(list, function(a, b)
+				return a.x < b.x
+			end)
+			expect.equal(#list, 4)
+			local minZ, maxZ = math.huge, -math.huge
+			for index, piece in ipairs(list) do
+				minZ = math.min(minZ, piece.z)
+				maxZ = math.max(maxZ, piece.z)
+				local before = list[index - 1]
+				if before and key % 10 <= 3 then
+					assert(before.artPath ~= piece.artPath, piece.id .. " repeats its neighbour's art")
+				end
+				if before and before.artPath == piece.artPath then
+					assert(
+						math.abs(before.scale - piece.scale) >= MapLayout.SAME_ART_SCALE_GAP - 1e-9,
+						piece.id .. " matches its neighbour's scale"
+					)
+				end
+			end
+			assert(maxZ - minZ >= 1.0, string.format("band %d spread %.3f", key, maxZ - minZ))
+		end
+		for plot, set in pairs(yaws) do
+			local distinct, turned = 0, false
+			for yaw in pairs(set) do
+				distinct += 1
+				turned = turned or yaw % 90 ~= 0
+			end
+			assert(distinct >= 3, "plot " .. plot .. " turns its trees too evenly")
+			assert(turned, "plot " .. plot .. " has no yaw off a right angle")
+		end
+		for strip, list in pairs(strips) do
+			expect.equal(#list, 15)
+			table.sort(list, function(a, b)
+				return math.abs(a.z) < math.abs(b.z)
+			end)
+			local minStep, maxStep = math.huge, -math.huge
+			local scales, count = {}, 0
+			for index, piece in ipairs(list) do
+				if not scales[piece.scale] then
+					scales[piece.scale] = true
+					count += 1
+				end
+				if index > 1 then
+					local step = math.abs(piece.z) - math.abs(list[index - 1].z)
+					minStep = math.min(minStep, step)
+					maxStep = math.max(maxStep, step)
+				end
+			end
+			assert(maxStep - minStep >= 1.0, "gap strip " .. strip .. " is evenly pitched")
+			assert(count >= 2, "gap strip " .. strip .. " has one scale")
+		end
+		local expected = { 1.8, 1.7, 1.9, 1.75, 1.85, 1.9, 1.7, 1.85, 1.75, 1.9, 1.9, 1.8 }
+		for _, side in ipairs({ "S", "N" }) do
+			table.sort(back[side], function(a, b)
+				return a.id < b.id
+			end)
+			expect.equal(#back[side], 12)
+			for k, piece in ipairs(back[side]) do
+				expect.equal(piece.scale, expected[k])
+			end
 		end
 	end)
 
@@ -137,9 +260,9 @@ return function(t)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
-		expect.equal(meshParts, 1886)
-		expect.equal(models, 585)
-		expect.equal(triangles, 292980)
+		expect.equal(meshParts, 1832)
+		expect.equal(models, 573)
+		expect.equal(triangles, 269220)
 	end)
 
 	t.test("hides reserve rows only where the lot reaches them, levels 0-6", function()
@@ -202,7 +325,7 @@ return function(t)
 			end
 		end
 		expect.equal(#zonePieces, 26 + 20 + 24)
-		expect.equal(#forest, 70 + 72 + 96 + 24 + 10 + 10 + 8)
+		expect.equal(#forest, 70 + 96 + 60 + 24 + 10 + 10 + 8)
 		-- Zone pieces keep strictly apart from every forest piece, near walls included.
 		for _, a in ipairs(zonePieces) do
 			for _, b in ipairs(forest) do
@@ -222,7 +345,7 @@ return function(t)
 				table.insert(near, { piece = piece, box = MapLayout.footprint(piece) })
 			end
 		end
-		expect.equal(#near, 72 + 96 + 24 + 10 + 10 + 8)
+		expect.equal(#near, 96 + 60 + 24 + 10 + 10 + 8)
 		for first = 1, #near do
 			for second = first + 1, #near do
 				local a, b = near[first], near[second]
@@ -649,9 +772,9 @@ return function(t)
 		triangles += plots * lotTriangles
 		meshParts += plots * lotMeshParts
 		models += plots * lotModels
-		expect.equal(triangles, 308220)
-		expect.equal(meshParts, 2054)
-		expect.equal(models, 681)
+		expect.equal(triangles, 284460)
+		expect.equal(meshParts, 2000)
+		expect.equal(models, 669)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)

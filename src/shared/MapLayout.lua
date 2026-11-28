@@ -156,9 +156,9 @@ MapLayout.COUNTS = {
 	[SIGN] = 7,
 	[LAMP] = 32,
 	[BENCH] = 12,
-	[FIR] = 116,
-	[CLUSTER_A] = 140,
-	[CLUSTER_B] = 20,
+	[FIR] = 122,
+	[CLUSTER_A] = 98,
+	[CLUSTER_B] = 44,
 	[ROCK] = 24,
 	[PEAK] = 6,
 	[RIDGE] = 7,
@@ -219,27 +219,75 @@ MapLayout.GAP_ZONES = {
 	{ id = "Gap_E_S", minX = 52, maxX = 67, minZ = -153, maxZ = -51 },
 } :: { Box }
 
--- CM2-VIBE2: four rows of ForestClusterA behind each lot (depth in the lot frame, columns lx).
-local RESERVE_ROWS: { { depth: number, scale: number, columns: { number } } } = {
-	{ depth = -40.8, scale = 1.0, columns = { -27.5, -9.17, 9.17, 27.5 } },
-	{ depth = -48.8, scale = 1.0, columns = { -18.33, 18.33 } },
-	{ depth = -56.8, scale = 1.0, columns = { -27.5, -9.17, 9.17, 27.5 } },
-	{ depth = -64.29, scale = 0.95, columns = { -18.33, 18.33 } },
+-- CM2-VIBE2B (PROVISIONAL): four bands of four mixed trees behind each lot; `near` is the band's
+-- nearest allowed edge in the lot frame (the hide rule), the trees stand 0..RESERVE_Z_JITTER deeper.
+local RESERVE_BANDS: { { near: number, count: number } } = {
+	{ near = 30.5, count = 4 },
+	{ near = 38.5, count = 4 },
+	{ near = 46.5, count = 4 },
+	{ near = 54.5, count = 4 },
 }
-local RESERVE_JITTER = 1.0 -- x jitter only
+local RESERVE_MIX: { { artPath: string, count: number } } = {
+	{ artPath = CLUSTER_A, count = 5 },
+	{ artPath = CLUSTER_B, count = 4 },
+	{ artPath = FIR, count = 3 },
+}
+-- CM2-VIBE2B reserve art deals: every 12-item sequence (bands 1-3 of 4) with 5 ClusterA, 4 ClusterB and
+-- 3 ForestFir in which no two neighbours inside a band share art; built once, depth first.
+local RESERVE_DEALS: { { string } } = {}
+do
+	local arts = { CLUSTER_A, CLUSTER_B, FIR }
+	local remaining: { [string]: number } = {}
+	for _, mix in RESERVE_MIX do
+		remaining[mix.artPath] = mix.count
+	end
+	local sequence: { string } = {}
+	local function build(position: number)
+		if position > 12 then
+			table.insert(RESERVE_DEALS, table.clone(sequence))
+			return
+		end
+		for _, art in arts do
+			local bandStart = position % 4 == 1
+			if remaining[art] > 0 and (bandStart or sequence[position - 1] ~= art) then
+				remaining[art] -= 1
+				sequence[position] = art
+				build(position + 1)
+				sequence[position] = nil :: any
+				remaining[art] += 1
+			end
+		end
+	end
+	build(1)
+	assert(#RESERVE_DEALS == 1224, "MapLayout: reserve deal table")
+end
+local RESERVE_SCALES: { [string]: { number } } = {
+	[CLUSTER_A] = { 0.95, 1.10 },
+	[CLUSTER_B] = { 1.30, 1.45 },
+	[FIR] = { 1.60, 1.90 },
+}
+local RESERVE_YAW_OFFSET = 10 -- degrees, +/- around a right angle
+local RESERVE_Z_JITTER = 6
+local RESERVE_MIN_SPREAD = 1.0 -- a band's centre z values span at least this much (no straight row)
+local RESERVE_FAR = 75 -- far edge limit of the reserve
+local SPACING_MARGIN = 0.25
+MapLayout.SAME_ART_SCALE_GAP = 0.06 -- same-art neighbours in a band differ at least this much in scale
+local GAP_FIRS = 15 -- per gap strip
+local GAP_PITCH = 6.214
+local GAP_Z_JITTER = 1.2
+local WALLBACK_SCALES = { 1.8, 1.7, 1.9, 1.75, 1.85, 1.9, 1.7, 1.85, 1.75, 1.9, 1.9, 1.8 }
 local HIDE_CLEARANCE = 3
 
 local YAWS = { 0, 90, 180, 270 }
-local WALL_YAWS = { 0, 180 } -- every near piece and the reserve: the footprint keeps its x and z extents
+local WALL_YAWS = { 0, 180 } -- walls, WallBack and gap firs keep right angles; the reserve turns +/- 10 degrees
 local FAR_SCALES = { 1.45, 1.6, 1.75 }
 
 -- Reserve hide rule -----------------------------------------------------------------------
 
--- Smallest lot expansion level whose lot edge comes within 3 studs of the row's nearest cluster
--- edge; MAX_LEVEL + 1 when no level does.
+-- Smallest lot expansion level whose lot edge comes within 3 studs of the band's nearest edge;
+-- MAX_LEVEL + 1 when no level does.
 function MapLayout.hideLevel(row: number): number
-	local entry = RESERVE_ROWS[row]
-	local gap = math.abs(entry.depth) - MapLayout.ART[CLUSTER_A].l * entry.scale / 2
+	local gap = RESERVE_BANDS[row].near
 	for level = 0, MapLayout.MAX_LEVEL do
 		local lotEdge = GameConfig.Placement.LotHalfDepth + GameConfig.Placement.BackDepthPerLevel * level
 		if gap - lotEdge < HIDE_CLEARANCE then
@@ -252,7 +300,7 @@ end
 function MapLayout.hiddenRowCount(level: number): number
 	local whole = math.floor(level)
 	local count = 0
-	for row = 1, #RESERVE_ROWS do
+	for row = 1, #RESERVE_BANDS do
 		if MapLayout.hideLevel(row) <= whole then
 			count += 1
 		end
@@ -265,8 +313,15 @@ end
 function MapLayout.footprint(piece: Piece): Box
 	local art = MapLayout.ART[piece.artPath]
 	local halfX, halfZ = art.w / 2, art.l / 2
-	if piece.yaw % 180 ~= 0 then
-		halfX, halfZ = halfZ, halfX
+	if piece.yaw % 90 == 0 then
+		if piece.yaw % 180 ~= 0 then
+			halfX, halfZ = halfZ, halfX
+		end
+	else
+		-- CM2-VIBE2B: the rotated bounding box of any yaw.
+		local rad = math.rad(piece.yaw)
+		local c, s = math.abs(math.cos(rad)), math.abs(math.sin(rad))
+		halfX, halfZ = (c * art.w + s * art.l) / 2, (s * art.w + c * art.l) / 2
 	end
 	halfX *= piece.scale
 	halfZ *= piece.scale
@@ -718,20 +773,88 @@ function MapLayout.generate(): { Piece }
 		return piece
 	end
 
+	-- Half extents of a piece of this art, scale and yaw standing at the origin.
+	local function halfExtents(artPath: string, scale: number, yaw: number): (number, number)
+		local half = MapLayout.footprint({
+			id = "",
+			artPath = artPath,
+			group = "",
+			x = 0,
+			y = 0,
+			z = 0,
+			yaw = yaw,
+			scale = scale,
+		})
+		return half.maxX, half.maxZ
+	end
+
+	local placed: { Piece } = {} -- every reserve piece generated so far
 	for plotIndex, plot in ipairs(MapLayout.PLOTS) do
-		for row, entry in ipairs(RESERVE_ROWS) do
-			for column, lx in ipairs(entry.columns) do
-				local x = plot.x + lx + rand(-RESERVE_JITTER, RESERVE_JITTER)
-				local z = plot.z + plot.facing * entry.depth
-				local id = string.format("Reserve_Plot_%02d_%d_%d", plotIndex, row, column)
-				local piece = near(id, CLUSTER_A, "Reserve", x, z, entry.scale, pick(WALL_YAWS))
+		local deal = RESERVE_DEALS[math.floor(nextRandom() * #RESERVE_DEALS) + 1]
+		for band, entry in ipairs(RESERVE_BANDS) do
+			local previous: Piece? = nil
+			local bandPieces: { Piece } = {}
+			for i = 1, entry.count do
+				local artPath = if band <= 3 then deal[(band - 1) * 4 + i] else FIR
+				local range = RESERVE_SCALES[artPath]
+				local id = string.format("Reserve_Plot_%02d_%d_%d", plotIndex, band, i)
+				local piece: Piece? = nil
+				for _ = 1, 100 do
+					local scale = rand(range[1], range[2])
+					local yaw = (pick(YAWS) + rand(-RESERVE_YAW_OFFSET, RESERVE_YAW_OFFSET)) % 360
+					local hx, hz = halfExtents(artPath, scale, yaw)
+					local lx = math.clamp(-40 + (i - 0.5) * 20 + rand(-6, 6), -40 + hx, 40 - hx)
+					local n = entry.near + rand(0, math.min(RESERVE_Z_JITTER, RESERVE_FAR - entry.near - 2 * hz))
+					local candidate =
+						fixed(id, artPath, "Reserve", plot.x + lx, 0, plot.z - plot.facing * (n + hz), yaw)
+					candidate.scale = scale
+					local width = hx * 2
+					local ok = true
+					for _, other in placed do
+						local otherBox = MapLayout.footprint(other)
+						local meanWidth = (width + (otherBox.maxX - otherBox.minX)) / 2
+						local distance = math.sqrt((candidate.x - other.x) ^ 2 + (candidate.z - other.z) ^ 2)
+						if distance < MapLayout.NEAR_SPACING * meanWidth + SPACING_MARGIN then
+							ok = false
+							break
+						end
+					end
+					if
+						ok
+						and previous ~= nil
+						and previous.artPath == artPath
+						and math.abs(scale - previous.scale) < MapLayout.SAME_ART_SCALE_GAP
+					then
+						ok = false
+					end
+					if ok and i == entry.count then
+						local lowZ, highZ = candidate.z, candidate.z
+						for _, member in bandPieces do
+							lowZ = math.min(lowZ, member.z)
+							highZ = math.max(highZ, member.z)
+						end
+						ok = highZ - lowZ >= RESERVE_MIN_SPREAD
+					end
+					if ok then
+						piece = candidate
+						break
+					end
+				end
+				if piece == nil then
+					error("MapLayout: cannot place " .. id)
+				end
 				piece.plot = plotIndex
-				piece.row = row
+				piece.row = band
+				table.insert(generated, piece)
+				table.insert(boxes, MapLayout.footprint(piece))
+				table.insert(placed, piece)
+				table.insert(bandPieces, piece)
+				previous = piece
 			end
 		end
 	end
 
-	-- Plot gaps: 24 firs per strip at a 3.79396 pitch, alternating scale 1.7 and 1.6.
+	-- Plot gaps (CM2-VIBE2B): 15 firs per strip at a 6.214 pitch with a small z and x jitter.
 	local strips: { { x: number, sign: number } } = {
 		{ x = -50.5, sign = 1 },
 		{ x = -50.5, sign = -1 },
@@ -740,15 +863,15 @@ function MapLayout.generate(): { Piece }
 	}
 	local gapIndex = 0
 	for _, strip in strips do
-		for k = 1, 24 do
+		for k = 1, GAP_FIRS do
 			gapIndex += 1
-			local z = strip.sign * (51 + 7.3695 + (k - 1) * 3.79396)
-			local x, scale = strip.x, 1.7
-			if k % 2 == 0 then
-				scale = 1.6
-				x += if k % 4 == 2 then 0.5 else -0.5
-			end
-			near(string.format("GapFir_%02d", gapIndex), FIR, "Forest", x, z, scale, pick(WALL_YAWS))
+			local scale = rand(1.60, 1.71)
+			local yaw = pick(YAWS)
+			local hx, hz = halfExtents(FIR, scale, yaw)
+			local t = math.clamp(58.5 + (k - 1) * GAP_PITCH + rand(-GAP_Z_JITTER, GAP_Z_JITTER), 51 + hz, 153 - hz)
+			local room = math.max(0, 7.5 - hx)
+			local x = strip.x + rand(-room, room)
+			near(string.format("GapFir_%02d", gapIndex), FIR, "Forest", x, strip.sign * t, scale, yaw)
 		end
 	end
 
@@ -756,8 +879,11 @@ function MapLayout.generate(): { Piece }
 	for _, side in sides do
 		for k = 1, 12 do
 			local x = -192 + 19.629 + (k - 1) * 30.9765
-			local z = side.sign * (if k % 2 == 1 then 172 else 179)
-			near(string.format("WallBack_%s_%02d", side.name, k), CLUSTER_A, "Forest", x, z, 1.8, pick(WALL_YAWS))
+			local scale = WALLBACK_SCALES[k]
+			local yaw = pick(WALL_YAWS)
+			local hz = MapLayout.ART[CLUSTER_A].l * scale / 2
+			local z = side.sign * (153.5 + hz + rand(0, 6))
+			near(string.format("WallBack_%s_%02d", side.name, k), CLUSTER_A, "Forest", x, z, scale, yaw)
 		end
 	end
 	local westZ = { 64.4, 83.2, 102.0, 120.8, 139.6 }
