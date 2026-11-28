@@ -18,8 +18,9 @@
 -- out despite the Cashier" when S counted a walk-out, and "R checkout refused (<first refusal>)"
 -- when a counter prompt sold nothing; `03a NPC_LOAD` pauses and resets customers and runs
 -- `npcLoadTest {seconds = 60, staff = true}`: PASS when 24 NPCs are spawned and live on plots 1–6,
--- 12 load staff are spawned (`staffSpawned` 12, `peakStaff` ≥ 12), every 5-s window ≥ 55 FPS, 0
--- snaps (customers and staff) and none left; `04 LEAK_CHECK` waits up to 180 s for every walking
+-- 12 load staff are spawned (`staffSpawned` 12, `peakStaff` ≥ 12), every 5-s window's server
+-- physics + heartbeat time ≤ 16 ms (FPS reported, not gated: Studio shares one process with the
+-- client, CM2-RC5FIX), 0 snaps (customers and staff) and none left; `04 LEAK_CHECK` waits up to 180 s for every walking
 -- customer to leave, expiring open orders from the server clock while one waits at its car, without
 -- an NPC reset).
 return function(ctx: any)
@@ -344,15 +345,15 @@ return function(ctx: any)
 		return detail
 	end)
 
-	-- CM2-N1: 24 NPCs on plots 1-6 (including the mirrored ones) keep >= 55 FPS; CM2-25/26
-	-- adds 12 walking load staff (2 per plot).
+	-- CM2-N1: 24 NPCs on plots 1-6 (including the mirrored ones); CM2-25/26 adds 12 walking load
+	-- staff (2 per plot). CM2-RC5FIX: gates on server frame work (16 ms), FPS is reported only.
 	addStep("03a", "NPC_LOAD", { "01" }, function()
 		call("pauseCustomers", true)
 		-- Fix round 1 (P2): real visits still live from soak 03 would take budget room.
 		resetCustomers()
 		local result = call("npcLoadTest", { seconds = 60, staff = true })
 		local detail = string.format(
-			"spawned %d, peak %d, staff %d (peak %d), %d windows, min %.1f FPS, mean %.1f FPS, snaps %d, left %d",
+			"spawned %d, peak %d, staff %d (peak %d), %d windows, min %.1f FPS, mean %.1f FPS, snaps %d, left %d, server worst %.1f ms (gate 16)",
 			result.spawned,
 			result.peakLive,
 			result.staffSpawned,
@@ -361,13 +362,14 @@ return function(ctx: any)
 			result.minFps,
 			result.meanFps,
 			result.snaps,
-			result.left
+			result.left,
+			result.serverWorstMs
 		)
 		check(result.spawned == 24, "spawned is not 24 | " .. detail)
 		check(result.peakLive == 24, "peak live is not 24 | " .. detail)
 		check(result.staffSpawned == 12, "staff spawned is not 12 | " .. detail)
 		check(result.peakStaff >= 12, "staff peak is below 12 | " .. detail)
-		check(result.minFps >= 55, "a window ran below 55 FPS | " .. detail)
+		check(result.serverOk, "server frame work above 16 ms | " .. detail)
 		check(result.snaps == 0, "load NPCs snapped | " .. detail)
 		check(result.left == 0, "load NPCs left over | " .. detail)
 		return detail

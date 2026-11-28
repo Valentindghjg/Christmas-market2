@@ -95,4 +95,17 @@ return function(t)
 		local hook = install()
 		expect.equal(hook:Invoke("npcRouteProbe", { plotId = "Plot_99" }).errorCode, "UnknownPlot")
 	end)
+
+	-- CM2-RC5FIX Amendment 1, C1: soak 03a gates on server physics + heartbeat time, not FPS.
+	t.test("serverWorkOk gates physics + heartbeat at 16 ms (CM2-RC5FIX)", function()
+		local serverWorkOk = StudioTestService.serverWorkOk :: any
+		local ok, worst = serverWorkOk({ { physicsMs = 3, heartbeatMs = 1 } })
+		expect.equal(ok, true)
+		expect.equal(worst, 4)
+		ok, worst = serverWorkOk({ { physicsMs = 3, heartbeatMs = 1 }, { physicsMs = 15, heartbeatMs = 2 } })
+		expect.equal(ok, false)
+		expect.equal(worst, 17)
+		ok = serverWorkOk({ { physicsMs = -1, heartbeatMs = 1 } })
+		expect.equal(ok, false)
+	end)
 end

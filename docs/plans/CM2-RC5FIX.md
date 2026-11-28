@@ -109,3 +109,17 @@ Headless count: previous + 2 (Phase A), + 1 more with B1.
 
 ## Out of scope
 Lighting look, Technology, art, budgets, MapLayout placement, NpcPath, the 37d snap flake, client FPS goals, memory work.
+
+## Amendment 1 (2026-11-28, Phase B from the Phase A readings; replaces rows P0-P3, B1 and B2)
+Readings (HEAD dda1f6a): server physics 2.7-4.5 ms + heartbeat 0.7-1.6 ms per frame in every run; idle FPS alone swings 43.8-56.8, load min follows idle min (0.87-0.98), the worst windows are spikes (72-395 ms, mostly window 1); client FPS 11-14 everywhere (15-FPS cap known since 2026-11-25); M1 BLOCKED; no hide is a clear win. Cause: Studio's shared process, not vibe-pass server work. Route probe: vibeHits 0, only `CarPark_Lamp_1/2.Post` on Plot_01 (pre-vibe). Step 37 PASS ×3 → **D4** (flake, readings recorded; 37d stays).
+
+Decisions:
+- **No a8c8ef3 comparison run.** The Studio client is capped near 15 FPS on both builds, so it cannot separate a client regression from noise; owner 2026-11-25: FPS is no gate; the client check is device check B5.5. PROGRESS note: if devices show low FPS, the first lever is `Lighting.Technology` "ShadowMap" (not in this task).
+- **C1, soak 03a gates on server frame work, not Studio FPS.** `StudioTestService.serverWorkOk(windows: { Window }): (boolean, number)` (module export, pure): worst = max over windows of `physicsMs + heartbeatMs`. Returns `false, worst` when any reading is -1 (worst then counts the readable ones; all unreadable → `false, 0`) or worst > 16 (skill target), else `true, worst`. `npcLoadTest` adds `serverWorstMs`, `serverOk` from its load windows (no idle baseline, no warm-up). Soak 03a: delete the `minFps >= 55` check; add `check(result.serverOk, "server frame work above 16 ms | " .. detail)`; the detail appends `, server worst %.1f ms (gate 16)` and keeps min/mean FPS without gating them. Soak.lua header 03a: "every 5-s window's server physics + heartbeat time ≤ 16 ms (FPS reported, not gated: Studio shares one process with the client, CM2-RC5FIX)".
+- **C2, car-park fixtures let NPCs pass.** Routes pass them (contrary to CM2-PARK). In `ParkingWorld` after each fixture model's parts are built, every BasePart of it gets `CollisionGroup = GameConfig.Customers.Npc.CollisionGroups.Structure` (sign, lamps; players still collide).
+- **C3, step 41 queue gap.** `Checkout.lua` line `check(gap >= 3, …)` → `gap >= 2.5`. Slots 3.5 apart, readings 2.97/3.0/3.1, NPCs never collide with each other; 2.5 still clears a scaled R15 body (≈ 2.2).
+- Docs: DECISION_LOG "CM2-RC5FIX Studio FPS vs server work (engineering)" (readings, C1-C3, D4, no comparison run); PROGRESS with the matrix table.
+
+Tests (headless; replaces the loadGate row): StudioTestHook_Test "serverWorkOk gates physics + heartbeat at 16 ms (CM2-RC5FIX)": `{ {physicsMs=3, heartbeatMs=1} }` → true, 4; `{ {physicsMs=3, heartbeatMs=1}, {physicsMs=15, heartbeatMs=2} }` → false, 17; `{ {physicsMs=-1, heartbeatMs=1} }` → false. Count: Phase A count + 1.
+
+Playtest (now: world wiring): smoke PASS; `npcRouteProbe` all plots: no hits; `only={"41"}` PASS; `runPlaytest {mode="soak", minutes=10}` PASS with 03a detail "server worst … ms (gate 16)", spawned 24, staff 12, snaps 0, left 0. Full run: CM2-RC5.

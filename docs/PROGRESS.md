@@ -54,3 +54,10 @@ Archived 2026-11-28 (entries CM2-UIFIX, CM2-V2-SNOW/HIDE/SLIM9, CM2-V2-ORD, CM2-
 - Open for the RC6 Studio run: `CartCard` (row box grown 6 px, x -6) must not clip at the page edge.
 - VIBE4 complete headlessly; Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
 - CM2-VIBE4 merged to main at 9efa8ee (origin/main dda1f6a merged into ui/vibe4; headless 895/895, ui_scan 0, release art verify 0 pending 0 failed); Studio steps of VIBE4b-g queued for CM2-RC6.
+
+## 2026-11-28 CM2-RC5FIX Phase B (tier L, plan `docs/plans/CM2-RC5FIX.md` Amendment 1)
+- Changes: C1 `StudioTestService.serverWorkOk` + `npcLoadTest` `serverWorstMs`/`serverOk`, soak 03a gates on server physics + heartbeat <= 16 ms (FPS reported, not gated); C2 `ParkingWorld` puts `CarPark_Sign` and `CarPark_Lamp_*` parts into `LotStructure`; C3 step 41 gap >= 2.5; D4 step 37 flake recorded (DECISION_LOG "CM2-RC5FIX Studio FPS vs server work"); no a8c8ef3 comparison run.
+- Checks (reviewer, Phase B files only in a temp worktree at HEAD, because UISKIN files sit in the working tree): stylua OK; selene 0/0/0; headless 896 run, 896 passed, 0 failed (895 + 1); `rojo build default` OK.
+- Studio (Haiku playtester, place 92354134900807, Play): smoke 13/13; `npcRouteProbe` all plots 1986 samples, vibeHits 0, hits []; step 41 x3 PASS (gaps 3.0, 3.2, 3.4); soak 10 min 8/8: 03a "spawned 24, peak 24, staff 12 (peak 14), 12 windows, min 38.5 FPS, mean 52.2 FPS, snaps 0, left 0, server worst 6.7 ms (gate 16)", 03 600 s 0 mismatches, 03b, 04, 05 PASS. Full run: CM2-RC5.
+- Console: DayNight "Lighting.CM2SunRays/CM2Atmosphere/CM2Bloom/CM2ColorCorrection missing" (known rojo-serve Lighting limit, release build has them); "ContentId rbxassetid://203785492 failed: Asset type does not match requested type" x6 (unrelated, observed).
+- Follow-up note (not changed): `tests/studio/Playtest/Steps/Map.lua:217` still gates on 55 FPS (server heartbeat), which Amendment 1 does not mention; if it shows in Studio, the planner decides. If devices show low FPS, the first lever is `Lighting.Technology` "ShadowMap".

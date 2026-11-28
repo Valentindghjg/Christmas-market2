@@ -11,6 +11,12 @@ local MapWorld = require(script.Parent:WaitForChild("MapWorld"))
 
 local ParkingWorld = {}
 
+-- True for the fixtures whose parts join the LotStructure group so CustomerNpc passes them
+-- (CM2-RC5FIX C2: the sign and every lamp); the drive slabs stay walkable ground in Default.
+local function npcPasses(fixtureName: string): boolean
+	return fixtureName == "CarPark_Sign" or string.sub(fixtureName, 1, 13) == "CarPark_Lamp_"
+end
+
 local function buildPart(plot: Model, parent: Instance, spec: ParkingArt.Spec, top: number, helpers): BasePart
 	local instance = helpers.part(
 		parent,
@@ -52,6 +58,14 @@ function ParkingWorld.build(plot: Model, visuals: Instance, spaces: number, help
 			local instance = buildPart(plot, model, spec, top, helpers)
 			if spec.name == fixture.lightPart then
 				MapWorld.nightLight(instance, GameConfig.DayCycle.LampLight)
+			end
+		end
+		-- CM2-RC5FIX C2: customer routes pass the sign and the lamps (players still collide).
+		if npcPasses(fixture.name) then
+			for _, descendant in model:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					descendant.CollisionGroup = GameConfig.Customers.Npc.CollisionGroups.Structure
+				end
 			end
 		end
 	end

@@ -65,6 +65,25 @@ local function stat(name: string): number
 	return if ok and type(value) == "number" then value else -1
 end
 
+-- Server frame-work limit per window in ms (CM2-RC5FIX Amendment 1, C1; performance skill target).
+local SERVER_WORK_LIMIT_MS = 16
+
+-- CM2-RC5FIX Amendment 1, C1 (pure): worst = max over the windows of physicsMs + heartbeatMs.
+-- Returns false, worst when any reading is -1 (worst then counts the readable windows; none
+-- readable gives false, 0) or worst > 16; else true, worst.
+function StudioTestService.serverWorkOk(windows: { Window }): (boolean, number)
+	local worst = 0
+	local readable = true
+	for _, window in ipairs(windows) do
+		if window.physicsMs == -1 or window.heartbeatMs == -1 then
+			readable = false
+		else
+			worst = math.max(worst, window.physicsMs + window.heartbeatMs)
+		end
+	end
+	return readable and worst <= SERVER_WORK_LIMIT_MS, worst
+end
+
 function StudioTestService.install(context)
 	local companies = context.companies
 	local saveSlots = context.saveSlots
@@ -756,7 +775,8 @@ function StudioTestService.install(context)
 
 	-- Fills every plot to its NPC budget with load-test NPCs, counts Heartbeat frames in 5-s
 	-- windows, then removes what is left. arg.staff == true (CM2-25/26) also walks 2 load
-	-- staff per plot; their snaps count in `snaps`.
+	-- staff per plot; their snaps count in `snaps`. `serverWorstMs`/`serverOk` judge the load
+	-- windows' server physics + heartbeat time (CM2-RC5FIX Amendment 1, C1).
 	function commands.npcLoadTest(arg)
 		local seconds = 60
 		if type(arg) == "table" and type(arg.seconds) == "number" and arg.seconds == arg.seconds then
@@ -778,12 +798,15 @@ function StudioTestService.install(context)
 		local left = npc:clearLoad()
 		staff:clearLoad()
 		local staffSnaps = staff:snapshot().loadSnaps - staffBefore
+		local serverOk, serverWorstMs = StudioTestService.serverWorkOk(windows)
 		return success({
 			spawned = spawned,
 			peakLive = peakLive,
 			windows = windowCount,
 			minFps = minFps,
 			meanFps = meanFps,
+			serverWorstMs = serverWorstMs,
+			serverOk = serverOk,
 			snaps = npc:snapshot().loadSnaps - before + staffSnaps,
 			left = left,
 			staffSpawned = staffSpawned,

@@ -6,8 +6,9 @@
 -- 7.5..24.5, z −21.5..4.5 are stored back, 2 Douglas Medium shown; customers 8 and 20 form a queue
 -- of 2 within 120 s, one `CheckingOut`, one `Queued`; once both have stopped (two 0.25-s samples,
 -- each within 1.5 studs of its slot (2 and 1) at horizontal speed < 0.5), the queued one stands
--- within 1.5 studs of queue slot 2, the two HumanoidRootParts are ≥ 3 studs apart and the counter
--- avatar's `UpVector.Y` ≥ 0.98; the `CheckoutPrompt` is enabled with `SpeciesId`, `SizeId`, `Price`
+-- within 1.5 studs of queue slot 2, the two HumanoidRootParts are ≥ 2.5 studs apart (CM2-RC5FIX)
+-- and the counter avatar's `UpVector.Y` ≥ 0.98; the `CheckoutPrompt` is enabled with `SpeciesId`,
+-- `SizeId`, `Price`
 -- = the visit's `salePrice`, `HeightTenths` > 0 and an ObjectText with "Douglas Fir" and
 -- "$<price>"; a prompt from the plot spawn changes nothing; two prompts in the same frame at the
 -- counter sell exactly once at the reserved price; the second customer moves up and is checked out;
@@ -168,7 +169,7 @@ return function(ctx: any)
 		check(counterRoot ~= nil and waitingRoot ~= nil, "a queued customer has no HumanoidRootPart")
 		local counterPosition = (counterRoot :: BasePart).Position
 		local gap = horizontal((waitingRoot :: BasePart).Position, counterPosition.X, counterPosition.Z)
-		check(gap >= 3, string.format("queue gap %.2f", gap))
+		check(gap >= 2.5, string.format("queue gap %.2f", gap))
 		local up = (counterRoot :: BasePart).CFrame.UpVector.Y
 		check(up >= 0.98, string.format("checkout avatar tilted (UpVector.Y %.3f)", up))
 
