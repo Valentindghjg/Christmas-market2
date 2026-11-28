@@ -124,3 +124,16 @@ Full entries as filed:
     - (b) The day and night values that `DayNight.client.lua` blends live in a new `GameConfig.Lighting` block (Atmosphere Density/Offset/Haze/Glare/Color/Decay; ColorCorrection Saturation > 0, Contrast > 0, warm TintColor; subtle Bloom; SunRays); no literal in code; the project values equal the config day values (headless test).
     - (c) `DayNight.client.lua` and `DayCycle` keep working: the night blend also moves colour correction and atmosphere to cool night values; `NightLight`s glow and read clearly, the lot is not black. Headless test of the blend at day, dusk and night. Falling snow (CM2-V2-SNOW) still shows.
     - (d) Mobile: graphics quality 1-3 turns Bloom and SunRays off (as `Snow.client.lua` stops snow).
+
+- [x] **CM2-VIBE2 Dense forest wall and warm lot ground** · M (plan; MapLayout data, MapWorld, lot ground; no new art) · Depends: VIBE1. Owner: "die Bäume um die Hubs müssen viel größer und dichter sein, damit das so ein bisschen eingeengt ist". Goal: every lot is hemmed in by a closed wall of tall trees on its back and sides, a thick varied band runs along the road, and the lot ground inside the fence is warm. Accept:
+    - (a) `MapLayout` forest data from our `Environment/ForestFir`, `ForestClusterA`, `ForestClusterB` at three scales (the plan sets them; the near trees ≥ 1.6x today's height). The reserve rows behind each lot and the plot-gap zones hold ≥ 3x today's firs in staggered rows with no view through from the road (the plan names counts per plot and the sight-line check); far zones ≥ 2x.
+    - (b) Nothing on the road, sidewalks, bridge, delivery lane, gate, car park, keep-clear boxes or the village square; at least 8 large foreground trees at view edges, none blocking the plot-picker camera or a plot entrance.
+    - (c) Pieces inside the expansion reserve use the hide rule (`MapLayout.hideLevel`), so every expansion level removes the forest behind the lot. `MapLayout_Test` covers keep-out, clearance and the hide rule for all levels, all PASS; Studio step 56 overlaps 0.
+    - (d) The lot ground inside the fence uses a warm sand/straw colour from a new `ArtPalette` key (the plan sets it) at every expansion level; the snow outside is unchanged.
+    - (e) Budget: map totals ≤ 260,000 triangles and ≤ 2,100 MeshParts (today 203,580 / 1,572); `StreamingEnabled` stays on. MODEL_INTEGRATION totals updated.
+    - (f) Standard checks. Studio at once: smoke, step 56, `runPlaytest {mode="soak"}`, a lot expansion 1 → 2 that removes the forest behind the lot.
+- [x] **CM2-VIBE3 Bush, grass tuft and stump art** · MODEL (tier B; `cm2-modeling`) · Depends: VIBE2. Goal: our own small greenery so fences and roadsides look lived in. Accept:
+    - (a) New `Environment/BushA`, `Environment/BushB` (rounded low-poly, snow-capped), `Environment/GrassTuft` (≤ 120 triangles); `Environment/Stump` only if no existing log or stump fits (reuse first). Each within tier B (1000 triangles / 4 MeshParts), our palette.
+    - (b) `verify` 0 pending, 0 failed after upload and normalize (N5).
+    - (c) Placement contract in MODEL_INTEGRATION, "Greenery (CM2-VIBE3)": sizes, pivots, clearances, counts per fence side and per road segment.
+    - (d) The modeler's self-review against `docs/art/quality-reference/` recorded.
