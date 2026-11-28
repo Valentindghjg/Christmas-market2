@@ -153,4 +153,4 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Reviewer fix: StockingMode GapDown/GapUp show a "-"/"+" glyph until their icon image `IsLoaded` (never a blank control).
 - Open for the RC6 Studio run: `CartCard` (row box grown 6 px, x -6) must not clip at the page edge.
 - VIBE4 complete headlessly; Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.
-- CM2-VIBE4 merged to main (merge of origin/main dda1f6a into ui/vibe4; sha in the merge commit/git log); Studio steps of VIBE4b-g queued for CM2-RC6.
+- CM2-VIBE4 merged to main at 9efa8ee (origin/main dda1f6a merged into ui/vibe4; headless 895/895, ui_scan 0, release art verify 0 pending 0 failed); Studio steps of VIBE4b-g queued for CM2-RC6.
