@@ -291,6 +291,15 @@ local function setButton(button: TextButton, text: string, enabled: boolean?)
 	end
 end
 
+-- "" once the button's icon image is loaded, else the fallback glyph (a control is never blank).
+local function stepperText(button: TextButton, glyph: string): string
+	local icon = button:FindFirstChild("Icon")
+	if icon ~= nil and icon:IsA("ImageLabel") and icon.IsLoaded then
+		return ""
+	end
+	return glyph
+end
+
 -- Restyles a button only when its state signature changes (render runs every frame).
 local function restyle(button: TextButton, signature: string, apply: () -> ())
 	if button:GetAttribute("BarState") ~= signature then
@@ -410,8 +419,9 @@ local function render(current: Session)
 		UiKit.setSelected(buttons.Row, rowOn)
 		UiKit.setIconAccent(buttons.Row, rowOn)
 	end)
-	setButton(buttons.GapDown, "") -- icon-only stepper (minus / plus icons, centred)
-	setButton(buttons.GapUp, "")
+	-- Icon-only stepper (centred minus / plus icons); a plain glyph stands in until the icon image is loaded.
+	setButton(buttons.GapDown, stepperText(buttons.GapDown, "-"))
+	setButton(buttons.GapUp, stepperText(buttons.GapUp, "+"))
 	current.gapLabel.Text = UiKit.localizedFormat("stockingGap", string.format("%.1f", current.gap))
 	buttons.GapDown.Visible = rowOn
 	buttons.GapUp.Visible = rowOn
