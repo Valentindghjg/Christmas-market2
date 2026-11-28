@@ -78,10 +78,12 @@ BERRY_R = 0.16
 BERRY_CLUSTERS = (2, 2, 2, 2, 1, 1)  # clusters per tier, bottom tier first (tiers 1-6)
 
 
-def star_cone(part, key, R, r_top, depth, loc, twist, p, inner, droop, cap_bottom=True, rot=(0, 0, 0)):
+def star_cone(part, key, R, r_top, depth, loc, twist, p, inner, droop, cap_bottom=True, rot=(0, 0, 0),
+              cap_top=True):
     """Star-rimmed cone: a bottom ring of 2p vertices (points at radius R, lowered by
     droop x depth; notches at R x inner), a top ring of p vertices at r_top above the
-    points, closed top and (unless cap_bottom=False, for hidden bottoms) closed bottom."""
+    points, closed top (unless cap_top=False, for tops hidden inside the next tier) and
+    (unless cap_bottom=False, for hidden bottoms) closed bottom."""
     K._check(part, key)
     verts = []
     for k in range(2 * p):
@@ -99,7 +101,8 @@ def star_cone(part, key, R, r_top, depth, loc, twist, p, inner, droop, cap_botto
     for j in range(p):
         faces.append((b(2 * j), b(2 * j + 1), t(j)))
         faces.append((b(2 * j + 1), b(2 * j + 2), t(j + 1), t(j)))
-    faces.append(tuple(t(j) for j in range(p)))
+    if cap_top:
+        faces.append(tuple(t(j) for j in range(p)))
     if cap_bottom:
         faces.append(tuple(b(2 * j + 1) for j in reversed(range(p))))  # inner p-gon
         for j in range(p):

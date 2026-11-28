@@ -3,13 +3,13 @@
 	"artPath": "Environment/ForestClusterB",
 	"displayName": "Forest Cluster B",
 	"tier": "B",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 700,
 	"maxMeshParts": 4,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": "119327449245936",
-		"sourceSha256": "1491817f2eaa3b311258ee6e298244cff8d41fde10fca0e87fabb5b10af6ab3e",
-		"uploadedAt": "2026-11-24T18:43:18Z"
+		"modelAssetId": "115229296652392",
+		"sourceSha256": "f68a0c6367b073c8e8b9284a3dd54feb138f52ea1212b6dbe5d9bdffa314adb6",
+		"uploadedAt": "2026-11-28T19:37:48Z"
 	}
 }

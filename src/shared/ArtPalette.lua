@@ -57,6 +57,11 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	BulbAmber = { rgb = { 255, 166, 64 }, material = "SmoothPlastic" },
 	BulbRed = { rgb = { 226, 64, 56 }, material = "SmoothPlastic" },
 	BulbGreen = { rgb = { 92, 196, 110 }, material = "SmoothPlastic" },
+	-- Lush trees (CM2-VIBE5, PROVISIONAL)
+	ForestNeedle = { rgb = { 38, 122, 62 }, material = "SmoothPlastic" },
+	ForestNeedleShade = { rgb = { 24, 88, 48 }, material = "SmoothPlastic" },
+	NeedleLushDeep = { rgb = { 30, 110, 76 }, material = "SmoothPlastic" },
+	NeedleLushDeepShade = { rgb = { 18, 76, 54 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette

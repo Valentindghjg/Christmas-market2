@@ -3,13 +3,13 @@
 	"artPath": "Environment/ForestFir",
 	"displayName": "Forest Fir",
 	"tier": "B",
-	"version": 2,
+	"version": 3,
 	"maxTriangles": 240,
 	"maxMeshParts": 3,
 	"requiredAttachments": ["TreeBase"],
 	"upload": {
-		"modelAssetId": "118200481007814",
-		"sourceSha256": "cde962f0eaf756e5ddefde6f98273e5395041e6b8cb9f9bc50d9e8a14d40651d",
-		"uploadedAt": "2026-11-24T18:42:49Z"
+		"modelAssetId": "128339789734657",
+		"sourceSha256": "16a0e17e9dfcdd63ec160246beb1f36a96fd1369375c6d690a5e367d1b22e888",
+		"uploadedAt": "2026-11-28T19:37:20Z"
 	}
 }
