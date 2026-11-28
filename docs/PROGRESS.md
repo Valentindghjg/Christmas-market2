@@ -83,3 +83,9 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - Checks (reviewer): stylua PASS; selene 0/0/0; headless 869 run, 869 passed, 0 failed; `art_pipeline.luau` 22/22; `rojo build` default and release OK; `art.luau verify release.rbxlx` 67 integrated, 0 pending, 0 failed; `art.luau doctor` exit 0.
 - Own decisions (modeler, reviewed; DECISION_LOG "CM2-VIBE5 batch B1"): fallback (a) for ClusterA fir 5, `flat_y_tiers=2` for ClusterB fir 3, snow values inside the fix ranges.
 - Studio: deferred (batch), the forest art swap is visible only; queued as a RC5 line (step 56 overlaps 0, step 21 count 67 with the new art). Not run, nothing claimed. B2 (12 sale trees) and B3 (2 special trees) follow; backlog item not ticked.
+
+## 2026-11-28 CM2-VIBE5 batch B2 Sale tree art (tier MODEL, plan `docs/plans/CM2-VIBE5.md` incl. Amendment 1)
+- Twelve sale trees rebuilt (`Trees/{DouglasFir,FrasierFir,NobleFir,BlueSpruce}/{Small,Medium,Large}`, asset.json v3, re-uploaded, previews in `assets/art/previews/Trees/`): tris DouglasFir 638/708/778, FrasierFir 714/904/996, NobleFir 506/560/614, BlueSpruce 770/856/942 (bounds 800/1000/1200), 7 MeshParts or fewer, size within +-10 %. Palette keys `NeedleLushGreen/Sage/Blue` plus Shades.
+- Checks (reviewer): stylua PASS; selene 0/0/0; headless 869 run, 869 passed, 0 failed; `art_pipeline.luau` 22/22; `rojo build` default and release OK; `art.luau verify release.rbxlx` 67 integrated, 0 pending, 0 failed; `art.luau doctor` exit 0.
+- Modeler tuning (reviewed, DECISION_LOG "batch B2"): FrasierFir Small p 7, SNOW_OVER 0.03, DouglasFir snow 0.27, NobleFir trunk height default. No B3 output staged.
+- Studio: deferred (batch), queued with B1 as a RC5 line (step 64 TREE_ART). Not run, nothing claimed. B3 (2 specials) follows; backlog item not ticked.
