@@ -46,6 +46,10 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	-- Map (CM2-10c, PROVISIONAL)
 	MountainRock = { rgb = { 116, 126, 140 }, material = "SmoothPlastic" },
 	MountainRockShade = { rgb = { 86, 96, 112 }, material = "SmoothPlastic" },
+	-- Greenery (CM2-VIBE3, PROVISIONAL)
+	BushGreen = { rgb = { 70, 138, 64 }, material = "SmoothPlastic" },
+	BushGreenShade = { rgb = { 44, 98, 48 }, material = "SmoothPlastic" },
+	GrassDry = { rgb = { 156, 150, 86 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette

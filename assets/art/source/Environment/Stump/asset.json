@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Environment/Stump",
+	"displayName": "Stump",
+	"tier": "B",
+	"version": 2,
+	"maxTriangles": 260,
+	"maxMeshParts": 3,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "105599598853159",
+		"sourceSha256": "ec916d98b8c30c41e252b5cbac8c513af5e312f2bd43de0e18e89ccfdc1aa026",
+		"uploadedAt": "2026-11-28T18:49:18Z"
+	}
+}

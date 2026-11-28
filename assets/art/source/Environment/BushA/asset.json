@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Environment/BushA",
+	"displayName": "Bush A",
+	"tier": "B",
+	"version": 2,
+	"maxTriangles": 360,
+	"maxMeshParts": 3,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "90478699998245",
+		"sourceSha256": "b585252dcc7d66086d1c92eed0fa7551f874139feb29b4952f19fda8af4ef89d",
+		"uploadedAt": "2026-11-28T18:48:38Z"
+	}
+}
