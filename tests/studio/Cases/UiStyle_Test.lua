@@ -49,7 +49,7 @@ return function(t)
 			expect.equal(#find(specs, "UIScale", "Press"), 1)
 			local corner = find(specs, "UICorner", "Corner")
 			expect.equal(#corner, 1)
-			expect.equal(corner[1].props.CornerRadius, 10)
+			expect.equal(corner[1].props.CornerRadius, 12)
 			local outline = find(specs, "UIStroke", "Outline")
 			expect.equal(#outline, 1)
 			expect.equal(outline[1].props.Thickness, 1)
@@ -63,10 +63,10 @@ return function(t)
 
 	t.test("card and window decorations", function()
 		local card = UiStyle.decorations("card")
-		expect.equal(find(card, "UICorner", "Corner")[1].props.CornerRadius, 10)
+		expect.equal(find(card, "UICorner", "Corner")[1].props.CornerRadius, 12)
 		expect.equal(find(card, "UIStroke", "Outline")[1].props.Thickness, 1)
 		local window = UiStyle.decorations("window")
-		expect.equal(find(window, "UICorner", "Corner")[1].props.CornerRadius, 12)
+		expect.equal(find(window, "UICorner", "Corner")[1].props.CornerRadius, 14)
 		expect.equal(find(window, "UIStroke", "Outline")[1].props.Thickness, 1)
 		expect.equal(#find(window, "UIGradient", "Shade"), 1)
 		expect.equal(#find(window, "UIScale", "Open"), 1)
@@ -78,14 +78,14 @@ return function(t)
 		expect.equal(#specs, 2)
 		local corner = find(specs, "UICorner", "Corner")
 		expect.equal(#corner, 1)
-		expect.equal(corner[1].props.CornerRadius, 10)
+		expect.equal(corner[1].props.CornerRadius, 12)
 		expect.equal(#find(specs, "UIGradient", "Shade"), 1)
 		expect.equal(#find(specs, "UIStroke", "Outline"), 0)
 		expect.equal(#find(specs, "UIScale", "Press"), 0)
 	end)
 
 	t.test("text colour follows the fill", function()
-		for _, fill in ipairs({ "Primary", "Header", "Red" }) do
+		for _, fill in ipairs({ "Primary", "Header", "Red", "Valid" }) do
 			expect.equal(UiStyle.textOn(fill), "Cream")
 		end
 		for _, fill in ipairs({ "Panel", "Row", "ListWell", "Sand", "Selected", "Disabled", "Cream" }) do
@@ -148,10 +148,53 @@ return function(t)
 	end)
 
 	t.test("font roles", function()
-		expect.equal(UiTheme.Fonts.Family, "rbxasset://fonts/families/BuilderSans.json")
-		expect.equal(UiTheme.Fonts.Weights.Title, "Bold")
-		expect.equal(UiTheme.Fonts.Weights.Body, "SemiBold")
-		expect.equal(UiTheme.Fonts.Weights.Light, "Medium")
+		local fredoka = "rbxasset://fonts/families/FredokaOne.json"
+		local builder = "rbxasset://fonts/families/BuilderSans.json"
+		for _, role in ipairs({ "Title", "Body" }) do
+			expect.equal(UiTheme.Fonts[role].family, fredoka)
+			expect.equal(UiTheme.Fonts[role].weight, "Regular")
+		end
+		expect.equal(UiTheme.Fonts.Light.family, builder)
+		expect.equal(UiTheme.Fonts.Light.weight, "SemiBold")
+	end)
+
+	-- CM2-VIBE4c: skin choice per fill and state.
+	t.test("button skin", function()
+		local function state(overrides)
+			local value = { selected = false, disabled = false, pressed = false, kind = nil }
+			for key, entry in pairs(overrides or {}) do
+				value[key] = entry
+			end
+			return value
+		end
+		expect.equal(UiStyle.buttonSkin("Primary", state()), "btn_primary")
+		expect.equal(UiStyle.buttonSkin("Header", state()), "btn_primary")
+		expect.equal(UiStyle.buttonSkin("Primary", state({ pressed = true })), "btn_primary_pressed")
+		expect.equal(UiStyle.buttonSkin("Red", state()), "btn_close")
+		expect.equal(UiStyle.buttonSkin("Valid", state()), "badge_white")
+		for _, fill in ipairs({ "Sand", "SandHover", "Panel", "Row", "Cream", "Selected" }) do
+			expect.equal(UiStyle.buttonSkin(fill, state()), "btn_secondary")
+			expect.equal(UiStyle.buttonSkin(fill, state({ pressed = true })), "btn_secondary_pressed")
+		end
+		expect.equal(
+			UiStyle.buttonSkin("Primary", state({ disabled = true, kind = "close", selected = true })),
+			"btn_disabled"
+		)
+		expect.equal(UiStyle.buttonSkin("Sand", state({ kind = "close", selected = true })), "btn_close")
+		expect.equal(UiStyle.buttonSkin("Sand", state({ kind = "card", selected = true })), "card_lip")
+		expect.equal(UiStyle.buttonSkin("Sand", state({ selected = true })), "card_lip_active")
+		expect.equal(UiStyle.buttonSkin("Gold", state()), nil)
+		expect.equal(UiStyle.buttonSkin(nil, state()), nil)
+		expect.equal(UiStyle.outlined("Valid"), true)
+		expect.equal(UiStyle.outlined("Sand"), false)
+	end)
+
+	t.test("piece lip", function()
+		expect.equal(UiStyle.pieceLip("btn_primary"), 4)
+		expect.equal(UiStyle.pieceLip("card_lip"), 4)
+		expect.equal(UiStyle.pieceLip("pill_lip"), 4)
+		expect.equal(UiStyle.pieceLip("well_sand"), 0)
+		expect.equal(UiStyle.pieceLip("window_frame"), 0)
 	end)
 
 	-- CM2-VIBE4a: hovered and pressed buttons swap Primary and Sand for a darker fill.

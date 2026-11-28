@@ -93,8 +93,14 @@ local LightTextFills: { [string]: boolean } = table.freeze({
 	Primary = true,
 	Header = true,
 	Red = true,
+	Valid = true,
 })
 UiStyle.LightTextFills = LightTextFills
+
+-- CM2-VIBE4c: light text on these fills gets the dark TextOutline (same set as LightTextFills).
+function UiStyle.outlined(fill: string): boolean
+	return LightTextFills[fill] == true
+end
 
 -- CM2-UICLIP: a growing scale (> 1) is capped so the total growth stays within Motion.hoverGrowMax px.
 function UiStyle.cappedScale(scale: number, width: number, height: number): number
@@ -123,6 +129,48 @@ function UiStyle.hoverFill(fill: string): string?
 		return "SandHover"
 	end
 	return nil
+end
+
+export type SkinState = { selected: boolean, disabled: boolean, pressed: boolean, kind: string? }
+
+local SecondaryFills: { [string]: boolean } = {
+	Sand = true,
+	SandHover = true,
+	Panel = true,
+	Row = true,
+	Cream = true,
+	Selected = true,
+}
+
+-- CM2-VIBE4c: the UiAssets piece a button wears for its fill and state (nil: flat code look). First rule wins.
+function UiStyle.buttonSkin(fill: string?, state: SkinState): string?
+	if state.disabled then
+		return "btn_disabled"
+	elseif state.kind == "close" then
+		return "btn_close"
+	elseif state.kind == "card" then
+		return "card_lip"
+	elseif state.selected then
+		return "card_lip_active"
+	end
+	if fill == "Primary" or fill == "Header" then
+		return if state.pressed then "btn_primary_pressed" else "btn_primary"
+	elseif fill == "Red" then
+		return "btn_close"
+	elseif fill == "Valid" then
+		return "badge_white"
+	elseif fill ~= nil and SecondaryFills[fill] == true then
+		return if state.pressed then "btn_secondary_pressed" else "btn_secondary"
+	end
+	return nil
+end
+
+-- Px of chunky lip at the bottom of a piece; the text proxy leaves it free.
+function UiStyle.pieceLip(piece: string): number
+	if string.sub(piece, 1, 4) == "btn_" or string.sub(piece, 1, 5) == "card_" or piece == "pill_lip" then
+		return UiTheme.Skin.lip
+	end
+	return 0
 end
 
 -- A disabled button gets no hover or press motion.

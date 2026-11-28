@@ -12,10 +12,14 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Localization = require(Shared:WaitForChild("Localization"))
 local ModalCoordinator = require(Shared:WaitForChild("ModalCoordinator"))
+local UiAssets = require(Shared:WaitForChild("UiAssets"))
 local UiStyle = require(Shared:WaitForChild("UiStyle"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local UiSkins = require(script.Parent:WaitForChild("UiSkins"))
 
 local UiKit = {}
+
+UiSkins.start()
 
 export type DialogParts = {
 	frame: Frame,
@@ -219,7 +223,21 @@ local clickSound = ensureClickSound()
 
 -- CM2-VIBE4a: the fill a hovered or pressed button swaps from (weak keys); restored on idle and release.
 local hoverBase: { [GuiButton]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
-local HOVER_FILLS = { "Primary", "Sand", "Selected", "Red", "Disabled", "Panel", "Row", "Gold" }
+-- CM2-VIBE4c: also Header, Valid, SandHover and Cream, so the skin rules know those fills.
+local HOVER_FILLS = {
+	"Primary",
+	"Sand",
+	"Selected",
+	"Red",
+	"Disabled",
+	"Panel",
+	"Row",
+	"Gold",
+	"Header",
+	"Valid",
+	"SandHover",
+	"Cream",
+}
 
 local function fillName(color: Color3): string?
 	for _, name in ipairs(HOVER_FILLS) do
@@ -235,6 +253,406 @@ local function hoverColor(base: Color3): Color3?
 	local name = fillName(base)
 	local hoverName = if name then UiStyle.hoverFill(name) else nil
 	return if hoverName then colors[hoverName] else nil
+end
+
+-- CM2-VIBE4c skin kit -------------------------------------------------------------------------
+-- A skin is a 9-slice ImageLabel "Skin" inside the control plus, for text controls, a text proxy
+-- "KitText" that draws the text above it. Both exist only while the piece is ready (UiSkins);
+-- otherwise the control keeps its flat code look.
+local skinTheme = UiTheme.Skin
+local TEXT_PROPS = {
+	"Text",
+	"TextColor3",
+	"FontFace",
+	"TextSize",
+	"TextScaled",
+	"TextWrapped",
+	"TextXAlignment",
+	"TextYAlignment",
+	"TextTruncate",
+	"RichText",
+}
+
+type SkinRecord = {
+	piece: string?,
+	tint: Color3?,
+	outline: boolean?,
+	waiting: boolean,
+	applied: boolean,
+	skinConnections: { RBXScriptConnection },
+	proxyConnections: { RBXScriptConnection },
+	updateProxy: (() -> ())?,
+	updateSlice: (() -> ())?,
+}
+
+local skins: { [GuiObject]: SkinRecord } = setmetatable({}, { __mode = "k" }) :: any
+-- Pressed state per button and the px its text sits lower while pressed (weak keys).
+local pressed: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local textShift: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
+-- The TextTransparency a caller asked for on a target whose own text is held at 1 behind its KitText proxy.
+local wantedText: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local function disconnectAll(list: { RBXScriptConnection })
+	for _, connection in ipairs(list) do
+		connection:Disconnect()
+	end
+	table.clear(list)
+end
+
+-- Sizes child to cover target's whole box including its first UIPadding (children sit inside the padding),
+-- grown by outset px on every side; extra() gives the px to trim at the bottom and to shift down.
+-- Re-runs when a padding changes. Returns the update function.
+local function cover(
+	target: GuiObject,
+	child: GuiObject,
+	outset: number,
+	connections: { RBXScriptConnection },
+	extra: (() -> (number, number))?
+): () -> ()
+	local watched: { [Instance]: boolean } = {}
+	local function update()
+		local padL, padR, padT, padB = 0, 0, 0, 0
+		local padding = target:FindFirstChildWhichIsA("UIPadding")
+		if padding then
+			padL, padR = padding.PaddingLeft.Offset, padding.PaddingRight.Offset
+			padT, padB = padding.PaddingTop.Offset, padding.PaddingBottom.Offset
+		end
+		local trim, shift = 0, 0
+		if extra then
+			trim, shift = extra()
+		end
+		child.Position = UDim2.fromOffset(-padL - outset, -padT - outset + shift)
+		child.Size = UDim2.new(1, padL + padR + 2 * outset, 1, padT + padB + 2 * outset - trim)
+	end
+	local function watch(padding: UIPadding)
+		if watched[padding] then
+			return
+		end
+		watched[padding] = true
+		for _, property in ipairs({ "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom" }) do
+			table.insert(connections, padding:GetPropertyChangedSignal(property):Connect(update))
+		end
+	end
+	for _, existing in ipairs(target:GetChildren()) do
+		if existing:IsA("UIPadding") then
+			watch(existing)
+		end
+	end
+	table.insert(
+		connections,
+		target.ChildAdded:Connect(function(added: Instance)
+			if added:IsA("UIPadding") then
+				watch(added)
+				update()
+			end
+		end)
+	)
+	update()
+	return update
+end
+
+-- The Colors name of a target's fill (its un-hovered base while hovered), or nil for an unknown fill.
+local function skinFillName(target: GuiObject): string?
+	return fillName((hoverBase :: any)[target] or target.BackgroundColor3)
+end
+
+local function sliceScale(target: GuiObject, info: UiAssets.Piece): number
+	local scale = skinTheme.sliceScale
+	if target:GetAttribute("KitCompact") == true then
+		scale *= skinTheme.compactDecor
+	end
+	local slice = info.slice
+	if slice then
+		-- Small targets never squash the fixed corners: the scale shrinks until they fit.
+		local fixedW = slice[1] + info.size[1] * UiAssets.Scale - slice[3]
+		local fixedH = slice[2] + info.size[2] * UiAssets.Scale - slice[4]
+		local width, height = target.AbsoluteSize.X, target.AbsoluteSize.Y
+		if fixedW > 0 and width > 0 then
+			scale = math.min(scale, width / fixedW)
+		end
+		if fixedH > 0 and height > 0 then
+			scale = math.min(scale, height / fixedH)
+		end
+	end
+	return scale
+end
+
+local function removeProxy(target: GuiObject, record: SkinRecord)
+	disconnectAll(record.proxyConnections)
+	record.updateProxy = nil
+	local proxy = target:FindFirstChild("KitText")
+	if proxy then
+		proxy:Destroy()
+	end
+end
+
+-- A disabled skin shows Muted text at full strength (the disabled image carries the state, not a dimmed fill).
+local function proxyTextColor(target: TextLabel | TextButton, record: SkinRecord): Color3
+	return if record.piece == "btn_disabled" then colors.Muted else target.TextColor3
+end
+
+local function proxyTransparency(target: GuiObject, record: SkinRecord): number
+	local wanted = wantedText[target] or 0
+	if record.piece == "btn_disabled" and wanted < 1 then
+		return 0
+	end
+	return wanted
+end
+
+local function ensureProxy(target: TextLabel | TextButton, record: SkinRecord, outlined: boolean)
+	local found = target:FindFirstChild("KitText")
+	local proxy: TextLabel
+	if found and found:IsA("TextLabel") and record.updateProxy then
+		proxy = found
+	else
+		removeProxy(target, record)
+		proxy = Instance.new("TextLabel")
+		proxy.Name = "KitText"
+		proxy.BackgroundTransparency = 1
+		proxy.BorderSizePixel = 0
+		proxy.Active = false
+		proxy.Interactable = false
+		proxy.ZIndex = skinTheme.z.text
+		proxy.AutoLocalize = target.AutoLocalize
+		local loose = proxy :: any
+		local source = target :: any
+		for _, property in ipairs(TEXT_PROPS) do
+			loose[property] = if property == "TextColor3" then proxyTextColor(target, record) else source[property]
+			table.insert(
+				record.proxyConnections,
+				target:GetPropertyChangedSignal(property):Connect(function()
+					loose[property] = if property == "TextColor3"
+						then proxyTextColor(target, record)
+						else source[property]
+				end)
+			)
+		end
+		-- A caller that sets the target's TextTransparency (a dimmed disabled button) must not bring the target's
+		-- own text back over the proxy: the value moves to the proxy and the target stays at 1.
+		if target.TextTransparency < 1 or wantedText[target] == nil then
+			wantedText[target] = target.TextTransparency
+		end
+		proxy.TextTransparency = proxyTransparency(target, record)
+		table.insert(
+			record.proxyConnections,
+			target:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+				if target.TextTransparency >= 1 then
+					return
+				end
+				wantedText[target] = target.TextTransparency
+				proxy.TextTransparency = proxyTransparency(target, record)
+				target.TextTransparency = 1
+			end)
+		)
+		table.insert(
+			record.proxyConnections,
+			target:GetPropertyChangedSignal("AutoLocalize"):Connect(function()
+				proxy.AutoLocalize = target.AutoLocalize
+			end)
+		)
+		local function cloneConstraint(child: Instance)
+			if child:IsA("UITextSizeConstraint") then
+				local old = proxy:FindFirstChildWhichIsA("UITextSizeConstraint")
+				if old then
+					old:Destroy()
+				end
+				child:Clone().Parent = proxy
+			end
+		end
+		for _, child in ipairs(target:GetChildren()) do
+			cloneConstraint(child)
+		end
+		table.insert(record.proxyConnections, target.ChildAdded:Connect(cloneConstraint))
+		record.updateProxy = cover(target, proxy, 0, record.proxyConnections, function()
+			return UiStyle.pieceLip(record.piece or ""), textShift[target] or 0
+		end)
+		proxy.Parent = target
+	end
+	target.TextTransparency = 1
+	proxy.TextColor3 = proxyTextColor(target, record)
+	if target:IsA("TextButton") then
+		proxy.TextTransparency = proxyTransparency(target, record)
+	end
+	local stroke = proxy:FindFirstChild("TextOutline")
+	if outlined then
+		if not (stroke and stroke:IsA("UIStroke")) then
+			stroke = Instance.new("UIStroke")
+			stroke.Name = "TextOutline"
+			stroke.Parent = proxy
+		end
+		local value = stroke :: UIStroke
+		value.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		value.Color = colors.TextStroke
+		value.Thickness = skinTheme.textOutline
+		value:SetAttribute("KitTextOutline", true)
+	elseif stroke then
+		stroke:Destroy()
+	end
+	if record.updateProxy then
+		record.updateProxy()
+	end
+end
+
+-- flat true: the code look (outline and shade on); false: the skin shows instead.
+local function setFlatLook(target: GuiObject, flat: boolean)
+	local stroke = target:FindFirstChild("Outline")
+	if stroke and stroke:IsA("UIStroke") then
+		stroke.Transparency = if flat then UiTheme.Style.StrokeTransparency else 1
+	end
+	local shade = target:FindFirstChild("Shade")
+	if shade and shade:IsA("UIGradient") then
+		shade.Enabled = flat
+	end
+end
+
+local function removeSkin(target: GuiObject, record: SkinRecord)
+	if not record.applied then
+		return
+	end
+	record.applied = false
+	disconnectAll(record.skinConnections)
+	record.updateSlice = nil
+	removeProxy(target, record)
+	local skin = target:FindFirstChild("Skin")
+	if skin then
+		skin:Destroy()
+	end
+	local original = target:GetAttribute("KitBgT")
+	if type(original) == "number" then
+		target.BackgroundTransparency = original
+		target:SetAttribute("KitBgT", nil)
+	end
+	setFlatLook(target, true)
+	if target:IsA("TextLabel") or target:IsA("TextButton") then
+		target.TextTransparency = wantedText[target] or 0
+		wantedText[target] = nil
+	end
+end
+
+local function applySkin(target: GuiObject, record: SkinRecord)
+	local piece = record.piece
+	local content = if piece then UiSkins.content(piece) else nil
+	local info = if piece then UiAssets.Pieces[piece] else nil
+	if not (piece and content and info) then
+		removeSkin(target, record)
+		return
+	end
+	local found = target:FindFirstChild("Skin")
+	local skin: ImageLabel
+	if found and found:IsA("ImageLabel") and record.updateSlice then
+		skin = found
+	else
+		disconnectAll(record.skinConnections)
+		if found then
+			found:Destroy()
+		end
+		skin = Instance.new("ImageLabel")
+		skin.Name = "Skin"
+		skin.BackgroundTransparency = 1
+		skin.BorderSizePixel = 0
+		skin.Active = false
+		skin.Interactable = false
+		skin.ZIndex = skinTheme.z.skin
+		skin.Parent = target
+		cover(target, skin, 0, record.skinConnections, nil)
+		local function updateSlice()
+			local current = if record.piece then UiAssets.Pieces[record.piece] else nil
+			if current then
+				skin.SliceScale = sliceScale(target, current)
+			end
+		end
+		record.updateSlice = updateSlice
+		table.insert(record.skinConnections, target:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSlice))
+		table.insert(record.skinConnections, target:GetAttributeChangedSignal("KitCompact"):Connect(updateSlice))
+	end
+	skin.Image = content
+	local slice = info.slice
+	if slice then
+		skin.ScaleType = Enum.ScaleType.Slice
+		skin.SliceCenter = Rect.new(slice[1], slice[2], slice[3], slice[4])
+	else
+		skin.ScaleType = Enum.ScaleType.Stretch
+	end
+	local hoverTint = skinTheme.hoverTint
+	local hoverColor3 = Color3.fromRGB(hoverTint[1], hoverTint[2], hoverTint[3])
+	local hovered = (hovering :: any)[target] == true and (pressed :: any)[target] ~= true
+	skin.ImageColor3 = record.tint or (if hovered then hoverColor3 else colors.Snow)
+	if record.updateSlice then
+		record.updateSlice()
+	end
+
+	record.applied = true
+	if target:GetAttribute("KitBgT") == nil then
+		target:SetAttribute("KitBgT", target.BackgroundTransparency)
+	end
+	target.BackgroundTransparency = 1
+	setFlatLook(target, false)
+	if target:IsA("TextLabel") or target:IsA("TextButton") then
+		local outlined = record.outline
+		if outlined == nil then
+			local name = skinFillName(target)
+			outlined = name ~= nil and UiStyle.outlined(name) and piece ~= "btn_disabled"
+		end
+		ensureProxy(target, record, outlined == true)
+	end
+end
+
+local function skinWith(target: GuiObject, piece: string?, tint: Color3?, outline: boolean?)
+	local record = skins[target]
+	if not record then
+		if piece == nil then
+			return
+		end
+		record = {
+			piece = nil,
+			tint = nil,
+			outline = nil,
+			waiting = false,
+			applied = false,
+			skinConnections = {},
+			proxyConnections = {},
+		}
+		skins[target] = record
+	end
+	local value = record :: SkinRecord
+	value.piece = piece
+	value.tint = tint
+	value.outline = outline
+	applySkin(target, value)
+	if piece and not UiSkins.ready(piece) and not value.waiting then
+		value.waiting = true
+		UiSkins.onReady(function()
+			value.waiting = false
+			if target.Parent ~= nil then
+				applySkin(target, value)
+			end
+		end)
+	end
+end
+
+-- Puts the UiAssets piece on target (nil: flat code look). tint colours white pieces. The skin shows once
+-- its image is preloaded; until then, or if it fails, the target keeps its flat look.
+function UiKit.skin(target: GuiObject, piece: string?, tint: Color3?)
+	skinWith(target, piece, tint, nil)
+end
+
+-- The skin of a button follows its fill and state (UiStyle.buttonSkin).
+local function refreshButtonSkin(button: GuiButton)
+	local isPressed = pressed[button] == true
+	local piece = UiStyle.buttonSkin(skinFillName(button), {
+		selected = button:GetAttribute("KitSelected") == true,
+		disabled = button:GetAttribute("KitDisabled") == true,
+		pressed = isPressed,
+		kind = button:GetAttribute("KitKind") :: string?,
+	})
+	textShift[button] = if isPressed then skinTheme.pressShift else 0
+	skinWith(button, piece, if piece == "badge_white" then colors.Valid else nil, nil)
+end
+
+-- kind "close" or "card" overrides the skin a button takes from its fill (nil: by fill).
+function UiKit.setButtonKind(button: GuiButton, kind: string?)
+	button:SetAttribute("KitKind", kind)
+	refreshButtonSkin(button)
 end
 
 local function applyHoverFill(button: GuiButton, state: string)
@@ -264,6 +682,11 @@ local function applyInteraction(button: GuiButton, state: string)
 		return
 	end
 	applyHoverFill(button, state)
+	if skins[button] ~= nil then
+		-- CM2-VIBE4c: a skinned button shows its pressed image and drops its text while pressed.
+		pressed[button] = state == "press" or state == "touchPress"
+		refreshButtonSkin(button)
+	end
 	local spec = UiStyle.interaction(state, hovering[button])
 	-- CM2-UICLIP: the unscaled size caps the growing scales so the total growth stays within hoverGrowMax px.
 	local current = press.Scale
@@ -344,12 +767,14 @@ function UiKit.setFill(button: GuiButton, color: Color3)
 	if button:IsA("TextButton") then
 		button.TextColor3 = UiKit.textOn(color)
 	end
+	refreshButtonSkin(button)
 end
 
 -- Marks a button disabled (no hover or press motion); with fill, also swaps the fill between fill
 -- and Disabled.
 function UiKit.setEnabled(button: GuiButton, enabled: boolean, fill: Color3?)
 	hoverBase[button] = nil
+	pressed[button] = nil
 	button:SetAttribute("KitDisabled", if enabled then nil else true)
 	if fill then
 		UiKit.setFill(button, if enabled then fill else colors.Disabled)
@@ -364,6 +789,7 @@ function UiKit.setEnabled(button: GuiButton, enabled: boolean, fill: Color3?)
 			play(press, "Scale", tweenInfo(0, "Quad", "Out"), { Scale = 1 })
 		end
 	end
+	refreshButtonSkin(button)
 end
 
 -- Title band for a window's Title label: flat, DarkText on the window fill with a 1 px Outline rule below.
@@ -396,11 +822,13 @@ end
 
 -- Selected tabs and mode buttons: a thicker Header-green outline.
 function UiKit.setSelected(button: GuiButton, selected: boolean)
+	button:SetAttribute("KitSelected", if selected then true else nil)
 	local stroke = button:FindFirstChild("Outline")
 	if stroke and stroke:IsA("UIStroke") then
 		stroke.Thickness = if selected then UiTheme.Style.StrokeSelected else UiTheme.Style.StrokeControl
 		stroke.Color = if selected then colors.Header else colors.Outline
 	end
+	refreshButtonSkin(button)
 end
 
 function UiKit.setOutlineColor(button: GuiButton, color: Color3)
@@ -412,6 +840,34 @@ end
 
 function UiKit.card(frame: GuiObject)
 	UiKit.decorate(frame, "card")
+	UiKit.skin(frame, "card_lip")
+end
+
+local CARD_PIECES: { [string]: string } = {
+	card = "card_lip",
+	cardActive = "card_lip_active",
+	cardSand = "card_sand_lip",
+	well = "well_sand",
+	pill = "pill_lip",
+	tint = "badge_white",
+}
+
+-- CM2-VIBE4c: the skin of a card or plate. kind "tint" tints the white badge with colors[tint]; a text target
+-- then gets Cream outlined text and the tint as its flat fallback fill. kind "none" removes the skin.
+function UiKit.setCardKind(frame: GuiObject, kind: string, tint: string?)
+	local piece = CARD_PIECES[kind]
+	if kind ~= "tint" then
+		skinWith(frame, piece, nil, nil)
+		return
+	end
+	local color = if tint then colors[tint] else nil
+	if color then
+		frame.BackgroundColor3 = color
+	end
+	if frame:IsA("TextLabel") or frame:IsA("TextButton") then
+		frame.TextColor3 = colors.Cream
+	end
+	skinWith(frame, piece, color, true)
 end
 
 -- A drop shadow or dim layer behind a window.
@@ -529,6 +985,24 @@ end
 function UiKit.animateToast(toast: TextLabel, box: UiTheme.Box, shown: boolean)
 	local motion = UiTheme.Motion
 	local info = tweenInfo(motion.toastTime, "Quad", "Out")
+	-- CM2-VIBE4c: a skinned toast fades its text proxy and skin image; its own fill and text stay hidden.
+	local proxy = toast:FindFirstChild("KitText")
+	local skinImage = toast:FindFirstChild("Skin")
+	if proxy and proxy:IsA("TextLabel") then
+		if shown then
+			toast.Position = UDim2.fromOffset(box.x, box.y - motion.toastSlide)
+			proxy.TextTransparency = 1
+			play(toast, "Toast", info, { Position = UDim2.fromOffset(box.x, box.y) })
+		end
+		play(proxy, "ToastText", info, { TextTransparency = if shown then 0 else 1 })
+		if skinImage and skinImage:IsA("ImageLabel") then
+			if shown then
+				skinImage.ImageTransparency = 1
+			end
+			play(skinImage, "ToastSkin", info, { ImageTransparency = if shown then 0 else 1 })
+		end
+		return
+	end
 	if shown then
 		toast.Position = UDim2.fromOffset(box.x, box.y - motion.toastSlide)
 		toast.BackgroundTransparency = 1
@@ -592,6 +1066,7 @@ function UiKit.button(parent: Instance, name: string, text: string, color: Color
 	value.Text = text
 	value.Parent = parent
 	UiKit.decorate(value, "button")
+	refreshButtonSkin(value)
 	bindInteraction(value)
 	return value
 end
@@ -752,7 +1227,12 @@ local function probeGui(gui: ScreenGui, problems: { string }): (number, number)
 				report(string.format("%s screen %s in %s", name, probeNumbers(box), probeNumbers(guiBox)))
 			end
 			local stroke = item:FindFirstChildWhichIsA("UIStroke")
-			if stroke and stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual and stroke.Thickness > 0 then
+			if
+				stroke
+				and stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+				and stroke.Thickness > 0
+				and stroke:GetAttribute("KitTextOutline") ~= true
+			then
 				report(string.format("%s outline %s thickness %s", name, stroke.Name, tostring(stroke.Thickness)))
 			end
 		end
@@ -904,6 +1384,8 @@ end
 local function studioHook(action: string, path: string, state: string?): { [string]: any }
 	if action == "probe" then
 		return probe(path)
+	elseif action == "skins" then
+		return UiSkins.report()
 	end
 	local target = resolve(path)
 	if not (target and target:IsA("GuiObject")) then

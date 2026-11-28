@@ -74,3 +74,11 @@ Archived 2026-11-28 (entries CM2-RC3, CM2-MUSIC, CM2-UICLIP, CM2-RC2, CM2-PARK, 
 - `status` (Asset Delivery) not re-run by the reviewer; the upload run reported all Approved.
 - Studio: deferred to the CM2-RC6 queue (no runtime change; part c uses the pieces).
 - Own decisions (all minor): description from `artPath = "UI v2 <name>"` (step 2 over the Data section); a matching sha with a null imageId only resolves the id; `upload` stops at the first failure; `--!strict` header on the generated module; testable logic in `tools/ui/lib/Pipeline.luau` (extra file).
+
+## 2026-11-28 CM2-VIBE4c v2 tokens, FredokaOne and the skin kit (tier M, branch ui/vibe4)
+- Changes: `UiTheme` (v2 palette, fonts, radii, `Skin`), `UiStyle` (`outlined`, `buttonSkin`, `pieceLip`, Valid light text), new `UiSkins` (PreloadAsync, ready state), `UiKit` (`skin`, text proxy `KitText`, pressed image plus 2 px text shift, `setCardKind`, `setButtonKind`, toast fade, probe skips `KitTextOutline`, hook action `skins`), tests.
+- Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 862 run, 862 passed, 0 failed (859 + 3); `ui_scan` 0 hits in 26 client files; rojo build PASS.
+- Reviewer fixes: a TextTransparency set on a skinned button (SupplierTab dims disabled buttons) moves to the proxy and the target stays at 1 (no double text); a disabled skin shows Muted text, undimmed and unoutlined (row.sell is Primary and disabled without a fill).
+- Own decisions (minor): `HOVER_FILLS` + Header, Valid, SandHover, Cream; KitCompact read from the target; private helpers; hover tint applied inside skin apply; `setCardKind("tint")`; `UiSkins.start()` at UiKit require; hook `skins` returns `UiSkins.report()`; setEnabled clears pressed; a skin sets target `TextTransparency = 1`.
+- No headless test for the UiKit guards (needs Roblox instances); covered by the Studio playtest.
+- Studio: deferred to the CM2-RC6 queue. Not run, nothing claimed.

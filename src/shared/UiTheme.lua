@@ -167,38 +167,61 @@ export type StockingBarLayout = {
 
 -- UI colours as RGB tuples; they stay separate from ArtPalette (3D materials).
 UiTheme.Colors = {
-	-- CM2-VIBE4a: cream/beige palette with one caramel accent (PROVISIONAL look values).
-	Panel = { 255, 251, 244 },
+	-- CM2-VIBE4c: Figma v2 palette (PROVISIONAL look values).
+	Panel = { 255, 248, 236 },
 	Cream = { 255, 251, 244 },
 	Toast = { 255, 251, 244 },
-	Row = { 246, 239, 227 },
-	ListWell = { 239, 229, 211 },
-	Sand = { 233, 220, 198 },
-	SandHover = { 224, 209, 184 },
-	Selected = { 243, 228, 204 },
-	Gold = { 183, 121, 47 },
-	GoldText = { 138, 90, 36 },
-	Header = { 132, 85, 34 },
-	Primary = { 156, 100, 40 },
-	Red = { 168, 85, 63 },
-	Disabled = { 226, 219, 207 },
-	DarkText = { 58, 46, 36 },
-	Muted = { 110, 95, 78 },
-	Placeholder = { 138, 124, 106 },
-	Outline = { 216, 199, 170 },
-	Shadow = { 58, 46, 36 },
-	Valid = { 111, 143, 106 },
+	Row = { 255, 251, 244 },
+	ListWell = { 234, 217, 188 },
+	SandHover = { 234, 217, 188 },
+	Sand = { 244, 230, 204 },
+	Selected = { 255, 235, 200 },
+	Gold = { 142, 85, 25 },
+	GoldText = { 107, 63, 20 },
+	Header = { 178, 113, 38 },
+	Primary = { 200, 131, 47 },
+	Red = { 178, 58, 50 },
+	Disabled = { 240, 228, 206 },
+	DarkText = { 58, 42, 28 },
+	Muted = { 107, 88, 69 },
+	Placeholder = { 150, 130, 108 },
+	Outline = { 205, 181, 140 },
+	Shadow = { 58, 42, 28 },
+	Valid = { 95, 138, 90 },
+	Brick = { 168, 85, 63 },
+	Wood = { 154, 106, 64 },
+	WoodDark = { 110, 70, 38 },
+	PlaqueText = { 255, 243, 223 },
+	TextStroke = { 107, 63, 20 },
+	PlaqueStroke = { 78, 46, 21 },
+	Pine = { 63, 107, 78 },
+	PineTint = { 220, 235, 221 },
+	Snow = { 255, 255, 255 },
 } :: { [string]: { number } }
 
--- CM2-UI1: one family, weights by role (PROVISIONAL look values except those named in 22a).
--- CM2-VIBE4a: Builder Sans Bold/SemiBold/Medium.
+-- CM2-VIBE4c: FredokaOne for Title and Body, Builder Sans SemiBold for the light role.
+local FREDOKA = "rbxasset://fonts/families/FredokaOne.json"
+local BUILDER = "rbxasset://fonts/families/BuilderSans.json"
 UiTheme.Fonts = {
-	Family = "rbxasset://fonts/families/BuilderSans.json",
-	Weights = { Title = "Bold", Body = "SemiBold", Light = "Medium" },
-}
+	Title = { family = FREDOKA, weight = "Regular" },
+	Body = { family = FREDOKA, weight = "Regular" },
+	Light = { family = BUILDER, weight = "SemiBold" },
+} :: { [string]: { family: string, weight: string } }
 UiTheme.TextSize = { Title = 22, Body = 15, Small = 13, Chip = 16, Input = 16, Arrow = 36, WorldArrow = 40 }
 UiTheme.MinTouch = 44
-UiTheme.CornerRadius = { Button = 10, Row = 10, Panel = 12 }
+UiTheme.CornerRadius = { Button = 12, Row = 12, Panel = 14 }
+
+-- CM2-VIBE4c skin kit (PROVISIONAL): 9-slice scale, chunky lip, press shift and text outlines in px.
+UiTheme.Skin = {
+	sliceScale = 0.25,
+	compactDecor = 0.5,
+	lip = 4,
+	pressShift = 2,
+	hoverTint = { 244, 244, 244 },
+	textOutline = 1.5,
+	plaqueOutline = 2.5,
+	z = { frame = -2, decor = -1, skin = 0, text = 1, icon = 2 },
+}
 
 -- CM2-UI1 kit tokens (PROVISIONAL): strokes in px, transparencies 0..1.
 UiTheme.Style = {
@@ -265,7 +288,8 @@ end
 UiTheme.ClickSound = { id = "rbxasset://sounds/volume_slider.ogg", volume = 0.5 }
 
 function UiTheme.fontFace(role: string): Font
-	return Font.new(UiTheme.Fonts.Family, Enum.FontWeight[UiTheme.Fonts.Weights[role]])
+	local font = UiTheme.Fonts[role]
+	return Font.new(font.family, Enum.FontWeight[font.weight])
 end
 UiTheme.CompactHeight = 520
 UiTheme.CompactWidth = 720

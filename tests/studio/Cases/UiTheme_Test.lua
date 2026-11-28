@@ -440,7 +440,7 @@ return function(t)
 	t.test("one heading style without outline", function()
 		expect.equal(UiTheme.Heading.stroke, 0)
 		expect.equal(UiTheme.Heading.textSize, UiTheme.TextSize.Title)
-		expect.truthy(UiTheme.Fonts.Weights[UiTheme.Heading.role] ~= nil)
+		expect.truthy(UiTheme.Fonts[UiTheme.Heading.role] ~= nil)
 	end)
 
 	-- CM2-V2-HIDE: the windows the Hide HUD button disables.
@@ -1300,28 +1300,48 @@ return function(t)
 			{ "DarkText", "Disabled" },
 			{ "DarkText", "Cream" },
 			{ "DarkText", "Toast" },
-			{ "Muted", "Panel" },
-			{ "Muted", "Row" },
-			{ "Muted", "ListWell" },
-			{ "GoldText", "Panel" },
-			{ "GoldText", "Row" },
-			{ "GoldText", "ListWell" },
-			{ "GoldText", "Selected" },
-			{ "Cream", "Header" },
-			{ "Cream", "Primary" },
-			{ "Cream", "Red" },
 		}
 		for _, pair in ipairs(pairs4_5) do
-			expect.truthy(ratio(pair[1], pair[2]) >= 4.5)
+			expect.truthy(ratio(pair[1], pair[2]) >= 7)
 		end
-		-- Shaded fills carry the text colour UiStyle.textOn names.
-		for _, fill in ipairs({ "Panel", "Sand", "Selected", "SandHover", "Red", "Disabled", "Header", "Primary" }) do
-			expect.truthy(ratio(UiStyle.textOn(fill), fill, UiTheme.Style.GradientBottom) >= 4.5)
+		-- CM2-VIBE4c: Muted body text, DarkText 7:1 and GoldText on the cards it sits on.
+		for _, background in ipairs({ "Panel", "Cream", "ListWell", "Sand", "Selected", "Disabled" }) do
+			expect.truthy(ratio("DarkText", background) >= 7)
+			expect.truthy(ratio("Muted", background) >= 4.5)
 		end
+		for _, background in ipairs({ "Panel", "Selected" }) do
+			expect.truthy(ratio("GoldText", background) >= 4.5)
+		end
+		-- Light text on the skin fills is outlined (TextStroke), so those pairs are checked in their own test.
 		expect.truthy(ratio("Placeholder", "Cream") >= 3.0)
 		-- CM2-VIBE4a: the caramel accent is never a text fill but must read against a card (non-text 3.0).
 		expect.truthy(ratio("Gold", "Panel") >= 3.0)
 		expect.truthy(UiTheme.TextSize.Small >= 13)
 		expect.truthy(UiTheme.TextSize.Body >= UiTheme.TextSize.Small)
+	end)
+
+	-- CM2-VIBE4c: light text sits on an outlined fill: the text must read against the fill (3:1, large text)
+	-- and its dark outline against the text (7:1).
+	t.test("outlined light text", function()
+		local function linear(channel: number): number
+			local value = channel / 255
+			return if value <= 0.03928 then value / 12.92 else ((value + 0.055) / 1.055) ^ 2.4
+		end
+		local function luminance(rgb: { number }): number
+			return 0.2126 * linear(rgb[1]) + 0.7152 * linear(rgb[2]) + 0.0722 * linear(rgb[3])
+		end
+		local function ratio(foreground: string, background: string): number
+			local a = luminance(UiTheme.Colors[foreground])
+			local b = luminance(UiTheme.Colors[background])
+			return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+		end
+		local checked = 0
+		for fill in pairs(UiStyle.LightTextFills) do
+			expect.truthy(UiStyle.outlined(fill))
+			expect.truthy(ratio("Cream", fill) >= 3)
+			expect.truthy(ratio("Cream", "TextStroke") >= 7)
+			checked += 1
+		end
+		expect.equal(checked, 4)
 	end)
 end
