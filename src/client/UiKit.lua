@@ -703,7 +703,7 @@ local function skinWith(target: GuiObject, piece: string?, tint: Color3?, outlin
 	if piece and not UiSkins.ready(piece) and not value.waiting then
 		value.waiting = true
 		UiSkins.onReady(function()
-			value.waiting = false
+			value.waiting = not UiSkins.isSettled()
 			if target.Parent ~= nil then
 				applySkin(target, value)
 			end

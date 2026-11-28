@@ -4,10 +4,12 @@
 --   lune run tools/ui/ui_assets.luau upload [--force]  check, then upload changed PNGs as Decals
 --   lune run tools/ui/ui_assets.luau generate          write src/shared/UiAssets.lua
 --   lune run tools/ui/ui_assets.luau status            Asset Delivery state per resolved image
+--   lune run tools/ui/ui_assets.luau moderation        Open Cloud moderation state per resolved image
 -- Exit codes: 0 ok, 1 error, 2 missing API key or creator.
 local fs = require("@lune/fs")
 local net = require("@lune/net")
 local process = require("@lune/process")
+local serde = require("@lune/serde")
 local stdio = require("@lune/stdio")
 local task = require("@lune/task")
 
@@ -133,6 +135,75 @@ elseif command == "status" then
 			#names
 		)
 	)
+elseif command == "moderation" then
+	local session = readSession()
+	if session == nil then
+		die(NO_KEY_MESSAGE, 2)
+	end
+	local function moderationState(assetId: any): (string?, any)
+		local response = deps.request({
+			url = Config.ASSETS_URL .. "/" .. tostring(assetId) .. "?readMask=moderationResult",
+			method = "GET",
+			headers = { ["x-api-key"] = session.apiKey },
+		})
+		if response == nil then
+			return nil, "no response"
+		end
+		if response.status ~= 200 then
+			return nil, response.status
+		end
+		local ok, decoded = pcall(serde.decode, "json", response.body)
+		local result = if ok and type(decoded) == "table" then decoded.moderationResult else nil
+		local state = if type(result) == "table" then result.moderationState else nil
+		return tostring(state), response.status
+	end
+	local records = Pipeline.loadRecords(DIR)
+	local names = {}
+	for name in pairs(records) do
+		if records[name].imageId ~= nil then
+			table.insert(names, name)
+		end
+	end
+	table.sort(names)
+	local approved, reviewing, rejected, errors = 0, 0, 0, 0
+	for _, name in ipairs(names) do
+		local record = records[name]
+		local state, status = moderationState(record.imageId)
+		local suffix = ""
+		if state == nil and record.decalId ~= nil then
+			local decalState, decalStatus = moderationState(record.decalId)
+			if decalState ~= nil then
+				state, suffix = decalState, " (decal)"
+			else
+				status = decalStatus
+			end
+		end
+		if state == nil then
+			errors += 1
+			print(string.format("%s: http %s", name, tostring(status)))
+		else
+			local lower = string.lower(state)
+			if string.find(lower, "approved", 1, true) then
+				approved += 1
+			elseif string.find(lower, "reviewing", 1, true) then
+				reviewing += 1
+			elseif string.find(lower, "rejected", 1, true) then
+				rejected += 1
+			else
+				errors += 1
+			end
+			print(string.format("%s: %s%s", name, state, suffix))
+		end
+	end
+	print(
+		string.format(
+			"[UI] moderation: %d approved, %d reviewing, %d rejected, %d errors",
+			approved,
+			reviewing,
+			rejected,
+			errors
+		)
+	)
 else
-	die("usage: lune run tools/ui/ui_assets.luau check|upload [--force]|generate|status")
+	die("usage: lune run tools/ui/ui_assets.luau check|upload [--force]|generate|status|moderation")
 end

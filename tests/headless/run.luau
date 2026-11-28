@@ -118,6 +118,7 @@ local sourcePaths = {
 	SaveListSync = "src/shared/SaveListSync.lua",
 	SaveProfile = "src/shared/SaveProfile.lua",
 	ShopConfig = "src/shared/ShopConfig.lua",
+	SkinPreload = "src/shared/SkinPreload.lua",
 	Staff = "src/shared/Staff.lua",
 	Stocking = "src/shared/Stocking.lua",
 	SupplierCart = "src/shared/SupplierCart.lua",

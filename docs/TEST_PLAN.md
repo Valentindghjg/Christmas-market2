@@ -95,6 +95,7 @@ M. Friends test (live, 2–5 players): docs/FRIENDS_TEST.md (CM2-47a).
 - The script, the hook module (`src/server/Services/StudioTestService.lua`) and the unit tests live only in the Studio project; the publish build excludes them (section 6).
 - Proximity prompts only appear when the target is on screen: before pressing E, place the character and point the camera at the pickup tree or car.
 - Known limit: the Play viewport captured black in `screen_capture`, so world checks are numeric (instance paths, positions, bounding boxes) rather than visual.
+- UI skins (CM2-UISKIN): read the client preload only through `Players.LocalPlayer.StudioUiHook:Invoke("skins", "")`. It returns `done, round, total, ready, pending, failed, reasons`. A `require` of `UiSkins` from `execute_luau` is a fresh copy and reports round 0.
 
 ## 4. Nonfunctional budgets (initial targets, subject to Studio measurement)
 - No permanent runaway NPC count; configurable caps per plot/server.
