@@ -1,121 +1,85 @@
-# CM2-VIBE4b — Own line icon set, drawn in code
+# CM2-VIBE4b — UI v2 assets: Figma PNGs, Open Cloud upload, `UiAssets`
 
-Written by: `planner` (Opus 5.5). Implemented by: `implementer-high`. Reviewed and committed by: `reviewer`. Part 2 of 5 of CM2-VIBE4; depends on CM2-VIBE4a. Worktree `.claude/worktrees/vibe4-ui`, branch `ui/vibe4`.
+Written by: `planner` (Opus 5.5). Implemented by: `implementer-high`. Reviewed and committed by: `reviewer`. Part 2 of 7 of CM2-VIBE4 (a kit → b assets → c skin kit → d windows and icons → e HUD → f placement bars → g window contents). Worktree `.claude/worktrees/vibe4-ui`, branch `ui/vibe4`. Replaces the earlier "icons drawn in code" plan.
 Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
 
 ## Goal
-A consistent monochrome line icon set (24 grid, 2 px rounded strokes) that the kit draws from Frames at runtime, so there are no image uploads, no asset IDs, no moderation wait and no blank box. PNG previews of the same geometry go to `assets/ui/` for review. This part ships the kit only; parts c–e place the icons.
+The 54 owner-approved v2 images (9-slice skins, snow and garland tiles, 34 icons) live in the repo with provenance, are uploaded reproducibly through Open Cloud as Decals, resolved to Image IDs and written as numbers into one generated shared module. Nothing on screen changes yet; with ID 0 every later part falls back to the flat code look.
 
 ## Source of truth
-Backlog CM2-VIBE4 Accept (b), (c); DECISION_LOG 2026-11-28 "full UI redesign in cream/beige" ("drawn by us in code or as hand-built vector PNGs"; no Figma, Firefly or AI service). Method decision (engineering): runtime Frames, because uploads need the Open Cloud key (`ROBLOX_OPEN_CLOUD_API_KEY`, `tools/art/art.luau`), a Decal → Image ID step and moderation, and every image would still need a fallback. With no image there is nothing to fall back from: the icon always sits next to its button text, and an unknown icon name simply draws nothing. `ui_scan` stays 0 because there is no `rbxassetid`.
+Owner chat 2026-11-28: v2 Figma design approved ("perfekt, ein Meisterwerk"), look "exactly from Figma, in very high quality". Staging copy of the export: `docs/plans/CM2-VIBE4-ui-v2/` (`png/` 54 files, `manifest.json`, `crop_sheet.py`, `ui_v2_spec.md`, `ui_v2_svgs.js`). Manifest entry: `name, file, logicalSize[2], pixelSize[2], tint, sliceCenterPx[4]? (x0,y0,x1,y1), sliceScale? (0.25), tileSizeLogical[2]?`; top level `source`, `scale = 4`. No Studio and no Studio MCP before the branch merges (another session uses Studio).
 
 ## Implementer tier
-Tier: M. Reason: new shared geometry module, a Frame renderer with rotation math, an export tool and a Python preview renderer.
+Tier: M. Reason: Open Cloud tooling with a two-step upload, idempotency records and a code generator; no game money, saves or remotes.
 
 ## Skill checks
-- gui: icons never replace text; every icon button keeps its localized label (text fallback by design).
-- gui: icon parts are `Active = false`, `Interactable = false`, so taps still reach the button.
-- gui: icon parts stay inside their button; Border strokes are inset so `probe` stroke checks stay 0.
-- luau: `UiIcons` is pure data plus functions (no Instances, no `game`), so Lune and Studio both require it.
-- tooling: the export and preview scripts are reproducible and offline; PNGs are generated, never hand-edited.
+- cloud: API key only from `ROBLOX_OPEN_CLOUD_API_KEY`, only in request headers, scrubbed from every printed detail (reuse `clip`).
+- cloud: poll the operation; 429 honours `Retry-After`; a transport error after POST is ambiguous: never retry it, record nothing, report `ART_UPLOAD_AMBIGUOUS`.
+- cloud: idempotent: a piece whose sha256 matches `uploads.json` is never uploaded again (unless `--force`).
+- tooling: generated file is deterministic (sorted names, fixed formatting); `stylua --check` passes on it.
+- luau: `UiAssets` is pure data plus one function (no `game`), so Lune and Studio both require it; IDs are numbers.
+- licence: provenance recorded (our own Figma design, no third-party, Toolbox or AI-service art).
 
 ## Files
 | File | New/Change | Purpose |
 |---|---|---|
-| src/shared/UiIcons.lua | New | geometry, `Names`, `get` |
-| src/shared/UiTheme.lua | Change | `UiTheme.Icon` sizes |
-| src/client/UiKit.lua | Change | `icon`, `setIcon`, `setIconAccent` |
-| tests/headless/run.luau | Change | register `UiIcons = "src/shared/UiIcons.lua"` |
-| tests/studio/Cases/UiIcons_Test.lua | New | geometry rules |
-| tools/ui/export_icons.luau | New | writes `assets/ui/icons.json` |
-| tools/ui/render_icons.py | New | writes PNG previews |
-| assets/ui/README.md, assets/ui/icons.json, assets/ui/icons/*.png, assets/ui/icons_sheet.png | New | provenance, generated previews |
+| assets/ui/png/*.png, assets/ui/manifest.json | New (move from staging) | the 54 images and manifest, unchanged bytes |
+| assets/ui/src/crop_sheet.py, ui_v2_spec.md, ui_v2_svgs.js | New (move) | provenance and design spec |
+| assets/ui/README.md | New | provenance and how to regenerate |
+| assets/ui/uploads.json | New (generated) | upload records |
+| tools/art/lib/OpenCloud.luau | Change | file kind parameter, `imageIdFromDecal` |
+| tools/ui/ui_assets.luau | New | `check`, `upload`, `generate`, `status` |
+| src/shared/UiAssets.lua | New (generated) | IDs and slice data |
+| tests/tools/ui_assets.luau | New | tool tests with fake HTTP |
+| tests/studio/Cases/UiAssets_Test.lua, tests/headless/run.luau | New / Change | module test; register `UiAssets = "src/shared/UiAssets.lua"` |
+| docs/PRODUCT_SPEC.md | Change (reviewer) | step 8 |
+
+After the move delete `docs/plans/CM2-VIBE4-ui-v2/` (it was only staging).
 
 ## Data and config
-Primitive kinds on the 24 grid: `L x1 y1 x2 y2` line; `P x1 y1 x2 y2 …` closed polyline; `R cx cy r` ring; `D cx cy r` dot; `B x y w h r` outlined rounded box; `F x y w h r` filled rounded box. In Luau each primitive is an array, e.g. `{ "B", 5, 4, 14, 17, 2 }`.
-
-| Name | Primitives |
-|---|---|
-| lotManager | B 5 4 14 17 2; F 9 2 6 4 1; L 8 10 16 10; L 8 14 16 14; L 8 18 13 18 |
-| shop | B 4 9 16 12 2; L 9 9 9 4; L 15 9 15 4; L 9 4 15 4 |
-| quests | B 4 3 16 18 2; L 8 9 10 11; L 10 11 15 7; L 8 16 16 16 |
-| saves | B 3 7 18 13 2; F 3 5 8 4 1 |
-| team | R 9 8 3; R 16 9 3; B 4 13 10 8 3; B 13 14 8 7 3 |
-| finder | R 10 10 6; L 15 15 20 20 |
-| music | D 8 18 3; D 16 16 3; L 11 18 11 6; L 19 16 19 4; L 11 6 19 4 |
-| showHud | B 2 7 20 10 5; D 12 12 3 |
-| hideHud | B 2 7 20 10 5; D 12 12 3; L 4 20 20 4 |
-| cash | B 2 6 20 12 2; R 12 12 3; D 6 12 1; D 18 12 1 |
-| reputation | P 12 3.5 14.4 9.3 20.6 9.7 15.8 13.7 17.3 19.8 12 16.5 6.7 19.8 8.2 13.7 3.4 9.7 9.6 9.3 |
-| day | R 12 12 9; L 12 12 12 7; L 12 12 16 14 |
-| close | L 6 6 18 18; L 18 6 6 18 |
-| rotate | R 12 13 7; L 12 6 15 3; L 12 6 15 9 |
-| row | D 6 12 3; D 12 12 3; D 18 12 3; L 3 18 21 18 |
-| check | L 5 12 10 17; L 10 17 19 7 |
-| putBack | B 4 13 16 8 2; L 12 3 12 11; L 12 11 9 8; L 12 11 15 8 |
-| place | L 12 3 12 15; L 12 15 8 11; L 12 15 16 11; L 4 20 20 20 |
-| plus | L 12 5 12 19; L 5 12 19 12 |
-| minus | L 5 12 19 12 |
-| supplier | B 2 6 12 11 1; B 14 9 7 8 1; D 7 19 2; D 17 19 2 |
-| catalog | B 3 3 8 8 2; B 13 3 8 8 2; B 3 13 8 8 2; B 13 13 8 8 2 |
-| pricing | B 3 6 18 12 3; D 7 12 1.5; L 11 10 17 10; L 11 14 15 14 |
-| employees | R 12 8 4; B 5 14 14 7 3 |
-| land | L 7 3 7 21; B 7 4 11 7 1; L 3 21 21 21 |
-| analytics | L 6 19 6 13; L 12 19 12 6; L 18 19 18 10; L 3 21 21 21 |
-| advent | B 3 5 18 16 2; L 3 10 21 10; L 8 3 8 7; L 16 3 16 7; D 12 15 1.5 |
-| event | L 12 3 12 21; L 4.2 7.5 19.8 16.5; L 4.2 16.5 19.8 7.5 |
-| gift | B 3 10 18 11 2; L 12 10 12 21; R 9 6 3; R 15 6 3 |
-| chevronLeft | L 15 5 8 12; L 8 12 15 19 |
-| chevronRight | L 9 5 16 12; L 16 12 9 19 |
-| trash | B 6 8 12 13 2; L 4 7 20 7; L 10 4 14 4 |
-| play | P 8 5 19 12 8 19 |
-
-`UiTheme.Icon = { left = 20, leftCompact = 16, top = 18, pad = 10, padCompact = 8, gap = 8, gapCompact = 6, stroke = 2 }` (PROVISIONAL).
+- `uploads.json`: `{ "<name>": { "sha256": hex, "decalId": "<digits>", "imageId": "<digits>" | null, "uploadedAt": ISO-8601 UTC } }`, keys sorted.
+- Required names (the tool and `UiAssets_Test` both check them): `btn_primary, btn_primary_pressed, btn_secondary, btn_secondary_pressed, btn_close, btn_disabled, card_lip, card_lip_active, card_sand_lip, well_sand, pill_lip, badge_white, badge_round_white, plaque, window_frame, window_shadow, snow_tile, snow_end_left, snow_end_right, garland_tile` plus `icon_<k>` for the 34 keys of `ICONS` in `ui_v2_svgs.js`.
+- Display name of each upload: `CM2 UI <name>`; description `Christmas Tree Village UI v2: <name>`.
 
 ## Steps
-1. `UiIcons.lua` (`--!strict`):
-   - `UiIcons.Shapes` holds the table above. `UiIcons.Names` lists the names in table order.
-   - `function UiIcons.get(name: string): { { any } }?` returns the shapes or nil.
-2. `UiKit.icon(parent: Instance, name: string, px: number): Frame?`:
-   - Unknown name: `warn` once per name and return nil.
-   - Else a Frame `Icon` px×px, transparent, `Active = false`, `Interactable = false`, attribute `IconName`. With k = px/24 and s = `UiTheme.Icon.stroke`, every part is a child Frame with BorderSizePixel 0, `Active = false`, `Interactable = false`, and attribute `IconPart` = "fill" or "stroke":
-   - L, and each segment of P (closing back to the first point): AnchorPoint 0.5,0.5; Position = the midpoint × k; Size (length·k + s, s); `Rotation = math.deg(math.atan2(dy, dx))`; UICorner `UDim.new(0.5, 0)`; filled.
-   - R: Position ((cx−r)·k + s, (cy−r)·k + s); Size (2r·k − 2s) both ways; transparent; UICorner 0.5 scale; UIStroke `Stroke` (Border, Thickness s). Insetting by s keeps the outer edge on the geometry.
-   - B: as R with the box (x·k + s, y·k + s, w·k − 2s, h·k − 2s) and UICorner offset `math.max(0, r·k − s)`.
-   - D: filled, Position ((cx−r)·k, (cy−r)·k), Size 2r·k, UICorner 0.5 scale. F: filled box with UICorner offset r·k.
-3. `UiKit.setIcon(button: TextLabel | TextButton, name: string, placement: "left" | "top", compact: boolean?)` (labels too: the HUD chips use it). It is idempotent: it destroys an existing child `Icon` first.
-   - Reuse the button's first UIPadding, or create `IconInset`.
-   - left: size = `left` or `leftCompact`, pad, gap (compact variants when `compact == true`); `PaddingLeft = pad + size + gap`; icon AnchorPoint (0, 0.5), Position `UDim2.new(0, -(size + gap), 0.5, 0)`; `TextXAlignment = Left`.
-   - top: size `top`; `PaddingTop = size + 6`; icon AnchorPoint (0.5, 0), Position `UDim2.new(0.5, 0, 0, -(size + 2))`.
-   - Colour: `colors.Gold` when the attribute `IconAccent` is true, else `button.TextColor3`; recoloured on `TextColor3` changes (one connection per button, kept in a weak table). Stroke parts set `UIStroke.Color`, fill parts `BackgroundColor3`. So disabled (Muted text) and Primary (Cream text) icons follow automatically.
-   - `UiKit.setIconAccent(button: TextLabel | TextButton, on: boolean)` sets the attribute and recolours.
-4. `tools/ui/export_icons.luau`: `require("../../src/shared/UiIcons")`. It writes `assets/ui/icons.json` = `{ grid = 24, stroke = 2, names = Names, icons = Shapes }` (serde json, pretty).
-5. `tools/ui/render_icons.py` (PIL only, run `python tools/ui/render_icons.py`):
-   - Read the JSON; scale 4 (96 px), stroke 8, colour #3A2E24 on transparent.
-   - L/P: `line` plus round caps (an ellipse of radius 4 at each end).
-   - R: `ellipse(outline, width=8)`. D: filled ellipse. B: `rounded_rectangle(width=8, radius=r·4)`. F: filled rounded rectangle.
-   - Write `assets/ui/icons/<name>.png`, then `assets/ui/icons_sheet.png` (8 columns of 112 px cells on #F6EFE3, name below in PIL's default font).
-6. `assets/ui/README.md` provenance:
-   - Original line icons drawn by the CM2 engineering agents on 2026-11-28 as primitives in `src/shared/UiIcons.lua`; no third-party, reference-game or AI-generated art.
-   - The game draws them from Frames; the PNGs are generated previews and are never uploaded.
-   - Regenerate: `lune run tools/ui/export_icons.luau` then `python tools/ui/render_icons.py`.
+1. Move the staging files to the paths above (bytes unchanged).
+2. `OpenCloud.upload(deps, session, artPath, displayName, bytes, kind?)`: `kind = { assetType: string, fileName: string, contentType: string }?`, default `{ "Model", "model.fbx", "model/fbx" }` (existing callers unchanged). The multipart part uses `kind.fileName` and `kind.contentType`; the request JSON uses `kind.assetType`. Description stays a parameter-free string built from `artPath`.
+3. `OpenCloud.imageIdFromDecal(body: string): string?`: the first match of `asset/%?id=(%d+)`, else of `rbxassetid://(%d+)`, else nil (works on XML and binary rbxm bodies).
+4. `tools/ui/ui_assets.luau` (`lune run tools/ui/ui_assets.luau <cmd>`):
+   - `check`: every required name is in the manifest; every file exists; its PNG header (bytes 17–24, big-endian width and height) equals `pixelSize`; `pixelSize == logicalSize × scale`; a slice rect lies inside the image; exit 1 with `UI_ASSET_MISSING <name>` or `UI_ASSET_BAD <name> <why>`.
+   - `upload [--force]`: runs `check`, then per piece in name order: sha256 (`serde.hash("sha256", bytes)`) equals the record and `--force` absent → skip; else upload as `{ "Decal", <file>, "image/png" }`, then `OpenCloud.download` the decal id and `imageIdFromDecal`; write the record (imageId null when not resolved) and save `uploads.json` after every piece, so a stopped run resumes. Wait `Config.RATE_LIMIT_WAIT` seconds between uploads. Missing key or creator → exit 2 with `NO_KEY_MESSAGE` text.
+   - `generate`: writes `src/shared/UiAssets.lua` from manifest + records (missing record or null imageId → id 0).
+   - `status`: per piece with an imageId, GET `Config.DELIVERY_URL .. imageId`; print `ok` (200) or `pending <status>`; prints a summary line, exit 0.
+5. Generated `UiAssets.lua` layout:
+   - Header comment "GENERATED by tools/ui/ui_assets.luau generate; do not edit"; `--!strict`.
+   - `export type Piece = { id: number, size: { number }, slice: { number }?, tile: { number }?, tint: boolean }`.
+   - `UiAssets.Scale = 4`, `UiAssets.Enabled = true` (kill switch: false makes every screen use the flat look).
+   - `UiAssets.Pieces = { name = { id = <n>, size = { w, h }, slice = { x0, y0, x1, y1 }, tile = { w, h }, tint = <bool> }, … }` sorted by name; `slice`/`tile` omitted when absent.
+   - `function UiAssets.content(name: string): string?` → nil when not Enabled, unknown or id 0; else `"rbxassetid://" .. string.format("%d", id)`.
+6. Run on this PC: `check`, `upload`, `generate`, `status`; commit `uploads.json` and the generated module. Without a key: generate with zeros, record the blocker in the report; the game still ships (flat look).
+7. `assets/ui/README.md`: source line from the manifest; owner approval 2026-11-28; our own design drawn for the owner in Figma, no third-party, Toolbox or AI-generated art; files are 4× exports with true alpha made by `src/crop_sheet.py`; upload and regenerate commands; "the game never shows a blank control: pending or rejected images fall back to the code look (CM2-VIBE4c)".
+8. PRODUCT_SPEC "UI look" (reviewer): replace the VIBE4a cream/beige bullet's last clause "our own line icons drawn in code (CM2-VIBE4b)" with "festive v2 (owner 2026-11-28): wood-framed windows with snow caps and garlands, chunky buttons with a lip, FredokaOne, our own Figma-made images uploaded as Decals (CM2-VIBE4b), with a flat code fallback"; in "Vibe pass" item (5) replace "(no Figma, Firefly or other AI image service; no uploads)" with "(our own Figma design, owner-approved 2026-11-28; no AI image service)".
 
-## Tests (headless)
+## Tests
 | Test case file | Test name | Asserts |
 |---|---|---|
-| UiIcons_Test | names match shapes | `Names` unique, each has shapes, count 33 |
-| UiIcons_Test | primitive arity | L 4, R 3, D 3, B 5, F 5, P even ≥ 6 numbers |
-| UiIcons_Test | geometry stays on the grid | every point, ring/dot extent and box edge in [2, 22]; R r ≥ 3; D r ≥ 1; B/F w,h ≥ 6 (F ≥ 4), r ≤ min(w,h)/2 |
-| UiIcons_Test | the names parts c–e use exist | every name in the table above via `get` |
-| UiIcons_Test | icon sizes fit a 44 px control | `top + 6 + 16 <= 44`; `pad + left + gap <= 40` |
+| tests/tools/ui_assets.luau | decal multipart | fake request sees `assetType "Decal"`, `filename="btn_primary.png"`, `Content-Type: image/png` |
+| tests/tools/ui_assets.luau | image id from decal | XML body `…asset/?id=123…` → "123"; `rbxassetid://45` → "45"; no match → nil |
+| tests/tools/ui_assets.luau | upload is idempotent | second run with the same sha makes 0 requests |
+| tests/tools/ui_assets.luau | ambiguous upload is not recorded | request returns nil → no record, code `ART_UPLOAD_AMBIGUOUS` |
+| tests/tools/ui_assets.luau | generate is deterministic | two runs produce identical text; null imageId → `id = 0` |
+| UiAssets_Test | required pieces | every required name present; ids integers ≥ 0; icons `tint == true`, size 32×32 |
+| UiAssets_Test | slices fit | slice inside `size × Scale`; x0 ≤ x1, y0 ≤ y1 |
+| UiAssets_Test | content | id 0 → nil; a piece `zz_test = { id = 7, size = { 1, 1 }, tint = false }` inserted into `Pieces` for the test (removed after) → "rbxassetid://7"; Enabled false → nil |
+| tests/tools/art_pipeline.luau | existing | PASS unchanged (Model default) |
 
 ## Playtest (Studio, via playtester)
-Queued for CM2-RC5 with part c (icons first appear there).
+None (no runtime change). Queued for CM2-RC5 with part c.
 
 ## Acceptance
-- Standard checks; headless 861/861 (856 + 5); `ui_scan` 0; `rojo build`.
-- `assets/ui/icons_sheet.png` shows all 33 icons legibly (the reviewer looks at the sheet).
-- No `rbxassetid`, no upload, no change outside the files above.
+- Standard checks; headless count = previous + 3; `lune run tests/tools/ui_assets.luau` and `art_pipeline.luau` PASS; `ui_scan` 0; `rojo build`.
+- `lune run tools/ui/ui_assets.luau check` exit 0; `status` output in the report (count ok / pending).
+- No `rbxassetid` in `src/client`; no Studio use.
 
 ## Out of scope
-Placing icons (c–e); image uploads (dropped, see Source of truth).
+Using the images (c–g); Studio upload paths.

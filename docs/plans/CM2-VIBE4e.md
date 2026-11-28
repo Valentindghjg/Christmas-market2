@@ -1,91 +1,86 @@
-# CM2-VIBE4e — Windows: icon headers, tab icons, close and key actions
+# CM2-VIBE4e — HUD: status sign, rail tiles, mini cards, toast
 
-Written by: `planner` (Opus 5.5). Implemented by: `implementer`. Reviewed and committed by: `reviewer`. Part 5 of 5 of CM2-VIBE4; depends on CM2-VIBE4b (can run before or after c and d). Worktree `.claude/worktrees/vibe4-ui`, branch `ui/vibe4`.
-Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
+Written by: `planner` (Opus 5.5). Implemented by: `implementer-high`. Reviewed/committed by: `reviewer`. Part 5 of 7 of CM2-VIBE4; needs VIBE4d. Worktree `.claude/worktrees/vibe4-ui`, branch `ui/vibe4`. Carries the logic of the old VIBE4c (status card, clock, rail tiers and active state, labels) in the v2 look.
+Rule: everything below is decided; if something is missing, the implementer stops and reports.
 
 ## Goal
-Every window has the same header: an icon, the title and a thin rule, with a Close button carrying the close icon. The Lot Manager tabs carry icons, and the selected tab gets a caramel icon. Navigation and claim actions get icons; empty states read as quiet muted lines.
+Top right a wooden status sign with a snow cap: cash, reputation and day with clock, each in a caramel icon badge, a read-only Open pill, and company and plot below. The rail shows chunky tiles with icon badges and snow on the primary group (Lot Manager, Shop, Quests, Event, Advent), a quieter secondary group, and marks the open window. "My team" and "Find players" (kept as two windows). Below the sign two reminder cards (Advent calendar, Daily reward) appear while something can be claimed. The toast is a pill with a sage badge.
 
 ## Source of truth
-Backlog CM2-VIBE4 Accept (a), (b), (d); owner chat 2026-11-28 ("consistent window header + close", "Lot Manager tabs with icons", "clear empty, disabled and selected states"). Kit from CM2-VIBE4a/b.
+Owner chat 2026-11-28 (no hierarchy, Team/Teammates duplicate; v2 Figma frame "v2 HUD — placing trees"); `assets/ui/src/ui_v2_spec.md` Status sign, Rail tile, Mini cards, Toast. Not merged: TeamPanel and TeammateFinder stay separate scripts and modals (orders 60, 70). No Open/Closed switch: the server has no such action; the pill mirrors `CompanyReady`/`CompanyError`. Layout boxes stay (HUD 442×74, chip row on top, status line below: v2 puts company first, but the CM2-UI3 baselines win).
 
 ## Implementer tier
-Tier: S. Reason: applies the existing kit calls (`headerBand`, `setIcon`, `setIconAccent`) at listed call sites; one data field; no layout math.
+Tier: M. Reason: HUD composition, clock bound to Lighting, rail tier and active state through the modal coordinator, a new layout function with tests.
 
 ## Skill checks
-- gui: icons sit next to unchanged text (text fallback); buttons wrap their text instead of clipping; `probe` 0 on every window.
-- gui: selected tab = Selected fill + 2 px Header outline + indicator + caramel icon (not colour alone).
-- gui: no box sizes change; tap targets stay ≥ 44 px.
-- localization: no new strings.
-- luau: no literal colours or sizes (`ui_scan` 0).
+- gui: HUD box and chip names unchanged (`CashLabel`, `ReputationLabel`, `DayLabel`, `LotStatusLabel`, `SaveStatus`); rail buttons 44 px, layout math unchanged; `probe` 0.
+- gui: state never colour alone: the pill has a word; active rail = active skin + 2 px outline value + accent badge.
+- gui: mini cards only on non-compact screens, never over the toast or tutorial bar (layout drops them), hidden while a modal is held.
+- input: keys U (hide HUD) and M (Lot Manager) unchanged; mini cards press the existing rail handlers.
+- localization: keys below in en and de; numbers stay player text (`AutoLocalize = false`).
 
 ## Files
 | File | New/Change | Purpose |
 |---|---|---|
-| src/shared/UiTheme.lua | Change | `TabDef.icon` |
-| src/client/UiKit.lua | Change | `headerBand(title, iconName?)`, `listStatus` colour |
-| src/client/LotManager.lua | Change | tab icons, header, close |
-| src/client/{AdventPanel, EventShopPanel, Music.client, PlotPicker, QuestPanel, SavePicker.client, ShopPanel.client, TeamPanel.client, TeammateFinder.client}.lua | Change | header icon, close and action icons |
-| tests/studio/Cases/UiIcons_Test.lua | Change | tab icon test |
+| src/shared/UiTheme.lua | Change | chip widths, `clockText`, `miniCardBoxes` |
+| src/shared/Localization.lua | Change | keys |
+| src/client/UiKit.lua | Change | rail tiers, icons, active state, `pressRail` |
+| src/client/UiController.client.lua | Change | sign, clock, mini cards |
+| src/client/WorldLabels.client.lua | Change | toast pill |
+| src/client/{ShopPanel.client, QuestPanel, EventShopPanel, AdventPanel, SavePicker.client, TeamPanel.client, TeammateFinder.client, Music.client}.lua | Change | icon name in `addRailButton` |
+| tests/studio/Cases/UiTheme_Test.lua, Localization_Test.lua | Change | |
 
 ## Data and config
-- `export type TabDef` gains `icon: string`. `UiTheme.LotManagerTabs` icons: Supplier supplier, Catalog catalog, Pricing pricing, Employees employees, Land land, Analytics analytics.
-- Window header icons (the `headerBand` call per file):
-
-| File | Title label | Icon |
-|---|---|---|
-| LotManager | Title | lotManager |
-| ShopPanel | Title | shop |
-| QuestPanel | Title | quests |
-| AdventPanel | Title | advent |
-| EventShopPanel | Title | event |
-| Music | Title | music |
-| SavePicker | Title | saves |
-| SavePicker | confirmTitle | trash |
-| TeamPanel | Title | team |
-| TeammateFinder | Title | finder |
-| PlotPicker | Title | land |
-
-- Button icons, all with `UiKit.setIcon(button, icon, "left")`:
-
-| File | Button | Icon |
-|---|---|---|
-| LotManager | CloseLotManager | close |
-| Advent, Event, Music, Quests | CloseButton | close |
-| Shop, TeamPanel, TeammateFinder | Close | close |
-| SavePicker | BackToGame | chevronLeft |
-| SavePicker | ConfirmDelete | trash |
-| SavePicker | Play (row button) | play |
-| PlotPicker | Choose, Yes | check |
-| PlotPicker | No | close |
-| QuestPanel | DailyClaimButton | gift |
-| QuestPanel | ClaimButton (quest row) | check |
+- `CHIP_DEFS` widths: Cash 116, Reputation 72, Day 136, Lot 100 (sum 424 + 3·6 = 442, unchanged).
+- `UiTheme.clockText(clockTime: number): string`: `h = math.floor(clockTime) % 24`, `m = math.floor((clockTime % 1) * 6) * 10`, `string.format("%d:%02d", h, m)`.
+- `UiTheme.MiniCard = { width = 220, height = 60, gap = 10, top = 14 }`. `UiTheme.miniCardBoxes(m: Metrics, count: number): { Box }`: compact → `{}`; else box i at `x = hud.x + hud.w − width`, `y = hud.y + hud.h + top + (i−1)(height + gap)`; returns `{}` when any box overlaps `hudLayout(m, 0).toast`, `tutorialBarLayout(m).frame` or leaves the screen.
+- Localization en / de: `hudDayClock` "Day %d · %s" / "Tag %d · %s"; `teamButton` "My team" / "Mein Team"; `finderButton` "Find players" / "Mitspieler finden"; `miniAdventTitle` "Advent calendar" / "Adventskalender"; `miniAdventSub` "%d doors to open" / "%d Türchen offen"; `miniDailyTitle` "Daily reward" / "Tagesbelohnung"; `miniDailySub` "Ready to claim" / "Bereit zum Abholen". `hudReputation` stays defined.
+- Rail icons: LotManagerButton lotmanager, ShopButton shop, QuestsButton quests, EventButton event, AdventButton calendar, SavesButton saves, TeamButton team, FinderButton findplayers, MusicButton music, HideHudButton hide.
+- Modal → rail: LotManager, Shop, Quests, Event, Advent, Team, Finder, Music → the button of the same feature.
 
 ## Steps
-1. UiKit `headerBand(title: TextLabel, iconName: string?)`: after the 4a body, if `iconName` is given, call `UiKit.setIcon(title, iconName, "left")`; it reuses `HeaderInset`, so PaddingLeft becomes pad + icon + gap.
-2. Pass the header icon from the first table at every existing `headerBand` call.
-3. Add a `setIcon` call right after each button in the second table is created. For row buttons (SavePicker Play, Quest ClaimButton), add it inside the row builder, so every row gets one.
-4. LotManager tabs:
-   - After creating each tab button, call `UiKit.setIcon(tabButton, tab.icon, "left", false)`.
-   - In `applyLayout(m, box)`, re-run it with `m.compact` when the tab's attribute `IconCompact` differs, then set `IconCompact = m.compact`.
-   - In `updateTabs`, call `UiKit.setIconAccent(tabButton, selected)` beside `setSelected`.
-5. UiKit `listStatus`: `value.TextColor3 = colors.Muted`.
+1. UiKit rail:
+   - `addRailButton(name, textKey, order, iconName: string?)` stores attribute `RailIcon`. Below, `k = Skin.compactDecor` on compact screens, else 1.
+   - Tiers: order < 50 primary: fill Panel, font Title, TextSize Body (Small below 100 px width), `setIcon(button, icon, "left", m.compact, "Sand")`, `snowCap(button, 10·k)`. Order ≥ 50 secondary: fill Row, font Light, TextSize Small, `setIcon` without badge.
+   - In `applyRail` re-run `setIcon` when `IconCompact` differs from `m.compact`.
+   - `applyRailActive()`: `active = MODAL_RAIL[UiKit.heldModal()] == button.Name`; `setFill(button, if active then Selected else tier fill)`, `setSelected`, `setIconAccent`. Called at the end of `applyRail` and from `onModalsChanged` (connected once in `ensureRail`).
+   - `UiKit.pressRail(name: string)`: runs the `handlers` of that rail button (no-op when missing or hidden).
+2. Pass the icon names in every `addRailButton` call.
+3. Status sign (`hud`):
+   - `BackgroundColor3 = Panel`, transparency 0; `UiKit.festive(hud, { garland = false, outset = Festive.ring·k, outsetBottom = 4 })` (wood ring fully outside the box except 8 px at the bottom; clear of the toast row).
+   - `chip()`: transparent, no card, `TextScaled` with UITextSizeConstraint `ChipSize` (Max `TextSize.Chip`, Min 12).
+   - `setIcon(label, icon, "left", true, "Primary")`: CashLabel cash, ReputationLabel reputation, DayLabel clock.
+   - LotStatusLabel is the pill: `setCardKind(label, "tint", state)` with state Valid (open), Gold (paused), Muted (closed), set where `updateReady` sets the text; text Cream with `TextOutline`. Fallback fill = the state colour.
+   - SaveStatus: transparent, no card, TextColor3 Muted.
+4. Reputation text `tostring(math.floor(summary.reputation))`.
+5. Day with clock: `currentDay: number?` set in `renderChips`; `updateDayChip()` sets `hudDayUnknown` or `localizedFormat("hudDayClock", currentDay, UiTheme.clockText(Lighting.ClockTime))` only when changed; called from `renderChips` and `Lighting:GetPropertyChangedSignal("ClockTime")`. `DayNight.client.lua` untouched.
+6. Hide HUD: `setHudHidden` keeps the icon `hide` and updates the text as today.
+7. Mini cards (UiController, in `gui`):
+   - Buttons `MiniAdvent` and `MiniDaily` from `UiKit.button(gui, name, "", colors.Row)` with `UiKit.setButtonKind(button, "card")`, `snowCap(button, 10)`, `iconBadge` (calendar / gift, 36 px, fill Red) at (10, 12), labels `Title` (Body, DarkText) at (56, 8, w−64, 22) and `Sub` (Small, Muted) at (56, 32, w−64, 18).
+   - Visible: Advent when `AdventButton` is visible and player attribute `AdventClaimable` > 0 (Sub `miniAdventSub` with that count); Daily when `DailyClaimable == true` (Sub `miniDailySub`); both hidden when `UiKit.heldModal() ~= nil` or no box. Boxes from `miniCardBoxes(m, shownCount)` in `onLayout` and on attribute/modal changes.
+   - Press: `UiKit.pressRail("AdventButton")` / `UiKit.pressRail("QuestsButton")`.
+8. Toast (WorldLabels): `setCardKind(toast, "pill")`; `iconBadge(toast, "place", 28, "Valid")` at (8, 8); UIPadding left 44. `animateToast` (VIBE4c step 10) fades it.
 
 ## Tests (headless)
 | Test case file | Test name | Asserts |
 |---|---|---|
-| UiIcons_Test | Lot Manager tabs have icons (new) | every `UiTheme.LotManagerTabs[i].icon` is a string and `UiIcons.get(icon) ~= nil` |
+| UiTheme_Test | clock text (new) | 0 → "0:00"; 14.5 → "14:30"; 23.99 → "23:50"; 24.2 → "0:10" |
+| UiTheme_Test | HUD chips fill the strip (new) | 1920×1022: widths 116, 72, 136, 100; strip 442 |
+| UiTheme_Test | mini cards stay clear (new) | every MATRIX size: compact → 0 boxes; else each box inside the screen, not overlapping hud, toast, tutorial bar or rail; 1920×1022 → 2 boxes for count 2 |
+| Localization_Test | HUD and Lot Manager keys | add the keys above; `format("en","hudDayClock",2,"14:30") == "Day 2 · 14:30"` |
+| UiTheme_Test | existing HUD, rail, baseline tests | unchanged, PASS |
 
-## Playtest (Studio, via playtester; queued for CM2-RC5)
-1. Open each window from the rail (Lot Manager, Shop, Quests, Advent if open, Event if active, Saves, My team, Find players, Music): each `Title` has a child `Icon`; `probe ""` → 0 problems with that window open.
-2. Lot Manager: press `Tab_Pricing` → its `Icon` parts are Gold, `Tab_Supplier`'s are DarkText.
-3. Tutorial (fresh save, `resetTutorial`): the arrow still targets `LotManagerButton`, then `Tab_Supplier` and `AddRecommended`/`OrderTrees` (names unchanged).
-4. Phone readings → CM2-UIP.
+## Playtest (Studio; queued for CM2-RC5)
+1. Smoke; `probe ""` → 0; `statusTop > chipsBottom`.
+2. `ChristmasMarketUI/Hud/DayLabel.Text` matches `Day <n> · <h>:<mm>` and changes within 60 s.
+3. Press `HudRailUI/Rail/ShopButton` → its `IconBadge` tint Header; close → Sand.
+4. `HideHudButton` twice → HUD and snow as in CM2-V2-HIDE.
+5. With `DailyClaimable` true (fresh save): `ChristmasMarketUI/MiniDaily` visible; press → Quests opens and the card hides.
+6. Phone readings (667×317, 666×374) → CM2-UIP.
 
 ## Acceptance
-- Standard checks; headless 866/866 (865 + 1); `ui_scan` 0; `rojo build`.
-- No server, remote, save or layout-math change. After this part CM2-VIBE4 Accept (a)–(f) are met headlessly; the Studio parts wait for CM2-RC5 and the phone parts for CM2-UIP.
+- Standard checks; headless = previous + 3; `ui_scan` 0; `rojo build`.
+- Phone baselines unchanged; no remote, server or `DayNight` change.
 
 ## Out of scope
-Glyph-only buttons keep their glyph and get no icon: PlotPicker Prev/Next (◀ ▶) and Music Down/Up (- +).
-New window layouts or merged windows; tutorial copy.
+A lot open/close switch (needs a server action; owner call); merging Team and Find players.

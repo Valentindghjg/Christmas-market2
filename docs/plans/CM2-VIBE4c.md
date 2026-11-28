@@ -1,84 +1,103 @@
-# CM2-VIBE4c — Status card and rail hierarchy
+# CM2-VIBE4c — v2 tokens, FredokaOne and the skin kit (chunky buttons, cards, fallback)
 
-Written by: `planner` (Opus 5.5). Implemented by: `implementer-high`. Reviewed and committed by: `reviewer`. Part 3 of 5 of CM2-VIBE4; depends on CM2-VIBE4b. Worktree `.claude/worktrees/vibe4-ui`, branch `ui/vibe4`.
-Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
+Written by: `planner` (Opus 5.5). Implemented by: `implementer-high`. Reviewed/committed by: `reviewer`. Part 3 of 7 of CM2-VIBE4; needs VIBE4b. Worktree `.claude/worktrees/vibe4-ui`, branch `ui/vibe4`. Replaces the old 4c (HUD logic now in 4e).
+Rule: everything below is decided; if something is missing, the implementer stops and reports.
 
 ## Goal
-The top-right pills become one status card: cash, reputation, day with clock, and the lot state, with the company and plot line below. The rail gets icons, a clear primary group (Lot Manager, Shop, Quests, Event, Advent) above a quieter secondary group, and marks the window that is open. "Team" and "Teammates" become "My team" and "Find players" (grouped, not merged).
+Kit buttons and cards show the Figma 9-slice skins (chunky lip, pressed image, text 2 px down on press, outlined white text on caramel/cranberry), FredokaOne and the v2 palette. Until an image loads (or if it fails, or `UiAssets.Enabled` is false) the control keeps the flat code look: never blank.
 
 ## Source of truth
-Backlog CM2-VIBE4 Accept (a), (b), (d), (e); owner chat 2026-11-28 (no hierarchy, Team/Teammates duplicate). Not merged: TeamPanel and TeammateFinder are separate client scripts with separate modal IDs; merging them would rewire two windows without changing what the player can do, so they stay two entries that sit next to each other (orders 60, 70) with distinct names. No Open/Closed switch: the server has no open/close action (the chip mirrors `CompanyReady`/`CompanyError`), and remotes are out of scope, so the card shows the state as a read-only badge.
+Owner chat 2026-11-28 (v2, "exactly from Figma"); `assets/ui/src/ui_v2_spec.md` (Palette, Type, Chunky button). Supersedes VIBE4a palette, fonts, radii; its hover/press logic stays.
 
 ## Implementer tier
-Tier: M. Reason: HUD card composition, a clock bound to Lighting, rail tier styling and active state through the modal coordinator.
+Tier: M. Reason: image loader plus a text proxy and skin state kept in sync across fill, hover, press, disabled, selected; no saves, money or remotes.
 
 ## Skill checks
-- gui: the card stays inside the existing `hud` box (442×74 baseline kept); chips keep their names (`CashLabel`, `ReputationLabel`, `DayLabel`, `LotStatusLabel`, `SaveStatus`) for the probe readings and CM2-S2.
-- gui: rail buttons stay 44 px high; the layout math is unchanged; text wraps rather than clips (`probe` 0).
-- gui: the state is never colour alone (dot plus word; active rail = fill plus outline plus caramel icon).
-- input: key U (hide HUD) and M (Lot Manager) unchanged.
-- localization: new keys in en and de; numbers stay player text (`AutoLocalize = false`).
+- gui: skins lie inside the box (no layout/baseline change); tap targets ≥ 44 px; `probe` 0.
+- gui: fallback first: complete without its image; the skin appears only after `PreloadAsync` Success.
+- gui: states are not colour alone: pressed = pressed image + 2 px text shift; selected = active skin + kept 2 px outline value; disabled = disabled image + Muted text.
+- input: hover/press only via the existing `InputBegan/Ended` path; decorations `Active`/`Interactable` false.
+- localization: no new strings; the proxy copies `AutoLocalize`.
+- luau: `--!strict`; `ui_scan` 0 (no literal colours, fonts, sizes, `rbxassetid` in `src/client`).
 
 ## Files
 | File | New/Change | Purpose |
 |---|---|---|
-| src/shared/UiTheme.lua | Change | chip widths, `clockText` |
-| src/shared/Localization.lua | Change | `hudDayClock`; labels |
-| src/client/UiKit.lua | Change | `shadow`, rail icons/tiers/active |
-| src/client/UiController.client.lua | Change | status card |
-| src/client/{ShopPanel.client, QuestPanel, EventShopPanel, AdventPanel, SavePicker.client, TeamPanel.client, TeammateFinder.client, Music.client}.lua | Change | pass the icon name to `addRailButton` |
-| tests/studio/Cases/UiTheme_Test.lua, Localization_Test.lua | Change | |
+| src/shared/UiTheme.lua | Change | palette, fonts, radii, `Skin` |
+| src/shared/UiStyle.lua | Change | skin rules |
+| src/client/UiSkins.lua | New | preload and ready state |
+| src/client/UiKit.lua | Change | skins, proxy, probe, hook |
+| tests/studio/Cases/UiStyle_Test.lua, UiTheme_Test.lua | Change | |
 
 ## Data and config
-- `CHIP_DEFS` widths: Cash 116, Reputation 72, Day 136, Lot 100 (sum 424 plus 3 × 6 gaps = 442 = `FULL_STRIP_WIDTH`, unchanged).
-- `function UiTheme.clockText(clockTime: number): string`: `h = math.floor(clockTime) % 24`, `m = math.floor((clockTime % 1) * 6) * 10`, returns `string.format("%d:%02d", h, m)` (24 h, 10-minute steps so the text does not tick every frame).
-- Localization en/de: `hudDayClock = "Day %d · %s"` / `"Tag %d · %s"`; `teamButton = "My team"` / `"Mein Team"`; `finderButton = "Find players"` / `"Mitspieler finden"`. The other keys stay (`hudReputation` stays defined but is no longer used).
-- Rail tiers: order < 50 → primary (fill Panel, font `fontFace("Title")`, TextSize Body, or Small when the box is narrower than 100 px); order ≥ 50 → secondary (fill Row, font `fontFace("Light")`, TextSize Small).
-- Rail icons (name → icon): LotManagerButton lotManager, ShopButton shop, QuestsButton quests, EventButton event, AdventButton advent, SavesButton saves, TeamButton team, FinderButton finder, MusicButton music, HideHudButton hideHud (showHud while hidden).
-- Modal → rail button: LotManager → LotManagerButton, Shop → ShopButton, Quests → QuestsButton, Event → EventButton, Advent → AdventButton, Team → TeamButton, Finder → FinderButton, Music → MusicButton.
+`UiTheme.Colors` (RGB, PROVISIONAL, Figma palette; "(new)" = added key):
+
+| Key | RGB | Key | RGB |
+|---|---|---|---|
+| Panel | 255,248,236 | Gold | 142,85,25 |
+| Cream, Toast, Row | 255,251,244 | GoldText | 107,63,20 |
+| ListWell, SandHover | 234,217,188 | Header | 178,113,38 |
+| Sand | 244,230,204 | Primary | 200,131,47 |
+| Selected | 255,235,200 | Red | 178,58,50 |
+| Disabled | 240,228,206 | Valid | 95,138,90 |
+| DarkText, Shadow | 58,42,28 | Brick (new) | 168,85,63 |
+| Muted | 107,88,69 | Wood (new) | 154,106,64 |
+| Placeholder | 150,130,108 | WoodDark (new) | 110,70,38 |
+| Outline | 205,181,140 | PlaqueText (new) | 255,243,223 |
+| TextStroke (new) | 107,63,20 | PlaqueStroke (new) | 78,46,21 |
+| Pine (new) | 63,107,78 | PineTint (new) | 220,235,221 |
+| Snow (new) | 255,255,255 | | |
+
+- Fonts: `UiTheme.Fonts = { Title = { family = FREDOKA, weight = "Regular" }, Body = { family = FREDOKA, weight = "Regular" }, Light = { family = BUILDER, weight = "SemiBold" } }` with locals `FREDOKA = "rbxasset://fonts/families/FredokaOne.json"`, `BUILDER = "rbxasset://fonts/families/BuilderSans.json"`; `fontFace(role)` = `Font.new(Fonts[role].family, Enum.FontWeight[Fonts[role].weight])`.
+- `CornerRadius = { Button = 12, Row = 12, Panel = 14 }`. Strokes, Motion, ClipInset unchanged (still 8).
+- `UiTheme.Skin = { sliceScale = 0.25, compactDecor = 0.5, lip = 4, pressShift = 2, hoverTint = { 244, 244, 244 }, textOutline = 1.5, plaqueOutline = 2.5, z = { frame = -2, decor = -1, skin = 0, text = 1, icon = 2 } }` (PROVISIONAL)
 
 ## Steps
-1. UiKit `shadow(frame: GuiObject): Frame`:
-   - Builds a `backdrop` sibling `<Name>Shadow` (ZIndex frame−1, `ShadowTransparency`) with UICorner `CornerRadius.Panel`.
-   - Mirrors AnchorPoint, Size and Position + `ShadowOffset`, as `window` does; `Visible` follows `frame.Visible` with no fade; destroyed with the frame. `window` stays as it is.
-2. UiKit rail:
-   - `addRailButton(name, textKey, order, iconName: string?)` stores the icon name (attribute `RailIcon`) and sets the tier fill with `setFill`.
-   - In `applyRail`, per visible button: re-run `UiKit.setIcon(button, icon, "left", m.compact)` when the attribute `IconCompact` differs from `m.compact`, then set the attribute; set the tier font and TextSize (this replaces today's TextSize line).
-   - Add `applyRailActive()`. `held = UiKit.heldModal()`; for every rail button `active = MODAL_RAIL[held] == button.Name`; then `setFill(button, if active then colors.Selected else tier fill)`, `setSelected(button, active)`, `setIconAccent(button, active)`.
-   - Call it at the end of `applyRail` and from `UiKit.onModalsChanged`, connected once in `ensureRail`.
-   - Pass the icon names from the table in every `addRailButton` call (UiController for LotManager and HideHud, the eight panels for theirs).
-3. UiController card:
-   - `hud`: BackgroundColor3 Panel, BackgroundTransparency 0, `UiKit.card(hud)`, then set its `Corner` child's CornerRadius to `UDim.new(0, UiTheme.CornerRadius.Panel)`; `UiKit.shadow(hud)`.
-   - `chip()`: BackgroundTransparency 1, no `UiKit.card`, `TextScaled = true` with a UITextSizeConstraint `ChipSize` (Max `TextSize.Chip`, Min 12).
-   - Icons with `setIcon(label, icon, "left", true)`: CashLabel cash, ReputationLabel reputation, DayLabel day.
-   - LotStatusLabel gets a UIPadding with PaddingLeft 22, `TextXAlignment` Left and a child Frame `StateDot`: 8×8, AnchorPoint (0, 0.5), Position `UDim2.new(0, -14, 0.5, 0)`, UICorner 0.5 scale. Its colour is Valid for open, Gold for paused and Muted for closed, set where `updateReady` sets the text.
-4. UiController dividers. Frames `Divider1..3` are children of `hud`: 1×20 px at y 8, Outline colour, one centred in each 6 px gap between shown chips (`x = box.x - 3`); unused dividers are hidden. A Frame `StatusRule` sits at (8, 40), `hud.w − 16` × 1. All are placed in the existing `onLayout`.
-5. SaveStatus: BackgroundTransparency 1; drop its `UiKit.card` call; TextColor3 Muted. Everything else stays.
-6. Reputation chip text: `tostring(math.floor(summary.reputation))`.
-7. Day chip with clock:
-   - Keep `local currentDay: number? = nil`, set in `renderChips` (nil when the summary is not a table or `day` is not a number).
-   - `updateDayChip()`: `hudDayUnknown` when nil, else `localizedFormat("hudDayClock", currentDay, UiTheme.clockText(Lighting.ClockTime))`; it assigns only when the text changed.
-   - Call it from `renderChips` and from `Lighting:GetPropertyChangedSignal("ClockTime")`. UiController only reads Lighting; `DayNight.client.lua` is not touched.
-8. Hide HUD: in `setHudHidden`, also `UiKit.setIcon(hideHudButton, if hidden then "showHud" else "hideHud", "left", currentMetrics.compact)`.
+1. UiTheme: values above (comment "CM2-VIBE4c").
+2. UiStyle (pure):
+   - `LightTextFills = { Primary, Header, Red, Valid }`; `UiStyle.outlined(fill: string): boolean` = same set (white text gets `TextOutline`).
+   - `UiStyle.buttonSkin(fill: string?, state: { selected: boolean, disabled: boolean, pressed: boolean, kind: string? }): string?`, first rule wins: disabled → `btn_disabled`; `kind` "close" → `btn_close`, "card" → `card_lip`; selected → `card_lip_active`; fill Primary or Header → `btn_primary` (`_pressed` when pressed); Red → `btn_close`; Valid → `badge_white` (tinted Valid by the kit); Sand, SandHover, Panel, Row, Cream, Selected → `btn_secondary` (`_pressed` when pressed); else nil.
+   - `UiStyle.pieceLip(piece: string): number` → `Skin.lip` for `btn_*`, `card_*`, `pill_lip`; else 0.
+3. `UiSkins.lua` (client): `start()` once (guard), in `task.spawn`: list `UiAssets.content(name)` of every piece; `ContentProvider:PreloadAsync(list, callback)`; the callback marks `ready[name] = (status == Enum.AssetFetchStatus.Success)`; afterwards `done = true` and fire the listeners. API: `ready(name): boolean`, `content(name): string?` (only when ready), `onReady(fn: () -> ())` (calls at once when done), `report(): { done: boolean, ready: number, failed: { string } }`. UiKit calls `start()` at require.
+4. UiKit `UiKit.skin(target: GuiObject, piece: string?, tint: Color3?)`:
+   - Records `{ piece, tint }` (weak table); applies now if ready, else on `onReady`.
+   - Apply (ready): child ImageLabel `Skin`: `Image = content`, `ScaleType = Slice`, `SliceCenter = Rect.new(slice…)`, `SliceScale = min(Skin.sliceScale × (compactDecor if attribute `KitCompact`), H / (y0 + pixH − y1), W / (x0 + pixW − x1))` (small targets never squash; recomputed on `AbsoluteSize` change), `ImageColor3 = tint or white`, transparent, `ZIndex = z.skin`, Active/Interactable false; covers the box via `cover(target, skin, 0)`.
+   - Also: target `BackgroundTransparency = 1` (original stored once in attribute `KitBgT`); `Outline` stroke `Transparency = 1`; `Shade` gradient `Enabled = false`. For TextLabel/TextButton targets install the proxy (step 5).
+   - `piece == nil` or not ready: remove `Skin` and proxy, restore `KitBgT`, stroke `Transparency = Style.StrokeTransparency`, Shade on, target `TextTransparency = 0`.
+   - `cover(target, child, outset)` (local): reads the target's first UIPadding (0 if none); `Position = UDim2.fromOffset(-padL - outset, -padT - outset)`, `Size = UDim2.new(1, padL + padR + 2·outset, 1, padT + padB + 2·outset)`; re-runs on padding property changes.
+5. Text proxy (local `ensureProxy(target, lip)`):
+   - Child TextLabel `KitText`, `ZIndex = z.text`, transparent, Active/Interactable false, same `AutoLocalize`; covers the box minus `lip` at the bottom (`cover` then `Size.Y.Offset -= lip`).
+   - Mirrors on change: Text, TextColor3, FontFace, TextSize, TextScaled, TextWrapped, TextXAlignment, TextYAlignment, TextTruncate, RichText; clones `UITextSizeConstraint` children (now and on `ChildAdded`). Target `TextTransparency = 1` while the proxy exists.
+   - When `UiStyle.outlined(fill)`: proxy UIStroke `TextOutline` (Contextual, `colors.TextStroke`, Thickness `Skin.textOutline`, attribute `KitTextOutline = true`).
+6. Buttons:
+   - `UiKit.button` calls `refreshButtonSkin(value)` after `decorate`.
+   - Local `refreshButtonSkin(button)` = `UiKit.skin(button, UiStyle.buttonSkin(fillName(hoverBase[button] or button.BackgroundColor3), { selected = KitSelected attr, disabled = KitDisabled attr, pressed = pressed[button], kind = KitKind attr }), tint)`, with tint `colors.Valid` for `badge_white`. Proxy lip = `pieceLip(piece)`.
+   - `setFill`, `setEnabled` and `setSelected` (sets attribute `KitSelected`) call it. `UiKit.setButtonKind(button, kind: string?)` sets `KitKind` and refreshes.
+7. Interaction on skinned buttons (inside `applyInteraction`): hover → `Skin.ImageColor3 = hoverTint` (Valid tint unchanged); idle/release → back; press/touchPress → `pressed[button] = true`, refresh, proxy `Position.Y.Offset += pressShift`; release/idle → false and shift back. UIScale motion unchanged.
+8. Cards: `UiKit.card(frame)` also calls `UiKit.skin(frame, "card_lip")`. New `UiKit.setCardKind(frame, kind: "card" | "cardActive" | "cardSand" | "well" | "pill" | "tint" | "none", tint: string?)` → `card_lip`, `card_lip_active`, `card_sand_lip`, `well_sand`, `pill_lip`, `badge_white` (tinted `colors[tint]`; text targets get Cream text + `TextOutline`, fallback fill `colors[tint]`), nil.
+9. Probe: a Contextual stroke with attribute `KitTextOutline == true` is not reported. Studio hook action `skins` returns `UiSkins.report()`.
+10. `animateToast`: when the toast has `KitText`, tween `KitText.TextTransparency` and `Skin.ImageTransparency` instead of the label's own.
 
 ## Tests (headless)
 | Test case file | Test name | Asserts |
 |---|---|---|
-| UiTheme_Test | clock text (new) | 0 → "0:00"; 14.5 → "14:30"; 23.99 → "23:50"; 24.2 → "0:10" |
-| UiTheme_Test | HUD chips fill the strip (new) | on the 1920×1022 metrics chip widths are 116, 72, 136, 100 and the strip is 442 |
-| Localization_Test | has every HUD and Lot Manager key in English and German | add `hudDayClock`; `format("en","hudDayClock",2,"14:30") == "Day 2 · 14:30"` |
-| UiTheme_Test | existing HUD, rail and baseline tests | unchanged and PASS |
+| UiStyle_Test | text colour follows the fill | Cream on Primary, Header, Red, Valid; DarkText on the other fills |
+| UiStyle_Test | font roles | Title/Body FredokaOne Regular, Light BuilderSans SemiBold |
+| UiStyle_Test | button and tab decorations / card / window / header | radius 12 / 12 / 14 / 12 |
+| UiStyle_Test | button skin (new) | step 2 rules incl. pressed, order disabled > close > selected, unknown fill → nil |
+| UiStyle_Test | piece lip (new) | btn_primary 4, card_lip 4, pill_lip 4, well_sand 0, window_frame 0 |
+| UiTheme_Test | text colour pairs meet WCAG contrast | DarkText ≥ 7 and Muted ≥ 4.5 on Panel, Cream, ListWell, Sand, Selected, Disabled; GoldText ≥ 4.5 on Panel, Selected; Gold ≥ 3 on Panel; drop the Cream-on-Primary/Header pairs |
+| UiTheme_Test | outlined light text (new) | for every `UiStyle.outlined` fill: ratio(Cream, fill) ≥ 3 and ratio(Cream, TextStroke) ≥ 7 |
 
-## Playtest (Studio, via playtester; queued for CM2-RC5)
-1. Smoke; then `probe ""` → 0 problems; `statusTop > chipsBottom`.
-2. Read `ChristmasMarketUI/Hud/DayLabel.Text`: matches `Day <n> · <h>:<mm>` and changes within 60 s.
-3. Press `HudRailUI/Rail/ShopButton` → ShopButton fill = Selected and its `Icon` parts are Gold; close → Panel.
-4. Press `HudRailUI/Rail/HideHudButton` twice → its `Icon` attribute `IconName` goes hideHud → showHud → hideHud; HUD and snow behave as in CM2-V2-HIDE.
-5. Phone readings (667×317, 666×374) → CM2-UIP.
+## Playtest (Studio; queued for CM2-RC5)
+1. Smoke; hook `skins` → `done = true`, `failed` empty (else list the names).
+2. `HudRailUI/Rail/ShopButton` has `Skin` and `KitText`; `interact press` → `btn_secondary_pressed` image, `KitText` 2 px lower; release → back.
+3. `probe ""` → 0 problems with the Shop open and with the Lot Manager open.
 
 ## Acceptance
-- Standard checks; headless 863/863 (861 + 2); `ui_scan` 0; `rojo build`.
-- Phone baselines unchanged; no remote, server or `DayNight` change.
+- Standard checks; headless = previous + 3; `ui_scan` 0; `rojo build`.
+- With every id 0: VIBE4a look in v2 colours, no `Skin` child anywhere.
+- No layout, phone baseline, server or remote change.
 
 ## Out of scope
-A lot open/close switch (needs a server action: follow-up for the backlog, owner call if wanted); merging the Team and Finder windows.
+Parts d–g.

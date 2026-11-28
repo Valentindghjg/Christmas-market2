@@ -102,3 +102,6 @@ Queued for CM2-RC5 (no Studio before RC5): smoke; open each rail window and the 
 
 ## Out of scope
 Icons (4b), HUD card and rail hierarchy (4c), placement bar layout (4d), window icons and tabs (4e).
+
+## Amendment 2026-11-28 (UI v2, owner-approved Figma)
+Done as written (87a1adf, 3324223). The owner then approved the festive v2 look (Figma file tdqR6YjMoXikKkTFAGLCb7). CM2-VIBE4 now runs a → b → c → d → e → f → g: b assets and upload, c v2 tokens and skin kit (replaces this part's palette, fonts and radii; hover/press logic stays), d festive windows and icons, e HUD, f placement bars, g window contents. Step 7 (PRODUCT_SPEC "no uploads, icons in code") is superseded by CM2-VIBE4b step 8. The old b–e plans (code icons, v1 layout) are replaced; their logic decisions (IA, labels, Row/Gap/Return, read-only Open badge, Team and Find players kept separate) moved into e–g.
