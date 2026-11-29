@@ -9,7 +9,7 @@ The game always uses the `ReplicatedStorage.ArtAssets` folder that really holds 
 ## Source of truth
 - Backlog "Current run" point 3 (CM2-ART2); PROGRESS 2026-11-23 CM2-10W entry (Studio line: leftover with 6 childless folders, deleted unsaved).
 - DECISION_LOG row "Empty `ArtAssets`"; backlog PC-7 step 4 (owner deletes the leftover and saves) stays as cleanup and is not changed.
-- `docs/plans/CM2-10W.md` (introduced `ArtLibrary.root` and the step 21 folder count).
+- `docs/archive/plans/CM2-10W.md` (introduced `ArtLibrary.root` and the step 21 folder count).
 
 ## Analysis
 - `ArtLibrary.root` (`src/shared/ArtLibrary.lua`) returns the first `ArtAssets` child with `#GetChildren() > 0`. The leftover has 6 empty subfolders (NPCs, Vehicles, Trees, Buildings, Environment, Props), so it counts; if it comes first, `root` returns it and `MapWorld`/`WorldService` find no art.

@@ -1,6 +1,6 @@
 # Progress log archive: CM2-UISKIN, CM2-RAILSKIN, CM2-HANG41 Phase A and B, CM2-VIBE2B, CM2-UIPOLISH (2026-11-28)
 
-## 2026-11-28 CM2-UISKIN (tier L, plan `docs/plans/CM2-UISKIN.md`)
+## 2026-11-28 CM2-UISKIN (tier L, plan `docs/archive/plans/CM2-UISKIN.md`)
 - Changes: new pure `SkinPreload` state machine (3 rounds, 10 s timeout, retries 4/15 s, reasons per piece); `UiSkins` preloads each piece through an unparented ImageLabel, bounded and reported, one Studio warning on failures; `UiKit.skinWith` waits until settled; `ui_assets.luau moderation`; TEST_PLAN note.
 - Checks (reviewer, temp worktree at HEAD with only the UISKIN files, VIBE2B excluded): stylua OK; selene 0 warnings 0 errors; headless 906 run, 906 passed, 0 failed (896 + 10); `ui_scan` 0 hits; `rojo build default` OK; no `rbxassetid` in `src/client`.
 - Moderation (coordinator): `ui_assets.luau moderation` gave 54 approved, 0 reviewing, 0 rejected, 0 errors.
@@ -16,7 +16,7 @@
 - Not measured (queued in "Studio-Test ausstehend" for the RC6 full run): Advent and Event buttons (hidden: AdventPhase=Before, no event), 1024x710 and phone 667x317 / 666x374 readings (CM2-UIP).
 - Own decisions (implementer): none.
 
-## 2026-11-28 CM2-HANG41 Phase A and B (tier L, plan `docs/plans/CM2-HANG41.md`)
+## 2026-11-28 CM2-HANG41 Phase A and B (tier L, plan `docs/archive/plans/CM2-HANG41.md`)
 - Changes: bounded `Base.invoke` (60/180/400 s per command, FAIL names command and phase), `PlaytestCall`, 30 s `WAIT` heartbeat, smoke step limit 300 s, bounded runner calls, stale-customer block 0 in step 41, `_enter` gives up after `SessionLockWaitSeconds` (10 s) with `CompanyUnavailable` and warns once with the holder traceback, tutorial read inside the pcall, unload with a stuck lock marks the session corrupt (no save, release, `InternalError`), perfProbe and runPlaytest refuse each other, `diagnose` shows lock age, trace, npc live/load, probe, paused, call.
 - Checks (reviewer, isolated worktree at 1684902 plus the 12 HANG41 files): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 915 run, 915 passed, 0 failed (908 + 7); rojo build PASS; implementer's shared-tree run 917/917 (incl. 2 RAILSKIN tests) and `ui_scan` PASS.
 - Studio Phase B (playtester): while perfProbe runs, `runPlaytest` returns "refused: perfProbe running" (hook string; the runner guard prints `REFUSED ProbeRunning`, so the plan's wording is the runner's, same refusal). 3 smoke runs 13/13 PASS (49 s, step 41 gap 3.1; 58 s, gap 3.2; 62 s, gap 3.1); `WAIT 41 30s phase=41 4 queue call=none` in two runs, none past 180 s; no stall, snippet not run; console only the known 203785492 and rojo Lighting warnings.
@@ -25,7 +25,7 @@
 - Follow-up note (not fixed): after the runner aborts a step on its time limit, `PlaytestCall` can stay set (the aborted step's invoke never clears it); the next `invoke` overwrites it, and CLEANUP shows a stale name in the heartbeat.
 - Not committed (VIBE2B, still in test): MapLayout, MapLayout_Test, Steps/Map.lua, MODEL_INTEGRATION.md.
 
-## 2026-11-28 CM2-VIBE2B Natural forest behind and between the lots (tier M, plan `docs/plans/CM2-VIBE2B.md` incl. Amendments 1-3)
+## 2026-11-28 CM2-VIBE2B Natural forest behind and between the lots (tier M, plan `docs/archive/plans/CM2-VIBE2B.md` incl. Amendments 1-3)
 - Changes: `MapLayout` reserve = 4 bands x 4 mixed trees per plot (5 ClusterA, 4 ClusterB, 3 ForestFir in bands 1-3 from `RESERVE_DEALS`, 1,224 orders; band 4 = 4 ForestFir), scale, yaw +-10 and depth varied, band z spread >= 1.0 enforced; gap strips 15 firs with jitter; `WallBack` scales and depth; `footprint` for any yaw; step 56 (h) gates on server frame work.
 - Checks (reviewer, temp worktree at d5c1fff with only the 5 VIBE2B files; UIPOLISH excluded): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 917 run, 917 passed, 0 failed (915 + 2); `ui_scan` 0 hits; `rojo build default` OK. Map 1832 MeshParts / 573 models / 269,220 triangles, world 2,000 / 669 / 284,460.
 - Perf (Amendment 3, clean `perfProbe`, no playtest running): with VIBE2B 3 runs idleMeanFps 60.00-60.01, physicsMs and heartbeatMs <= 0.07; Forest hidden 3 runs the same; the B baseline is at most the 60 fps cap, so the delta is <= 0 %: accept. The earlier 31 fps readings came from playtests and perfProbe running at the same time (CM2-RC5FIX FPS context: Studio client and server share one process).

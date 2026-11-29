@@ -2,7 +2,7 @@
 
 Written by: `planner` (Opus 5.5, high). Implemented by: the agent for the tier below. Playtested by: `playtester` (Sonnet 5.5, medium). Reviewed and committed by: `reviewer` (Opus 5.5, medium). Pipeline: skill `cm2-task`.
 Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
-Split: launch order 17 (CM2-G12, covers CM2-36 part) = **CM2-G12a** (this plan: day/night, day counter, night arrivals, lights) + **CM2-G12b** (`docs/plans/CM2-G12b.md`: four leaderboards). G12b does not depend on G12a; run G12a first.
+Split: launch order 17 (CM2-G12, covers CM2-36 part) = **CM2-G12a** (this plan: day/night, day counter, night arrivals, lights) + **CM2-G12b** (`docs/archive/plans/CM2-G12b.md`: four leaderboards). G12b does not depend on G12a; run G12a first.
 
 ## Goal
 Every save has its own game day of 18 minutes (12 min day, 6 min night) that runs only while the save is loaded. The HUD shows "Day N" from the server, the sky follows the save's clock on each client, fewer customers arrive at night and street lamps and plot lights glow at night.

@@ -7,7 +7,7 @@ Rule: everything below is decided. If something is missing, the implementer stop
 The reserve behind each lot, the plot-gap strips and the back wall read as a natural forest (mixed art, uneven spacing, varied size and turn) instead of rigid identical rows. Hide rule, sight lines, clearances and budgets stay intact.
 
 ## Source of truth
-Owner, chat 2026-11-28 22:15, Studio screenshot of plot 1: "Den Rest der dichten Bäume hast du gut gemacht, aber zwischen den Huts, was für eine Scheiße ist das? Also, das sieht komplett kacke aus mit diesen Baumreihen." Fix to CM2-VIBE2 before RC6 (`docs/plans/CM2-VIBE2.md`, MODEL_INTEGRATION "Forest wall (CM2-VIBE2)"). Totals from CM2-VIBE3W. All new values PROVISIONAL (engineering).
+Owner, chat 2026-11-28 22:15, Studio screenshot of plot 1: "Den Rest der dichten Bäume hast du gut gemacht, aber zwischen den Huts, was für eine Scheiße ist das? Also, das sieht komplett kacke aus mit diesen Baumreihen." Fix to CM2-VIBE2 before RC6 (`docs/archive/plans/CM2-VIBE2.md`, MODEL_INTEGRATION "Forest wall (CM2-VIBE2)"). Totals from CM2-VIBE3W. All new values PROVISIONAL (engineering).
 
 ## Implementer tier
 Tier: M. Reason: seeded world generation with retry and constraint logic in `MapLayout`; no save, money, inventory or remote changes; no new geometry.

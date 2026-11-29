@@ -6,7 +6,7 @@ Written by `planner` (Opus 5.5); pipeline `cm2-task`. All decided; anything miss
 No outline, hover growth or row is cut at a window, tab-bar or list edge on desktop; the probe measures it.
 
 ## Source of truth
-Backlog CM2-UICLIP (a)–(e); DECISION_LOG 2026-11-28 "UI clipping…" (a); builds on `docs/plans/CM2-UIFIX.md` (adecbe8). Owner screenshot causes:
+Backlog CM2-UICLIP (a)–(e); DECISION_LOG 2026-11-28 "UI clipping…" (a); builds on `docs/archive/plans/CM2-UIFIX.md` (adecbe8). Owner screenshot causes:
 - Tabs sit at x 0 in the `TabBar` ScrollingFrame; "Buy trees"/"Sell back" at y 0 in `Page_Supplier`.
 - "+"/"MAX": stroke plus hover growth (1.05 from anchor 0,0, so 15 px on a 300 px button) under the 6 px overlay bar.
 - Last row: the canvas has no room for the stroke.

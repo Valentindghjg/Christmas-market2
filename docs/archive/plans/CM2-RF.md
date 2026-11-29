@@ -150,7 +150,7 @@ No config, schema, DataStore key, error code, remote or localization change.
 No test is added, changed or removed. `lune run tests/headless/run.luau` prints `[SUMMARY] 405 run, 405 passed, 0 failed` after part 1 and after part 2. The SaveSlotService, CoopSave, CrossServer, TeammateFinder and Playtest cases cover the moved code unchanged.
 
 ## Playtest (Studio, via playtester)
-Tier L → test now. In the same run, also run the queued CM2-13a steps 3–4 (`docs/plans/CM2-13a.md`). Studio instance id: `eca6b61c-4147-497a-93d2-6055d0d96c84`. A 1x1 viewport is fine; nothing here needs a screenshot.
+Tier L → test now. In the same run, also run the queued CM2-13a steps 3–4 (`docs/archive/plans/CM2-13a.md`). Studio instance id: `eca6b61c-4147-497a-93d2-6055d0d96c84`. A 1x1 viewport is fine; nothing here needs a screenshot.
 0. Edit mode, Rojo synced to the implementation commit: `ServerScriptService.Server.Services` holds `SaveSlotShared`, `SaveSlotPicker`, `SaveSlotTeam` and `SaveSlotCrossServer`; `ServerStorage.UnitTest.Playtest` holds `Support` (Base, Saves, Fixtures) and `Steps` (Core, Saves, RowFill, Npc, Soak); the `RunPlaytest` source contains `BUILD = "cm2-rf"`. If any of these is missing, the sync is stale (as in PC-5): the run is BLOCKED, not FAIL.
 1. Start Play. The server Output shows no error that mentions SaveSlot or "defined twice", and the player gets `ProfileReady = true` within 30 s.
 2. `runPlaytest {mode="full"}` → `SUMMARY mode=full steps=41 pass=41 fail=0 skip=0 … result=PASS`. Step 01 reports at least 405 run, and 21 `ART_ASSETS` passes. Output has no `playtest context has no field`, no `playtest module missing` and no `[ART]` warning. This also covers CM2-13a steps 3–4.

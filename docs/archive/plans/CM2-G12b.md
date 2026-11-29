@@ -2,7 +2,7 @@
 
 Written by: `planner` (Opus 5.5, high). Implemented by: the agent for the tier below. Playtested by: `playtester` (Sonnet 5.5, medium). Reviewed and committed by: `reviewer` (Opus 5.5, medium). Pipeline: skill `cm2-task`.
 Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
-Split: launch order 17 (CM2-G12) = **CM2-G12a** (`docs/plans/CM2-G12a.md`, day/night) + **CM2-G12b** (this plan). Runs after G12a (no code dependency; BUILD and step numbers follow G12a).
+Split: launch order 17 (CM2-G12) = **CM2-G12a** (`docs/archive/plans/CM2-G12a.md`, day/night) + **CM2-G12b** (this plan). Runs after G12a (no code dependency; BUILD and step numbers follow G12a).
 
 ## Goal
 The four boards on the village square show the worldwide top 10 for Cash earned, Reputation, Hours played and Robux spent, plus a "You" row with the viewer's rank (top 100) and value. Writes go to OrderedDataStores from a server cache, at most once per entry per 120 s, within the ordered write budget.

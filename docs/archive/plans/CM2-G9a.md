@@ -2,7 +2,7 @@
 
 Written by: `planner` (Opus 5.5, high). Implemented by: the agent for the tier below. Playtested by: `playtester` (Sonnet 5.5, medium). Reviewed and committed by: `reviewer` (Opus 5.5, medium). Pipeline: skill `cm2-task`.
 Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
-Split: launch order 16 (CM2-G9, covers CM2-29/30/31/G19) = **CM2-G9a** (this plan: config, save, actions, world, G19 check) + **CM2-G9b** (`docs/plans/CM2-G9b.md`: Land tab UI, Employees "Standby"). G9b depends on G9a.
+Split: launch order 16 (CM2-G9, covers CM2-29/30/31/G19) = **CM2-G9a** (this plan: config, save, actions, world, G19 check) + **CM2-G9b** (`docs/archive/plans/CM2-G9b.md`: Land tab UI, Employees "Standby"). G9b depends on G9a.
 
 ## Goal
 A save buys 6 lot expansions (the lot grows backwards, reserve firs vanish, the fence moves back), parking tier 2 and the HQ tiers Timber Pavilion, Alpine Hut and Mountain Chalet with cash, each purchase exactly once even under double requests; HQ 4 unlocks the Lot Manager hire, HQ 4 + Lot Manager unlocks the Elf Workshop ("Coming soon"). The summary carries every requirement with progress from the same function the purchase uses.
@@ -157,7 +157,7 @@ Expected: `lune run tests/headless/run.luau` → **562** run, 0 failed (544 + 10
 - Full run 60/60; Studio server steps not deferred.
 
 ## Out of scope
-- **CM2-G9b** Land tab UI and the Employees "Standby" text (`docs/plans/CM2-G9b.md`).
+- **CM2-G9b** Land tab UI and the Employees "Standby" text (`docs/archive/plans/CM2-G9b.md`).
 - **CM2-G9c** (proposed, L): the Lot Manager as a visible avatar at the HQ computer that orders trees by itself (spends cash).
 - **CM2-G9d** (proposed, L + MODEL): HQ unlock content: the new species per tier (names, wholesale by the 5 × rule, supplier rows, tree models) and the 2nd/3rd checkout station with its queue.
 - HQ art (CM2-13W), per-tier KeepClear, movable HQ (CM2-32/33), balance values (CM2-28).

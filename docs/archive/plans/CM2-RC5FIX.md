@@ -38,7 +38,7 @@ Tier: L. Reason: bug whose cause is not yet known (soak FPS regression and an NP
 | `tests/studio/Playtest/Steps/Soak.lua` | Change | B1 only |
 | `src/server/Services/MapWorld.lua` | Change | B2 only |
 | `docs/MODEL_INTEGRATION.md`, `docs/DECISION_LOG.md`, `docs/PROGRESS.md` | Change | A6, B docs |
-| `docs/plans/CM2-VIBE3W.md` | Done by planner | step 61 wording |
+| `docs/archive/plans/CM2-VIBE3W.md` | Done by planner | step 61 wording |
 
 ## Phase A (implement first; reviewer commits it alone)
 

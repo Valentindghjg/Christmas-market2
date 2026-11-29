@@ -2,7 +2,7 @@
 
 Written by: `planner` (Opus 5.5, high). Implemented by: the agent for the tier below. Playtested by: `playtester` (Sonnet 5.5, medium). Reviewed and committed by: `reviewer` (Opus 5.5, medium). Pipeline: skill `cm2-task`.
 Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
-Part 2 of launch order 16. **Depends on CM2-G9a** (`docs/plans/CM2-G9a.md`).
+Part 2 of launch order 16. **Depends on CM2-G9a** (`docs/archive/plans/CM2-G9a.md`).
 
 ## Goal
 The Land tab shows the lot, parking and HQ ladders with every requirement and its progress as the server checks it, buys the next step with a two-tap confirm, and shows the Elf Workshop's requirements with "Coming soon".

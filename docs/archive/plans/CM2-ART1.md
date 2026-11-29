@@ -8,7 +8,7 @@ Every path the art pipeline hands to Blender is absolute and lies under the work
 
 ## Source of truth
 - Backlog MODEL section, CM2-ART1 entry; PROGRESS 2026-11-22 CM2-12 entry ("Tooling defect").
-- MODEL_INTEGRATION "Asset pipeline (CM2-AP)"; `docs/plans/CM2-AP.md` (CLI, tests N/V/O/S/R/B).
+- MODEL_INTEGRATION "Asset pipeline (CM2-AP)"; `docs/archive/plans/CM2-AP.md` (CLI, tests N/V/O/S/R/B).
 - PC-5 step 4: the owner deletes `C:\assets`. This task never reads into, writes, moves or deletes anything in `C:\assets`.
 
 ## Analysis

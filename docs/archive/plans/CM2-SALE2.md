@@ -7,7 +7,7 @@ Rule: everything below is decided. If something is missing, the implementer stop
 A small starter lot sells: a customer also buys a tree that is not its exact species and size when it fits its budget (with less interest), and the variety and stock factors start gentler. A fresh 6-tree Douglas lot converts about 19 % of visits instead of 1.1 %, while a full assortment stays where it was (about 30 % at reputation 90).
 
 ## Source of truth
-- Backlog CM2-SALE2 entry (section "Follow-up tasks (created 2026-11-25 from CM2-SALE1)") and `docs/plans/CM2-SALE1.md` "Cause" and "Out of scope".
+- Backlog CM2-SALE2 entry (section "Follow-up tasks (created 2026-11-25 from CM2-SALE1)") and `docs/archive/plans/CM2-SALE1.md` "Cause" and "Out of scope".
 - PRODUCT_SPEC "Exact prices and demand are data-driven and tuned later" (engineering decides PROVISIONAL values).
 - GAME_DESIGN §4 (conversion score already names `baseSpeciesInterest`; "Prevent guaranteed purchases and runaway income") and §5 (seeded preference, budget).
 - DECISION_LOG 2026-11-25 "Tutorial customer and pick diagnostics, CM2-SALE1" (the tutorial guarantee stays as it is).

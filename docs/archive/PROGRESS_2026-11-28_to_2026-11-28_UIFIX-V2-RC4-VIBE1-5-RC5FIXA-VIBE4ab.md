@@ -18,7 +18,7 @@ Moved unchanged from [../PROGRESS.md](../PROGRESS.md) on 2026-11-28.
 - Note: Tutorial `lotManagerButton()` finds nothing while the HUD is hidden (button stashed), harmless; HUD probe must be run after showing again.
 - Studio: deferred (batch), runs inside CM2-RC4 (texture load, snow, key U, rail shows only "Show HUD", probe 0, SLIM9 warning only in the Trees step); queued in "Studio-Test ausstehend". Not run.
 
-## 2026-11-28 CM2-V2-ORD Recent orders with status (launch item 0c, tier M, plan `docs/plans/CM2-V2-ORD.md`)
+## 2026-11-28 CM2-V2-ORD Recent orders with status (launch item 0c, tier M, plan `docs/archive/plans/CM2-V2-ORD.md`)
 - Changes: new `src/shared/OrderStatus.lua` (group, session memory, status), `deliverySummary` adds read-only `groupId`, `createdAt`, `cost` (`wholesaleFor * quantity`, same table `SupplierCart` charges with) and `arrivesIn`, list cap `GameConfig.MaxOpenOrders`; `Supplier.RecentOrders = 4`; `supplierPanelLayout` optional third arg `orderRows`; Supplier tab block (4 rows, title); 4 strings en/de.
 - Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 845 run, 845 passed, 0 failed (836 + 9); ui_scan 0 (implementer); rojo default build PASS.
 - Security: summary stays `{}` payload, own company only, read-only; no new remote, save field or validation; payload grows by 4 small fields per entry, at most `MaxOpenOrders` entries.
@@ -26,7 +26,7 @@ Moved unchanged from [../PROGRESS.md](../PROGRESS.md) on 2026-11-28.
 - Studio: deferred (batch), runs inside CM2-RC4 (probe 0, Preparing -> In Transit -> Delivered, save switch clears rows); queued in "Studio-Test ausstehend". Not run.
 
 
-## 2026-11-28 CM2-V2-HIDE rail fix (tier S, plan `docs/plans/CM2-V2-HIDE.md` incl. Amendment 1; found by the CM2-RC4 Studio run)
+## 2026-11-28 CM2-V2-HIDE rail fix (tier S, plan `docs/archive/plans/CM2-V2-HIDE.md` incl. Amendment 1; found by the CM2-RC4 Studio run)
 - Changes: scrolling desktop rail (`UiTheme.RailScrollBar` 4, `HudLayout.railCanvas`, 130 px buttons while it scrolls, explicit `CanvasSize`, `CanvasPosition` reset), pure `UiTheme.fitsScroll` (bar subtracted once from the frame box) used by `probeGui` and `probeRail` through the UiKit wrapper. Plan A1.3 text corrected to the readings used (y 135 and 490).
 - Checks (reviewer): stylua PASS; selene 0 errors, 0 warnings, 0 parse errors; headless 848 run, 848 passed, 0 failed (845 + 3 tests); ui_scan 0 (implementer); rojo default build PASS.
 - Studio (playtester, 924x612, rail 12,166 148x376, canvas 406, scrolls): state reset (bays 4 -> 0 via sell-back), smoke 13/13; HUD probe shown problems 0 (railLeft 18); click HideHudButton at the bottom -> hidden 9/9, problems 0; click Show -> 8 buttons back, problems 0; hover probe 0 (hover state not independently confirmed); key U both ways problems 0; Supplier probe 0. Clicks by instance path.
@@ -47,19 +47,19 @@ Moved unchanged from [../PROGRESS.md](../PROGRESS.md) on 2026-11-28.
 - Studio: deferred (batch), runs inside CM2-RC5 (client readings at ClockTime 14 and 22, NightLight, snow rate 60, step 61, probe 0; note the `rojo serve` Technology caveat). Not run, nothing claimed.
 - Studio finding (batch run 2026-11-28, live `rojo serve`): base lighting values blend correctly (day Ambient 90,95,110, OutdoorAmbient 150,145,140, Exposure -0.15; night 60,70,100, 70,80,110, 0.35; step 61 NightLights on at night). The Lighting children CM2Atmosphere, CM2ColorCorrection, CM2Bloom, CM2SunRays and Brightness 2.2 are not applied in that session (DayNight warns "Lighting.CM2... missing"); `rojo build default.project.json` contains them (known rojo-serve caveat, the release build carries them). RC5 must verify them in a place built with `rojo build` (or after restarting `rojo serve`); queue line updated.
 
-## 2026-11-28 CM2-VIBE2 Dense forest wall and warm lot ground (tier M, plan `docs/plans/CM2-VIBE2.md`)
+## 2026-11-28 CM2-VIBE2 Dense forest wall and warm lot ground (tier M, plan `docs/archive/plans/CM2-VIBE2.md`)
 - `MapLayout`: reserve of 4 rows ForestClusterA per lot (60 trees), 96 plot-gap firs, `WallBack`/`WallWest`/`WallEast` near walls, 8 foreground firs, far zones at scales 1.45-1.75; ForestFir 116, ForestClusterA 140, ForestClusterB 20, RockCluster 24. Lot ground and expansion pad use palette `LotStraw` (206,172,116, Sand). Values and the VIBE5 bound (fir w <= 8.82): MODEL_INTEGRATION "Forest wall (CM2-VIBE2)".
 - Orchestrator-accepted deviations: map triangle cap 290,000 (measured 285,540; 533 models, 1,794 MeshParts), foreground trees at the approach road, square side and north-east, straight-on sight-line projections (max gap 1.89 < 2.0), fir width constraint for VIBE5. Own decisions (minor): local `RESERVE_ROWS`, extra `sightGap` test (+7), `FAR_SCALES`, BK zone order, test helpers, rounded RGB compare.
 - Checks (reviewer, final tree with VIBE3): stylua PASS; selene 0/0/0; headless 862 run, 862 passed, 0 failed; ui_scan 0 hits; `rojo build` default and release OK; `art.luau verify` 67 integrated, 0 pending, 0 failed.
 - Studio (fresh Play, gates: 533 pieces, palette keys, 6 models): step 56 PASS (pieces 533, overlaps 0, fps 60); 57 PASS (hidden 0,1,2,3,4,4,4; LotGround 6/6 rgb 206,172,116 Sand; expansion pad same colour); 37, 40, 59, 66, 69, 73 PASS; 21 PASS ("67 blender models ... 0 failed"); 61 PASS (63 lights). No failed or blocked step.
 
-## 2026-11-28 CM2-VIBE3 Bush, grass tuft and stump art (tier MODEL, quality B, plan `docs/plans/CM2-VIBE3.md`)
+## 2026-11-28 CM2-VIBE3 Bush, grass tuft and stump art (tier MODEL, quality B, plan `docs/archive/plans/CM2-VIBE3.md`)
 - Six original Blender models with build scripts, `.blend`, previews and `.rbxm`: `Environment/BushA` 320/360 tris, 3 MP; `BushB` 240/280, 3; `BushC` 160/200, 3; `GrassTuftA` 54/80, 1; `GrassTuftB` 66/80, 1; `Stump` 254/260, 3. Uploaded through Open Cloud and normalized (asset version 2). Palette keys `BushGreen`, `BushGreenShade`, `GrassDry`. Sizes, colliders and the placement contract for CM2-VIBE3W: MODEL_INTEGRATION "Greenery (CM2-VIBE3)"; round changes: DECISION_LOG.
 - Renders: `assets/art/previews/Environment/*.png` (three-quarter view). Rounds: bushes 2, tufts 1, stump 3. Self-review against `docs/art/quality-reference/` (tier B), all 7 points PASS (flat-shaded facets, lumpy lobes with light, shade and snow, closed silhouettes, natural greens, ground pivot at the footprint centre, front -Y, budgets held).
 - Checks (reviewer, final tree): stylua PASS; selene 0/0/0; headless 862/862 passed; `art.luau verify` 67 integrated, 0 pending, 0 failed; `art_pipeline.luau` 22/22; `rojo build` default and release OK.
 - Studio (batch run 2026-11-28): the plan's steps 1-2 PASS (6 models present, `art.luau`/step 21 "67 blender models ... 0 failed"). No world wiring (CM2-VIBE3W).
 
-## 2026-11-28 CM2-VIBE3W Greenery and string lights in the world (tier M, plan `docs/plans/CM2-VIBE3W.md` incl. Amendment 1)
+## 2026-11-28 CM2-VIBE3W Greenery and string lights in the world (tier M, plan `docs/archive/plans/CM2-VIBE3W.md` incl. Amendment 1)
 - Roadside `MapLayout.GREENERY` (26 north entries, 52 pieces, group "Greenery", no shadows); per lot `LotArt.GREENERY` 16 slots built as `LotGreenery` (bush fallback `MapWorld.bushFallback`); tufts never collide. String lights: `LotArt.railBulbs`/`gateBulbs`, `LotFence.StringLights` (art branch) and `LotGate.StringLights`, `NightGlow` tag switched Neon at night by `DayNight.client.lua`, 2 PointLights per fenced lot. New caps 310,000 tris / 2,100 MeshParts / 700 models (the cap covers map + lot greenery; lots, HQs and vehicles, 2,501 MeshParts in the whole world, were never in it).
 - Checks (reviewer, working tree with the modeler's in-progress VIBE5 art untouched): stylua PASS; selene 0/0/0; headless 869 run, 869 passed, 0 failed; ui_scan 0 hits; `rojo build` default OK. Own decisions reviewed (all minor): softenTuft, shared bulb builder, require graph, GREENERY_CODES, types, route test count, boxGap helper.
 - Studio (playtester, fresh Play, gates PASS): smoke + steps 20/20 PASS. Step 56 pieces 585, overlaps 0; 59 bulbs 125 (L0) / 155 (L3) = 5 x (25 + 2L); 61 + 67 night lights; 66, 37, 40, 41, 73 PASS; LotGreenery 16 x 6, roadside Greenery 52, all tufts non-colliding; bulbs day SmoothPlastic with 0 PointLights, night Neon 358 bulbs with 4 PointLights; MeshParts map + greenery 2,012 vs budget 2,054 / cap 2,100. Triangles not measurable in Luau (planned figures only). Expansion 1 -> 2 not run (step 59 covers the bulb counts at every level).
@@ -83,7 +83,7 @@ Moved unchanged from [../PROGRESS.md](../PROGRESS.md) on 2026-11-28.
 - Studio: deferred (batch), RC5 line extended (step 64 TREE_ART incl. the 2 specials, step 21 count 67, step 56 overlaps 0). Not run, nothing claimed.
 - CM2-VIBE5 ticked: B1 27c8a37, B2 21343dd, B3 f53ae47.
 
-## 2026-11-28 CM2-RC5FIX Phase A: instruments, diagnosis pending (tier L, plan `docs/plans/CM2-RC5FIX.md`)
+## 2026-11-28 CM2-RC5FIX Phase A: instruments, diagnosis pending (tier L, plan `docs/archive/plans/CM2-RC5FIX.md`)
 - Phase A instruments only: `StudioTestService` `measureWindows`/`stat` (npcLoadTest refactored, same fields), async `perfProbe` (hides restored in reverse inside `pcall`), `npcRouteProbe`; step 37 vanish detail (lastSeen), step 64 covers 14 combos incl. FrostcrownFir and HollyberrySpruce, step 61 wording aligned (DayNight header, MODEL_INTEGRATION, VIBE3W).
 - Checks: `stylua --check src tests` OK; `selene src tests` 0/0/0; headless 871 run, 871 passed, 0 failed (previous 869 + 2); ui_scan 0 hits; `rojo build` default and release OK. Release has 0 StudioTestService instances and no `perfProbe` text (`release.project.json` globIgnorePaths); the hook installs only under `RunService:IsStudio()`.
 - Studio: Phase A matrix (M0-M6, route probe, step 37 x3) runs next; not run, nothing claimed. No P or D row selected yet; nothing ticked.

@@ -10,7 +10,7 @@ The "typical" price of every tree is 5 × its medium wholesale, and price bounds
 - REFERENCE_GAME_LIVE_TEST §4.3 (OBSERVED): medium price per species; Small = 80 %, Large = 130 %; −5/−1/+1/+5 buttons; card content; typical ≈ 5 × medium wholesale (140/160/184/210); the $82/$96/$105 were a player's settings. §4.1: wholesale table (in `GameConfig.Trees` since CM2-G6).
 - Backlog: original CM2-G7 line (P2) and launch order 7; GitHub CM2-21 (medium prices with S/L multipliers plus an optional auto rule; changes authorized, rate-limited and saved) and CM2-41 (pricing panel with feedback and error cases).
 - PRODUCT_SPEC 2026-11-21: Fidelity (reference numbers adopted), Language (English, full-sentence keys), Platforms (touch first). GAME_DESIGN §4 (manual plus optional automatic pricing, min 50 %, max 250 % of the benchmark).
-- `docs/archive/plans/CM2-G6.md` (Douglas 70/72 PROVISIONAL, left to G7) and `docs/plans/CM2-40.md` (tab contract, UiKit, page layout).
+- `docs/archive/plans/CM2-G6.md` (Douglas 70/72 PROVISIONAL, left to G7) and `docs/archive/plans/CM2-40.md` (tab contract, UiKit, page layout).
 
 ## Implementer tier
 Tier: L. Reason: it changes the server bounds that validate `Pricing.SetMediumPrice`, the default prices of new saves and the customer budget and price checks that decide which sales credit cash (money and remote validation).

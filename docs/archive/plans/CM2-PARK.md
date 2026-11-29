@@ -6,7 +6,7 @@ Written by `planner-high` (Opus 5.5); pipeline `cm2-task`. Everything is decided
 New saves start with 1 space and buy tiers 2, 3, 4 ($400, $1,200, $4,200) in the Land tab; old saves keep every space; a car finding every space taken is held, not dropped; the spaces look like a car park.
 
 ## Source of truth
-Backlog CM2-PARK (a)–(g); DECISION_LOG 2026-11-28 "pre-launch UI, lot layout and parking tiers" (c) + price amendment; `docs/plans/CM2-LOTLAY.md` (CarPark).
+Backlog CM2-PARK (a)–(g); DECISION_LOG 2026-11-28 "pre-launch UI, lot layout and parking tiers" (c) + price amendment; `docs/archive/plans/CM2-LOTLAY.md` (CarPark).
 
 ## Implementer tier
 Tier: L. Reason: save schema 23->24 with migration, a money purchase ladder and NPC arrival concurrency (held arrivals).

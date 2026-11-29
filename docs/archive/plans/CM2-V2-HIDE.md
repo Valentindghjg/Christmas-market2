@@ -6,7 +6,7 @@ Written by `planner` after CM2-RC4. All decided; anything missing: stop and repo
 With "Hide HUD" in the rail, every rail button fits the rail, the HUD probe shows 0 problems (shown and hidden), and the button can be clicked.
 
 ## Source of truth
-Backlog 43 CM2-V2-HIDE (a)-(e) (unchanged behaviour); `docs/plans/CM2-UIFIX.md` (RailInset 6, railLeft 18); `docs/plans/CM2-UICLIP.md` (probe scroll rule); archived DECISION_LOG CM2-40: the rail top `max(m, floor(H*0.3))` clears the chat window and stays.
+Backlog 43 CM2-V2-HIDE (a)-(e) (unchanged behaviour); `docs/archive/plans/CM2-UIFIX.md` (RailInset 6, railLeft 18); `docs/plans/CM2-UICLIP.md` (probe scroll rule); archived DECISION_LOG CM2-40: the rail top `max(m, floor(H*0.3))` clears the chat window and stays.
 
 Cause (RC4 readings; Studio GUI area 1564x554, rail 12,166 148x376 = railMaxHeight):
 - The inset was not lost: `13 = 18 - 5` is the button x minus stroke 2 and hover growth 3.

@@ -10,7 +10,7 @@ The player checks out the customer at the counter with a ProximityPrompt that sh
 - PRODUCT_SPEC 2026-11-21, Gameplay: "Checkout: the player checks out customers manually at the counter until a Cashier is hired."
 - REFERENCE_GAME_LIVE_TEST §3.6 (prompt "Fraser Fir · 7.2 ft · $164 – Check Out", cash credited at once), §3.8 (walk-outs, "Customers who walked out"), §4.4 (Cashier "handles customer checkout"; "No cashiers yet: you run checkout yourself"), §9 G3.
 - DECISION_LOG "Walking customer NPCs, CM2-N1" (reservation, `npcSettle`, "Counter until N2"), G1/G2.
-- Backlog launch order 10 (CM2-N2), the CM2-N1 and CM2-UV notes under it, line 10a (CM2-UVF3). `docs/plans/CM2-N1.md` "Out of scope".
+- Backlog launch order 10 (CM2-N2), the CM2-N1 and CM2-UV notes under it, line 10a (CM2-UVF3). `docs/archive/plans/CM2-N1.md` "Out of scope".
 
 ## Implementer tier
 Tier: L. Reason: money settled exactly once from a new player-triggered path, concurrent player/Cashier triggers, a save schema bump (13 → 14) and new server-side input validation.
