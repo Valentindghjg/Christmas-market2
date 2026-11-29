@@ -27,17 +27,17 @@ Scope: $ARGUMENTS
 ## 1. Start
 1. `git status` and `git log --oneline -5`. Note foreign uncommitted changes and leave them alone.
 2. Read the section **"Für den Owner am PC"** at the top of `docs/CLAUDE_BACKLOG.md`. For each entry, check whether the owner has resolved it (the entry's `Prüfen` field says how, e.g. the Studio MCP answers `list_roblox_studios`, the Rojo plugin is connected, a decision is in DECISION_LOG). Collect what is resolved and what is still open.
-3. If any entry is resolved, or the backlog has no launch order yet (section "Launch order"), start `planner` once: "Refresh `docs/CLAUDE_BACKLOG.md` for a hasseln: mark these PC entries resolved and move them to `Erledigt` with the date: <list>; put their follow-up tasks first in the launch order; [if missing] write the launch order section for the 2026-11-29 / 2026-12-06 target as planned under 'Launch replanning'. Change only docs." Then start `reviewer` with "Docs-only change by the planner for hasseln: check it and commit it." These two steps are the only planning outside a task.
+3. If any entry is resolved, or the backlog has no launch order yet (section "Launch order"), start `planner` once: "Refresh `docs/CLAUDE_BACKLOG.md` for a hasseln: mark these PC entries resolved and move them to `Erledigt` with the date: <list>; put their follow-up tasks first in the launch order; [if missing] write the launch order section for the 2026-11-29 / 2026-12-06 target as planned under 'Launch replanning'; update `docs/BACKLOG_INDEX.md` to match. Change only docs." Then start `reviewer` with "Docs-only change by the planner for hasseln: check it and commit it." These two steps are the only planning outside a task.
 
 ## 2. Pick the next task
 **First: is CM2-SLIM due?** Check the due rules in the section "Recurring task: CM2-SLIM" of `docs/CLAUDE_BACKLOG.md` (owner decision 2026-11-24). If it is due, the next task is `CM2-SLIM` (step 3), before anything else. It counts as a normal task.
 
-Take the first task that meets all of these, in this order of sources: the "Launch order" section, then the milestone sections in dependency order, then the follow-up sections.
-- Not ticked (`- [ ]`) and in scope.
-- Every task in its "Depends on" is done.
-- It is not listed in an open "Für den Owner am PC" entry under `Blockiert`, and it does not need the owner (an owner decision, publication, paid products, Robux or the owner's account). Skip such tasks silently and take the next one.
+**Read the index, not the backlog** (CM2-BLIDX, owner decision 2026-11-27, usage): read `docs/BACKLOG_INDEX.md` and take the first row (column `#`) that meets all of these; then read only that task's entry with `grep -n "<ID>" docs/CLAUDE_BACKLOG.md` (the matching line and its indented sub-lines).
+- In scope, and its status is `ready` or `deps` (never `wip`, `parallel`, `readings`, `owner` or `later` while an earlier row qualifies; `later` rows only after every Gate C row is done or skipped).
+- Every task in its Depends column is done (has no index row).
+- Its PC column is empty or names a resolved "Für den Owner am PC" entry, and it does not need the owner (an owner decision, publication, paid products, Robux or the owner's account). Skip such tasks silently and take the next one.
 - It has not been blocked in this run already.
-If no task qualifies, go to step 6.
+If the index is missing, or its rows and the backlog's open tasks differ (the count check in the CM2-SLIM due rules), the backlog wins: start `planner` to fix the index (docs only), `reviewer` commits, then pick again. If no task qualifies, go to step 6.
 
 ## 3. Run the task
 Invoke the skill `cm2-task` with the task ID and follow it step by step (planner, implementer tier or modeler, playtester, reviewer). Its own rules apply, with these additions:
@@ -52,7 +52,7 @@ Invoke the skill `cm2-task` with the task ID and follow it step by step (planner
 ## 5. Secure and record a blocker
 A blocker is anything the run cannot fix itself after one obvious attempt: a missing tool, no access to Studio, Rojo, the network or an API, a check that fails for outside reasons, foreign changes in needed files, or a question only the owner can answer.
 1. **Secure the work.** Start `reviewer`: "Task <ID> stopped because of <reason>. Run the checks. If they and the review pass, commit to `main` as usual and say what is still missing. If not, commit the current state to a new branch `wip/<ID>` (create it from the current `HEAD`, commit, push it, switch back to `main`), so `main` stays clean. Report the branch and SHA." Nothing unfinished may stay uncommitted, and unfinished code never lands on `main`.
-2. **Record it.** Start `planner`: "Add a blocker to `docs/CLAUDE_BACKLOG.md` for hasseln: <ID>, <reason>, <what was tried>, <WIP branch or commit>. Write it in the section 'Für den Owner am PC' in the exact format of that section, create the follow-up task with goal, dependencies and verifiable acceptance criteria, and place it in the launch order right after the owner fixes it. Change only docs." Then `reviewer`: "Docs-only change by the planner: check and commit."
+2. **Record it.** Start `planner`: "Add a blocker to `docs/CLAUDE_BACKLOG.md` for hasseln: <ID>, <reason>, <what was tried>, <WIP branch or commit>. Write it in the section 'Für den Owner am PC' in the exact format of that section, create the follow-up task with goal, dependencies and verifiable acceptance criteria, and place it in the launch order right after the owner fixes it, with its row in `docs/BACKLOG_INDEX.md`. Change only docs." Then `reviewer`: "Docs-only change by the planner: check and commit."
 3. Continue with step 2. Tasks that need the same missing thing are skipped from now on.
 
 ## 6. Nothing ready
@@ -62,7 +62,7 @@ A blocker is anything the run cannot fix itself after one obvious attempt: a mis
 ## 7. End the run
 The run ends only when: everything in scope is done and verified; the owner says stop; three blockers in a row; or every remaining in-scope task is blocked or waits for the owner.
 0. **Run the Studio queue.** If "Studio-Test ausstehend" in `docs/CLAUDE_BACKLOG.md` lists tasks and Studio is available, start `playtester` with all their plan paths (a batch run, skill `cm2-task` step 3), as the run's one full run (`mode = "full"`, owner decision 2026-11-26), handle failures as that step says, and have the `reviewer` record and commit the result. Nothing deferred may stay untested when Studio could run it.
-1. **Refresh the backlog** unless everything is done. Start `planner`: "Refresh the whole `docs/CLAUDE_BACKLOG.md` after a hasseln, assuming the owner will resolve every open 'Für den Owner am PC' entry before the next run: tick what is done, update status lines, fix dependencies, put the follow-up tasks of the PC entries first in the launch order, and make every PC entry complete in the section's format. Change only docs." Then `reviewer` commits it.
+1. **Refresh the backlog** unless everything is done. Start `planner`: "Refresh the whole `docs/CLAUDE_BACKLOG.md` after a hasseln, assuming the owner will resolve every open 'Für den Owner am PC' entry before the next run: tick what is done, update status lines, fix dependencies, put the follow-up tasks of the PC entries first in the launch order, make every PC entry complete in the section's format, and rebuild `docs/BACKLOG_INDEX.md` from it. Change only docs." Then `reviewer` commits it.
 2. **Report** in German, in the "Reporting format for planner review" from CLAUDE.md, with this at the very top:
    - **Für dich am PC:** each open entry as ID, what to do in numbered steps, and what it unblocks. Say "nichts" if there is none.
    - Then: tasks done (ID, commit SHA, agents used), tasks blocked (ID, reason, WIP branch), tasks skipped because they need the owner, and why the run ended.

@@ -1,0 +1,65 @@
+# Backlog index (CM2-BLIDX)
+One row per open task in `docs/CLAUDE_BACKLOG.md`, in pick order; full entry: `grep -n "<ID>" docs/CLAUDE_BACKLOG.md`. Index rule: backlog "How to work".
+Status: `ready` deps done · `wip` work in the tree · `parallel` another session · `deps` waits for Depends · `pc` waits for the PC entry · `readings` ticked by the task in Depends · `owner` needs owner OK · `later` after launch, after Gate C.
+Updated: 2026-11-29 (planner, CM2-BLIDX).
+
+| # | ID | Tier | Status | Depends | PC | Title |
+|---|---|---|---|---|---|---|
+| 1 | CM2-CHECK | S | parallel | — | — | One check command with a one-line result |
+| 2 | CM2-ONB1 | M | wip | CLEAN2 | — | Onboarding funnel analytics (implemented, review and commit next) |
+| 3 | CM2-ONB2 | M | deps | ONB1 | — | Aerial camera from join, spawn at the own lot |
+| 4 | CM2-ONB3 | L | deps | ONB2 | — | Hands-on first session |
+| 5 | CM2-ONB3B | M | deps | ONB3 | — | Ground trail and big first sale |
+| 6 | CM2-ONB6 | L | deps | ONB3B | — | Welcome gift for ad joiners |
+| 7 | CM2-RC8 | S | deps | 0e tasks done by 2026-12-03 | — | Release candidate before the ad |
+| 8 | CM2-ONB4 | L | deps | RC8 | — | Next goal in the HUD and an early unlock |
+| 9 | CM2-ONB5 | M | deps | ONB4 | — | Return hooks |
+| 10 | CM2-ONB7 | M | deps | ONB5 | — | Other players visible |
+| 11 | CM2-49T | S | pc | PC-12 | PC-12 | Record the owner's phone time for line 14 |
+| 12 | CM2-49 | M | readings | 49T | PC-12 | 14 Short guided tutorial |
+| 13 | CM2-SUPP | S | pc | PC-14, 18a2, 18a3 | PC-14 | 18a4 Phone and locale readings of the CM2-SUPC batch |
+| 14 | CM2-SUP | L | readings | SUPP | PC-14 | 18a Supplier order panel |
+| 15 | CM2-SUPC | S | readings | SUPP | PC-14 | 18a1 Queued client readings |
+| 16 | CM2-A1 | L | readings | SUPP | PC-14 | 19 Advent calendar |
+| 17 | CM2-45 | L | readings | SUPP | PC-14 | 20 Event framework and 1st Advent event |
+| 18 | CM2-43 | S | readings | SUPP | PC-14 | 22 English-only strings and accessibility |
+| 19 | CM2-UI3H | M | pc | PC-15, 22a3c | PC-15 | 22a3d Phone HUD at most 20 % of the screen |
+| 20 | CM2-UI3 | M | readings | UI3H | PC-15 | 22a3 Compact phone layouts |
+| 21 | CM2-UIP | S | pc | PC-14, UI3H | PC-14 | 22a4 Phone and tablet readings of CM2-UI |
+| 22 | CM2-UI | M | readings | UIP | PC-14 | 22a Final UI redesign |
+| 23 | CM2-VIBE4 | plans | readings | UIP | PC-14 | Full UI redesign (merged; Studio and phone readings) |
+| 24 | CM2-G18 | L | ready | CM2-40 | — | 21 Audio: HQ radio, effects, volume |
+| 25 | CM2-13D | MODEL | ready | CM2-13, 13W | — | Desk setup for the HQ computer in every tier |
+| 26 | CM2-44 | MODEL | ready | 12W, 13W, 14W | — | Art pass and removal of all Codex/CC0 models |
+| 27 | CM2-ARTREF | MODEL | pc | PC-1 | PC-1 | Look check of the art against the reference screenshots |
+| 28 | CM2-35 | M | ready | CM2-N2 | — | 26 Analytics and appeal |
+| 29 | CM2-32/33 | L | deps | CM2-35 | — | 27 Decor catalog, layout mode and stock zones |
+| 30 | CM2-G9c | L | ready | G9a, G9b | — | 27a Lot Manager at the HQ computer |
+| 31 | CM2-G9d | L | ready | G9a, G9b | — | 27b HQ unlock content (+ MODEL) |
+| 32 | CM2-45b | M | deps | CM2-45 | — | 28 2nd Advent event content |
+| 33 | CM2-28 | M | deps | CM2-35 | — | 29 Balance pass and anti-exploit economy tests |
+| 34 | CM2-45c | M | deps | 45b | — | 30 3rd and 4th Advent event content |
+| 35 | CM2-50 | S | deps | all before | — | 31 Final integration and regression |
+| 36 | CM2-SPLIT-a | M | later | CM2-50a | — | 25a Split Localization and WorldService |
+| 37 | CM2-SPLIT-b | M | later | SPLIT-a | — | 25b Split main.server, CustomerNpcService, StudioTestService |
+| 38 | CM2-SPLIT-c | L | later | SPLIT-b | — | 25c Split CompanyStateService, BusinessState, tests |
+| 39 | CM2-UI-TPL | M | later | SPLIT-c | — | 22b Swarve UI pack add-on (template repo only) |
+| 40 | CM2-R4 | S | later | Roblox definitions in CI | — | 32 Strict Luau types for `src/shared` |
+| 41 | CM2-GAMEPAD | M | later | — | — | 33 Gamepad support |
+| 42 | CM2-LANG | M | later | — | — | 34 In-game language switch |
+| 43 | CM2-XSERVER | L | later | — | — | 35 Cross-server teammate matchmaking |
+| 44 | CM2-G17 | S | owner | owner OK (paid) | — | 36 Season pass design |
+| 45 | CM2-ROLLS | L | owner | owner decision | — | 37 Paid random rolls |
+| 46 | CM2-47D1 | L | later | CM2-50 | — | 37a Confirm gamepass ownership before granting |
+| 47 | CM2-LOC13 | S | later | launch, B5.5 | — | 37b Remaining auto-translation languages |
+| 48 | CM2-TRAFFIC | L | owner | owner OK to schedule | — | 37c Customer cars on the village road |
+| 49 | CM2-NPCSNAP | L | later | CM2-RC4 | — | 37d Customer snaps at the queue corner |
+| 50 | CM2-V2-SPT | L | later | CM2-SUP, G9d | — | 38 Robux special trees orderable |
+| 51 | CM2-V2-PDC | L | later | CM2-32/33 | — | 39 Premium decor works (+ MODEL) |
+| 52 | CM2-V2-MOVE | M | later | CM2-G14 | — | 40 Move a display tree |
+| 53 | CM2-V2-GIFT | L | owner | CM2-46, gift products | — | 44 Gift button in the shop |
+| 54 | CM2-V2-QSKIP | M | later | CM2-G11 | — | 45 Skip a quest for 5 Robux |
+
+Cut lines: RC8 takes what is done by Thu 2026-12-03 (aim: ONB1, ONB2, ONB3, ONB3B, ONB6); 1st Advent cut (applied): 49T, SUPP, UI3H, UIP as post-launch updates.
+Studio-Test ausstehend: CM2-CLEAN2, CM2-VIBE1, CM2-RC4 residual, CM2-MUSIC, CM2-UICLIP, CM2-SUP, CM2-TUTHOOK, CM2-A1, CM2-45, CM2-GATEW, CM2-14W, CM2-VIBE5, CM2-43, CM2-UI1, CM2-UI3M, CM2-UI3D, CM2-RAILSKIN, CM2-UIPOLISH.
+Recurring: CM2-SLIM before the first row when its due rule fires (backlog "Recurring task").

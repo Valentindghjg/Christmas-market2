@@ -58,5 +58,6 @@ Every step runs in its own agent. The agent file fixes the model and effort, so 
    - Studio or its MCP is not available: keep the report (BLOCKED), go on to step 4, and the queued tasks stay in the queue.
 4. **Review and commit.** Start `reviewer` with the plan path (for S without a plan: the backlog task ID) and every report from steps 2 and 3.
    - The result is "RE-PLAN NEEDED": start the planner (see Amendments) with the findings; it amends the plan, or for S without a plan writes one. Then go back to step 2.
+   - **Index rule** (CM2-BLIDX): the commit that ticks the task (or changes its status, or the "Studio-Test ausstehend" queue) also updates `docs/BACKLOG_INDEX.md` (a ticked task's row is removed and the rows after it renumbered); tell the reviewer, which checks it before committing.
    - The result is "COMMITTED": the task is done.
 5. **Report** in the "Reporting format for planner review" from `CLAUDE.md`, including which agent ran each step. Then continue with the next ready task.
