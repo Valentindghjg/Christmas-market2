@@ -1,7 +1,7 @@
 """Shared parts for the CM2-13a HQ tiers (Sales Tent, Timber Pavilion, Alpine Hut, Mountain Chalet).
 
 Each Buildings/<Tier>/build.py imports this module as H next to the kit (cm2_kit as K).
-Units are studs, Z up, front = -Y, origin = ground pivot. Values: docs/plans/CM2-13a.md;
+Units are studs, Z up, front = -Y, origin = ground pivot. Values: docs/archive/plans/CM2-13a.md;
 final values also in DECISION_LOG ("CM2-13a HQ art").
 """
 

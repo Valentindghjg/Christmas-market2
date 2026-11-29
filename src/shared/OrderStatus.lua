@@ -1,5 +1,5 @@
 --!strict
--- CM2-V2-ORD (docs/plans/CM2-V2-ORD.md): the "Recent orders" rows of the Supplier tab. The server
+-- CM2-V2-ORD (docs/archive/plans/CM2-V2-ORD.md): the "Recent orders" rows of the Supplier tab. The server
 -- summary lists one record per species and size of an order; this module groups the records of
 -- one order, remembers it for the session and keeps it as "Delivered" once the server drops it.
 -- Cost and ETA come from the server summary; this module only groups and labels them.

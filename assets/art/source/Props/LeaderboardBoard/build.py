@@ -4,7 +4,7 @@ blender -b --factory-startup --python assets/art/source/Props/LeaderboardBoard/b
 
 Front = -Y (the screen faces -Y), origin = footprint centre on the ground. Units are studs, Z up.
 CM2-G12 mounts an 11 x 10 screen Part at ATT_Screen and a 10 x 1.4 title Part at ATT_Title.
-Values: docs/plans/CM2-10b.md; final values also in DECISION_LOG ("CM2-10b village props art").
+Values: docs/archive/plans/CM2-10b.md; final values also in DECISION_LOG ("CM2-10b village props art").
 """
 
 import math

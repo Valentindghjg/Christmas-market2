@@ -1,5 +1,5 @@
 --!strict
--- The customer car park of a plot (CM2-PARK, docs/plans/CM2-PARK.md): builds ParkingArt's bays
+-- The customer car park of a plot (CM2-PARK, docs/archive/plans/CM2-PARK.md): builds ParkingArt's bays
 -- (Parking_<space> with LineL, LineR, Stop) and fixtures (CarPark_DriveL/R, CarPark_Sign,
 -- CarPark_Lamp_<k>) into ProgressionVisuals. Quality tier B, anchored Parts only; the helpers
 -- (part, lotPosition, lotTop, facing) are WorldService's FENCE_HELPERS.

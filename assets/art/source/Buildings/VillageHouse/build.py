@@ -4,7 +4,7 @@ blender -b --factory-startup --python assets/art/source/Buildings/VillageHouse/b
 
 Front = -Y (gable, door and wreath face -Y), origin = footprint centre on the ground. Units are
 studs, Z up. Every wall shape is named `Paint` (one MeshPart that CM2-10W recolours per house).
-Values: docs/plans/CM2-10b.md; final values also in DECISION_LOG ("CM2-10b village props art").
+Values: docs/archive/plans/CM2-10b.md; final values also in DECISION_LOG ("CM2-10b village props art").
 """
 
 import math

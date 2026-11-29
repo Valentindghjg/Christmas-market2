@@ -2,7 +2,7 @@
 
 blender -b --factory-startup --python assets/art/source/Environment/BushB/build.py -- --out assets/art/source/Environment/BushB/model.blend
 
-Units are studs, Z up, front = -Y, origin = footprint centre at ground. Values: docs/plans/CM2-VIBE3.md;
+Units are studs, Z up, front = -Y, origin = footprint centre at ground. Values: docs/archive/plans/CM2-VIBE3.md;
 final values also in DECISION_LOG ("CM2-VIBE3 greenery art (engineering)").
 """
 

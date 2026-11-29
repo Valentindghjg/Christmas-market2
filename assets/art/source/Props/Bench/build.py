@@ -3,7 +3,7 @@
 blender -b --factory-startup --python assets/art/source/Props/Bench/build.py -- --out assets/art/source/Props/Bench/model.blend
 
 The sitter faces -Y; origin = footprint centre on the ground. Units are studs, Z up. No Seat
-(out of scope). Values: docs/plans/CM2-10b.md; final values also in DECISION_LOG
+(out of scope). Values: docs/archive/plans/CM2-10b.md; final values also in DECISION_LOG
 ("CM2-10b village props art").
 """
 

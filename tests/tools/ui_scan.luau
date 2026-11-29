@@ -1,6 +1,6 @@
 --!nonstrict
 -- CM2-UI1: scans the sources for UI values that must come from UiTheme and for references to the
--- third-party UI pack (assets/third_party/swarve-essential-ui). Prints file:line per hit; exit 1 on any.
+-- third-party UI pack (Swarve Essential UI Pack, removed from the repo). Prints file:line per hit; exit 1 on any.
 -- Run: lune run tests/tools/ui_scan.luau
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -59,8 +59,49 @@ for _, path in ipairs(clientFiles) do
 end
 
 -- Asset IDs of the third-party pack must not appear in src.
+-- The pack files were removed from the repo (CM2-CLEAN1); its asset IDs stay listed here.
 local packIds = {}
-for id in string.gmatch(fs.readFile("assets/third_party/swarve-essential-ui/INVENTORY.md"), "%d%d%d%d%d%d%d+") do
+for _, id in ipairs({
+	"100506345795869",
+	"100627035489276",
+	"101335357428300",
+	"102978147512911",
+	"103598277905609",
+	"105351427848376",
+	"108336300645944",
+	"110828187234554",
+	"115624555582768",
+	"116523829948125",
+	"11702779517",
+	"119496692548587",
+	"120342677944790",
+	"120692375639753",
+	"126698472806052",
+	"127981244153803",
+	"130412104971687",
+	"131343092776040",
+	"131708002708097",
+	"131798641019550",
+	"138297996642417",
+	"138787751104353",
+	"139223624814827",
+	"139418228897608",
+	"139800881181209",
+	"140489335105298",
+	"15961470200",
+	"72230557461051",
+	"77319404533832",
+	"82312491077959",
+	"85077398338133",
+	"86216771097425",
+	"87326447332057",
+	"87652362787600",
+	"88353043959572",
+	"88442833509532",
+	"92958786684902",
+	"94539448210782",
+	"97493315422791",
+}) do
 	packIds[id] = true
 end
 for _, path in ipairs(srcFiles) do

@@ -2,7 +2,7 @@
 
 Each Vehicles/<Car>/build.py imports this module as V next to the kit (cm2_kit as K) and calls
 K.run(lambda: V.car(V.CARS["<ID>"]), tier="A"). Units are studs, Z up, front = -Y, origin =
-footprint centre on the wheel contact plane. Values: docs/plans/CM2-14.md; final values also in
+footprint centre on the wheel contact plane. Values: docs/archive/plans/CM2-14.md; final values also in
 DECISION_LOG ("CM2-14 vehicle art").
 
 Every CarPaint shape has the part name Paint and the body is built first, so each car has one

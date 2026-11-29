@@ -2,7 +2,7 @@
 
 blender -b --factory-startup --python assets/art/source/Environment/MountainPeak/build.py -- --out assets/art/source/Environment/MountainPeak/model.blend
 
-Units are studs, Z up, front = -Y (the valley side), origin = footprint centre at ground (base sunk to z -12). Values: docs/plans/CM2-10c.md;
+Units are studs, Z up, front = -Y (the valley side), origin = footprint centre at ground (base sunk to z -12). Values: docs/archive/plans/CM2-10c.md;
 final values also in DECISION_LOG ("CM2-10c nature art (engineering)").
 """
 

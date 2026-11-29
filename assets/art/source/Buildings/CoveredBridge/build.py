@@ -3,7 +3,7 @@
 blender -b --factory-startup --python assets/art/source/Buildings/CoveredBridge/build.py -- --out assets/art/source/Buildings/CoveredBridge/model.blend
 
 Length along Y, front portal at -Y, origin = deck centre at z 0 (deck top z 0.35). Units are
-studs, Z up. Values: docs/plans/CM2-10a.md; final values also in DECISION_LOG
+studs, Z up. Values: docs/archive/plans/CM2-10a.md; final values also in DECISION_LOG
 ("CM2-10 map layout and landmarks").
 """
 

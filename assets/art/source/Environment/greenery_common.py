@@ -1,6 +1,6 @@
 """Shared shapes for the CM2-VIBE3 greenery art: the bush lobe.
 
-Units are studs, Z up, front = -Y, origin = footprint centre at ground. Values: docs/plans/CM2-VIBE3.md;
+Units are studs, Z up, front = -Y, origin = footprint centre at ground. Values: docs/archive/plans/CM2-VIBE3.md;
 final values also in DECISION_LOG ("CM2-VIBE3 greenery art (engineering)").
 """
 

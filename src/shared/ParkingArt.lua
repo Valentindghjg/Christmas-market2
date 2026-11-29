@@ -1,5 +1,5 @@
 --!strict
--- The customer car park outside the front fence (CM2-PARK, docs/plans/CM2-PARK.md): pure part
+-- The customer car park outside the front fence (CM2-PARK, docs/archive/plans/CM2-PARK.md): pure part
 -- specs of the parking bays (pad, side lines, wheel stop) and the fixtures (drive slabs, "P" sign,
 -- two lamps). Quality tier B. Every spec is in the lot frame (x from the plot centre, z toward
 -- the road); a part's centre height is lotTop + dy. ParkingWorld builds them; no Roblox types.

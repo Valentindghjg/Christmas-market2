@@ -2,7 +2,7 @@
 
 Each Environment/<Model>/build.py and Props/LotGate/build.py imports this module as F next to the
 kit (cm2_kit as K). Units are studs, Z up, front = -Y, origin = ground pivot.
-Values: docs/plans/CM2-GATE.md (v2: docs/plans/CM2-13b.md).
+Values: docs/archive/plans/CM2-GATE.md (v2: docs/archive/plans/CM2-13b.md).
 A rail segment of length L has its origin at the segment centre, its start post at x = -L/2
 and its rails running to x = +L/2, where the next segment's post (or a FencePost) closes it.
 All fence wood is WoodWarmShade (a second wood colour does not fit in 4 MeshParts).

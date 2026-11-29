@@ -1,7 +1,7 @@
 """Shared shapes for the CM2-10c nature art: mountain heightfields, faceted rocks and firs sized by top.
 
 Units are studs, Z up, front = -Y (the valley side), origin = footprint centre at ground.
-Values: docs/plans/CM2-10c.md; final values also in DECISION_LOG ("CM2-10c nature art").
+Values: docs/archive/plans/CM2-10c.md; final values also in DECISION_LOG ("CM2-10c nature art").
 """
 
 import math

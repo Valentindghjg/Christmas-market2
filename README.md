@@ -13,14 +13,14 @@ An original Christmas-tree sales simulator based on screenshot-observed gameplay
 - [Actual development progress](docs/PROGRESS.md)
 
 ## Current status
-P0 (foundation) is complete; P1 (playable core) is in progress. The server-authoritative loop - supplier order -> truck delivery -> unload -> display -> NPC checkout -> autosave - exists as code with 85 headless contract checks, a generated winter graybox map and a minimal DE/EN HUD. It has **not yet been verified end-to-end in Roblox Studio** (see [PROGRESS](docs/PROGRESS.md) for what was and was not run). Reference screenshot binaries are still not committed (`docs/references/roblox-game/`). CC0 source models live in `assets/third_party/`; Studio-imported art under `ReplicatedStorage.ArtAssets` is not yet part of the Rojo project, so a fresh build uses primitive fallbacks.
+P0 (foundation) is complete; P1 (playable core) is in progress. The server-authoritative loop - supplier order -> truck delivery -> unload -> display -> NPC checkout -> autosave - exists as code with 85 headless contract checks, a generated winter graybox map and a minimal DE/EN HUD. It has **not yet been verified end-to-end in Roblox Studio** (see [PROGRESS](docs/PROGRESS.md) for what was and was not run). Reference screenshot binaries are still not committed (`docs/references/roblox-game/`). Studio-imported art under `ReplicatedStorage.ArtAssets` is not yet part of the Rojo project, so a fresh build uses primitive fallbacks.
 
 ## Repository layout
 - `src/shared` - pure, client-safe modules (config, economy, schema, protocol, localization)
 - `src/server` - bootstrap and authoritative services (`Services/`)
 - `src/client` - HUD/UI controller; sends requests only
 - `tests/studio/Cases` - unit-test cases, run by `tests/headless/run.luau` (Lune, CI) and `tests/studio/RunUnitTest.lua` (Studio)
-- `assets/third_party` - CC0 source models with provenance README
+- `assets/art`, `assets/ui`, `assets/marketing` - our own art sources, UI images and marketing images
 - `docs` - specification, architecture, plans, progress and decision log
 
 ## Local development

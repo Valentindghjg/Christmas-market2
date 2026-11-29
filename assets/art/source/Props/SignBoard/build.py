@@ -3,7 +3,7 @@
 blender -b --factory-startup --python assets/art/source/Props/SignBoard/build.py -- --out assets/art/source/Props/SignBoard/model.blend
 
 Front = -Y (the board face, y -0.2), origin = footprint centre on the ground. Units are studs, Z up.
-CM2-10W puts the text on a 7.4 x 3.0 area at ATT_SignFront. Values: docs/plans/CM2-10b.md; final
+CM2-10W puts the text on a 7.4 x 3.0 area at ATT_SignFront. Values: docs/archive/plans/CM2-10b.md; final
 values also in DECISION_LOG ("CM2-10b village props art").
 """
 

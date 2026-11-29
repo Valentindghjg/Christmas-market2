@@ -6,10 +6,6 @@ rojo-serve*.log
 *.rbxl.lock
 *.rbxlx.lock
 
-# Raw download archives duplicate the unpacked CC0 sources stored beside them;
-# assets/third_party/poly_pizza/README.md lists each original download page.
-assets/**/source.zip
-
 # Owner's model-quality reference images: web images with an unknown licence, kept
 # local because the repository is public (docs/art/quality-reference/README.md).
 docs/art/quality-reference/*.png
@@ -24,7 +20,3 @@ tests/fixtures/art/rbxm/
 tests/fixtures/art/source/**/*.blend
 *.blend1
 __pycache__/
-
-# Swarve Essential UI Pack: licensed for use, not for redistribution
-assets/third_party/swarve-essential-ui/*.rbxl
-assets/third_party/swarve-essential-ui/*.rbxlx

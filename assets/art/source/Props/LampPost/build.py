@@ -3,7 +3,7 @@
 blender -b --factory-startup --python assets/art/source/Props/LampPost/build.py -- --out assets/art/source/Props/LampPost/model.blend
 
 Origin = foot centre on the ground, Z up, units are studs (rotationally symmetric; front -Y).
-CM2-G12 adds a PointLight at ATT_Light. Values: docs/plans/CM2-10b.md; final values also in
+CM2-G12 adds a PointLight at ATT_Light. Values: docs/archive/plans/CM2-10b.md; final values also in
 DECISION_LOG ("CM2-10b village props art").
 """
 

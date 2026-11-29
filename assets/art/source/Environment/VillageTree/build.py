@@ -2,7 +2,7 @@
 
 blender -b --factory-startup --python assets/art/source/Environment/VillageTree/build.py -- --out assets/art/source/Environment/VillageTree/model.blend
 
-Units are studs, Z up, front = -Y, origin = trunk foot. Values: docs/plans/CM2-10a.md, lush tiers docs/plans/CM2-VIBE5.md;
+Units are studs, Z up, front = -Y, origin = trunk foot. Values: docs/archive/plans/CM2-10a.md, lush tiers docs/plans/CM2-VIBE5.md;
 final values also in DECISION_LOG ("CM2-10 map layout and landmarks").
 """
 

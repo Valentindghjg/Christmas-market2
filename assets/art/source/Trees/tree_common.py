@@ -4,7 +4,7 @@ Each Trees/<Species>/<Size>/build.py calls build("<Species>", "<Size>") through 
 Geometry: stacked star-rimmed cones (star_cone) with a dark inner core, a snow band on
 every tier, a leader, a six-sided trunk with a root flare, plus a per-species accent
 (frost undersides, gold topper, berry clusters). Units are studs, Z up, front = -Y,
-origin = trunk foot. Values: docs/plans/CM2-12.md; final values also in DECISION_LOG.
+origin = trunk foot. Values: docs/archive/plans/CM2-12.md; final values also in DECISION_LOG.
 """
 
 import math

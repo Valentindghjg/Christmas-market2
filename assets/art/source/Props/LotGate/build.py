@@ -3,7 +3,7 @@
 blender -b --factory-startup --python assets/art/source/Props/LotGate/build.py -- --out assets/art/source/Props/LotGate/model.blend
 
 Two lantern posts on stone plinths, a beam with a blank framed sign, a snowy lit arch on top,
-a garland with bulbs and red bows along the beam. Values: docs/plans/CM2-GATE.md.
+a garland with bulbs and red bows along the beam. Values: docs/archive/plans/CM2-GATE.md.
 The opening between the posts stays clear: x +-8.15, z 0 .. 12.1.
 """
 
