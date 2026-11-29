@@ -110,7 +110,7 @@ These are targets, not measured achievements.
 Each test run records date, build commit SHA, environment (CLI/Studio, platform), scenario ID, PASS/FAIL/BLOCKED and logs/screenshot link. Never mark Studio tests as passed based only on code inspection. Maintain defects with severity: blocker, critical, major, minor. Fix financial duplication, data loss, permission bypass and exploitable purchases before other polish.
 
 ## 6. Release checklist
-- [ ] Publish from `release.project.json` (`rojo build release.project.json --output release.rbxlx`), never from `default.project.json`: the release build has no `ServerStorage.UnitTest` and no `StudioTestService` (check the built file for instances named `UnitTest`, `RunPlaytest` and `StudioTestService`)
+- [ ] Publish from the single Studio place (owner rule 2026-11-29: one Studio experience, no release files or worktrees) after the checks in `RELEASE_CHECKLIST.md` B6b; the test code from `default.project.json` is verified inert on live servers by code reading (DECISION_LOG 2026-11-29), not by a live test
 - [ ] All G0–G5 gates pass with evidence
 - [ ] Save/rejoin and multi-server lock verified
 - [ ] Place setting Max Players = 12 (6 plots; a solo player without a free plot is teleported)
