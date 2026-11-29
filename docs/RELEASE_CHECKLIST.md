@@ -1,6 +1,6 @@
 # Release checklist (CM2-48)
 
-Stand: 2026-11-29. **VERÖFFENTLICHT 2026-11-29 ~01:30:** RC7 `8033c74` als Version 320 in Place 92354134900807, öffentlich ab 16 (B6a). Künftige Releases: B6b (Owner-Regel 2026-11-29: genau eine Studio-Experience, keine Release-Dateien, keine Worktrees). Nachschritte des Owners: B7. **Der Owner veröffentlicht; Engineering veröffentlicht nichts und legt keine bezahlten Produkte an oder schaltet sie frei.** Teil A: Engineering-Punkte mit Beleg. Teil B: Owner-Schritte (nummeriert, offen). Teil C: Produkttabelle. Quelle der Preise und Keys: `src/shared/ShopConfig.lua` (`Products`, Zeilen 65 bis 93).
+Stand: 2026-11-29. **VERÖFFENTLICHT 2026-11-29 ~01:30:** RC7 `8033c74` als Version 320 in Place 92354134900807, öffentlich ab 16 (B6a). **Danach vom Owner auf PRIVAT gesetzt, Release pausiert (B6a, B7).** Künftige Releases: B6b (Owner-Regel 2026-11-29: genau eine Studio-Experience, keine Release-Dateien, keine Worktrees). Nachschritte des Owners: B7. **Der Owner veröffentlicht; Engineering veröffentlicht nichts und legt keine bezahlten Produkte an oder schaltet sie frei.** Teil A: Engineering-Punkte mit Beleg. Teil B: Owner-Schritte (nummeriert, offen). Teil C: Produkttabelle. Quelle der Preise und Keys: `src/shared/ShopConfig.lua` (`Products`, Zeilen 65 bis 93).
 
 ## A. Engineering (nur mit Beleg abgehakt)
 
@@ -67,6 +67,7 @@ Studio schreibt die Ranglisten und die Karte mit Suffix `_Studio`; die vier ande
 - [ ] 4. Go/No-Go (CM2-50a): Startdatum 2026-11-29 gewählt (PC-16); die Seite wurde vor dem Release nicht erneut gemeldet.
 - [x] 5. Öffentlich: Owner „make it public right away“; Creator Hub → Zielgruppe verwalten → „Publish on Roblox“: spielbar ab 16. Unter 16 braucht 100 engagierte Spieler oder 1.000 Robux Gebühr; **nicht bezahlt** (bezahlte Aktion, nur der Owner).
 - [ ] 6. Nach dem Start: Creator Hub → Analytics und Fehlerprotokoll in den ersten Stunden beobachten; Rücknahme = Erlebnis wieder auf Privat.
+- [x] 7. Stand 2026-11-29 (nach dem Owner-Auftrag „wir löschen jetzt beide … dass es nicht mehr öffentlich ist“, per API geprüft): veröffentlicht als v320, öffentlich ab 16, **danach vom Owner auf Privat gesetzt, Release pausiert.** Beide Experiences sind PRIVAT („Spiel testen“): die Haupt-Experience (Universe 10777859950, Version 320 = RC7 `8033c74`) und das versehentliche Duplikat (Universe 10779671861, durch Studio „Publish As“ unter einer Gruppe entstanden). Nichts wurde archiviert oder gelöscht; jederzeit umkehrbar über Zielgruppe verwalten → Zugriff verwalten → Öffentlich. Das Spiel ist derzeit NICHT öffentlich.
 
 ### B6b. Künftige Releases aus der einen Studio-Experience (Owner-Regel 2026-11-29)
 Es gibt genau eine Studio-Experience, Place 92354134900807; jeder Release wird aus ihr veröffentlicht. Keine Release-Dateien, kein `release.project.json`, keine Worktrees. Der Testcode aus `default.project.json` ist live inert (Teil A, erster Punkt), deshalb wird der Place so veröffentlicht, wie Rojo ihn aus `default.project.json` synchronisiert. Nicht benutzt: `release.project.json` hinein- und wieder zurücksynchronisieren (sein `ServerStorage` hat kein `$path`, Rojo ließe `UnitTest` stehen; der Wechsel bringt keine Sicherheit). Engineering veröffentlicht nichts; nur der Owner drückt „Publish“. Jeder Abbruch: nichts veröffentlichen, im Chat melden.
@@ -81,10 +82,11 @@ Es gibt genau eine Studio-Experience, Place 92354134900807; jeder Release wird a
 
 ### B7. Owner-Nachschritte nach dem Release (offen)
 - [ ] 1. Creator Hub → Open Cloud → API-Schlüssel „CM2 Place Publish“ löschen (Scope `universe-places:write`, nur diese Experience, läuft 2026-12-29 ab; die lokale Schlüsseldatei ist schon gelöscht).
-- [ ] 2. Die versehentliche zweite private Experience (Universe 10779671861) archivieren.
+- [ ] 2. Die versehentliche zweite Experience (Universe 10779671861) ist jetzt privat und **nicht archiviert** (Stand 2026-11-29); Archivieren bleibt optional und offen.
 - [ ] 3. Neues Symbol `marketing/icon_symbol_512.png` im Creator Hub hochladen (B5.3b).
 - [ ] 4. Geräte Computer, Telefon, Tablet einstellen (B5.5; jetzt möglich).
-- [ ] 5. Owner-Entscheidung, nicht offen gehalten: Zugang unter 16 (1.000-Robux-Gebühr oder 100 engagierte Spieler abwarten).
+- [ ] 5. Owner-Entscheidung, nicht offen gehalten: Zugang unter 16 (1.000-Robux-Gebühr oder 100 engagierte Spieler abwarten); relevant erst, wenn das Spiel wieder öffentlich ist.
+- [ ] 6. Owner-Schritt „wieder öffentlich machen, wenn bereit“: Haupt-Experience (Universe 10777859950) über Creator Hub → Zielgruppe verwalten → Zugriff verwalten → Öffentlich. Bis dahin ist das Spiel privat und der Release pausiert.
 
 ## C. Robux-Produkte und Spielpässe (CM2-46; Werte aus `src/shared/ShopConfig.lua`)
 
