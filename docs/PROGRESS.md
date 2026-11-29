@@ -78,3 +78,8 @@ Archived 2026-11-29 (entries CM2-UISKIN, CM2-RAILSKIN, CM2-HANG41 Phase A and B,
 - Phone rail test 666x316 changed 78 to 72 / 200 to 194 (the sign sits 6 px further left); all other tests unchanged, 2 tests added.
 - Checks: stylua PASS, selene 0 warnings 0 errors, headless 925 run 925 passed, ui_scan 0 hits, rojo build PASS.
 - Studio: not run; owner checks visually after the next publish; the rise into the top-bar row is unverified in Studio.
+
+## 2026-11-29 CM2-CLEAN2 Dead code and stale config sweep (tier M, plan `docs/plans/CM2-CLEAN2.md`)
+- Removed rows 1-7, none skipped: `UiKit.outlineText`, `Style.StrokeTitle`, `Colors.WoodDark`, `CompanyStateService:setCustomerSequence` and `:getPlacements`, `Employees.BaseCapacity`, 7 Localization keys in en and de (`lotStatus`, `layout`, `unavailable`, `orderComplete`, `bayCapacity`, `sellBack`, `stockingSize`); `docs/UI_STYLE.md` line 17 updated. One change outside the plan: `tests/studio/Cases/UiStyle_Test.lua` lost its `StrokeTitle` assertion (it tested the deleted key). UiSkins fallback kept.
+- Checks: stylua PASS, selene 0 warnings 0 errors, headless 925 run 925 passed, ui_scan 0 hits, rojo build PASS, removed-names grep empty.
+- Studio: deferred (batch); queued in "Studio-Test ausstehend". Not run.

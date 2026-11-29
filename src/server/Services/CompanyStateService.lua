@@ -93,14 +93,6 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	return self
 end
 
--- Studio test instrument only (main.server.lua StudioTestHook): the next simulated
--- customer gets profile number `value + 1`, so a playtest can pick a matching profile.
-function CompanyStateService:setCustomerSequence(value: number)
-	if type(value) == "number" and value >= 0 and value == math.floor(value) then
-		self._customerSequence = value
-	end
-end
-
 -- Trusted server code (world visuals) subscribes to authoritative display changes.
 function CompanyStateService:setPlacementsChangedHandler(handler)
 	self._placementsChanged = handler
@@ -1106,16 +1098,6 @@ function CompanyStateService:leaderboardFigures(companyId: string): { revenue: n
 	end
 	local state = self._sessions[companyId].state
 	return { revenue = state.revenue, reputation = state.reputation }
-end
-
--- Server-only projection for world visuals. It deliberately exposes no mutable
--- company state to clients; callers must be trusted server code.
-function CompanyStateService:getPlacements(companyId: string)
-	local session = self._sessions[companyId]
-	if not session or not session.healthy then
-		return nil
-	end
-	return session.state.layout.placements
 end
 
 -- Walking customer NPCs (CM2-N1). Server-trusted callers only (CustomerNpcService); no

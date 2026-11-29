@@ -2028,20 +2028,6 @@ function UiKit.animateToast(toast: TextLabel, box: UiTheme.Box, shown: boolean)
 	end
 end
 
--- Dark outline for text that sits over the world (no current caller; headings have none, CM2-UIFIX).
-function UiKit.outlineText(label: TextLabel)
-	local stroke = label:FindFirstChild("TitleOutline")
-	if not (stroke and stroke:IsA("UIStroke")) then
-		stroke = Instance.new("UIStroke")
-		stroke.Name = "TitleOutline"
-		stroke.Parent = label
-	end
-	local value = stroke :: UIStroke
-	value.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	value.Color = colors.Outline
-	value.Thickness = UiTheme.Style.StrokeTitle
-end
-
 -- playerText marks save names, usernames, codes and typed text: never auto-translated.
 function UiKit.label(parent: Instance, name: string, text: string, textSize: number, playerText: boolean?): TextLabel
 	local value = Instance.new("TextLabel")
