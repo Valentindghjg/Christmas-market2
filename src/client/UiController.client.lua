@@ -37,10 +37,10 @@ local CHIP_MIN_TEXT = 12
 local festiveOptions = {
 	garland = false,
 	outset = UiTheme.Festive.ring,
-	outsetBottom = 4,
+	outsetBottom = UiTheme.Festive.signOutsetBottom,
 }
 local function updateSignOutset(compact: boolean)
-	festiveOptions.outset = UiTheme.Festive.ring * (if compact then UiTheme.Skin.compactDecor else 1)
+	festiveOptions.outset = UiTheme.signOutset(compact)
 end
 do
 	local size = gui.AbsoluteSize

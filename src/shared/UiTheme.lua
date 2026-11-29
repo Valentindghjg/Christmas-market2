@@ -17,6 +17,9 @@ export type WorldLabelLayout = {
 	maxDistance: number,
 }
 
+-- CM2-HUDSIGN: rise = px of the top-bar row above the gui top; left/right = its free span in gui x.
+export type Topbar = { rise: number, left: number, right: number }
+
 export type Metrics = {
 	width: number,
 	height: number,
@@ -27,6 +30,7 @@ export type Metrics = {
 	railTop: number,
 	railMaxHeight: number,
 	showDay: boolean,
+	topbar: Topbar,
 }
 
 export type DialogSpec = {
@@ -50,6 +54,7 @@ export type TabDef = { id: string, labelKey: string, module: string, icon: strin
 
 export type HudLayout = {
 	hud: Box,
+	sign: Box,
 	chips: { { id: string, box: Box } },
 	status: Box,
 	rail: Box,
@@ -232,6 +237,8 @@ UiTheme.Festive = {
 	outset = 8,
 	outsetCompact = 4,
 	ring = 12,
+	-- CM2-HUDSIGN: px the HUD sign's frame reaches below its content.
+	signOutsetBottom = 4,
 	shadowSpread = 24,
 	shadowDrop = 6,
 	snowHeight = 24,
@@ -641,7 +648,12 @@ function UiTheme.signSnowClear(compact: boolean): number
 	return math.max(0, (UiTheme.Festive.snowHeight - UiTheme.Festive.ring) * k)
 end
 
-function UiTheme.metrics(width: number, height: number): Metrics
+-- CM2-HUDSIGN: px the HUD sign's frame reaches outside its content (12 desktop, 6 compact).
+function UiTheme.signOutset(compact: boolean): number
+	return UiTheme.Festive.ring * (if compact then UiTheme.Skin.compactDecor else 1)
+end
+
+function UiTheme.metrics(width: number, height: number, topbar: Topbar?): Metrics
 	local w = math.max(0, math.floor(width))
 	local h = math.max(0, math.floor(height))
 	local compact = h < UiTheme.CompactHeight or w < UiTheme.CompactWidth
@@ -650,6 +662,13 @@ function UiTheme.metrics(width: number, height: number): Metrics
 	local railGap = if compact then 4 else 6
 	local railTop = if compact then margin else math.max(margin, math.floor(h * 0.3))
 	local reserve = if compact then THUMB_RESERVE else 0
+	local bar = if topbar
+		then {
+			rise = math.max(0, math.floor(topbar.rise)),
+			left = math.floor(topbar.left),
+			right = math.floor(topbar.right),
+		}
+		else { rise = 0, left = 0, right = w }
 	return {
 		width = w,
 		height = h,
@@ -660,6 +679,7 @@ function UiTheme.metrics(width: number, height: number): Metrics
 		railTop = railTop,
 		railMaxHeight = math.max(0, h - railTop - margin - reserve),
 		showDay = w >= railWidth + 2 * margin + RAIL_SIDE_PADDING + FULL_STRIP_WIDTH,
+		topbar = bar,
 	}
 end
 
@@ -674,7 +694,13 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		end
 	end
 	local stripWidth = x - CHIP_GAP
-	local hud = box(m.width - m.margin - stripWidth, m.margin, stripWidth, HUD_HEIGHT)
+	local side = UiTheme.signOutset(m.compact)
+	local hudX = m.width - m.margin - side - stripWidth
+	local below = m.margin
+	local raised = m.margin + side - m.topbar.rise
+	local canRise = m.topbar.rise > 0 and hudX - side >= m.topbar.left + GAP and m.width - m.margin <= m.topbar.right
+	local hud = box(hudX, if canRise then raised else below, stripWidth, HUD_HEIGHT)
+	local sign = box(hud.x - side, hud.y - side, hud.w + 2 * side, hud.h + side + UiTheme.Festive.signOutsetBottom)
 
 	local count = math.max(0, math.floor(railButtons))
 	local content = if count > 0 then count * BUTTON_HEIGHT + (count - 1) * m.railGap else 0
@@ -737,6 +763,7 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 
 	return {
 		hud = hud,
+		sign = sign,
 		chips = chips,
 		status = box(0, STATUS_TOP, stripWidth, STATUS_HEIGHT),
 		rail = rail,

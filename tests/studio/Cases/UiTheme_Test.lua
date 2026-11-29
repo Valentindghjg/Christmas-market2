@@ -305,12 +305,84 @@ return function(t)
 		local layout = UiTheme.hudLayout(UiTheme.metrics(666, 316), 5)
 		expect.equal(layout.railButtons[5].x, 122)
 		expect.equal(layout.railButtons[5].y, 0)
-		expect.equal(layout.railButtons[5].w, 78)
+		expect.equal(layout.railButtons[5].w, 72)
 		expect.equal(layout.railButtons[5].h, 44)
 		expect.equal(layout.rail.x, 8)
 		expect.equal(layout.rail.y, 8)
-		expect.equal(layout.rail.w, 200)
+		expect.equal(layout.rail.w, 194)
 		expect.equal(layout.rail.h, 188)
+	end)
+
+	-- CM2-HUDSIGN: the status sign (frame + snow) keeps the right margin and may rise into the top-bar row.
+	local function signSizes(): { { number } }
+		local list: { { number } } = { { 1920, 1080 }, { 1366, 768 }, { 1024, 710 } }
+		for _, size in ipairs(MATRIX) do
+			table.insert(list, { size.w, size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(list, { size[1], size[2] })
+		end
+		return list
+	end
+
+	local function expectSignClear(m: UiTheme.Metrics, sign: UiTheme.Box, label: string)
+		local layout = UiTheme.hudLayout(m, 5)
+		local function clear(item: UiTheme.Box, name: string)
+			if UiTheme.overlaps(item, sign) then
+				error(label .. " " .. name)
+			end
+		end
+		clear(layout.toast, "toast")
+		if layout.toast.y < sign.y + sign.h + 4 then
+			error(label .. " toast gap")
+		end
+		for i, card in ipairs(UiTheme.miniCardBoxes(m, 2)) do
+			clear(card, "card" .. i)
+		end
+		clear(layout.rail, "rail")
+		for i, b in ipairs(layout.railButtons) do
+			clear({ x = layout.rail.x + b.x, y = layout.rail.y + b.y, w = b.w, h = b.h }, "railButton" .. i)
+		end
+	end
+
+	t.test("status sign keeps the right margin", function()
+		for _, size in ipairs(signSizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local layout = UiTheme.hudLayout(m, 0)
+			local sign = layout.sign
+			local side = UiTheme.signOutset(m.compact)
+			expect.equal(sign.x + sign.w, m.width - m.margin)
+			expect.equal(sign.y, m.margin - side)
+			expect.equal(layout.hud.y, m.margin)
+			expect.equal(sign.w, layout.hud.w + 2 * side)
+			expect.truthy(sign.x >= 0)
+			expectSignClear(m, sign, string.format("%dx%d plain", size[1], size[2]))
+		end
+	end)
+
+	t.test("status sign rises into the free top-bar row", function()
+		for _, size in ipairs(signSizes()) do
+			local w, h = size[1], size[2]
+			local rise = if UiTheme.metrics(w, h).compact then 44 else 58
+			local m = UiTheme.metrics(w, h, { rise = rise, left = 160, right = w })
+			local sign = UiTheme.hudLayout(m, 0).sign
+			expect.equal(sign.y, m.margin - rise)
+			expect.equal(sign.x + sign.w, m.width - m.margin)
+			expect.truthy(sign.x >= 160 + 8)
+			expectSignClear(m, sign, string.format("%dx%d raised", w, h))
+			local plainToast = UiTheme.hudLayout(UiTheme.metrics(w, h), 0).toast
+			local toast = UiTheme.hudLayout(m, 0).toast
+			expect.equal(toast.x, plainToast.x)
+			expect.equal(toast.y, plainToast.y)
+		end
+		local plain = UiTheme.metrics(1920, 1080)
+		local signX = UiTheme.hudLayout(plain, 0).sign.x
+		local narrow = UiTheme.metrics(1920, 1080, { rise = 58, left = 160, right = 1920 - 40 })
+		expect.equal(UiTheme.hudLayout(narrow, 0).hud.y, narrow.margin)
+		expect.equal(UiTheme.hudLayout(narrow, 0).sign.y, narrow.margin - 12)
+		local blocked = UiTheme.metrics(1920, 1080, { rise = 58, left = signX, right = 1920 })
+		expect.equal(UiTheme.hudLayout(blocked, 0).hud.y, blocked.margin)
+		expect.equal(UiTheme.hudLayout(blocked, 0).sign.y, blocked.margin - 12)
 	end)
 
 	-- CM2-UIFIX: the desktop rail keeps RailInset (6 px) round its buttons.

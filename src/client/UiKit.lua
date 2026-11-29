@@ -2,6 +2,7 @@
 -- Shared UI kit (CM2-40): locale, element factories, ScreenGui settings, the request envelope,
 -- the left button rail, the modal coordinator and the layout binding for dialogs. Every client
 -- script requires this module, so its state (rail, modals) is shared by all of them.
+local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2478,12 +2479,20 @@ end
 function UiKit.onLayout(gui: ScreenGui, callback: (UiTheme.Metrics) -> ()): RBXScriptConnection
 	local function apply()
 		local size = gui.AbsoluteSize
-		local m = UiTheme.metrics(size.X, size.Y)
+		-- CM2-HUDSIGN: the free part of Roblox's top-bar row, in gui x.
+		local inset = GuiService.TopbarInset
+		local x0 = gui.AbsolutePosition.X
+		local m = UiTheme.metrics(size.X, size.Y, {
+			rise = inset.Max.Y,
+			left = inset.Min.X - x0,
+			right = inset.Max.X - x0,
+		})
 		-- CM2-VIBE4d: festive chrome and icons read the compact state from the ScreenGui.
 		gui:SetAttribute("KitCompact", m.compact)
 		callback(m)
 	end
 	apply()
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(apply)
 	return gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(apply)
 end
 
