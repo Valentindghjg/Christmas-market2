@@ -99,6 +99,7 @@ local BUS_STOP = "Props/BusStop"
 local SHED = "Buildings/GarageShed"
 local SHOP = "Buildings/VillageShop"
 local FIRE = "Buildings/FireStation"
+local BUSH_A = "Environment/BushA"
 local BUSH_B = "Environment/BushB"
 local BUSH_C = "Environment/BushC"
 local TUFT_A = "Environment/GrassTuftA"
@@ -141,6 +142,7 @@ MapLayout.ART = {
 	[SHOP] = { w = 24, l = 18, triangles = 3000, meshParts = 10, fallback = nil },
 	[FIRE] = { w = 26, l = 20, triangles = 3000, meshParts = 10, fallback = nil },
 	-- CM2-VIBE3W: the roadside greenery shares the lot greenery's entries.
+	[BUSH_A] = LotArt.GREENERY_ART[BUSH_A],
 	[BUSH_B] = LotArt.GREENERY_ART[BUSH_B],
 	[BUSH_C] = LotArt.GREENERY_ART[BUSH_C],
 	[TUFT_A] = LotArt.GREENERY_ART[TUFT_A],
@@ -156,10 +158,10 @@ MapLayout.COUNTS = {
 	[SIGN] = 7,
 	[LAMP] = 32,
 	[BENCH] = 12,
-	[FIR] = 122,
+	[FIR] = 86,
 	[CLUSTER_A] = 90,
 	[CLUSTER_B] = 65,
-	[ROCK] = 24,
+	[ROCK] = 28,
 	[PEAK] = 6,
 	[RIDGE] = 7,
 	[SNOW_A] = 32,
@@ -181,11 +183,12 @@ MapLayout.COUNTS = {
 	[SHED] = 2,
 	[SHOP] = 1,
 	[FIRE] = 1,
-	[BUSH_B] = 8,
-	[BUSH_C] = 8,
-	[TUFT_A] = 16,
-	[TUFT_B] = 16,
-	[STUMP] = 4,
+	[BUSH_A] = 4,
+	[BUSH_B] = 12,
+	[BUSH_C] = 12,
+	[TUFT_A] = 24,
+	[TUFT_B] = 24,
+	[STUMP] = 8,
 } :: { [string]: number }
 
 -- Plots 1-3 sit at z -75 facing +1 (toward the road), plots 4-6 at z 75 facing -1.
@@ -272,8 +275,44 @@ local RESERVE_MIN_SPREAD = 1.0 -- a band's centre z values span at least this mu
 local RESERVE_FAR = 75 -- far edge limit of the reserve
 local SPACING_MARGIN = 0.25
 MapLayout.SAME_ART_SCALE_GAP = 0.06 -- same-art neighbours in a band differ at least this much in scale
-local GAP_FIRS = 15 -- per gap strip
 local HIDE_CLEARANCE = 3
+
+-- CM2-VIBE2D (PROVISIONAL, docs "Forest wall (CM2-VIBE2)"): a plot gap reads as a forest edge, not a row. Six firs
+-- of very different size per strip and a few bushes, tufts, a stump and a rock between them; the strips draw
+-- only from their own stream (GAP_SEED). Crown radius = GAP_CROWN x scale (half the fir's 8.75 width).
+MapLayout.GAP_SEED = 2911
+MapLayout.GAP_CROWN = 4.375
+MapLayout.GAP_CROWN_GAP = 2.0 -- open ground between two crowns
+MapLayout.GAP_LATERAL_SD = 1.5 -- the strip's firs spread sideways by at least this (population SD of x)
+MapLayout.GAP_BEND = 1.0 -- a fir stands at least this far off the line through its two neighbours
+MapLayout.GAP_STEP_SPREAD = 6 -- the steps between the firs differ by at least this (max - min)
+MapLayout.GAP_MAX_TREES = 6
+MapLayout.GAP_SCALE_SPREAD = 0.6 -- largest - smallest fir scale
+MapLayout.GAP_TALL_SCALE = 1.45
+MapLayout.GAP_MAX_TALL = 2 -- at most this many firs at or above GAP_TALL_SCALE
+local GAP_LEGACY_DRAWS = 236 -- the 4 x 59 draws of the old gap block, burnt from the main stream
+local GAP_HALF, GAP_NEAR, GAP_FAR = 7.5, 51, 153
+-- Per fir, largest first: scale low, scale high, nearest |z|.
+local GAP_TREES: { { number } } = {
+	{ 1.55, 1.70, 100 },
+	{ 1.45, 1.62, 90 },
+	{ 1.10, 1.35, 0 },
+	{ 1.05, 1.30, 0 },
+	{ 0.75, 1.00, 0 },
+	{ 0.75, 1.00, 0 },
+}
+local GAP_FILL_SPACING, GAP_TUFT_REACH, GAP_LOT_GREEN_CLEAR = 0.3, 3, 1.0
+local GAP_FILL: { { art: string, lo: number, hi: number, near: boolean } } = {
+	{ art = BUSH_A, lo = 0.9, hi = 1.3, near = false },
+	{ art = BUSH_B, lo = 0.9, hi = 1.3, near = false },
+	{ art = BUSH_C, lo = 0.9, hi = 1.3, near = false },
+	{ art = STUMP, lo = 0.9, hi = 1.1, near = false },
+	{ art = ROCK, lo = 0.55, hi = 0.8, near = false },
+	{ art = TUFT_A, lo = 0.9, hi = 1.3, near = true },
+	{ art = TUFT_B, lo = 0.9, hi = 1.3, near = true },
+	{ art = TUFT_A, lo = 0.9, hi = 1.3, near = true },
+	{ art = TUFT_B, lo = 0.9, hi = 1.3, near = true },
+}
 
 local YAWS = { 0, 90, 180, 270 }
 local WALL_YAWS = { 0, 180 } -- only WallEast_0 keeps a right angle; the other walls turn freely (CM2-VIBE2C)
@@ -728,6 +767,89 @@ function MapLayout.wires(): { { from: string, to: string, attachment: string } }
 	return list
 end
 
+export type GapTree = { x: number, z: number, scale: number }
+
+-- CM2-VIBE2D: the rules of a gap strip's firs (x, z, scale; z along the strip, signed). Returns the codes of every
+-- broken rule, empty when the strip reads as a forest edge. Pure; the input is not mutated.
+function MapLayout.gapStripIssues(trees: { GapTree }): { string }
+	local issues: { string } = {}
+	local sorted: { GapTree } = table.clone(trees)
+	table.sort(sorted, function(left: GapTree, right: GapTree)
+		return math.abs(left.z) < math.abs(right.z)
+	end)
+	local n = #sorted
+	if n > MapLayout.GAP_MAX_TREES then
+		table.insert(issues, "count")
+	end
+	local crowded = false
+	for i = 1, n do
+		for j = i + 1, n do
+			local a, b = sorted[i], sorted[j]
+			local dx, dz = a.x - b.x, math.abs(a.z) - math.abs(b.z)
+			if math.sqrt(dx * dx + dz * dz) < MapLayout.GAP_CROWN * (a.scale + b.scale) + MapLayout.GAP_CROWN_GAP then
+				crowded = true
+			end
+		end
+	end
+	if crowded then
+		table.insert(issues, "crowns")
+	end
+	if n > 0 then
+		local low, high = math.huge, -math.huge
+		local tall = 0
+		local sum = 0
+		for _, tree in sorted do
+			low = math.min(low, tree.scale)
+			high = math.max(high, tree.scale)
+			if tree.scale >= MapLayout.GAP_TALL_SCALE then
+				tall += 1
+			end
+			sum += tree.x
+		end
+		if high - low < MapLayout.GAP_SCALE_SPREAD then
+			table.insert(issues, "scales")
+		end
+		if tall > MapLayout.GAP_MAX_TALL then
+			table.insert(issues, "tall")
+		end
+		local mean = sum / n
+		local variance = 0
+		for _, tree in sorted do
+			variance += (tree.x - mean) ^ 2
+		end
+		if math.sqrt(variance / n) < MapLayout.GAP_LATERAL_SD then
+			table.insert(issues, "lateral")
+		end
+	end
+	local bent = false
+	for i = 2, n - 1 do
+		local a, b, c = sorted[i - 1], sorted[i], sorted[i + 1]
+		local ax, az = a.x, math.abs(a.z)
+		local rx, rz = c.x - ax, math.abs(c.z) - az
+		local px, pz = b.x - ax, math.abs(b.z) - az
+		local length = math.sqrt(rx * rx + rz * rz)
+		local off = if length > 0 then math.abs(rx * pz - rz * px) / length else math.sqrt(px * px + pz * pz)
+		if off < MapLayout.GAP_BEND then
+			bent = true
+		end
+	end
+	if bent then
+		table.insert(issues, "bend")
+	end
+	if n >= 2 then
+		local lowStep, highStep = math.huge, -math.huge
+		for i = 2, n do
+			local step = math.abs(sorted[i].z) - math.abs(sorted[i - 1].z)
+			lowStep = math.min(lowStep, step)
+			highStep = math.max(highStep, step)
+		end
+		if highStep - lowStep < MapLayout.GAP_STEP_SPREAD then
+			table.insert(issues, "rhythm")
+		end
+	end
+	return issues
+end
+
 local function overlaps(a: Box, b: Box, grow: number): boolean
 	return a.minX - grow < b.maxX and b.minX - grow < a.maxX and a.minZ - grow < b.maxZ and b.minZ - grow < a.maxZ
 end
@@ -850,34 +972,161 @@ function MapLayout.generate(): { Piece }
 		end
 	end
 
-	-- Plot gaps (CM2-VIBE2C): 15 firs per strip, the 14 steps between them random weights of an 87 stud run.
+	-- Plot gaps (CM2-VIBE2D): per strip 6 firs of very different size (the two largest toward the back) and 9 fill
+	-- pieces between them, all from the strips' own stream. The old gap block's 4 x 59 draws are burnt from the main
+	-- stream, so everything after the gaps stays as it was.
+	for _ = 1, GAP_LEGACY_DRAWS do
+		nextRandom()
+	end
+	local gapState = MapLayout.GAP_SEED
+	local function gapRand(lo: number, hi: number): number
+		gapState = (gapState * 16807) % 2147483647
+		return lo + (hi - lo) * gapState / 2147483647
+	end
 	local strips: { { x: number, sign: number } } = {
 		{ x = -50.5, sign = 1 },
 		{ x = -50.5, sign = -1 },
 		{ x = 59.5, sign = 1 },
 		{ x = 59.5, sign = -1 },
 	}
-	local gapIndex = 0
-	for _, strip in strips do
-		local weights: { number } = {}
-		local total = 0
-		for k = 1, GAP_FIRS - 1 do
-			weights[k] = rand(0.75, 1.25)
-			total += weights[k]
+	-- The lot greenery in world boxes on every plot (the fill keeps clear of it).
+	local lotGreen: { Box } = {}
+	for _, plot in MapLayout.PLOTS do
+		for _, slot in LotArt.GREENERY do
+			local box = LotArt.greeneryBox(slot)
+			local z1, z2 = plot.z + plot.facing * box.minZ, plot.z + plot.facing * box.maxZ
+			table.insert(lotGreen, {
+				minX = plot.x + box.minX,
+				maxX = plot.x + box.maxX,
+				minZ = math.min(z1, z2),
+				maxZ = math.max(z1, z2),
+			})
 		end
-		local t = 58.5
-		for k = 1, GAP_FIRS do
-			gapIndex += 1
-			local scale = rand(1.60, 1.71)
-			local yaw = pick(YAWS)
-			local hx, hz = halfExtents(FIR, scale, yaw)
-			if k > 1 then
-				t += 87 * weights[k - 1] / total
+	end
+	local gapIndex, greenIndex = 0, 0
+	for _, strip in strips do
+		local trees: { { s: number, yaw: number, x: number, t: number, r: number } } = {}
+		for attempt = 1, 200 do
+			trees = {}
+			local ok = true
+			for _, class in GAP_TREES do
+				local done = false
+				for _ = 1, 200 do
+					local s = gapRand(class[1], class[2])
+					local yaw = YAWS[math.min(4, math.floor(gapRand(0, 4)) + 1)]
+					local hx, hz = halfExtents(FIR, s, yaw)
+					local r = MapLayout.GAP_CROWN * s
+					local x = strip.x + gapRand(-(GAP_HALF - hx), GAP_HALF - hx)
+					local t = gapRand(math.max(GAP_NEAR + hz, class[3]), GAP_FAR - hz)
+					local clear = true
+					for _, other in trees do
+						local dx, dt = x - other.x, t - other.t
+						if math.sqrt(dx * dx + dt * dt) < r + other.r + MapLayout.GAP_CROWN_GAP then
+							clear = false
+							break
+						end
+					end
+					if clear then
+						table.insert(trees, { s = s, yaw = yaw, x = x, t = t, r = r })
+						done = true
+						break
+					end
+				end
+				if not done then
+					ok = false
+					break
+				end
 			end
-			local tc = math.clamp(t, 51 + hz, 153 - hz)
-			local room = math.max(0, 7.5 - hx)
-			local x = strip.x + rand(-room, room)
-			near(string.format("GapFir_%02d", gapIndex), FIR, "Forest", x, strip.sign * tc, scale, yaw)
+			if ok then
+				local candidates: { GapTree } = {}
+				for _, tree in trees do
+					table.insert(candidates, { x = tree.x, z = tree.t, scale = tree.s })
+				end
+				ok = #MapLayout.gapStripIssues(candidates) == 0
+			end
+			if ok then
+				break
+			end
+			assert(attempt < 200, "MapLayout: gap strip")
+		end
+
+		local treeBoxes: { Box } = {}
+		for _, tree in trees do
+			gapIndex += 1
+			local piece = near(
+				string.format("GapFir_%02d", gapIndex),
+				FIR,
+				"Forest",
+				tree.x,
+				strip.sign * tree.t,
+				tree.s,
+				tree.yaw
+			)
+			table.insert(treeBoxes, MapLayout.footprint(piece))
+		end
+
+		local fills: { Box } = {} -- this strip's accepted fill footprints
+		local anchors: { Box } = {} -- the fills that are not tufts: a tuft stands within reach of one
+		for _, entry in GAP_FILL do
+			greenIndex += 1
+			local id = string.format("GapGreen_%02d", greenIndex)
+			local placedFill = false
+			for _ = 1, 400 do
+				local s = gapRand(entry.lo, entry.hi)
+				local yaw = gapRand(0, 360)
+				local hx, hz = halfExtents(entry.art, s, yaw)
+				local x = strip.x + gapRand(-(GAP_HALF - hx), GAP_HALF - hx)
+				local t = gapRand(GAP_NEAR + hz, GAP_FAR - hz)
+				local piece = fixed(id, entry.art, "Greenery", x, 0, strip.sign * t, yaw)
+				piece.scale = s
+				local box = MapLayout.footprint(piece)
+				local clear = true
+				for _, other in treeBoxes do
+					if MapLayout.distance(box, other) < MapLayout.FIXED_CLEARANCE then
+						clear = false
+						break
+					end
+				end
+				if clear then
+					for _, other in lotGreen do
+						if MapLayout.distance(box, other) < GAP_LOT_GREEN_CLEAR then
+							clear = false
+							break
+						end
+					end
+				end
+				if clear then
+					for _, other in fills do
+						if MapLayout.distance(box, other) < GAP_FILL_SPACING then
+							clear = false
+							break
+						end
+					end
+				end
+				if clear and entry.near then
+					local reached = false
+					for _, other in anchors do
+						if MapLayout.distance(box, other) <= GAP_TUFT_REACH then
+							reached = true
+							break
+						end
+					end
+					clear = reached
+				end
+				if clear then
+					table.insert(generated, piece)
+					table.insert(boxes, box)
+					table.insert(fills, box)
+					if not entry.near then
+						table.insert(anchors, box)
+					end
+					placedFill = true
+					break
+				end
+			end
+			if not placedFill then
+				error("MapLayout: cannot place " .. id)
+			end
 		end
 	end
 

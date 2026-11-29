@@ -21,6 +21,7 @@ return function(t)
 	-- 669 / 284460 / 2000); CM2-VIBE2C turns the walls and zones freely, mixes the back wall and fills the
 	-- BK zones (573 -> 586 models, 269220 -> 275920 triangles, 1832 -> 1884 MeshParts; world 682 / 291160 /
 	-- 2052); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
+	-- CM2-VIBE2D: 60 gap firs -> 24 firs + 36 fill (map 586 / 274160 / 1852; world 682 / 289400 / 2020).
 	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 310000, 2100, 700
 
 	local function inside(box, zone)
@@ -163,7 +164,7 @@ return function(t)
 	end)
 
 	t.test("reserve, gaps and back wall vary like a forest (CM2-VIBE2B)", function()
-		local bands, yaws, strips = {}, {}, {}
+		local bands, yaws = {}, {}
 		for _, piece in ipairs(MapLayout.pieces()) do
 			if piece.group == "Reserve" then
 				local key = piece.plot * 10 + piece.row
@@ -171,11 +172,6 @@ return function(t)
 				table.insert(bands[key], piece)
 				yaws[piece.plot] = yaws[piece.plot] or {}
 				yaws[piece.plot][piece.yaw] = true
-			elseif string.find(piece.id, "^GapFir_") then
-				local number = tonumber(string.sub(piece.id, 8))
-				local strip = math.ceil(number / 15)
-				strips[strip] = strips[strip] or {}
-				table.insert(strips[strip], piece)
 			end
 		end
 		for key, list in pairs(bands) do
@@ -209,27 +205,6 @@ return function(t)
 			assert(distinct >= 3, "plot " .. plot .. " turns its trees too evenly")
 			assert(turned, "plot " .. plot .. " has no yaw off a right angle")
 		end
-		for strip, list in pairs(strips) do
-			expect.equal(#list, 15)
-			table.sort(list, function(a, b)
-				return math.abs(a.z) < math.abs(b.z)
-			end)
-			local minStep, maxStep = math.huge, -math.huge
-			local scales, count = {}, 0
-			for index, piece in ipairs(list) do
-				if not scales[piece.scale] then
-					scales[piece.scale] = true
-					count += 1
-				end
-				if index > 1 then
-					local step = math.abs(piece.z) - math.abs(list[index - 1].z)
-					minStep = math.min(minStep, step)
-					maxStep = math.max(maxStep, step)
-				end
-			end
-			assert(maxStep - minStep >= 1.0, "gap strip " .. strip .. " is evenly pitched")
-			assert(count >= 2, "gap strip " .. strip .. " has one scale")
-		end
 	end)
 
 	-- CM2-VIBE2C: walls, zones and gap strips read as a natural forest.
@@ -250,7 +225,7 @@ return function(t)
 				table.insert(clusters, piece)
 			end
 			if string.find(piece.id, "^GapFir_") then
-				local strip = math.ceil(tonumber(string.sub(piece.id, 8)) / 15)
+				local strip = math.ceil(tonumber(string.sub(piece.id, 8)) / 6)
 				strips[strip] = strips[strip] or {}
 				table.insert(strips[strip], piece)
 			end
@@ -329,6 +304,85 @@ return function(t)
 		end
 	end)
 
+	t.test("gap strips read as a forest edge, not a row (CM2-VIBE2D)", function()
+		local firs, greens = {}, {}
+		for _, piece in ipairs(MapLayout.pieces()) do
+			if string.find(piece.id, "^GapFir_") then
+				local strip = math.ceil(tonumber(string.sub(piece.id, 8)) / 6)
+				firs[strip] = firs[strip] or {}
+				table.insert(firs[strip], piece)
+			elseif string.find(piece.id, "^GapGreen_") then
+				local strip = math.ceil(tonumber(string.sub(piece.id, 10)) / 9)
+				greens[strip] = greens[strip] or {}
+				table.insert(greens[strip], piece)
+			end
+		end
+		local order = {
+			"Environment/BushA",
+			"Environment/BushB",
+			"Environment/BushC",
+			"Environment/Stump",
+			"Environment/RockCluster",
+			"Environment/GrassTuftA",
+			"Environment/GrassTuftB",
+			"Environment/GrassTuftA",
+			"Environment/GrassTuftB",
+		}
+		for strip = 1, 4 do
+			local list, fill = firs[strip], greens[strip]
+			expect.equal(#list, 6)
+			expect.equal(#fill, 9)
+			local trees = {}
+			for _, piece in ipairs(list) do
+				table.insert(trees, { x = piece.x, z = piece.z, scale = piece.scale })
+			end
+			local issues = MapLayout.gapStripIssues(trees)
+			assert(#issues == 0, string.format("strip %d breaks %s", strip, table.concat(issues, ",")))
+			table.sort(list, function(a, b)
+				return a.scale > b.scale
+			end)
+			assert(
+				math.abs(list[1].z) >= 90 and math.abs(list[2].z) >= 90,
+				"strip " .. strip .. " large firs not at the back"
+			)
+			local firIntervals, allIntervals = {}, {}
+			for _, piece in ipairs(list) do
+				local box = MapLayout.footprint(piece)
+				local half = MapLayout.CANOPY * (box.maxZ - box.minZ) / 2
+				table.insert(firIntervals, { math.abs(piece.z) - half, math.abs(piece.z) + half })
+				table.insert(allIntervals, { math.abs(piece.z) - half, math.abs(piece.z) + half })
+			end
+			for index, piece in ipairs(fill) do
+				expect.equal(piece.artPath, order[index])
+				expect.equal(piece.group, "Greenery")
+				local box = MapLayout.footprint(piece)
+				local found = false
+				for _, zone in ipairs(MapLayout.GAP_ZONES) do
+					found = found or inside(box, zone)
+				end
+				assert(found, piece.id .. " is outside every gap zone")
+				local from, to = math.abs(box.minZ), math.abs(box.maxZ)
+				table.insert(allIntervals, { math.min(from, to), math.max(from, to) })
+			end
+			local open = MapLayout.sightGap(firIntervals, 53, 150)
+			assert(open >= 6, string.format("strip %d keeps only a %.2f stud open stretch", strip, open))
+			local bare = MapLayout.sightGap(allIntervals, 53, 150)
+			assert(bare <= 12, string.format("strip %d has a %.2f stud bare stretch", strip, bare))
+		end
+
+		-- The rejected CM2-VIBE2C row breaks every rule.
+		local row = {}
+		for i = 0, 14 do
+			table.insert(row, {
+				x = -50.5 + (if i % 2 == 0 then 0.3 else -0.3),
+				z = -(58.5 + 87 * i / 14),
+				scale = 1.60 + 0.1 * i / 14,
+			})
+		end
+		local issues = MapLayout.gapStripIssues(row)
+		expect.equal(table.concat(issues, ","), "count,crowns,scales,tall,lateral,bend,rhythm")
+	end)
+
 	t.test("places the contract counts within the map budget", function()
 		local counts = {}
 		local pieces = MapLayout.pieces()
@@ -346,9 +400,9 @@ return function(t)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
-		expect.equal(meshParts, 1884)
+		expect.equal(meshParts, 1852)
 		expect.equal(models, 586)
-		expect.equal(triangles, 275920)
+		expect.equal(triangles, 274160)
 	end)
 
 	t.test("hides reserve rows only where the lot reaches them, levels 0-6", function()
@@ -411,7 +465,7 @@ return function(t)
 			end
 		end
 		expect.equal(#zonePieces, 32 + 28 + 24)
-		expect.equal(#forest, 84 + 96 + 60 + 23 + 10 + 10 + 8)
+		expect.equal(#forest, 84 + 96 + 24 + 23 + 10 + 10 + 8)
 		-- Zone pieces keep strictly apart from every forest piece, near walls included.
 		for _, a in ipairs(zonePieces) do
 			for _, b in ipairs(forest) do
@@ -431,7 +485,7 @@ return function(t)
 				table.insert(near, { piece = piece, box = MapLayout.footprint(piece) })
 			end
 		end
-		expect.equal(#near, 96 + 60 + 23 + 10 + 10 + 8)
+		expect.equal(#near, 96 + 24 + 23 + 10 + 10 + 8)
 		for first = 1, #near do
 			for second = first + 1, #near do
 				local a, b = near[first], near[second]
@@ -454,7 +508,7 @@ return function(t)
 			elseif group ~= "Mountains" then
 				table.insert(obstacles, MapLayout.footprint(piece))
 			end
-			if isNearPiece(piece) then
+			if isNearPiece(piece) and not string.find(piece.id, "^GapFir_") then
 				local height = (MapLayout.ART[piece.artPath].h :: number) * piece.scale
 				assert(height >= MapLayout.NEAR_MIN_HEIGHT - 1e-9, string.format("%s is %.2f tall", piece.id, height))
 			end
@@ -504,7 +558,8 @@ return function(t)
 	end)
 
 	t.test("no view through the plot sides (CM2-VIBE2)", function()
-		local strips = { { -194, -153 }, { -58, -43 }, { 52, 67 }, { 162, 191 } }
+		-- The inner strips (the plot gaps) follow gapStripIssues instead (CM2-VIBE2D).
+		local strips = { { -194, -153 }, { 162, 191 } }
 		for stripIndex, strip in ipairs(strips) do
 			for _, sign in ipairs({ 1, -1 }) do
 				local intervals = {}
@@ -521,7 +576,7 @@ return function(t)
 							table.insert(intervals, { math.abs(piece.z) - half, math.abs(piece.z) + half })
 						end
 					end
-					if stripIndex == 4 then
+					if stripIndex == 2 then
 						local building = if sign > 0 then "Buildings/VillageShop" else "Buildings/FireStation"
 						if piece.artPath == building then
 							local box = MapLayout.footprint(piece)
@@ -653,9 +708,9 @@ return function(t)
 			end
 			return count
 		end
-		expect.equal(size(fallback), 17)
+		expect.equal(size(fallback), 18)
 		expect.equal(size(skip), 20)
-		expect.equal(#missing, 37)
+		expect.equal(#missing, 38)
 		local seen = {}
 		for _, entry in ipairs(missing) do
 			expect.equal(entry.code, "MissingArtAsset")
@@ -664,7 +719,7 @@ return function(t)
 		end
 
 		local partial, partialMissing = MapLayout.plan(fakeRoot({ "Environment/ForestFir" }), ArtLibrary.find)
-		expect.equal(#partialMissing, 36)
+		expect.equal(#partialMissing, 37)
 		for _, placement in ipairs(partial) do
 			if placement.piece.artPath == "Environment/ForestFir" then
 				expect.equal(placement.mode, "Art")
@@ -749,7 +804,7 @@ return function(t)
 		local byId = {}
 		local total = 0
 		for _, piece in ipairs(MapLayout.pieces()) do
-			if piece.group == "Greenery" then
+			if piece.group == "Greenery" and string.find(piece.id, "^Green_") then
 				expect.falsy(byId[piece.id])
 				byId[piece.id] = piece
 				total += 1
@@ -858,8 +913,8 @@ return function(t)
 		triangles += plots * lotTriangles
 		meshParts += plots * lotMeshParts
 		models += plots * lotModels
-		expect.equal(triangles, 291160)
-		expect.equal(meshParts, 2052)
+		expect.equal(triangles, 289400)
+		expect.equal(meshParts, 2020)
 		expect.equal(models, 682)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
