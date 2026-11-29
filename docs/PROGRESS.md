@@ -83,3 +83,10 @@ Archived 2026-11-29 (entries CM2-UISKIN, CM2-RAILSKIN, CM2-HANG41 Phase A and B,
 - Removed rows 1-7, none skipped: `UiKit.outlineText`, `Style.StrokeTitle`, `Colors.WoodDark`, `CompanyStateService:setCustomerSequence` and `:getPlacements`, `Employees.BaseCapacity`, 7 Localization keys in en and de (`lotStatus`, `layout`, `unavailable`, `orderComplete`, `bayCapacity`, `sellBack`, `stockingSize`); `docs/UI_STYLE.md` line 17 updated. One change outside the plan: `tests/studio/Cases/UiStyle_Test.lua` lost its `StrokeTitle` assertion (it tested the deleted key). UiSkins fallback kept.
 - Checks: stylua PASS, selene 0 warnings 0 errors, headless 925 run 925 passed, ui_scan 0 hits, rojo build PASS, removed-names grep empty.
 - Studio: deferred (batch); queued in "Studio-Test ausstehend". Not run.
+
+## 2026-11-29 CM2-CHECK, CM2-BLIDX and Opus-at-medium (tier S, tooling and docs; no plan)
+- CM2-CHECK `912bdf1`: `tools/check.luau` + `tools/lib/CheckSummary.luau`, headless test `tests/tools/check.luau` (fake results for the FAIL path); implementer/reviewer rules and plan TEMPLATE "Acceptance" name the command; template repo the same.
+- CM2-BLIDX `308ea01`: `docs/BACKLOG_INDEX.md` 5.6 KB, backlog 88 to 56 KB (target 40 KB not met; follow-up note: move "Studio-Test ausstehend" to its own file, planner decision); reviewer rule 5d added; 54 index rows matched the 54 open backlog entries (53 after CHECK was ticked).
+- Owner decision: Opus agents and `cm2-plan` at medium effort (DECISION_LOG 2026-11-29), template repo the same.
+- Checks (main, with the uncommitted CM2-ONB1 tree present): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=936/936 rojo=ok; `lune run tests/tools/check.luau` PASS; stylua/selene on tools PASS.
+- Studio: not run (tooling and docs only).

@@ -1,14 +1,14 @@
 ---
 name: cm2-plan
-description: Switches this chat to Opus 5.5 at high effort for planning in Christmas Market 2. Invoke it first, before answering, as soon as the user wants to plan, design or decide something - a feature, mechanic, architecture, spec, backlog, priorities, balancing, art direction, a workflow, or "how should this work". Not for doing the work; that is cm2-task.
+description: Switches this chat to Opus 5.5 at medium effort for planning in Christmas Market 2. Invoke it first, before answering, as soon as the user wants to plan, design or decide something - a feature, mechanic, architecture, spec, backlog, priorities, balancing, art direction, a workflow, or "how should this work". Not for doing the work; that is cm2-task.
 model: claude-opus-5-5
-effort: high
+effort: medium
 argument-hint: <what to plan>
 ---
 
-# cm2-plan: planning on Opus 5.5, high effort
+# cm2-plan: planning on Opus 5.5, medium effort
 
-This turn should now run on Opus 5.5 at high effort. Planning topic: $ARGUMENTS
+This turn should now run on Opus 5.5 at medium effort. Planning topic: $ARGUMENTS
 
 0. **Check the model first.** The system prompt names the model you are running on.
    - Opus 5.5: continue.

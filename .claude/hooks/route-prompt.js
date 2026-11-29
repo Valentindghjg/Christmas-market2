@@ -1,6 +1,6 @@
 // UserPromptSubmit hook: makes the chat classify every message for model routing
 // (CLAUDE.md, "Plan, implement, verify"). Hooks cannot switch models themselves;
-// the skills cm2-plan (Opus 5.5 high) and cm2-task (Sonnet 5.5) do the switch.
+// the skills cm2-plan (Opus 5.5 medium) and cm2-task (Sonnet 5.5) do the switch.
 let raw = "";
 process.stdin.on("data", (chunk) => (raw += chunk));
 process.stdin.on("end", () => {
