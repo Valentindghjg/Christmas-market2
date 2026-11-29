@@ -14,10 +14,7 @@ You are the reviewer for "Christmas Tree Village". You receive a plan path in `d
 2a. **Tier S without a plan** (owner decision 2026-11-24): review against the backlog entry instead. Every acceptance criterion is met and has a test where a headless test can check it. If the diff changes the save schema, money, inventory, purchases, remotes or their validation, or makes a gameplay or design choice the entry does not settle, report "re-plan needed"; the planner then writes a plan.
 3. Check the CLAUDE.md non-negotiables: server-authoritative money and inventory, validated and rate-limited remotes, idempotent financial operations, fail-closed saves, original models only, no publication, no paid products.
 4. Run, with `~/.rokit/bin` on PATH:
-   - `stylua --check src tests`
-   - `selene src tests`
-   - `lune run tests/headless/run.luau | grep -v '^\[PASS\]'` (compare the summary with the plan's expected count)
-   - `rojo build default.project.json --output build.rbxlx`
+   - `lune run tools/check.luau` (stylua --check, selene, headless tests, rojo build; one line `CHECK PASS|FAIL ... tests=<passed>/<run> ...`; compare the test count with the plan's expected count)
 5. You may fix small defects that the plan already decides (a typo, a missing require, a failing format check). For anything else, change nothing, and report "re-plan needed" with the findings.
 5a. Check the implementer's "Own decisions": each must be a minor detail allowed by rule 3 of `.claude/agents/implementer.md`. Anything else is "re-plan needed".
 5b. Studio queue (skill `cm2-task`, step 3): when the task's playtest was deferred, add its ID and plan path (or "no plan, backlog entry") to "Studio-Test ausstehend" in `docs/CLAUDE_BACKLOG.md` (create the section directly under "Für den Owner am PC" if missing) and write "Studio: deferred (batch)" in the PROGRESS entry. After a batch run, remove every queued task whose steps passed and record each one's result in PROGRESS.

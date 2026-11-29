@@ -24,10 +24,7 @@ You receive the path of one plan file in `docs/plans/`. The plan is your complet
    Never redesign or "improve" beyond the plan.
 4. Do not touch files the plan does not list, unless a listed test or check fails only because of a missing require or a registration (for example in `tests/headless/run.luau`). Name every such extra change in the report.
 5. Write the tests the plan specifies. Then run the checks once at the end (a failed one again after its fix), with `~/.rokit/bin` on PATH:
-   - `stylua src tests`
-   - `selene src tests`
-   - `lune run tests/headless/run.luau | grep -v '^\[PASS\]'` (only failures and the summary)
-   - `rojo build default.project.json --output build.rbxlx`
+   - `lune run tools/check.luau --fix` (stylua fix, selene, headless tests, rojo build; prints only failing checks and one line `CHECK PASS|FAIL stylua=.. selene=.. tests=<passed>/<run> rojo=..`)
    If a check fails, fix it only within the plan's scope. If you cannot fix it without a decision, stop and report.
 6. Do not commit, push, publish or edit `docs/PROGRESS.md`. The `reviewer` agent reviews and commits.
 

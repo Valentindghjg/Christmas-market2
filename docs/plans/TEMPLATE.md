@@ -45,7 +45,7 @@ Only the steps this task adds or changes, with their runner step IDs; the playte
 2. Action → expected result (values to read back, objects that must exist).
 
 ## Acceptance
-- Checks: `stylua --check src tests`, `selene src tests`, `lune run tests/headless/run.luau` (expected count), `rojo build`.
+- Checks: `lune run tools/check.luau` (stylua --check, selene, headless tests, rojo build; expected test count `<passed>/<run>`).
 - Behaviour criteria from the backlog ticket.
 
 ## Out of scope
