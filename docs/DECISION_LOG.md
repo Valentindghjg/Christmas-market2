@@ -475,3 +475,7 @@ Owner chat (German), after the launch; OWNER DECIDED. PRODUCT_SPEC top bullet "C
 
 ## 2026-11-29 — owner: Opus agents work at medium effort (workflow)
 - Owner (chat): "alle Agenten, die mit Opus arbeiten, sollen ab jetzt auf medium arbeiten". Applies to `planner-high` and `implementer-opus` (were high) and the `cm2-plan` skill (the planning chat); `planner` and `modeler` were already medium. Sonnet agents unchanged (`implementer-high` and `reviewer` stay high). Files: `.claude/agents/{planner-high,implementer-opus}.md`, `.claude/skills/{cm2-plan,cm2-task}/SKILL.md`, `CLAUDE.md`, `docs/plans/TEMPLATE.md`, `.claude/hooks/route-prompt.js`. The template repo got the same change.
+
+## 2026-11-30 — owner: token usage — agent tool lists and planner reading budget
+- Owner decision (chat: reduce token usage). `.claude/agents/playtester.md`: `disallowedTools` replaced by `tools: Read, Grep, Glob, Bash, ToolSearch, mcp__Roblox_Studio` (it no longer inherits every app plugin and connector tool). `.claude/agents/modeler.md`: `disallowedTools: Agent` replaced by `tools: Read, Write, Edit, Glob, Grep, Bash, ToolSearch, mcp__Roblox_Studio`. `.claude/agents/planner.md` rule 2: added a "Reading budget" sentence (`planner-high` inherits planner rules).
+- **Check on the first playtester run after this:** the Roblox_Studio tools must still load via ToolSearch. If not, revert `playtester.md` to the old line `disallowedTools: Edit, Write, NotebookEdit, Agent`.
