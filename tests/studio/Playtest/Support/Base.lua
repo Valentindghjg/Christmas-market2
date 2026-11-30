@@ -412,6 +412,26 @@ return function(ctx: any)
 		if not player then
 			player = Players:GetPlayers()[1]
 		end
+		-- CM2-KID1: the server starts the player itself; wait until that start has settled.
+		if player then
+			local actor = player :: Player
+			local startDeadline = os.clock() + 30
+			local settled = false
+			while os.clock() < startDeadline do
+				if
+					actor:GetAttribute("CompanyReady") == true
+					or actor:GetAttribute("StartPickSaveId") ~= nil
+					or actor:GetAttribute("CompanyError") ~= nil
+				then
+					settled = true
+					break
+				end
+				task.wait(POLL_INTERVAL)
+			end
+			if not settled then
+				emit("NOTE start flow not settled")
+			end
+		end
 	end
 	local R = {
 		userId = if player then player.UserId else 0,

@@ -6,18 +6,22 @@
 -- join of a save played elsewhere and the "Find teammates" button. Mobile first; every
 -- button is at least 44 px tall. The UI only sends Save.* requests; the server validates,
 -- filters names and owns every result. CM2-UVF1: the picker is the modal base layer
--- (UiKit.setBaseLayer).
+-- (UiKit.setBaseLayer). CM2-KID1: the server starts the player; this script shows the lot tap
+-- (LotTap) for a first start, and "Join friend" opens a number pad (JoinPad) instead of a code box.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
 local SaveListSync = require(Shared:WaitForChild("SaveListSync"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local PlotPicker = require(script.Parent:WaitForChild("PlotPicker") :: ModuleScript)
+local LotTap = require(script.Parent:WaitForChild("LotTap") :: ModuleScript)
+local JoinPad = require(script.Parent:WaitForChild("JoinPad") :: ModuleScript)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local saveAction = remotes:WaitForChild("SaveAction") :: RemoteFunction
 
@@ -153,16 +157,12 @@ createSave.AnchorPoint = Vector2.new(1, 1)
 createSave.Position = UDim2.new(1, 0, 1, -(FOOTER_ROW * 2))
 createSave.Size = UDim2.new(0.4, -4, 0, BUTTON_HEIGHT)
 
--- Footer row 3: join a friend's save by invite code.
-local joinCode = textBox(footer, "JoinCode", localized("joinCodePlaceholder"))
-joinCode.AnchorPoint = Vector2.new(0, 1)
-joinCode.Position = UDim2.new(0, 0, 1, -FOOTER_ROW)
-joinCode.Size = UDim2.new(0.6, -4, 0, BUTTON_HEIGHT)
-
-local joinSave = textButton(footer, "JoinSave", localized("joinButton"), PRIMARY)
-joinSave.AnchorPoint = Vector2.new(1, 1)
-joinSave.Position = UDim2.new(1, 0, 1, -FOOTER_ROW)
-joinSave.Size = UDim2.new(0.4, -4, 0, BUTTON_HEIGHT)
+-- Footer row 3: join a friend's save through the number pad (CM2-KID1).
+local joinFriend = textButton(footer, "JoinFriend", localized("joinFriendButton"), PRIMARY)
+joinFriend.AnchorPoint = Vector2.new(0, 1)
+joinFriend.Position = UDim2.new(0, 0, 1, -FOOTER_ROW)
+joinFriend.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
+UiKit.setIcon(joinFriend, "team", "left")
 
 local backToGame = textButton(footer, "BackToGame", localized("saveBack"), SAND)
 backToGame.AnchorPoint = Vector2.new(1, 1)
@@ -546,6 +546,7 @@ local function updateBackButton()
 end
 
 open = function()
+	LotTap.close()
 	UiKit.closeModals()
 	UiKit.setBaseLayer(close)
 	picker.Visible = true
@@ -581,27 +582,41 @@ UiKit.onActivated(createSave, function()
 	refreshList()
 end)
 
--- Joins by code, then plays the joined save at once.
-UiKit.onActivated(joinSave, function()
-	local code = string.gsub(joinCode.Text, "%s", "")
+-- Joins by code from the number pad, then plays the joined save at once.
+local function joinByCode(code: string)
 	local response = request("Save.Join", { code = code })
 	if response == nil then
 		return
 	end
 	if not response.ok and response.errorCode == "SaveInUseElsewhere" then
 		-- CM2-S3: the tap already says "join", so go to that server at once.
+		LotTap.close()
+		JoinPad.close()
 		teleportTo({ code = code })
 		return
 	end
 	if not response.ok or type(response.data) ~= "table" then
-		showError(response.errorCode)
+		JoinPad.showError(localized(Localization.saveErrorKey(response.errorCode)))
 		return
 	end
-	joinCode.Text = ""
+	JoinPad.close()
+	LotTap.close()
 	status.Text = ""
 	play({ saveId = response.data.saveId })
 	refreshList()
+end
+
+-- The lot-tap countdown holds while the pad is open and restarts when it closes.
+local function openJoinPad()
+	LotTap.pause(true)
+	JoinPad.open(joinByCode)
+end
+JoinPad.onClosed.Event:Connect(function()
+	if LotTap.isOpen() then
+		LotTap.pause(false)
+	end
 end)
+UiKit.onActivated(joinFriend, openJoinPad)
 
 UiKit.onActivated(confirmDelete, function()
 	local target = deleteTarget
@@ -646,16 +661,30 @@ player:GetAttributeChangedSignal("SaveTeleportError"):Connect(function()
 	showError(code)
 end)
 
+-- CM2-KID1: a resumed save shows the "Saves" rail button whatever order the attributes arrive in.
+local function showSavesWhenPlaying()
+	if
+		player:GetAttribute("CompanyReady") == true
+		and player:GetAttribute("ActiveSaveId") ~= nil
+		and not picker.Visible
+	then
+		savesButton.Visible = true
+	end
+end
+
 player:GetAttributeChangedSignal("CompanyReady"):Connect(function()
 	updateBackButton()
 	if player:GetAttribute("CompanyReady") == true and picker.Visible then
 		close()
 	end
+	showSavesWhenPlaying()
 end)
 
 player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
-	-- CM2-PP: a switch through the plot picker leaves the old save first.
-	if PlotPicker.isOpen() then
+	showSavesWhenPlaying()
+	-- CM2-PP: a switch through the plot picker leaves the old save first. CM2-KID1: the lot tap
+	-- reports its own failures.
+	if PlotPicker.isOpen() or LotTap.isOpen() then
 		return
 	end
 	if player:GetAttribute("ActiveSaveId") == nil and not picker.Visible then
@@ -664,8 +693,8 @@ player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 end)
 
 player:GetAttributeChangedSignal("CompanyError"):Connect(function()
-	-- CM2-PP: the plot picker reports its own failures (onFailed).
-	if PlotPicker.isOpen() then
+	-- CM2-PP: the plot picker reports its own failures (onFailed); so does the lot tap (CM2-KID1).
+	if PlotPicker.isOpen() or LotTap.isOpen() then
 		return
 	end
 	local code = player:GetAttribute("CompanyError")
@@ -688,18 +717,53 @@ player:GetAttributeChangedSignal("ProfileReady"):Connect(function()
 	end
 end)
 
-if player:GetAttribute("ActiveSaveId") == nil or player:GetAttribute("CompanyError") ~= nil then
-	open()
-	local code = player:GetAttribute("CompanyError")
-	if code ~= nil then
-		showError(code)
-		if code == SaveListSync.BusyCode then
-			refreshList()
+-- CM2-KID1: a first start taps a lot (LotTap); a save that needs no pick plays at once.
+local START_RETRIES = 3
+local START_RETRY_SECONDS = 1
+local function startPick(saveId: string)
+	task.spawn(function()
+		local choices = request("Save.Plots", { saveId = saveId })
+		local retries = 0
+		while choices == nil and retries < START_RETRIES do
+			retries += 1
+			task.wait(START_RETRY_SECONDS)
+			choices = request("Save.Plots", { saveId = saveId })
 		end
-	end
-else
-	savesButton.Visible = true
+		if choices == nil then
+			open()
+			return
+		end
+		if not choices.ok then
+			open()
+			showError(choices.errorCode)
+			return
+		end
+		if type(choices.data) == "table" and choices.data.pick == true then
+			LotTap.open(saveId, choices.data, request, {
+				onFailed = function(code: string)
+					open()
+					showError(code)
+				end,
+				onJoinFriend = openJoinPad,
+			})
+			savesButton.Visible = true
+			return
+		end
+		local response = request("Save.Play", { saveId = saveId })
+		if response ~= nil and not response.ok then
+			open()
+			showError(response.errorCode)
+		end
+	end)
 end
+
+local function onStartPick()
+	local saveId = player:GetAttribute("StartPickSaveId")
+	if type(saveId) == "string" then
+		startPick(saveId)
+	end
+end
+player:GetAttributeChangedSignal("StartPickSaveId"):Connect(onStartPick)
 
 -- CM2-PP: a player teleported here for a free plot picks one for that save.
 local ARRIVAL_POLL_SECONDS = 0.2
@@ -710,16 +774,38 @@ local function playArrival()
 		return
 	end
 	task.spawn(function()
-		if not picker.Visible then
-			open()
-		end
 		local waited = 0
 		while sync.inFlight() and waited < ARRIVAL_MAX_WAIT_SECONDS do
 			task.wait(ARRIVAL_POLL_SECONDS)
 			waited += ARRIVAL_POLL_SECONDS
 		end
-		play({ saveId = saveId })
+		startPick(saveId)
 	end)
 end
 player:GetAttributeChangedSignal("PlotPickSaveId"):Connect(playArrival)
-playArrival()
+
+local startError = player:GetAttribute("CompanyError")
+if startError ~= nil then
+	open()
+	showError(startError)
+	if startError == SaveListSync.BusyCode then
+		refreshList()
+	end
+elseif type(player:GetAttribute("StartPickSaveId")) == "string" then
+	onStartPick()
+elseif type(player:GetAttribute("PlotPickSaveId")) == "string" then
+	playArrival()
+end
+showSavesWhenPlaying()
+
+-- Nothing started (no save, no lot tap, no plot pick): the save picker opens after a while.
+task.delay(GameConfig.Start.FallbackPickerSeconds, function()
+	if
+		player:GetAttribute("ActiveSaveId") == nil
+		and not picker.Visible
+		and not LotTap.isOpen()
+		and not PlotPicker.isOpen()
+	then
+		open()
+	end
+end)

@@ -969,6 +969,7 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 		player:SetAttribute("ActiveSaveOwnerName", view.ownerName)
 		player:SetAttribute("CompanyError", nil)
 		player:SetAttribute("PlotPickSaveId", nil)
+		player:SetAttribute("StartPickSaveId", nil)
 		player:SetAttribute("TutorialStep", companies:tutorialAttribute(companyId))
 		funnel:tutorial(player, companies:tutorialAttribute(companyId), false)
 		pushDay(companyId)
@@ -1094,6 +1095,30 @@ local function crossServerJoin(player: Player)
 	return { saveId = data.saveId, code = data.code }
 end
 
+-- CM2-KID1: the server starts a joining player. A first-time save waits for a lot tap
+-- (StartPickSaveId, LotTap); any other save resumes at once on its last plot when free.
+local function startPlayer(player: Player)
+	local choice, choiceError = saveSlots:startChoice(player.UserId)
+	if not isInGame(player) then
+		return
+	end
+	if not choice then
+		if choiceError ~= "AlreadyPlaying" then
+			player:SetAttribute("CompanyError", choiceError)
+		end
+		return
+	end
+	funnel:mark(player, "SaveChosen")
+	if choice.pick then
+		player:SetAttribute("StartPickSaveId", choice.saveId)
+		return
+	end
+	local played, playError = saveSlots:play(player.UserId, choice.saveId, { preferPlotId = choice.preferPlotId })
+	if not played and isInGame(player) and saveSlots:activeCompanyId(player.UserId) == nil then
+		player:SetAttribute("CompanyError", playError)
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	-- Robux spent and game passes (CM2-46a); independent of the save picker.
 	task.spawn(function()
@@ -1149,8 +1174,10 @@ local function onPlayerAdded(player: Player)
 		-- CM2-PP: the arriving player picks a plot again (PlotPicker); the attempt rides along.
 		saveSlots:noteArrival(player.UserId, saveId, attempt)
 		player:SetAttribute("PlotPickSaveId", saveId)
+		return
 	end
-	-- Otherwise the save picker chooses; the character uses the world spawn until then.
+	-- CM2-KID1: otherwise the server starts the player.
+	startPlayer(player)
 end
 
 local TELEPORT_RESULT_ERRORS = {
@@ -1331,6 +1358,7 @@ if RunService:IsStudio() then
 			companyIdFor = companyIdFor,
 			handleBusinessAction = handleBusinessAction,
 			handleSaveAction = handleSaveAction,
+			startPlayer = startPlayer,
 			persistenceStoreName = PersistenceService.STORE_NAME,
 			locatorMap = locatorMap,
 			locatorKey = SaveLocatorService.keyFor,

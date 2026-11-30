@@ -512,7 +512,8 @@ function SaveSlotService:_play(userId: number, saveId: string, options): (boolea
 					return false, if exactError == "PlotTaken" then "PlotTaken" else "InvalidPlotId", nil
 				end
 			else
-				plotId = self._plots:claim(companyId, preferred)
+				-- CM2-KID1: preferPlotId (server-only) is the start save's last plot.
+				plotId = self._plots:claim(companyId, preferred or settings.preferPlotId)
 			end
 			if not plotId then
 				self:_endLoad(companyId)

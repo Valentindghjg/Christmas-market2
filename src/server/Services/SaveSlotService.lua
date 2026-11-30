@@ -16,7 +16,8 @@
 -- co-op saves with a free seat on this server.
 -- CM2-RF: the code is split into parts: SaveSlotPicker (slots, picker, play/switch/leave),
 -- SaveSlotTeam (co-op members, invite codes), SaveSlotCrossServer (save-to-server map, teleport,
--- teammate finder) and SaveSlotShared (helpers).
+-- teammate finder), SaveSlotStart (the start of a joining player, CM2-KID1) and SaveSlotShared
+-- (helpers).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -728,6 +729,7 @@ for _, part in
 		require(script.Parent:WaitForChild("SaveSlotPicker")),
 		require(script.Parent:WaitForChild("SaveSlotTeam")),
 		require(script.Parent:WaitForChild("SaveSlotCrossServer")),
+		require(script.Parent:WaitForChild("SaveSlotStart")),
 	}
 do
 	for name, member in pairs(part) do
