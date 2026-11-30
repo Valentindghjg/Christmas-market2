@@ -86,3 +86,26 @@ No new runner step; read-only client reads through `StudioUiHook` plus a screens
 - `cornerClose` ignores ancestor Scale (TeammateFinder Close flickers).
 - Hover tint sticks on buttons hidden while hovered.
 - Snow above content on windows; new art or uploads.
+
+## Amendment 1 (2026-11-30, queued Studio step 5 failed)
+**Cause: the probe, not the game UI.** CM2-HUDSIGN (33f4e12, after this task) deliberately raises the HUD into the free part of Roblox's top-bar row (`raised = margin + side - topbar.rise`: 12 + 12 - 58 = -34 at 1564x730). `probeGui` still checks every text against the gui box `0,0,w,h` only, so the four Hud texts (y -34 / -22) are flagged "screen". Tier for this amendment: S (test-hook probe plus a pure helper; no save, money or remote change).
+
+| Where | Exact change |
+|---|---|
+| `src/shared/UiTheme.lua`, after `contains` | `function UiTheme.onScreen(guiBox: Box, topbar: Topbar, box: Box, tolerance: number): boolean`: true if `contains(guiBox, box, tolerance)`; else, when `topbar.rise > 0`, let `left = math.max(guiBox.x, topbar.left)`, `right = math.min(guiBox.x + guiBox.w, topbar.right)` and return `contains({ x = left, y = guiBox.y - topbar.rise, w = right - left, h = guiBox.h + topbar.rise }, box, tolerance)`; else false. |
+| `src/client/UiKit.lua` | New local `topbarOf(gui: ScreenGui): UiTheme.Topbar` above `onLayout` returning `{ rise = inset.Max.Y, left = inset.Min.X - x0, right = inset.Max.X - x0 }` (the exact body now inline in `onLayout`); `onLayout` calls `UiTheme.metrics(size.X, size.Y, topbarOf(gui))`. |
+| `UiKit.lua` `probeGui` | `local topbar = topbarOf(gui)` next to `guiBox`; the screen check becomes `if not scrolls and not UiTheme.onScreen(guiBox, topbar, box, 1) then` (report string unchanged). Clip, stroke and rail checks unchanged. |
+
+No new player text, no new config key, `ui_scan` stays 0. None of the ONB1 working-tree files is touched.
+
+### Test (headless, UiTheme_Test, new case "probe screen check accepts the free top-bar row")
+`g = {x=0,y=0,w=1564,h=672}`, `tb = {rise=58,left=160,right=1564}`, `none = {rise=0,left=0,right=1564}`:
+- truthy with `tb`, tolerance 1: `{1098,-34,116,36}`, `{1220,-34,72,36}`, `{1298,-34,136,36}`, `{1440,-22,100,24}`, `{10,10,50,20}`.
+- falsy: `{1098,-34,116,36}` with `none`; with `tb`: `{100,-34,116,36}` (left of 160), `{1098,-70,116,36}` (above the row), `{1500,-34,100,36}` (past the right edge), `{10,660,50,20}` (below the gui).
+
+### Playtest (replaces step 5 only)
+5. Desktop 1564x730 (or the Studio window size) and 1024x710: `probe ""` → 0 problems; read `GuiService.TopbarInset` and `Hud.AbsolutePosition.Y` (expect Hud above the gui top on desktop). Phones 667x317, 666x374: `probe ""` → 0 problems. Any remaining problem: report it verbatim, FAIL.
+Steps 1-4 and 6 stay queued as they are.
+
+### Acceptance (amendment)
+`stylua --check src tests`, `selene src tests`, `lune run tests/headless/run.luau` = previous count + 1, all pass (937 with the ONB1 tree); `ui_scan` 0; `rojo build`.

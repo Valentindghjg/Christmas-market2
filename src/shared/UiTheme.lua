@@ -1276,6 +1276,23 @@ function UiTheme.contains(outer: Box, inner: Box, tolerance: number): boolean
 		and inner.y + inner.h <= outer.y + outer.h + tolerance
 end
 
+-- True when `inner` lies in the gui box, or in the gui box extended into the free part of the top-bar row.
+function UiTheme.onScreen(guiBox: Box, topbar: Topbar, inner: Box, tolerance: number): boolean
+	if UiTheme.contains(guiBox, inner, tolerance) then
+		return true
+	end
+	if topbar.rise > 0 then
+		local left = math.max(guiBox.x, topbar.left)
+		local right = math.min(guiBox.x + guiBox.w, topbar.right)
+		return UiTheme.contains(
+			{ x = left, y = guiBox.y - topbar.rise, w = right - left, h = guiBox.h + topbar.rise },
+			inner,
+			tolerance
+		)
+	end
+	return false
+end
+
 -- CM2-V2-HIDE A1: `grown` inside a scrolling frame's box `outer`: clear of the bar on the right while it shows,
 -- and inside the canvas (height `canvasHeight`, scrolled by `scrollY`) vertically.
 function UiTheme.fitsScroll(outer: Box, grown: Box, bar: number, scrollY: number, canvasHeight: number): boolean

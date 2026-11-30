@@ -1743,4 +1743,24 @@ return function(t)
 			expect.truthy(lot.h >= 24)
 		end
 	end)
+
+	t.test("probe screen check accepts the free top-bar row", function()
+		local g = { x = 0, y = 0, w = 1564, h = 672 }
+		local tb = { rise = 58, left = 160, right = 1564 }
+		local none = { rise = 0, left = 0, right = 1564 }
+		local function box(x: number, y: number, w: number, h: number)
+			return { x = x, y = y, w = w, h = h }
+		end
+		expect.truthy(UiTheme.onScreen(g, tb, box(1098, -34, 116, 36), 1))
+		expect.truthy(UiTheme.onScreen(g, tb, box(1220, -34, 72, 36), 1))
+		expect.truthy(UiTheme.onScreen(g, tb, box(1298, -34, 136, 36), 1))
+		expect.truthy(UiTheme.onScreen(g, tb, box(1440, -22, 100, 24), 1))
+		expect.truthy(UiTheme.onScreen(g, tb, box(10, 10, 50, 20), 1))
+		expect.falsy(UiTheme.onScreen(g, none, box(1098, -34, 116, 36), 1))
+		-- Left of the free span, above the row, past the right edge and below the gui.
+		expect.falsy(UiTheme.onScreen(g, tb, box(100, -34, 116, 36), 1))
+		expect.falsy(UiTheme.onScreen(g, tb, box(1098, -70, 116, 36), 1))
+		expect.falsy(UiTheme.onScreen(g, tb, box(1500, -34, 100, 36), 1))
+		expect.falsy(UiTheme.onScreen(g, tb, box(10, 660, 50, 20), 1))
+	end)
 end

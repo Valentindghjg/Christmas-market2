@@ -2162,6 +2162,17 @@ local function fitsScroll(clipper: ScrollingFrame, outer: UiTheme.Box, grown: Ui
 	return UiTheme.fitsScroll(outer, grown, bar, clipper.CanvasPosition.Y, canvasHeight)
 end
 
+-- CM2-HUDSIGN: the free part of Roblox's top-bar row, in gui x.
+local function topbarOf(gui: ScreenGui): UiTheme.Topbar
+	local inset = GuiService.TopbarInset
+	local x0 = gui.AbsolutePosition.X
+	return {
+		rise = inset.Max.Y,
+		left = inset.Min.X - x0,
+		right = inset.Max.X - x0,
+	}
+end
+
 local function probeGui(gui: ScreenGui, problems: { string }): (number, number)
 	local checked = 0
 	local strokeChecked = 0
@@ -2171,6 +2182,7 @@ local function probeGui(gui: ScreenGui, problems: { string }): (number, number)
 		end
 	end
 	local guiBox: UiTheme.Box = { x = 0, y = 0, w = gui.AbsoluteSize.X, h = gui.AbsoluteSize.Y }
+	local topbar = topbarOf(gui)
 	for _, item in ipairs(gui:GetDescendants()) do
 		if
 			(item:IsA("TextLabel") or item:IsA("TextButton"))
@@ -2220,7 +2232,7 @@ local function probeGui(gui: ScreenGui, problems: { string }): (number, number)
 					report(string.format("%s clip %s in %s", name, probeNumbers(box), probeNumbers(outer)))
 				end
 			end
-			if not scrolls and not UiTheme.contains(guiBox, box, 1) then
+			if not scrolls and not UiTheme.onScreen(guiBox, topbar, box, 1) then
 				report(string.format("%s screen %s in %s", name, probeNumbers(box), probeNumbers(guiBox)))
 			end
 			local stroke = item:FindFirstChildWhichIsA("UIStroke")
@@ -2465,14 +2477,7 @@ end
 function UiKit.onLayout(gui: ScreenGui, callback: (UiTheme.Metrics) -> ()): RBXScriptConnection
 	local function apply()
 		local size = gui.AbsoluteSize
-		-- CM2-HUDSIGN: the free part of Roblox's top-bar row, in gui x.
-		local inset = GuiService.TopbarInset
-		local x0 = gui.AbsolutePosition.X
-		local m = UiTheme.metrics(size.X, size.Y, {
-			rise = inset.Max.Y,
-			left = inset.Min.X - x0,
-			right = inset.Max.X - x0,
-		})
+		local m = UiTheme.metrics(size.X, size.Y, topbarOf(gui))
 		-- CM2-VIBE4d: festive chrome and icons read the compact state from the ScreenGui.
 		gui:SetAttribute("KitCompact", m.compact)
 		callback(m)
