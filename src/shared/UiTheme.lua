@@ -1241,6 +1241,19 @@ function UiTheme.plotPickerLayout(m: Metrics): PlotPickerLayout
 	}
 end
 
+-- CM2-KID1 amendment 2: the lot tap banner sits top-centre; where that meets the status sign (grown by
+-- `edge`), it moves under the sign, right-aligned with it and clear of the rail.
+function UiTheme.lotTapBannerBox(m: Metrics, w: number, h: number, edge: number): Box
+	local width = math.min(w, m.width - 2 * m.margin)
+	local candidate = box(math.floor((m.width - width) / 2), edge, width, h)
+	local s = UiTheme.hudLayout(m, 0).sign
+	local grown = box(s.x - edge, s.y - edge, s.w + 2 * edge, s.h + 2 * edge)
+	if UiTheme.overlaps(candidate, grown) then
+		candidate = box(math.max(m.margin + m.railWidth + edge, s.x + s.w - width), s.y + s.h + edge, width, h)
+	end
+	return candidate
+end
+
 -- 1615 -> "1,615", -1200 -> "-1,200"; the fraction is dropped.
 function UiTheme.formatMoney(value: number): string
 	if value ~= value or value == math.huge or value == -math.huge then

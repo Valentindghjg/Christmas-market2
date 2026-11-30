@@ -481,6 +481,14 @@ Localization.Strings = {
 		plotPickerYes = "Yes",
 		plotPickerNo = "No",
 		plotPickerMoving = "Moving in…",
+		-- Start in two taps (CM2-KID1).
+		lotTapHint = "Tap a glowing lot!",
+		lotTapButton = "Here!",
+		lotTapTaken = "Taken! Try another!",
+		joinFriendButton = "Join friend",
+		joinPadTitle = "Friend's code",
+		joinPadGo = "Go!",
+		joinPadDelete = "⌫",
 		-- Daily rewards and quest board (CM2-G11).
 		questsButton = "Quests",
 		questsButtonCount = "Quests (%d)",
@@ -1047,6 +1055,14 @@ Localization.Strings = {
 		plotPickerYes = "Ja",
 		plotPickerNo = "Nein",
 		plotPickerMoving = "Einzug läuft…",
+		-- Start in two taps (CM2-KID1).
+		lotTapHint = "Tippe auf ein Leuchtfeld!",
+		lotTapButton = "Hier!",
+		lotTapTaken = "Belegt! Nimm ein anderes!",
+		joinFriendButton = "Freund beitreten",
+		joinPadTitle = "Code vom Freund",
+		joinPadGo = "Los!",
+		joinPadDelete = "⌫",
 		-- Daily rewards and quest board (CM2-G11).
 		questsButton = "Aufgaben",
 		questsButtonCount = "Aufgaben (%d)",

@@ -226,6 +226,15 @@ GameConfig.Saves = {
 	},
 }
 
+-- Start in two taps (CM2-KID1). AutoClaimSeconds: a first-time player who taps no glowing lot
+-- gets the nearest free lot (PROVISIONAL). FallbackPickerSeconds: the client opens the save
+-- picker when nothing started (PROVISIONAL). JoinPadDigits: invite code length (OWNER DECIDED).
+GameConfig.Start = {
+	AutoClaimSeconds = 8,
+	FallbackPickerSeconds = 20,
+	JoinPadDigits = 5,
+}
+
 local validSizes = { Small = true, Medium = true, Large = true }
 
 -- Early-lot demand (CM2-SALE2), all PROVISIONAL (PRODUCT_SPEC "demand tuned later", GAME_DESIGN §4/§5).

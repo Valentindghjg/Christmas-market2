@@ -16,7 +16,8 @@ export type Coordinator = {
 }
 
 -- Modal ids that open over the base layer without closing it. PROVISIONAL (CM2-S3 design).
-ModalCoordinator.OverBase = table.freeze({ Finder = true }) :: { [string]: boolean }
+-- JoinPad opens over the save picker; closing the pad returns to it (CM2-KID1).
+ModalCoordinator.OverBase = table.freeze({ Finder = true, JoinPad = true }) :: { [string]: boolean }
 
 function ModalCoordinator.new(): Coordinator
 	local holders: { [string]: () -> () } = {}
