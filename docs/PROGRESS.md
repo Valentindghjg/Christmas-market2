@@ -91,3 +91,7 @@ Archived 2026-11-30 (entries CM2-CLEAN1, CM2-RC6, CM2-VIBE2C, CM2-VIBE2D, CM2-RC
 - K6: tray-closed and tray-open hints PASS (run 2); with the Lot Manager open the hint bar hides (pre-KID2, expectation corrected), the `TutorialHighlight` there is NOT verified; the run 3 retest was BLOCKED (no save at step Order).
 - BLOCKED/not verified: (g) tutorial-active and reopen-after-toggle; teammate computer access with two real clients; a real join without a lot; 1024x710 (667x317 not run for KID2); screenshots taken, not saved. Probe problem `SavePickerUI/.../PlaqueText fit` (pre-existing) -> CM2-KID2a. Console: repeated "ContentId rbxassetid://203785492 failed" (asset type), no [ChristmasMarket2] errors, no UiSkins failed line in run 3.
 - Not ticked (open: the (g) cases, queued). Queue: removed CLEAN2 (Employees tab opened, `probe ""` 0, no UiKit/UiTheme error) and MUSIC (`probe "MusicUI"` 0 at 667x317 and 666x374, Mute 232x44, numeric only; both run 1, earlier rail design); RAILSKIN/UIPOLISH 666x374 probes PASS, entries stay for the rest.
+
+## 2026-11-30 CM2-KID2 ticked (docs only; playtester, HEAD `2024f00`)
+- Studio 3/3 PASS: R4 tutorial gate (done via `tutorialSet`; skip path not run), R1 reopen once, K6 highlight over `AddRecommended`. Console not read; test save left at step Order. CHECK PASS tests=956/956.
+- Not verified: two-client teammate access and a real no-lot join (RC8 live checks), skip path, 1024x710, 667x317.
