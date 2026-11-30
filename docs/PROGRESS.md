@@ -70,3 +70,9 @@ Archived 2026-11-30 (entries CM2-CLEAN1, CM2-RC6, CM2-VIBE2C, CM2-VIBE2D, CM2-RC
 - Queue, no entry removed (none has evidence for all open steps): CLEAN2 smoke 20/20 steps, step 48 PASS, no UiKit/UiTheme error, but the client Employees tab was not reported opened; TUTHOOK steps 54 and 55 PASS, but they do not check the client target AddRecommended -> OrderTrees.
 - VIBE5 steps 21, 56, 64 PASS, road screenshot BLOCKED (FrostcrownFir/Small warning is step 64's expected fallback); RAILSKIN desktop `probe "HudRailUI"` 0 (checked 9), 1024x710/phones BLOCKED.
 - BLOCKED, still queued: VIBE1, RC4 residual, MUSIC, UICLIP, SUP, A1, 45, GATEW, 14W, 43, UI1, UI3M, UI3D (device or locale emulation PC-14, quality levels, built place, or no MCP route to PlotPicker).
+
+## 2026-11-30 CM2-ONB1 Onboarding funnel analytics (tier M, `3f6924f`, plan `docs/plans/CM2-ONB1.md`)
+- `OnboardingFunnel` logs "Onboarding" 1..9, "FirstSession" and "FirstSessionTime" (AnalyticsService, server only, pcall, once per player and session, never-offered players only); `CompanyMilestones` reports sales and orders; Studio-only `funnelReset`/`funnelLog`. No save, money, inventory or remote change.
+- Checks: CHECK PASS stylua=ok selene=ok tests=937/937 rojo=ok (11 ONB1 tests, 1 UIPOLISH); ui_scan 0; `rojo build release.project.json` PASS (output in the scratchpad).
+- Studio (playtester, source matched the tree, before the UIPOLISH probe fix): smoke + steps 80, 21, 56, 64, 48, 54, 55 = 20 pass, 0 fail, 0 skip; no full run. Step 80: onboarding 1..9 in order, FirstSession 1; trace lines in order; no "analytics call failed" or "milestone notify failed".
+- Not verified: Creator Hub dashboard data (needs a published server and real new players).
