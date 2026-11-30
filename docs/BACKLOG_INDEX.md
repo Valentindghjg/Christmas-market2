@@ -45,22 +45,24 @@ Updated: 2026-11-30 (planner, owner decision "kid-simple UI": launch item 0f CM2
 | 38 | CM2-SPLIT-a | M | later | CM2-50a | — | 25a Split Localization and WorldService |
 | 39 | CM2-SPLIT-b | M | later | SPLIT-a | — | 25b Split main.server, CustomerNpcService, StudioTestService |
 | 40 | CM2-SPLIT-c | L | later | SPLIT-b | — | 25c Split CompanyStateService, BusinessState, tests |
-| 41 | CM2-UI-TPL | M | later | SPLIT-c | — | 22b Swarve UI pack add-on (template repo only) |
-| 42 | CM2-R4 | S | later | Roblox definitions in CI | — | 32 Strict Luau types for `src/shared` |
-| 43 | CM2-GAMEPAD | M | later | — | — | 33 Gamepad support |
-| 44 | CM2-LANG | M | later | — | — | 34 In-game language switch |
-| 45 | CM2-XSERVER | L | later | — | — | 35 Cross-server teammate matchmaking |
-| 46 | CM2-G17 | S | owner | owner OK (paid) | — | 36 Season pass design |
-| 47 | CM2-ROLLS | L | owner | owner decision | — | 37 Paid random rolls |
-| 48 | CM2-47D1 | L | later | CM2-50 | — | 37a Confirm gamepass ownership before granting |
-| 49 | CM2-LOC13 | S | later | launch, B5.5 | — | 37b Remaining auto-translation languages |
-| 50 | CM2-TRAFFIC | L | owner | owner OK to schedule | — | 37c Customer cars on the village road |
-| 51 | CM2-NPCSNAP | L | later | CM2-RC4 | — | 37d Customer snaps at the queue corner |
-| 52 | CM2-V2-SPT | L | later | CM2-SUP, G9d | — | 38 Robux special trees orderable |
-| 53 | CM2-V2-PDC | L | later | CM2-32/33 | — | 39 Premium decor works (+ MODEL) |
-| 54 | CM2-V2-MOVE | M | later | CM2-G14 | — | 40 Move a display tree |
-| 55 | CM2-V2-GIFT | L | owner | CM2-46, gift products | — | 44 Gift button in the shop |
-| 56 | CM2-V2-QSKIP | M | later | CM2-G11 | — | 45 Skip a quest for 5 Robux |
+| 41 | CM2-SPLIT-d | M | later | SPLIT-c | — | 25d Split the other Luau files over 800 lines |
+| 42 | CM2-SLIM11 | L | later | launch | — | Protocol actions no code sends |
+| 43 | CM2-UI-TPL | M | later | SPLIT-c | — | 22b Swarve UI pack add-on (template repo only) |
+| 44 | CM2-R4 | S | later | Roblox definitions in CI | — | 32 Strict Luau types for `src/shared` |
+| 45 | CM2-GAMEPAD | M | later | — | — | 33 Gamepad support |
+| 46 | CM2-LANG | M | later | — | — | 34 In-game language switch |
+| 47 | CM2-XSERVER | L | later | — | — | 35 Cross-server teammate matchmaking |
+| 48 | CM2-G17 | S | owner | owner OK (paid) | — | 36 Season pass design |
+| 49 | CM2-ROLLS | L | owner | owner decision | — | 37 Paid random rolls |
+| 50 | CM2-47D1 | L | later | CM2-50 | — | 37a Confirm gamepass ownership before granting |
+| 51 | CM2-LOC13 | S | later | launch, B5.5 | — | 37b Remaining auto-translation languages |
+| 52 | CM2-TRAFFIC | L | owner | owner OK to schedule | — | 37c Customer cars on the village road |
+| 53 | CM2-NPCSNAP | L | later | CM2-RC4 | — | 37d Customer snaps at the queue corner |
+| 54 | CM2-V2-SPT | L | later | CM2-SUP, G9d | — | 38 Robux special trees orderable |
+| 55 | CM2-V2-PDC | L | later | CM2-32/33 | — | 39 Premium decor works (+ MODEL) |
+| 56 | CM2-V2-MOVE | M | later | CM2-G14 | — | 40 Move a display tree |
+| 57 | CM2-V2-GIFT | L | owner | CM2-46, gift products | — | 44 Gift button in the shop |
+| 58 | CM2-V2-QSKIP | M | later | CM2-G11 | — | 45 Skip a quest for 5 Robux |
 
 Cut lines: RC8 takes what is done by Thu 2026-12-03 (aim: ONB1, KID1, KID2, KID3, ONB2, ONB3, ONB3B, ONB6); 1st Advent cut (applied): 49T, SUPP, UI3H, UIP as post-launch updates.
 Studio-Test ausstehend: CM2-CLEAN2, CM2-VIBE1, CM2-RC4 residual, CM2-MUSIC, CM2-UICLIP, CM2-SUP, CM2-TUTHOOK, CM2-A1, CM2-45, CM2-GATEW, CM2-14W, CM2-VIBE5, CM2-43, CM2-UI1, CM2-UI3M, CM2-UI3D, CM2-RAILSKIN, CM2-UIPOLISH.
