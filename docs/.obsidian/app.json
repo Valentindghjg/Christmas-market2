@@ -1,0 +1,10 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": false,
+  "showLineNumber": false,
+  "readableLineLength": true,
+  "userIgnoreFilters": [
+    "archive/"
+  ]
+}

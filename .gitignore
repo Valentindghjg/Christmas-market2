@@ -20,3 +20,7 @@ tests/fixtures/art/rbxm/
 tests/fixtures/art/source/**/*.blend
 *.blend1
 __pycache__/
+
+# Obsidian vault over docs/ (owner 2026-11-30): keep only the shared settings, not the per-user workspace
+docs/.obsidian/*
+!docs/.obsidian/app.json
