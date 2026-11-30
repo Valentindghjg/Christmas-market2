@@ -66,6 +66,9 @@ export type HudLayout = {
 	manager: Box,
 }
 
+-- CM2-KID2: tray is a screen box; the buttons are relative to the tray.
+export type TrayLayout = { tray: Box, buttons: { Box } }
+
 export type ManagerLayout = {
 	padding: number,
 	header: Box,
@@ -294,19 +297,19 @@ UiTheme.RailTextMin = 9
 function UiTheme.railTextSize(width: number): number
 	return if width >= UiTheme.RailFullWidth then UiTheme.TextSize.Body else UiTheme.TextSize.Small
 end
--- CM2-V2-HIDE: the ScreenGuis the "Hide HUD" button disables. Never HudRailUI, TutorialUI,
--- SavePickerUI, PlotPickerUI, StockingUI or BreakAreaUI.
-UiTheme.HudHideGuis = {
-	"ChristmasMarketUI",
-	"ShopUI",
-	"QuestUI",
-	"AdventUI",
-	"EventUI",
-	"TeamUI",
-	"FinderUI",
-	"MusicUI",
-	"ChristmasMarketNotifications",
-} :: { string }
+-- CM2-KID2 (PROVISIONAL): the buttons of the lot computer tray and the page each one is on.
+UiTheme.ComputerPage = {
+	LotManagerButton = "Main",
+	ComputerSettingsButton = "Main",
+	ComputerCloseButton = "Main",
+	SavesButton = "Settings",
+	TeamButton = "Settings",
+	FinderButton = "Settings",
+	MusicButton = "Settings",
+	ComputerBackButton = "Settings",
+} :: { [string]: string }
+-- CM2-KID2 (PROVISIONAL): seconds the sign details stay open after a tap.
+UiTheme.SignDetailsSeconds = 6
 
 -- Times in seconds, scales as UIScale values.
 UiTheme.Motion = {
@@ -612,13 +615,12 @@ local MANAGER_MAX_HEIGHT = 640
 local PHONE_MANAGER_PADDING = 6 -- PROVISIONAL (22a3c)
 local PHONE_TAB_WIDTH = 100 -- PROVISIONAL (22a3c)
 local TAB_SCROLLBAR = 6 -- PROVISIONAL (22a3c)
+-- CM2-KID2: reputation and the lot pill moved to the sign details.
 local CHIP_DEFS = {
 	{ id = "Cash", width = 116 },
-	{ id = "Reputation", width = 72 },
 	{ id = "Day", width = 136 },
-	{ id = "Lot", width = 100 },
 }
-local FULL_STRIP_WIDTH = 442
+local FULL_STRIP_WIDTH = 258
 
 local function box(x: number, y: number, w: number, h: number): Box
 	return { x = x, y = y, w = math.max(0, w), h = math.max(0, h) }
@@ -686,8 +688,7 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 	local x = 0
 	for _, def in ipairs(CHIP_DEFS) do
 		if def.id ~= "Day" or m.showDay then
-			local clear = if def.id == "Lot" then UiTheme.signSnowClear(m.compact) else 0
-			table.insert(chips, { id = def.id, box = box(x, clear, def.width, CHIP_HEIGHT - clear) })
+			table.insert(chips, { id = def.id, box = box(x, 0, def.width, CHIP_HEIGHT) })
 			x += def.width + CHIP_GAP
 		end
 	end
@@ -704,7 +705,11 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 	local content = if count > 0 then count * BUTTON_HEIGHT + (count - 1) * m.railGap else 0
 	local cell = m.railWidth - RAIL_SCROLLBAR
 	local step = BUTTON_HEIGHT + m.railGap
-	local inset = if m.compact then 0 else UiTheme.RailInset
+	local inset = UiTheme.RailInset
+	-- A compact rail that would scroll keeps no inset; a short one keeps its strokes inside the rail.
+	if m.compact and content + 2 * UiTheme.RailInset > m.railMaxHeight then
+		inset = 0
+	end
 	local railScrolls = content + 2 * inset > m.railMaxHeight
 	-- A scrolling desktop rail shows its bar: keep the grown stroke clear of it with a right inset.
 	local buttonWidth = cell - inset - (if railScrolls and not m.compact then inset else 0)
@@ -771,6 +776,80 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		toast = toast,
 		actionBar = actionBar,
 		manager = manager,
+	}
+end
+
+-- CM2-KID2: px of the LED garland on the top edge of the rail backing and the computer tray. Panels narrower
+-- than minWidth get none; the compact outset is its own value, the compact height scales by Skin.compactDecor.
+UiTheme.PanelGarland = { minWidth = 60, side = 4, outset = 8, outsetCompact = 4 }
+
+-- The garland's screen box over `panel`, or nil where the panel is too narrow or empty.
+function UiTheme.panelGarlandBox(panel: Box, compact: boolean): Box?
+	local garland = UiTheme.PanelGarland
+	if panel.w < garland.minWidth or panel.h <= 0 then
+		return nil
+	end
+	local h = UiTheme.Festive.garlandHeight * (if compact then UiTheme.Skin.compactDecor else 1)
+	local outset = if compact then garland.outsetCompact else garland.outset
+	return box(panel.x + garland.side, math.max(0, panel.y - outset), panel.w - 2 * garland.side, h)
+end
+
+-- CM2-KID2: the lot computer tray right of the rail. `rail` is the rail's screen box. The tray stays left of
+-- the status sign; where its cells would get too narrow there, it goes below the sign. Buttons fill column by
+-- column.
+function UiTheme.computerTrayLayout(m: Metrics, rail: Box, count: number): TrayLayout
+	local n = math.max(0, math.floor(count))
+	if n == 0 then
+		return { tray = box(0, 0, 0, 0), buttons = {} }
+	end
+	local inset = UiTheme.RailInset
+	local gap = m.railGap
+	local step = BUTTON_HEIGHT + gap
+	local cell0 = m.railWidth - RAIL_SCROLLBAR
+	local x0 = rail.x + rail.w + GAP
+	local sign = UiTheme.hudLayout(m, 0).sign
+
+	-- Columns, rows, cell width and tray height for a tray below `top` that ends before `right`.
+	local function fit(top: number, right: number): (number, number, number, number)
+		local maxRows = math.max(1, math.floor((m.height - m.margin - top - 2 * inset + gap) / step))
+		local cols = math.ceil(n / maxRows)
+		local rows = math.ceil(n / cols)
+		local cell = math.min(cell0, math.floor((right - x0 - 2 * inset - (cols - 1) * gap) / cols))
+		local h = 2 * inset + rows * BUTTON_HEIGHT + (rows - 1) * gap
+		return cols, rows, cell, h
+	end
+
+	local wanted = rail.y
+	local cols, rows, cell, h = fit(m.margin, sign.x - GAP)
+	local y: number
+	if cell >= RAIL_OVERFLOW_MIN_WIDTH then
+		y = math.clamp(wanted, m.margin, math.max(m.margin, m.height - m.margin - h))
+	else
+		local top = sign.y + sign.h + GAP
+		cols, rows, cell, h = fit(top, m.width - m.margin)
+		cell = math.max(cell, RAIL_OVERFLOW_MIN_WIDTH)
+		y = math.clamp(wanted, top, math.max(top, m.height - m.margin - h))
+	end
+
+	local w = 2 * inset + cols * cell + (cols - 1) * gap
+	local buttons: { Box } = {}
+	for k = 1, n do
+		local col = math.floor((k - 1) / rows)
+		local row = (k - 1) % rows
+		buttons[k] = box(inset + col * (cell + gap), inset + row * step, cell, BUTTON_HEIGHT)
+	end
+	return { tray = box(x0, y, w, h), buttons = buttons }
+end
+
+-- CM2-KID2: the details frame under the status sign (screen box); its children are relative to the frame.
+function UiTheme.signDetailsLayout(m: Metrics): { frame: Box, reputation: Box, lot: Box, status: Box }
+	local l = UiTheme.hudLayout(m, 0)
+	local pad = 8
+	return {
+		frame = box(l.hud.x, l.sign.y + l.sign.h + GAP, l.hud.w, 2 * pad + CHIP_HEIGHT + GAP + STATUS_HEIGHT),
+		reputation = box(pad, pad, 72, CHIP_HEIGHT),
+		lot = box(pad + 72 + CHIP_GAP, pad, 100, CHIP_HEIGHT),
+		status = box(pad, pad + CHIP_HEIGHT + GAP, l.hud.w - 2 * pad, STATUS_HEIGHT),
 	}
 end
 

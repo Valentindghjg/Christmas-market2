@@ -204,8 +204,9 @@ function UiKit.decorate(target: GuiObject, kind: UiStyle.Kind)
 	end
 end
 
--- Buttons whose Activated handlers the Studio hook can call (weak keys).
-local handlers: { [GuiButton]: { (...any) -> () } } = setmetatable({}, { __mode = "k" }) :: any
+-- Buttons whose Activated handlers the Studio hook can call; an entry lasts until its button is destroyed. A weak
+-- key would be collected once no Lua code references the button.
+local handlers: { [GuiButton]: { (...any) -> () } } = {}
 -- Hover state per button, so a release returns to hover or idle.
 local hovering: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -823,6 +824,9 @@ function UiKit.onActivated(button: GuiButton, handler: (...any) -> ()): RBXScrip
 	if not list then
 		list = {}
 		handlers[button] = list
+		button.Destroying:Once(function()
+			handlers[button] = nil
+		end)
 	end
 	table.insert(list, handler)
 	return button.Activated:Connect(function(...)
@@ -2619,12 +2623,10 @@ local railFrame: ScrollingFrame? = nil
 local railMetrics: UiTheme.Metrics? = nil
 local railButtons: { TextButton } = {}
 local railHidden = false
-local hudHidden = false
-local HIDE_HUD_BUTTON = "HideHudButton"
--- Non-rendering parent for the rail buttons that wait while the HUD is hidden (their own
+-- Non-rendering parent for the computer buttons of the page that is not shown (their own
 -- Visible stays as the owner set it).
 local railStash = Instance.new("Folder")
-railStash.Name = "RailStash"
+railStash.Name = "ComputerStash"
 
 -- CM2-VIBE4e: the modal that is open marks the rail button of the same feature.
 local MODAL_RAIL: { [string]: string } = {
@@ -2653,42 +2655,125 @@ local function styleRailButton(railButton: TextButton, compact: boolean)
 	)
 end
 
+-- CM2-KID2: the lot computer tray (UiTheme.ComputerPage). computerNav holds the kit's own Settings, Close
+-- and Back buttons.
+local computerTray: Frame? = nil
+local computerNav: { TextButton } = {}
+local computerOpen = false
+local computerPage = "Main"
+local computerNotified = false
+local computerListeners: { (open: boolean) -> () } = {}
+
+local function markRailButton(railButton: TextButton, active: boolean)
+	if railActiveState[railButton] ~= active then
+		railActiveState[railButton] = active
+		UiKit.setFill(railButton, if active then colors.Selected else colors.Panel)
+		UiKit.setSelected(railButton, active)
+		if railButton:GetAttribute("IconName") ~= nil then
+			UiKit.setIconAccent(railButton, active)
+		end
+	end
+end
+
 -- Active rail button (its modal is open): Selected fill, thick outline and the accent badge.
 local function applyRailActive()
 	local held = UiKit.heldModal()
 	local activeName = if held then MODAL_RAIL[held] else nil
 	for _, railButton in ipairs(railButtons) do
-		local active = activeName ~= nil and railButton.Name == activeName
-		if railActiveState[railButton] ~= active then
-			railActiveState[railButton] = active
-			UiKit.setFill(railButton, if active then colors.Selected else colors.Panel)
-			UiKit.setSelected(railButton, active)
-			if railButton:GetAttribute("IconName") ~= nil then
-				UiKit.setIconAccent(railButton, active)
-			end
+		markRailButton(railButton, activeName ~= nil and railButton.Name == activeName)
+	end
+end
+
+local function sortRail(list: { TextButton })
+	table.sort(list, function(a, b)
+		if a.LayoutOrder ~= b.LayoutOrder then
+			return a.LayoutOrder < b.LayoutOrder
+		end
+		return a.Name < b.Name
+	end)
+end
+
+-- CM2-KID2: the light panel behind the rail and the LED garlands of that panel and of the computer tray.
+type PanelDecor = { backing: Frame, railGarland: ImageLabel, trayGarland: ImageLabel }
+local panelDecor: PanelDecor? = nil
+
+local function newPanelGarland(parent: Instance, name: string): ImageLabel
+	local image = Instance.new("ImageLabel")
+	image.Name = name
+	image.BackgroundTransparency = 1
+	image.BorderSizePixel = 0
+	image.Active = false
+	image.Interactable = false
+	image.ZIndex = zLayer.decor
+	image.ScaleType = Enum.ScaleType.Tile
+	image.Visible = false
+	image.Parent = parent
+	local function setImage()
+		image.Image = UiSkins.content("garland_tile") or ""
+	end
+	setImage()
+	UiSkins.onReady(setImage)
+	return image
+end
+
+-- origin is the screen box of the garland's parent (nil for a child of the ScreenGui).
+local function placePanelGarland(image: ImageLabel, garland: UiTheme.Box, origin: UiTheme.Box?)
+	local tile = festiveTheme.tileGarland
+	image.TileSize = UDim2.fromOffset(tile[1] * garland.h / tile[2], garland.h)
+	image.Position =
+		UDim2.fromOffset(garland.x - (if origin then origin.x else 0), garland.y - (if origin then origin.y else 0))
+	image.Size = UDim2.fromOffset(garland.w, garland.h)
+end
+
+local function placeRailButtons(list: { TextButton }, boxes: { UiTheme.Box }, compact: boolean)
+	for index, railButton in ipairs(list) do
+		local b = boxes[index]
+		railButton.Position = UDim2.fromOffset(b.x, b.y)
+		railButton.Size = UDim2.fromOffset(b.w, b.h)
+		railButton.TextSize = UiTheme.railTextSize(b.w)
+		railButton.TextScaled = b.w < UiTheme.RailFullWidth
+		if
+			railButton:GetAttribute("RailIcon") ~= nil
+			and (railButton:GetAttribute("IconCompact") == true) ~= compact
+		then
+			styleRailButton(railButton, compact)
 		end
 	end
 end
 
 local function applyRail()
 	local frame, m = railFrame, railMetrics
-	if not (frame and m) then
+	local tray = computerTray
+	local decor = panelDecor
+	if not (frame and m and tray and decor) then
 		return
 	end
+	if railHidden and computerOpen then
+		computerOpen = false
+		computerPage = "Main"
+	end
+	local ready = (Players.LocalPlayer :: Player):GetAttribute("CompanyReady") == true
 	local visible: { TextButton } = {}
-	for _, railButton in ipairs(railButtons) do
-		local shown = railButton.Visible and (not hudHidden or railButton.Name == HIDE_HUD_BUTTON)
-		railButton.Parent = if hudHidden and railButton.Name ~= HIDE_HUD_BUTTON then railStash else frame
-		if shown then
-			table.insert(visible, railButton)
+	local visibleTray: { TextButton } = {}
+	for _, list in { railButtons, computerNav } do
+		for _, railButton in ipairs(list) do
+			local page = UiTheme.ComputerPage[railButton.Name]
+			local parent: Instance = frame
+			if page and not (not ready and railButton:GetAttribute("RailUntilReady") == true) then
+				parent = if page == computerPage then tray else railStash
+			end
+			railButton.Parent = parent
+			if railButton.Visible then
+				if parent == frame then
+					table.insert(visible, railButton)
+				elseif parent == tray then
+					table.insert(visibleTray, railButton)
+				end
+			end
 		end
 	end
-	table.sort(visible, function(a, b)
-		if a.LayoutOrder ~= b.LayoutOrder then
-			return a.LayoutOrder < b.LayoutOrder
-		end
-		return a.Name < b.Name
-	end)
+	sortRail(visible)
+	sortRail(visibleTray)
 	local layout = UiTheme.hudLayout(m, #visible)
 	frame.Position = UDim2.fromOffset(layout.rail.x, layout.rail.y)
 	frame.Size = UDim2.fromOffset(layout.rail.w, layout.rail.h)
@@ -2698,51 +2783,65 @@ local function applyRail()
 		frame.CanvasPosition = Vector2.zero
 	end
 	frame.Visible = not railHidden
-	for index, railButton in ipairs(visible) do
-		local b = layout.railButtons[index]
-		railButton.Position = UDim2.fromOffset(b.x, b.y)
-		railButton.Size = UDim2.fromOffset(b.w, b.h)
-		railButton.TextSize = UiTheme.railTextSize(b.w)
-		railButton.TextScaled = b.w < UiTheme.RailFullWidth
-		if
-			railButton:GetAttribute("RailIcon") ~= nil
-			and (railButton:GetAttribute("IconCompact") == true) ~= m.compact
-		then
-			styleRailButton(railButton, m.compact)
+	decor.backing.Position = frame.Position
+	decor.backing.Size = frame.Size
+	decor.backing.Visible = frame.Visible and #visible > 0
+	local railGarland = UiTheme.panelGarlandBox(layout.rail, m.compact)
+	if railGarland then
+		placePanelGarland(decor.railGarland, railGarland, nil)
+	end
+	decor.railGarland.Visible = decor.backing.Visible and railGarland ~= nil
+	placeRailButtons(visible, layout.railButtons, m.compact)
+	local trayLayout = UiTheme.computerTrayLayout(m, layout.rail, #visibleTray)
+	tray.Position = UDim2.fromOffset(trayLayout.tray.x, trayLayout.tray.y)
+	tray.Size = UDim2.fromOffset(trayLayout.tray.w, trayLayout.tray.h)
+	local trayGarland = UiTheme.panelGarlandBox(trayLayout.tray, m.compact)
+	if trayGarland then
+		placePanelGarland(decor.trayGarland, trayGarland, trayLayout.tray)
+	end
+	decor.trayGarland.Visible = trayGarland ~= nil
+	placeRailButtons(visibleTray, trayLayout.buttons, m.compact)
+	tray.Visible = computerOpen and not railHidden
+	applyRailActive()
+	if computerNotified ~= computerOpen then
+		computerNotified = computerOpen
+		for _, listener in ipairs(table.clone(computerListeners)) do
+			listener(computerOpen)
 		end
 	end
-	applyRailActive()
 end
 
-local function ensureRail(): ScrollingFrame
-	if railFrame then
-		return railFrame
+function UiKit.setComputerOpen(open: boolean)
+	if computerOpen == open then
+		return
 	end
-	local gui = UiKit.screenGui("HudRailUI", 5)
-	local frame = Instance.new("ScrollingFrame")
-	frame.Name = "Rail"
-	frame.BackgroundTransparency = 1
-	frame.BorderSizePixel = 0
-	frame.ScrollBarThickness = UiTheme.RailScrollBar
-	frame.CanvasSize = UDim2.new()
-	frame.AutomaticCanvasSize = Enum.AutomaticSize.None
-	frame.ScrollingDirection = Enum.ScrollingDirection.Y
-	frame.Parent = gui
-	railFrame = frame
-	UiKit.onModalsChanged(applyRailActive)
-	UiKit.onLayout(gui, function(m)
-		railMetrics = m
-		applyRail()
-	end)
-	return frame
+	computerOpen = open
+	computerPage = "Main"
+	applyRail()
 end
 
--- Rail slots: 10 LotManagerButton, 20 Shop, 30 Quests, 40 Advent, 50 SavesButton, 60 TeamButton,
--- 70 FinderButton, 80 MusicButton, 90 HideHudButton. Buttons start hidden; the owner of a button shows it.
--- Phones: buttons that do not fit above the thumbstick go right of row 1 (CM2-UVF13).
--- iconName (a UiAssets icon without the "icon_" prefix) puts an icon on the tile; puts an icon badge and snow on the tile.
-function UiKit.addRailButton(name: string, textKey: string, order: number, iconName: string?): TextButton
-	local frame = ensureRail()
+function UiKit.isComputerOpen(): boolean
+	return computerOpen
+end
+
+-- CM2-KID2: called after the computer tray opens or closes; returns its remover.
+function UiKit.onComputerToggled(listener: (open: boolean) -> ()): () -> ()
+	table.insert(computerListeners, listener)
+	return function()
+		local index = table.find(computerListeners, listener)
+		if index then
+			table.remove(computerListeners, index)
+		end
+	end
+end
+
+local function makeRailButton(
+	frame: GuiObject,
+	name: string,
+	textKey: string,
+	order: number,
+	iconName: string?
+): TextButton
 	local railButton = UiKit.button(frame, name, UiKit.localized(textKey), colors.Panel)
 	railButton.LayoutOrder = order
 	railButton.FontFace = UiTheme.fontFace("Title")
@@ -2758,7 +2857,112 @@ function UiKit.addRailButton(name: string, textKey: string, order: number, iconN
 		styleRailButton(railButton, m ~= nil and m.compact)
 	end
 	railButton.Visible = false
+	return railButton
+end
+
+-- One of the kit's own computer tray buttons.
+local function addComputerNav(
+	tray: Frame,
+	name: string,
+	textKey: string,
+	order: number,
+	iconName: string?,
+	onPress: () -> ()
+)
+	local navButton = makeRailButton(tray, name, textKey, order, iconName)
+	navButton.Visible = true
+	table.insert(computerNav, navButton)
+	UiKit.onActivated(navButton, onPress)
+end
+
+local function showComputerPage(page: string)
+	computerPage = page
+	applyRail()
+end
+
+local function ensureRail(): ScrollingFrame
+	if railFrame then
+		return railFrame
+	end
+	local gui = UiKit.screenGui("HudRailUI", 5)
+	local backing = Instance.new("Frame")
+	backing.Name = "RailBacking"
+	backing.BackgroundColor3 = colors.Panel
+	backing.BorderSizePixel = 0
+	backing.ZIndex = skinTheme.z.frame
+	backing.Active = false
+	backing.Interactable = false
+	backing.Visible = false
+	UiKit.corner(backing, UiTheme.CornerRadius.Button)
+	backing.Parent = gui
+	local frame = Instance.new("ScrollingFrame")
+	frame.Name = "Rail"
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.ScrollBarThickness = UiTheme.RailScrollBar
+	frame.CanvasSize = UDim2.new()
+	frame.AutomaticCanvasSize = Enum.AutomaticSize.None
+	frame.ScrollingDirection = Enum.ScrollingDirection.Y
+	frame.Parent = gui
+	railFrame = frame
+	local tray = Instance.new("Frame")
+	tray.Name = "ComputerTray"
+	tray.BackgroundColor3 = colors.Panel
+	tray.BorderSizePixel = 0
+	tray.Visible = false
+	UiKit.corner(tray, UiTheme.CornerRadius.Button)
+	tray.Parent = gui
+	computerTray = tray
+	panelDecor = {
+		backing = backing,
+		railGarland = newPanelGarland(gui, "RailGarland"),
+		trayGarland = newPanelGarland(tray, "Garland"),
+	}
+	addComputerNav(tray, "ComputerSettingsButton", "computerSettings", 20, "settings", function()
+		showComputerPage("Settings")
+	end)
+	addComputerNav(tray, "ComputerCloseButton", "computerClose", 99, "close", function()
+		UiKit.setComputerOpen(false)
+	end)
+	addComputerNav(tray, "ComputerBackButton", "computerBack", 99, nil, function()
+		showComputerPage("Main")
+	end)
+	local localPlayer = Players.LocalPlayer :: Player
+	localPlayer:GetAttributeChangedSignal("CompanyReady"):Connect(function()
+		if localPlayer:GetAttribute("CompanyReady") ~= true then
+			computerOpen = false
+			computerPage = "Main"
+		end
+		applyRail()
+	end)
+	UiKit.onModalsChanged(function()
+		if computerOpen and UiKit.heldModal() ~= nil then
+			UiKit.setComputerOpen(false)
+		else
+			applyRailActive()
+		end
+	end)
+	UiKit.onLayout(gui, function(m)
+		railMetrics = m
+		applyRail()
+	end)
+	return frame
+end
+
+-- Rail slots: 10 LotManagerButton, 20 Shop, 30 Quests, 35 Event, 40 Advent, 50 SavesButton, 60 TeamButton,
+-- 70 FinderButton, 80 MusicButton. Buttons start hidden; the owner of a button shows it. Those in
+-- UiTheme.ComputerPage sit in the lot computer tray (CM2-KID2).
+-- Phones: buttons that do not fit above the thumbstick go right of row 1 (CM2-UVF13).
+-- iconName (a UiAssets icon without the "icon_" prefix) puts an icon on the tile; puts an icon badge and snow on the tile.
+function UiKit.addRailButton(name: string, textKey: string, order: number, iconName: string?): TextButton
+	local frame = ensureRail()
+	local railButton = makeRailButton(frame, name, textKey, order, iconName)
 	table.insert(railButtons, railButton)
+	if UiTheme.ComputerPage[name] then
+		UiKit.onActivated(railButton, function()
+			UiKit.setComputerOpen(false)
+		end)
+	end
 	railButton:GetPropertyChangedSignal("Visible"):Connect(applyRail)
 	applyRail()
 	return railButton
@@ -2769,7 +2973,15 @@ end
 function UiKit.pressRail(name: string)
 	for _, railButton in ipairs(railButtons) do
 		if railButton.Name == name then
-			if railButton.Parent ~= railFrame or isHidden(railButton) then
+			if railButton.Parent == railFrame then
+				if isHidden(railButton) then
+					return
+				end
+			elseif computerTray ~= nil and railButton.Parent == computerTray then
+				if not (computerOpen and railButton.Visible) then
+					return
+				end
+			else
 				return
 			end
 			local list = handlers[railButton]
@@ -2787,46 +2999,6 @@ end
 function UiKit.setRailHidden(hidden: boolean)
 	railHidden = hidden
 	applyRail()
-end
-
--- CM2-V2-HIDE: hides every HUD window (UiTheme.HudHideGuis) and all rail buttons but
--- HideHudButton; session-only, never saved. A listed gui added while hidden is hidden too.
-local hudGuiNames: { [string]: boolean } = {}
-for _, guiName in ipairs(UiTheme.HudHideGuis) do
-	hudGuiNames[guiName] = true
-end
-
-local hudWatching = false
-
-local function applyHudGuis()
-	local playerGui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
-	if not playerGui then
-		return
-	end
-	for _, child in ipairs(playerGui:GetChildren()) do
-		if hudGuiNames[child.Name] and child:IsA("ScreenGui") then
-			child.Enabled = not hudHidden
-		end
-	end
-end
-
-function UiKit.setHudHidden(hidden: boolean)
-	hudHidden = hidden
-	if not hudWatching then
-		hudWatching = true
-		local playerGui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-		playerGui.ChildAdded:Connect(function(child)
-			if hudHidden and hudGuiNames[child.Name] and child:IsA("ScreenGui") then
-				child.Enabled = false
-			end
-		end)
-	end
-	applyHudGuis()
-	applyRail()
-end
-
-function UiKit.isHudHidden(): boolean
-	return hudHidden
 end
 
 return UiKit

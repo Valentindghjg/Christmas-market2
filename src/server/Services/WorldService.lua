@@ -634,6 +634,33 @@ local function hqPrimitive(plot: Model, level: number): Model
 	return model
 end
 
+-- CM2-KID2: the lot computer at the HQ's `Computer` attachment. The client enables the prompt for the
+-- owner and the team only (LotComputer.client.lua).
+local function addComputer(plot: Model, model: Model)
+	local anchor = model:FindFirstChild("Computer", true)
+	local at = if anchor and anchor:IsA("Attachment")
+		then anchor.WorldPosition
+		else model:GetPivot().Position + Vector3.new(0, 3, 0)
+	local spot =
+		part(model, "ComputerSpot", Vector3.new(1, 1, 1), at, paletteColor("SnowWhite"), Enum.Material.SmoothPlastic)
+	spot.Transparency = 1
+	spot.CanCollide = false
+	spot.CanQuery = false
+	spot.CanTouch = false
+	local computerPrompt = Instance.new("ProximityPrompt")
+	computerPrompt.Name = "ComputerPrompt"
+	computerPrompt.ActionText = "Use computer"
+	computerPrompt.ObjectText = "Lot computer"
+	computerPrompt.KeyboardKeyCode = Enum.KeyCode.E
+	computerPrompt.HoldDuration = 0
+	computerPrompt.MaxActivationDistance = GameConfig.Customers.InteractDistance - 2
+	computerPrompt.RequiresLineOfSight = false
+	computerPrompt.Enabled = false
+	computerPrompt:SetAttribute("PromptKind", "Computer")
+	computerPrompt:SetAttribute("PlotId", plot.Name)
+	computerPrompt.Parent = spot
+end
+
 -- The stand of one HQ level (CM2-13W): the CM2-13a art of its tier; without it the sales tent
 -- (level 1) or the Part primitive (levels 2-4).
 local function buildHQ(plot: Model, level: number): Model
@@ -651,6 +678,7 @@ local function buildHQ(plot: Model, level: number): Model
 	end
 	model:SetAttribute("HqLevel", hq)
 	model:SetAttribute("HqTier", GameConfig.Progression.HQ.tiers[hq].id)
+	addComputer(plot, model)
 	return model
 end
 

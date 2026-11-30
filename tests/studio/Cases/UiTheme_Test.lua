@@ -17,15 +17,16 @@ return function(t)
 	}
 	local DIALOGS = { "Picker", "DeleteConfirm", "Team", "Finder", "Quests" }
 	-- CM2-UI3: phone safe-area sizes (W x H) and the box sizes {w, h} the layouts returned before
-	-- CM2-UI3; no phone box may exceed these (22a3 (a)).
+	-- CM2-UI3; no phone box may exceed these (22a3 (a)). CM2-KID2 re-based hud and the rail6/rail8 widths on the
+	-- 258 px strip: the narrower sign leaves the phone overflow row more room.
 	local PHONES = { { 667, 317 }, { 780, 302 }, { 750, 332 }, { 666, 374 }, { 780, 281 } }
 	local BASELINE = {
 		["667x317"] = {
 			manager = { 651, 301 },
-			hud = { 442, 74 },
+			hud = { 258, 74 },
 			toast = { 387, 44 },
 			actionBar = { 233, 44 },
-			rail6 = { 124, 205 },
+			rail6 = { 362, 205 },
 			rail8 = { 124, 205 },
 			stocking = { 333, 154 },
 			tutorial = { 387, 56 },
@@ -44,11 +45,11 @@ return function(t)
 		},
 		["780x302"] = {
 			manager = { 764, 286 },
-			hud = { 442, 74 },
+			hud = { 258, 74 },
 			toast = { 460, 44 },
 			actionBar = { 273, 44 },
-			rail6 = { 314, 188 },
-			rail8 = { 124, 190 },
+			rail6 = { 362, 188 },
+			rail8 = { 490, 190 },
 			stocking = { 390, 154 },
 			tutorial = { 500, 56 },
 			tutorialDocked = { 116, 56 },
@@ -66,11 +67,11 @@ return function(t)
 		},
 		["750x332"] = {
 			manager = { 734, 316 },
-			hud = { 442, 74 },
+			hud = { 258, 74 },
 			toast = { 460, 44 },
 			actionBar = { 262, 44 },
-			rail6 = { 284, 188 },
-			rail8 = { 124, 220 },
+			rail6 = { 362, 188 },
+			rail8 = { 462, 220 },
 			stocking = { 375, 154 },
 			tutorial = { 470, 56 },
 			tutorialDocked = { 116, 56 },
@@ -88,11 +89,11 @@ return function(t)
 		},
 		["666x374"] = {
 			manager = { 650, 358 },
-			hud = { 442, 74 },
+			hud = { 258, 74 },
 			toast = { 386, 44 },
 			actionBar = { 233, 44 },
-			rail6 = { 200, 236 },
-			rail8 = { 124, 262 },
+			rail6 = { 240, 236 },
+			rail8 = { 376, 262 },
 			stocking = { 333, 154 },
 			tutorial = { 386, 56 },
 			tutorialDocked = { 116, 56 },
@@ -110,10 +111,10 @@ return function(t)
 		},
 		["780x281"] = {
 			manager = { 764, 265 },
-			hud = { 442, 74 },
+			hud = { 258, 74 },
 			toast = { 460, 44 },
 			actionBar = { 273, 44 },
-			rail6 = { 124, 169 },
+			rail6 = { 484, 169 },
 			rail8 = { 124, 169 },
 			stocking = { 390, 154 },
 			tutorial = { 500, 56 },
@@ -242,8 +243,8 @@ return function(t)
 				end
 			end
 			expect.truthy(ids.Cash)
-			expect.truthy(ids.Reputation)
-			expect.truthy(ids.Lot)
+			expect.falsy(ids.Reputation)
+			expect.falsy(ids.Lot)
 			expect.truthy(ids.Day)
 			if m.compact then
 				expect.truthy(layout.rail.y + layout.rail.h <= size.h - 96)
@@ -253,7 +254,7 @@ return function(t)
 
 	t.test("scrolls the rail instead of overflowing", function()
 		local phone = UiTheme.metrics(667, 317)
-		local crowded = UiTheme.hudLayout(phone, 7)
+		local crowded = UiTheme.hudLayout(phone, 8)
 		expect.truthy(crowded.railScrolls)
 		expect.equal(crowded.rail.h, phone.railMaxHeight)
 		for _, size in ipairs(MATRIX) do
@@ -305,11 +306,11 @@ return function(t)
 		local layout = UiTheme.hudLayout(UiTheme.metrics(666, 316), 5)
 		expect.equal(layout.railButtons[5].x, 122)
 		expect.equal(layout.railButtons[5].y, 0)
-		expect.equal(layout.railButtons[5].w, 72)
+		expect.equal(layout.railButtons[5].w, 118)
 		expect.equal(layout.railButtons[5].h, 44)
 		expect.equal(layout.rail.x, 8)
 		expect.equal(layout.rail.y, 8)
-		expect.equal(layout.rail.w, 194)
+		expect.equal(layout.rail.w, 240)
 		expect.equal(layout.rail.h, 188)
 	end)
 
@@ -431,6 +432,25 @@ return function(t)
 		end
 	end)
 
+	-- CM2-KID2 F1: a short phone rail keeps RailInset, so no stroke or hover growth leaves it.
+	t.test("keeps a short phone rail's strokes inside the rail", function()
+		for _, size in ipairs({ { 666, 354 }, { 665, 296 }, { 667, 317 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			expect.truthy(m.compact)
+			for count = 1, 3 do
+				local layout = UiTheme.hudLayout(m, count)
+				expect.falsy(layout.railScrolls)
+				for _, relative in ipairs(layout.railButtons) do
+					expect.equal(relative.x, UiTheme.RailInset)
+					local b = absolute(layout.rail, relative)
+					local grow = UiTheme.Style.StrokeControl + math.ceil(0.025 * b.w)
+					local grown = { x = b.x - grow, y = b.y - grow, w = b.w + 2 * grow, h = b.h + 2 * grow }
+					expect.truthy(UiTheme.contains(layout.rail, grown, 0))
+				end
+			end
+		end
+	end)
+
 	-- CM2-V2-HIDE: nine desktop buttons scroll at 1564x554 with 130 px buttons and an explicit canvas.
 	t.test("lays out nine rail buttons on desktop", function()
 		local layout = UiTheme.hudLayout(UiTheme.metrics(1564, 554), 9)
@@ -538,19 +558,6 @@ return function(t)
 		expect.equal(UiTheme.Heading.stroke, 0)
 		expect.equal(UiTheme.Heading.textSize, UiTheme.TextSize.Title)
 		expect.truthy(UiTheme.Fonts[UiTheme.Heading.role] ~= nil)
-	end)
-
-	-- CM2-V2-HIDE: the windows the Hide HUD button disables.
-	t.test("HudHideGuis lists unique names and never the kept screens", function()
-		local seen: { [string]: boolean } = {}
-		for _, name in ipairs(UiTheme.HudHideGuis) do
-			expect.falsy(seen[name])
-			seen[name] = true
-		end
-		expect.equal(#UiTheme.HudHideGuis, 9)
-		for _, kept in { "HudRailUI", "TutorialUI", "SavePickerUI", "PlotPickerUI", "StockingUI", "BreakAreaUI" } do
-			expect.falsy(seen[kept])
-		end
 	end)
 
 	t.test("plotNumber", function()
@@ -769,7 +776,16 @@ return function(t)
 			local w, h = size[1], size[2]
 			local m = UiTheme.metrics(w, h)
 			local bar = UiTheme.tutorialBarLayout(m)
-			local hud = UiTheme.hudLayout(m, 7)
+			local hud = UiTheme.hudLayout(m, 9)
+			-- No button of a rail that does not scroll reaches under the bar, whatever the count.
+			for count = 1, 9 do
+				local layout = UiTheme.hudLayout(m, count)
+				if not layout.railScrolls then
+					for _, relative in ipairs(layout.railButtons) do
+						expect.falsy(UiTheme.overlaps(bar.frame, absolute(layout.rail, relative)))
+					end
+				end
+			end
 			expect.truthy(UiTheme.inside(bar.frame, w, h))
 			expect.falsy(UiTheme.overlaps(bar.frame, hud.hud))
 			expect.falsy(UiTheme.overlaps(bar.frame, hud.toast))
@@ -1682,8 +1698,8 @@ return function(t)
 		for _, chip in ipairs(layout.chips) do
 			table.insert(widths, chip.box.w)
 		end
-		expect.equal(table.concat(widths, ","), "116,72,136,100")
-		expect.equal(layout.hud.w, 442)
+		expect.equal(table.concat(widths, ","), "116,136")
+		expect.equal(layout.hud.w, 258)
 	end)
 
 	t.test("mini cards stay clear", function()
@@ -1729,18 +1745,117 @@ return function(t)
 	t.test("Open pill clears the sign snow", function()
 		expect.equal(UiTheme.signSnowClear(false), 12)
 		expect.equal(UiTheme.signSnowClear(true), 6)
+		-- CM2-KID2: the pill sits in the sign details, below the whole sign and its snow.
 		for _, size in ipairs(MATRIX) do
 			local m = UiTheme.metrics(size.w, size.h)
-			local lot
-			for _, chip in ipairs(UiTheme.hudLayout(m, 6).chips) do
-				if chip.id == "Lot" then
-					lot = chip.box
+			local details = UiTheme.signDetailsLayout(m)
+			local lot = absolute(details.frame, details.lot)
+			expect.falsy(UiTheme.overlaps(lot, UiTheme.hudLayout(m, 6).sign))
+			expect.truthy(lot.h >= 24)
+		end
+	end)
+
+	-- CM2-KID2: the computer tray and the sign details are checked on the matrix and two short phones.
+	local function traySizes(): { { number } }
+		local list: { { number } } = { { 666, 354 }, { 665, 296 } }
+		for _, size in ipairs(MATRIX) do
+			table.insert(list, { size.w, size.h })
+		end
+		return list
+	end
+
+	t.test("puts the computer buttons on their pages", function()
+		local pages = {}
+		for name, page in pairs(UiTheme.ComputerPage) do
+			table.insert(pages, name .. "=" .. page)
+		end
+		table.sort(pages)
+		expect.equal(
+			table.concat(pages, ","),
+			"ComputerBackButton=Settings,ComputerCloseButton=Main,ComputerSettingsButton=Main,"
+				.. "FinderButton=Settings,LotManagerButton=Main,MusicButton=Settings,"
+				.. "SavesButton=Settings,TeamButton=Settings"
+		)
+		local none = UiTheme.computerTrayLayout(UiTheme.metrics(667, 317), { x = 8, y = 8, w = 124, h = 140 }, 0)
+		expect.equal(none.tray.w, 0)
+		expect.equal(none.tray.h, 0)
+		expect.equal(#none.buttons, 0)
+		for _, size in ipairs(traySizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local layout = UiTheme.hudLayout(m, 4)
+			for count = 1, 5 do
+				local tray = UiTheme.computerTrayLayout(m, layout.rail, count)
+				local label = string.format("%dx%d count %d", size[1], size[2], count)
+				local function check(ok: boolean, what: string)
+					if not ok then
+						error(label .. " " .. what)
+					end
+				end
+				check(#tray.buttons == count, "button count")
+				check(UiTheme.inside(tray.tray, m.width, m.height), "tray on screen")
+				check(not UiTheme.overlaps(tray.tray, layout.sign), "tray over sign")
+				check(not UiTheme.overlaps(tray.tray, layout.rail), "tray over rail")
+				for index, b in ipairs(tray.buttons) do
+					check(b.h >= 44 and b.w >= 72, "touch size " .. index)
+					check(UiTheme.inside(b, tray.tray.w, tray.tray.h), "button in tray " .. index)
+					for other = index + 1, #tray.buttons do
+						check(not UiTheme.overlaps(b, tray.buttons[other]), "buttons apart " .. index)
+					end
 				end
 			end
-			expect.truthy(lot ~= nil)
-			expect.equal(lot.y, UiTheme.signSnowClear(m.compact))
-			expect.equal(lot.y + lot.h, 36)
-			expect.truthy(lot.h >= 24)
+		end
+	end)
+
+	t.test("places the panel garland", function()
+		local sizes: { { number } } = { { 666, 354 } }
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { size.w, size.h })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local panels: { any } = {}
+			for n = 1, 4 do
+				table.insert(panels, UiTheme.hudLayout(m, n).rail)
+			end
+			local rail = UiTheme.hudLayout(m, 4).rail
+			for _, count in { 3, 5 } do
+				table.insert(panels, UiTheme.computerTrayLayout(m, rail, count).tray)
+			end
+			for index, panel in ipairs(panels) do
+				local label = string.format("%dx%d panel %d", size[1], size[2], index)
+				local garland = UiTheme.panelGarlandBox(panel, m.compact)
+				if not garland then
+					error(label .. " has no garland")
+				end
+				local function check(ok: boolean, what: string)
+					if not ok then
+						error(label .. " " .. what)
+					end
+				end
+				check(garland.x >= 0 and garland.y >= 0, "on screen at the top left")
+				check(garland.x + garland.w <= m.width, "on screen at the right")
+				check(garland.h == (if m.compact then 10 else 20), "height " .. garland.h)
+			end
+		end
+		expect.equal(UiTheme.panelGarlandBox({ x = 8, y = 8, w = 59, h = 100 }, false), nil)
+	end)
+
+	t.test("places the sign details under the sign", function()
+		for _, size in ipairs(traySizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local layout = UiTheme.hudLayout(m, 3)
+			local details = UiTheme.signDetailsLayout(m)
+			expect.truthy(UiTheme.inside(details.frame, m.width, m.height))
+			expect.falsy(UiTheme.overlaps(details.frame, layout.sign))
+			expect.falsy(UiTheme.overlaps(details.frame, layout.rail))
+			expect.truthy(details.frame.y >= layout.sign.y + layout.sign.h)
+			local children = { details.reputation, details.lot, details.status }
+			for index, child in ipairs(children) do
+				expect.truthy(UiTheme.inside(child, details.frame.w, details.frame.h))
+				for other = index + 1, #children do
+					expect.falsy(UiTheme.overlaps(child, children[other]))
+				end
+			end
 		end
 	end)
 

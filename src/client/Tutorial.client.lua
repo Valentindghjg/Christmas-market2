@@ -146,9 +146,14 @@ local function guiObject(instance: Instance?): GuiObject?
 	return nil
 end
 
+-- The Lot Manager button waits in the lot computer's tray (CM2-KID2).
 local function lotManagerButton(): GuiObject?
+	if not UiKit.isComputerOpen() then
+		return nil
+	end
 	local rail = playerGui:FindFirstChild("HudRailUI")
-	return guiObject(rail and rail:FindFirstChild("LotManagerButton", true))
+	local tray = rail and rail:FindFirstChild("ComputerTray")
+	return guiObject(tray and tray:FindFirstChild("LotManagerButton"))
 end
 
 -- The Supplier tab button and the Order button inside the Lot Manager's Supplier page.
@@ -175,6 +180,14 @@ local function plotModel(): Instance?
 	local world = workspace:FindFirstChild("ChristmasMarketWorld")
 	local plots = world and world:FindFirstChild("Plots")
 	return plots and plots:FindFirstChild(plotId)
+end
+
+local function computerSpot(plot: Instance?): BasePart?
+	local spot = plot and plot:FindFirstChild("ComputerSpot", true)
+	if spot and spot:IsA("BasePart") then
+		return spot
+	end
+	return nil
 end
 
 local function promptEnabled(parent: Instance?, name: string): boolean
@@ -302,7 +315,10 @@ end
 -- The step's own hint text and world arrow without a modal (the table's last three rows).
 local function stepHint(step: string, plot: Instance?): (string, BasePart?)
 	if step == "Order" then
-		return localized("tutorialOrder"), nil
+		if UiKit.isComputerOpen() then
+			return localized("tutorialOrder"), nil
+		end
+		return localized("tutorialComputer"), computerSpot(plot)
 	elseif step == "Stock" then
 		local withTrees, arriving = bayTargets(plot)
 		if withTrees then
@@ -354,7 +370,8 @@ local function refresh()
 		else
 			setGuiTarget(nil, false)
 		end
-		setWorldTarget(worldTarget)
+		-- In the Lot Manager the Order step has no world arrow: the player is already past the computer.
+		setWorldTarget(if step == "Order" then nil else worldTarget)
 	elseif held == "Stocking" then
 		showBar(if step == "Stock" then localized("tutorialPlace") else text, true)
 		setGuiTarget(nil, false)
@@ -409,6 +426,9 @@ player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
 end)
 
 player:GetAttributeChangedSignal("CompanyReady"):Connect(refresh)
+UiKit.onComputerToggled(function()
+	refresh()
+end)
 
 task.spawn(function()
 	while true do

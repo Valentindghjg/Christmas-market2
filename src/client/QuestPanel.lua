@@ -16,7 +16,11 @@ local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScr
 
 local QuestPanel = {}
 
-export type Panel = { render: (summary: any?) -> () }
+export type Panel = {
+	render: (summary: any?) -> (),
+	-- CM2-KID2: the HUD's one goal line; called once on registration and on every change.
+	onGoal: (listener: (text: string?) -> ()) -> (),
+}
 
 local MODAL_ID = "Quests"
 local BUTTON_HEIGHT = UiTheme.MinTouch
@@ -300,12 +304,43 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		end
 	end
 
-	local function updateBadge()
+	local function claimCount(): number
 		local count = if board ~= nil and type(board.claimable) == "number" then board.claimable else 0
 		if dailyClaimable() then
 			count += 1
 		end
+		return count
+	end
+
+	local goalListeners: { (text: string?) -> () } = {}
+	local lastGoal: string? = nil
+
+	-- A waiting reward first, else the first open quest.
+	local function goalText(): string?
+		if claimCount() > 0 then
+			return localized("hudGoalClaim")
+		end
+		local rows = if board ~= nil and type(board.quests) == "table" then board.quests else nil
+		if rows ~= nil then
+			for _, row in ipairs(rows) do
+				if row.complete ~= true and row.claimed ~= true and row.locked ~= true then
+					return localizedFormat("hudGoalLine", questText(row), progressText(row))
+				end
+			end
+		end
+		return nil
+	end
+
+	local function updateBadge()
+		local count = claimCount()
 		railButton.Text = if count > 0 then localizedFormat("questsButtonCount", count) else localized("questsButton")
+		local goal = goalText()
+		if goal ~= lastGoal then
+			lastGoal = goal
+			for _, listener in ipairs(goalListeners) do
+				listener(goal)
+			end
+		end
 	end
 
 	local function updateDaily()
@@ -470,7 +505,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		end
 	end)
 
-	-- Opens once per client session when the day's reward waits and nothing else is open.
+	-- Opens once per save load in the own hub when no tutorial or window is open.
 	local function checkAutoOpen()
 		if autoOpened or panel.Visible then
 			return
@@ -479,8 +514,8 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		local autoOpenState = "Opened"
 		if player:GetAttribute("CompanyReady") ~= true then
 			autoOpenState = "NotReady"
-		elseif not dailyClaimable() then
-			autoOpenState = "NotClaimable"
+		elseif type(player:GetAttribute("PlotId")) ~= "string" then
+			autoOpenState = "NoLot"
 		elseif step ~= "Done" and step ~= "Skipped" then
 			autoOpenState = "Tutorial"
 		elseif UiKit.heldModal() ~= nil then
@@ -504,6 +539,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	end
 
 	player:GetAttributeChangedSignal("CompanyReady"):Connect(function()
+		if player:GetAttribute("CompanyReady") ~= true then
+			autoOpened = false
+		end
 		updateReady()
 		task.defer(checkAutoOpen)
 	end)
@@ -540,7 +578,12 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		renderBoard()
 	end
 
-	return { render = render }
+	local function onGoal(listener: (text: string?) -> ())
+		table.insert(goalListeners, listener)
+		listener(goalText())
+	end
+
+	return { render = render, onGoal = onGoal }
 end
 
 return QuestPanel

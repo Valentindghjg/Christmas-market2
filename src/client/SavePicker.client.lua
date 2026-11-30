@@ -226,6 +226,8 @@ end)
 
 -- "Saves" button in the left rail (slot 50), while the picker is closed.
 local savesButton = UiKit.addRailButton("SavesButton", "savesButton", 50, "saves")
+-- CM2-KID2: before a lot there is no computer yet, so Saves waits on the rail until CompanyReady.
+savesButton:SetAttribute("RailUntilReady", true)
 
 -- Requests ----------------------------------------------------------------------------------
 

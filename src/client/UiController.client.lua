@@ -1,11 +1,11 @@
 --!strict
--- HUD shell (CM2-40): cash, reputation, day and lot status chips with the save status line, the
--- rail button and key M for the Lot Manager, and the summary poll. It only sends validated
--- requests and renders responses; the Supplier tab lives in LotManagerTabs/SupplierTab.
+-- HUD shell (CM2-40): the status sign (cash, day, company), its details (reputation, lot status, full
+-- save line) and the one goal slot (CM2-KID2), the lot computer's Lot Manager button, and the summary
+-- poll. It only sends validated requests and renders responses; the Supplier tab lives in
+-- LotManagerTabs/SupplierTab.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessAction") :: RemoteFunction
@@ -92,40 +92,81 @@ openDotCorner.Parent = openDot
 openDot.Parent = lotStatusLabel
 local chipLabels: { [string]: TextLabel } = {
 	Cash = cashLabel,
-	Reputation = reputationLabel,
 	Day = dayLabel,
-	Lot = lotStatusLabel,
 }
 
-local status = UiKit.label(hud, "SaveStatus", "Christmas Market 2", UiTheme.TextSize.Small)
-status.TextXAlignment = Enum.TextXAlignment.Center
-status.TextWrapped = true
-status.TextScaled = true
-status.TextColor3 = UiKit.Colors.Muted
-status.BackgroundTransparency = 1
+-- CM2-KID2: reputation, the lot pill and the full status line wait under the sign until it is tapped.
+local details = Instance.new("Frame")
+details.Name = "SignDetails"
+details.BackgroundColor3 = UiKit.Colors.Panel
+details.BorderSizePixel = 0
+details.Active = true
+details.Visible = false
+UiKit.corner(details, UiTheme.CornerRadius.Panel)
+details.Parent = gui
+reputationLabel.Parent = details
+lotStatusLabel.Parent = details
+
 local STATUS_MAX_TEXT = UiTheme.TextSize.Small
 local STATUS_MIN_TEXT = 10
-local statusSize = Instance.new("UITextSizeConstraint")
-statusSize.Name = "StatusSize"
-statusSize.MaxTextSize = STATUS_MAX_TEXT
-statusSize.MinTextSize = STATUS_MIN_TEXT
-statusSize.Parent = status
-local statusInset = Instance.new("UIPadding")
-statusInset.Name = "StatusInset"
-statusInset.PaddingLeft = UDim.new(0, 8)
-statusInset.PaddingRight = UDim.new(0, 8)
-statusInset.PaddingTop = UDim.new(0, 2)
-statusInset.PaddingBottom = UDim.new(0, 2)
-statusInset.Parent = status
+local function statusLine(parent: Instance, name: string, text: string): TextLabel
+	local label = UiKit.label(parent, name, text, UiTheme.TextSize.Small)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextWrapped = true
+	label.TextScaled = true
+	label.TextColor3 = UiKit.Colors.Muted
+	label.BackgroundTransparency = 1
+	local statusSize = Instance.new("UITextSizeConstraint")
+	statusSize.Name = "StatusSize"
+	statusSize.MaxTextSize = STATUS_MAX_TEXT
+	statusSize.MinTextSize = STATUS_MIN_TEXT
+	statusSize.Parent = label
+	local statusInset = Instance.new("UIPadding")
+	statusInset.Name = "StatusInset"
+	statusInset.PaddingLeft = UDim.new(0, 8)
+	statusInset.PaddingRight = UDim.new(0, 8)
+	statusInset.PaddingTop = UDim.new(0, 2)
+	statusInset.PaddingBottom = UDim.new(0, 2)
+	statusInset.Parent = label
+	return label
+end
+local status = statusLine(hud, "SaveStatus", "Christmas Market 2")
+local detailStatus = statusLine(details, "DetailStatus", "")
+
+-- A tap anywhere on the sign opens the details.
+local signTap = Instance.new("TextButton")
+signTap.Name = "SignTap"
+signTap.Text = ""
+signTap.BackgroundTransparency = 1
+signTap.BorderSizePixel = 0
+signTap.AutoButtonColor = false
+signTap.Size = UDim2.fromScale(1, 1)
+signTap.ZIndex = UiTheme.Skin.z.icon + 1
+signTap.Parent = hud
+
+-- The one goal (CM2-KID2) sits in the toast row; the toast covers it while shown.
+local GOAL_BADGE = 28
+local GOAL_BADGE_INSET = 8
+local GOAL_TEXT_LEFT = 44
+local goalSlot = UiKit.button(gui, "GoalSlot", "", UiKit.Colors.Row)
+UiKit.setButtonKind(goalSlot, "card")
+goalSlot.AutoLocalize = false
+goalSlot.TextScaled = true
+goalSlot.Visible = false
+local goalSize = Instance.new("UITextSizeConstraint")
+goalSize.Name = "GoalSize"
+goalSize.MaxTextSize = UiTheme.TextSize.Body
+goalSize.MinTextSize = 10
+goalSize.Parent = goalSlot
+local goalInset = Instance.new("UIPadding")
+goalInset.Name = "GoalInset"
+goalInset.PaddingLeft = UDim.new(0, GOAL_TEXT_LEFT)
+goalInset.Parent = goalSlot
+-- Children sit inside the padding, so the badge steps back out of it.
+local goalBadge = UiKit.iconBadge(goalSlot, "quests", GOAL_BADGE, "Red")
+goalBadge.Position = UDim2.fromOffset(GOAL_BADGE_INSET - GOAL_TEXT_LEFT, GOAL_BADGE_INSET)
 
 local lotManagerButton = UiKit.addRailButton("LotManagerButton", "lotManagerButton", 10, "lotmanager")
-local hideHudButton = UiKit.addRailButton("HideHudButton", "hudHideButton", 90, "hide")
-
--- Sets the HUD state and the button text (hudHideButton or hudShowButton).
-local function setHudHidden(hidden: boolean)
-	UiKit.setHudHidden(hidden)
-	hideHudButton.Text = localized(if hidden then "hudShowButton" else "hudHideButton")
-end
 
 local lastSummary: any = nil
 local managerOpen = false
@@ -152,11 +193,58 @@ AdventPanel.new(context)
 -- Event shop (CM2-45) renders summary.event from the same summary poll.
 local eventPanel = EventShopPanel.new(context)
 
+local goalLine: string? = nil
+local hintBar: GuiObject? = nil
+local detailsOpen = false
+local detailsToken = 0
+
+local function updateGoal()
+	local text = goalLine
+	if text ~= nil then
+		goalSlot.Text = text
+	end
+	goalSlot.Visible = player:GetAttribute("CompanyReady") == true
+		and text ~= nil
+		and not (hintBar ~= nil and hintBar.Visible)
+		and UiKit.heldModal() == nil
+		and not detailsOpen
+		and not UiKit.isComputerOpen()
+		and hud.Visible
+end
+
+-- Details open only on a ready save with the sign shown and no modal; they close after a while.
+local function setDetailsOpen(open: boolean)
+	if open and (player:GetAttribute("CompanyReady") ~= true or UiKit.heldModal() ~= nil or not hud.Visible) then
+		return
+	end
+	if detailsOpen == open then
+		return
+	end
+	detailsOpen = open
+	detailsToken += 1
+	details.Visible = open
+	if open then
+		UiKit.setComputerOpen(false)
+		local token = detailsToken
+		task.delay(UiTheme.SignDetailsSeconds, function()
+			if token == detailsToken then
+				setDetailsOpen(false)
+			end
+		end)
+	end
+	updateGoal()
+	updateMiniCards()
+end
+
 -- On a phone the open Lot Manager covers the middle of the safe area (70 % x 80 %), so the HUD and the rail step aside.
 local function updateChrome()
 	local hide = managerOpen and currentMetrics.compact
 	hud.Visible = not hide
 	UiKit.setRailHidden(hide)
+	if hide then
+		setDetailsOpen(false)
+	end
+	updateGoal()
 end
 
 -- Reminder cards under the sign (CM2-VIBE4e): Advent doors and the daily reward, while something can be claimed.
@@ -191,15 +279,14 @@ end)
 local adventRailButton: GuiObject? = nil
 do
 	local railGui = (player:WaitForChild("PlayerGui")):FindFirstChild("HudRailUI")
-	local rail = if railGui then railGui:FindFirstChild("Rail") else nil
-	local found = if rail then rail:FindFirstChild("AdventButton") else nil
+	local found = if railGui then railGui:FindFirstChild("AdventButton", true) else nil
 	if found and found:IsA("GuiObject") then
 		adventRailButton = found
 	end
 end
 
 updateMiniCards = function()
-	local free = UiKit.heldModal() == nil
+	local free = UiKit.heldModal() == nil and not detailsOpen and not UiKit.isComputerOpen()
 	local doors = player:GetAttribute("AdventClaimable")
 	local doorCount = if type(doors) == "number" then math.floor(doors) else 0
 	local advent = adventRailButton
@@ -236,6 +323,37 @@ if adventRailButton then
 end
 UiKit.onModalsChanged(updateMiniCards)
 
+UiKit.onActivated(signTap, function()
+	setDetailsOpen(not detailsOpen)
+end)
+UiKit.onActivated(goalSlot, function()
+	UiKit.pressRail("QuestsButton")
+end)
+UiKit.onModalsChanged(function()
+	if UiKit.heldModal() ~= nil then
+		setDetailsOpen(false)
+	end
+	updateGoal()
+end)
+UiKit.onComputerToggled(function(open: boolean)
+	if open then
+		setDetailsOpen(false)
+	end
+	updateGoal()
+	updateMiniCards()
+end)
+questPanel.onGoal(function(text: string?)
+	goalLine = text
+	updateGoal()
+end)
+task.spawn(function()
+	local tutorialGui = player:WaitForChild("PlayerGui"):WaitForChild("TutorialUI")
+	local bar = tutorialGui:WaitForChild("HintBar") :: GuiObject
+	hintBar = bar
+	bar:GetPropertyChangedSignal("Visible"):Connect(updateGoal)
+	updateGoal()
+end)
+
 local manager = LotManager.new(gui, context, function(open: boolean)
 	managerOpen = open
 	updateChrome()
@@ -262,6 +380,18 @@ UiKit.onLayout(gui, function(m)
 	end
 	status.Position = UDim2.fromOffset(layout.status.x, layout.status.y)
 	status.Size = UDim2.fromOffset(layout.status.w, layout.status.h)
+	local detailsLayout = UiTheme.signDetailsLayout(m)
+	local placements: { [GuiObject]: UiTheme.Box } = {
+		[details] = detailsLayout.frame,
+		[reputationLabel] = detailsLayout.reputation,
+		[lotStatusLabel] = detailsLayout.lot,
+		[detailStatus] = detailsLayout.status,
+		[goalSlot] = layout.toast,
+	}
+	for item, placed in pairs(placements) do
+		item.Position = UDim2.fromOffset(placed.x, placed.y)
+		item.Size = UDim2.fromOffset(placed.w, placed.h)
+	end
 	manager.applyLayout(m, layout.manager)
 	updateChrome()
 	updateMiniCards()
@@ -273,26 +403,35 @@ local function updateReady()
 	local errorCode = player:GetAttribute("CompanyError")
 	-- The ready lines carry a save name or a username and must not be auto-translated.
 	status.AutoLocalize = not ready
+	detailStatus.AutoLocalize = not ready
+	-- The sign names the company only; the details carry the full line (CM2-KID2).
+	local company: string
+	local line: string
 	if ready and player:GetAttribute("ActiveSaveRole") == "Member" then
 		-- Members never receive the save name; the owner's username stands in for it.
 		local ownerName = player:GetAttribute("ActiveSaveOwnerName")
 		local plotId = UiTheme.plotNumber(player:GetAttribute("PlotId"))
-		status.Text = if type(ownerName) == "string"
+		company = if type(ownerName) == "string"
+			then localizedFormat("hudSharedCompany", ownerName)
+			else localized("hudSharedCompanyUnknown")
+		line = if type(ownerName) == "string"
 			then localizedFormat("hudSharedSaveStatus", ownerName, plotId)
 			else localizedFormat("hudSharedSaveStatusUnknown", plotId)
 	elseif ready then
-		status.Text = localizedFormat(
-			"hudSaveStatus",
-			tostring(player:GetAttribute("ActiveSaveName") or ""),
-			UiTheme.plotNumber(player:GetAttribute("PlotId"))
-		)
-	elseif errorCode ~= nil then
-		status.Text = localized(Localization.saveErrorKey(errorCode))
-	elseif player:GetAttribute("ActiveSaveId") == nil then
-		status.Text = localized("hudChooseSave")
+		company = tostring(player:GetAttribute("ActiveSaveName") or "")
+		line = localizedFormat("hudSaveStatus", company, UiTheme.plotNumber(player:GetAttribute("PlotId")))
 	else
-		status.Text = localized("saveLoading")
+		if errorCode ~= nil then
+			line = localized(Localization.saveErrorKey(errorCode))
+		elseif player:GetAttribute("ActiveSaveId") == nil then
+			line = localized("hudChooseSave")
+		else
+			line = localized("saveLoading")
+		end
+		company = line
 	end
+	status.Text = company
+	detailStatus.Text = line
 	lotStatusLabel.Text = if ready
 		then localized("hudLotOpen")
 		elseif errorCode ~= nil then localized("hudLotPaused")
@@ -305,14 +444,11 @@ local function updateReady()
 	openDot.Visible = ready
 	-- The Lot Manager only works on a running save.
 	lotManagerButton.Visible = ready
-	hideHudButton.Visible = ready
 	if not ready then
+		setDetailsOpen(false)
 		manager.close()
-		-- Without the button the HUD could not come back.
-		if UiKit.isHudHidden() then
-			setHudHidden(false)
-		end
 	end
+	updateGoal()
 end
 for _, attribute in
 	{
@@ -385,29 +521,6 @@ player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 end)
 
 UiKit.onActivated(lotManagerButton, manager.toggle)
-
--- CM2-V2-HIDE: the HUD toggle is session-only (a local flag in UiKit, never saved).
-local function toggleHud()
-	if player:GetAttribute("CompanyReady") ~= true then
-		return
-	end
-	setHudHidden(not UiKit.isHudHidden())
-end
-UiKit.onActivated(hideHudButton, toggleHud)
-UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessedEvent: boolean)
-	if gameProcessedEvent then
-		return
-	end
-	if input.KeyCode == Enum.KeyCode.U then
-		toggleHud()
-	elseif
-		input.KeyCode == Enum.KeyCode.M
-		and player:GetAttribute("CompanyReady") == true
-		and not UiKit.isHudHidden()
-	then
-		manager.toggle()
-	end
-end)
 
 task.spawn(function()
 	while gui.Parent do

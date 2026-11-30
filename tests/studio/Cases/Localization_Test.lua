@@ -466,6 +466,75 @@ return function(t)
 		end
 	end)
 
+	-- CM2-KID2: the HUD reads at a glance. A word is a token with a letter, format codes removed.
+	t.test("keeps HUD labels within 3 words and hints within 6", function()
+		local function words(text: string): number
+			local count = 0
+			for token in string.gmatch((string.gsub(text, "%%%a", "")), "%S+") do
+				if string.find(token, "[%a\128-\255]") then
+					count += 1
+				end
+			end
+			return count
+		end
+		local function matching(prefixes: { string }): { string }
+			local keys = {}
+			for key in pairs(Localization.Strings.en) do
+				for _, prefix in ipairs(prefixes) do
+					if string.sub(key, 1, #prefix) == prefix then
+						table.insert(keys, key)
+						break
+					end
+				end
+			end
+			return keys
+		end
+		local labels = matching({ "hudLot", "hudDay", "mini", "hudSharedCompany", "computer", "promptComputer" })
+		for _, key in ipairs({
+			"lotManagerButton",
+			"shopButton",
+			"questsButton",
+			"questsButtonCount",
+			"adventButton",
+			"adventButtonCount",
+			"eventButton",
+			"savesButton",
+			"teamButton",
+			"finderButton",
+			"musicButton",
+			"loading",
+		}) do
+			table.insert(labels, key)
+		end
+		local hints = matching({
+			"hudGoal",
+			"hudSharedSaveStatus",
+			"questOrder",
+			"questSell",
+		})
+		for _, key in ipairs({
+			"hudChooseSave",
+			"saveLoading",
+			"hudSaveStatus",
+			"questSalesCash",
+			"questProgress",
+			"tutorialComputer",
+		}) do
+			table.insert(hints, key)
+		end
+		for limit, keys in pairs({ [3] = labels, [6] = hints }) do
+			for _, language in ipairs({ "en", "de" }) do
+				for _, key in ipairs(keys) do
+					local text = Localization.Strings[language][key]
+					expect.equal(type(text), "string")
+					if words(text) > limit then
+						error(string.format("%s %s has more than %d words: %s", language, key, limit, text))
+					end
+				end
+			end
+		end
+	end)
+
 	-- CM2-43: strings the UI used to build from fragments are single keys now.
 	t.test("composed UI texts are single keys", function()
 		expect.equal(Localization.format("en", "supplierBuyRowInfoHigh", 21, 5), "$21 · 5 in stock · HIGH DEMAND")

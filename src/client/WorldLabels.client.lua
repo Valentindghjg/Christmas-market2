@@ -125,6 +125,10 @@ local function localizePrompt(prompt: ProximityPrompt)
 		prompt.ActionText = UiKit.localized("promptLike")
 		prompt.ObjectText = UiKit.localized("promptLikeObject")
 		return
+	elseif kind == "Computer" then
+		prompt.ActionText = UiKit.localized("promptComputer")
+		prompt.ObjectText = UiKit.localized("promptComputerObject")
+		return
 	else
 		return
 	end
