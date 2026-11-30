@@ -1318,6 +1318,27 @@ function StudioTestService.install(context)
 		return success(flag)
 	end
 
+	-- CM2-ONB1: starts a fresh eligible funnel record for a real player ({userId}), no time steps.
+	function commands.funnelReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local player = realPlayer(arg.userId)
+		if not player then
+			return failure("NoPlayer")
+		end
+		context.funnel:resetForTest(player)
+		return success(true)
+	end
+
+	-- CM2-ONB1: the funnel calls logged for a userId ({userId}), oldest first.
+	function commands.funnelLog(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		return success(context.funnel:logForTest(arg.userId))
+	end
+
 	-- Day/night (CM2-G12a): sets the save's clock ({userId, day?, elapsed}) and returns the view.
 	function commands.setDay(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.elapsed) ~= "number" then

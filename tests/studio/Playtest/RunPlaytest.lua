@@ -346,6 +346,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Staff",
 				"Shop",
 				"Tutorial",
+				"Funnel",
 				"Map",
 				"Progression",
 				"DayNight",

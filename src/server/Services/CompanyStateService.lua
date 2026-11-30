@@ -28,6 +28,7 @@ local CompanyProgression = require(script.Parent:WaitForChild("CompanyProgressio
 local CompanyPurchases = require(script.Parent:WaitForChild("CompanyPurchases"))
 local CompanyQuests = require(script.Parent:WaitForChild("CompanyQuests"))
 local CompanyStaff = require(script.Parent:WaitForChild("CompanyStaff"))
+local CompanyMilestones = require(script.Parent:WaitForChild("CompanyMilestones"))
 local CompanyTutorial = require(script.Parent:WaitForChild("CompanyTutorial"))
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 local CustomerService = require(script.Parent:WaitForChild("CustomerService"))
@@ -44,6 +45,7 @@ CompanyStateService.__index = CompanyStateService
 CompanyStaff.install(CompanyStateService)
 CompanyPurchases.install(CompanyStateService)
 CompanyTutorial.install(CompanyStateService)
+CompanyMilestones.install(CompanyStateService)
 CompanyProgression.install(CompanyStateService)
 CompanyDayCycle.install(CompanyStateService)
 CompanyQuests.install(CompanyStateService)
@@ -309,6 +311,7 @@ function CompanyStateService:_withSession(companyId: string, session, fn)
 	if not gotTutorial then
 		tutorialBefore = nil
 	end
+	local gotMark, markBefore = pcall(CompanyMilestones.mark, session.state)
 	local ok, first, second = pcall(fn, session.state)
 	self:_leave(session)
 	if not ok then
@@ -319,6 +322,10 @@ function CompanyStateService:_withSession(companyId: string, session, fn)
 		)
 		self:_failSession(companyId, session, "InternalError")
 		return false, "InternalError", nil
+	end
+	-- Milestones first: "First sale" (8) must reach the funnel before "Tutorial done" (9).
+	if gotMark then
+		self:_syncMilestones(companyId, session, markBefore)
 	end
 	self:_syncTutorial(companyId, session, tutorialBefore)
 	return true, first, second

@@ -28,6 +28,7 @@ local InviteCodeService = require(script.Parent.Services:WaitForChild("InviteCod
 local LeaderboardService = require(script.Parent.Services:WaitForChild("LeaderboardService"))
 local MonetizationService = require(script.Parent.Services:WaitForChild("MonetizationService"))
 local NpcAvatar = require(script.Parent.Services:WaitForChild("NpcAvatar"))
+local OnboardingFunnel = require(script.Parent.Services:WaitForChild("OnboardingFunnel"))
 local PlayerSettingsService = require(script.Parent.Services:WaitForChild("PlayerSettingsService"))
 local PlotService = require(script.Parent.Services:WaitForChild("PlotService"))
 local PurchaseLedgerService = require(script.Parent.Services:WaitForChild("PurchaseLedgerService"))
@@ -85,6 +86,11 @@ end
 local persistence = PersistenceService.new()
 local companies = CompanyStateService.new(persistence, businessClock, businessRoll, task.wait)
 local plots = PlotService.new(config.PersonalPlotIds)
+-- Onboarding funnels (CM2-ONB1): Creator Hub funnel steps; server only, every call in pcall.
+local funnel = OnboardingFunnel.new({
+	analytics = game:GetService("AnalyticsService"),
+	trace = RunService:IsStudio(),
+})
 -- Walking customers pass through each other, lot trees and players (CM2-N1).
 NpcAvatar.registerCollisionGroups()
 WorldService.build()
@@ -492,11 +498,27 @@ end)
 -- The stand, lot pad, fence, reserve and parking follow the saved ladder (CM2-G9a): a purchase
 -- by any member of the save, or the Studio test setter, updates the save's plot.
 companies:setProgressionChangedHandler(function(companyId: string, progression)
+	for _, userId in saveSlots:playersOn(companyId) do
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			funnel:milestone(player, "Unlocked")
+		end
+	end
 	local plotId = plots:getPlot(companyId)
 	if plotId then
 		WorldService.applyHQVisual(plotId, progression.hqLevel)
 		WorldService.applyLotExpansionVisual(plotId, progression.lotExpansion)
 		WorldService.applyParkingVisual(plotId, config.Progression.Parking.tiers[progression.parkingTier].spaces)
+	end
+end)
+
+-- Save milestones (CM2-ONB1): a sale or a supplier order reaches the funnels of the save's players.
+companies:setMilestoneHandler(function(companyId: string, milestone: string)
+	for _, userId in saveSlots:playersOn(companyId) do
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			funnel:milestone(player, milestone)
+		end
 	end
 end)
 
@@ -506,6 +528,7 @@ companies:setTutorialChangedHandler(function(companyId: string, value: string?)
 		local player = Players:GetPlayerByUserId(userId)
 		if player then
 			player:SetAttribute("TutorialStep", value)
+			funnel:tutorial(player, value, true)
 		end
 	end
 end)
@@ -740,6 +763,7 @@ local function spawnAtClaimedPlot(player: Player, character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	if spawn and spawn:IsA("BasePart") and root and root:IsA("BasePart") then
 		character:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
+		funnel:mark(player, "AtLot")
 	end
 end
 
@@ -936,6 +960,7 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 	local player = Players:GetPlayerByUserId(userId)
 	if player then
 		player:SetAttribute("PlotId", plotId)
+		funnel:mark(player, "PlotChosen")
 		player:SetAttribute("ActiveSaveId", string.match(companyId, "^save:(.+)$"))
 		player:SetAttribute("ActiveSaveRole", view.role)
 		player:SetAttribute("ActiveSaveSize", view.size)
@@ -945,6 +970,7 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 		player:SetAttribute("CompanyError", nil)
 		player:SetAttribute("PlotPickSaveId", nil)
 		player:SetAttribute("TutorialStep", companies:tutorialAttribute(companyId))
+		funnel:tutorial(player, companies:tutorialAttribute(companyId), false)
 		pushDay(companyId)
 		player:SetAttribute("CompanyReady", true)
 		if player.Character then
@@ -1004,6 +1030,10 @@ end)
 local function handleSaveAction(player: Player, request)
 	local response = saveSlots:handle(player.UserId, request)
 	local action = type(request) == "table" and request.action or nil
+	if response.ok and action == Protocol.SaveActions.Plots then
+		-- CM2-ONB1: other paths back-fill "Save chosen" through "Plot chosen".
+		funnel:mark(player, "SaveChosen")
+	end
 	if response.ok and action == Protocol.SaveActions.Rename and type(response.data) == "table" then
 		if response.data.saveId == player:GetAttribute("ActiveSaveId") then
 			player:SetAttribute("ActiveSaveName", response.data.name)
@@ -1098,6 +1128,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	player:SetAttribute("ProfileReady", true)
+	funnel:begin(player, profile.tutorialOffered ~= true)
 	playerSettings:onPlayerJoined(player.UserId)
 	task.spawn(function()
 		dailyRewards:onPlayerJoined(player.UserId)
@@ -1147,6 +1178,7 @@ Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	joinTeleports[player.UserId] = nil
 	checkoutLast[player.UserId] = nil
+	funnel:forget(player.UserId)
 	local userId = player.UserId
 	-- Leaderboard values while the save and the ledger record are still here (CM2-G12b).
 	local companyId = companyIdFor(userId)
@@ -1291,6 +1323,7 @@ if RunService:IsStudio() then
 			publishEvent = publishEvent,
 			ledger = ledger,
 			leaderboards = leaderboards,
+			funnel = funnel,
 			collectLeaderboards = collectLeaderboards,
 			refreshLeaderboards = refreshLeaderboards,
 			orderCallbacks = orderCallbacks,
