@@ -31,6 +31,7 @@ Source: owner interview after the reference play-test ([REFERENCE_GAME_LIVE_TEST
 - **Map:** mountain village theme. Cars enter over a **covered wooden bridge** across a frozen stream (instead of a tunnel). A **village square** has a large decorated tree and the leaderboards; 6 plots along the village road; snowy forest and mountains around.
 - **Leaderboards:** all four as in the reference: Robux spent, hours played, cash earned, reputation.
 - **Audio:** HQ radio plus background music and sound effects from Roblox's licensed audio library. The radio is audible only on the own plot; music and effects have separate volume settings.
+- **HQ radio picks the music (owner decision 2026-11-30, chat; OWNER DECIDED; DECISION_LOG "HQ radio picks the music"; backlog 0h CM2-RADIO1/RADIO2; supersedes "audible only on the own plot" above):** a radio on a shelf next to the computer in the own HQ (our own models); owner and teammates walk up and use its prompt; a kid-simple picker (big icons, ≤ 3 words) chooses one of 4 tracks (Jolly, Calm, Dreamy, Merry) or Off; the choice is per player, played client-side, saved with the player settings and kept after a rejoin; the volume stays in the computer's Music setting; tracks only from Roblox's licensed music library or our own, each recorded in `docs/AUDIO.md`.
 - **Lot sign:** company name, star rating from customer reviews, and "Likes" (other players can like a lot once per day).
 
 ## Saves and multiplayer (supersedes "collaborative company mode with roles")

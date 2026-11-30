@@ -1,7 +1,7 @@
 # Backlog index (CM2-BLIDX)
 One row per open task in `docs/CLAUDE_BACKLOG.md`, in pick order; full entry: `grep -n "<ID>" docs/CLAUDE_BACKLOG.md`. Index rule: backlog "How to work".
 Status: `ready` deps done · `wip` work in the tree · `parallel` another session · `deps` waits for Depends · `pc` waits for the PC entry · `readings` ticked by the task in Depends · `owner` needs owner OK · `later` after launch, after Gate C.
-Updated: 2026-11-30 (planner, owner decision "kid-simple UI": launch item 0f CM2-KID1..3 after the ONB1 commit, ahead of ONB2+); reviewer: CM2-ONB1 and CM2-KID1 done, KID2 ready. Reviewer 2026-11-30: CM2-KID2 committed (open for (g) readings), OFFERPOP and KID3 ready, KID2a filed; CM2-KID2 ticked (queued (g) checks PASS). Planner 2026-11-30: owner decision "tree netting machine", launch item 0g rows CM2-NET1..4 and CM2-RC9 after RC8 (planner cut, ahead of ONB4). Planner 2026-11-30: owner decision "20 decorations" + hot chocolate machine, launch item 0h rows CM2-DECO1..4 and CM2-COCOA1 after RC9; CM2-BROWSE (owner addendum 2) after KID2a, picked right after KID3. Owner addendum 3: CM2-STORM after ONB6 (aims at RC8), CM2-PEDS after NET4 (into RC9).
+Updated: 2026-11-30 (planner, owner decision "kid-simple UI": launch item 0f CM2-KID1..3 after the ONB1 commit, ahead of ONB2+); reviewer: CM2-ONB1 and CM2-KID1 done, KID2 ready. Reviewer 2026-11-30: CM2-KID2 committed (open for (g) readings), OFFERPOP and KID3 ready, KID2a filed; CM2-KID2 ticked (queued (g) checks PASS). Planner 2026-11-30: owner decision "tree netting machine", launch item 0g rows CM2-NET1..4 and CM2-RC9 after RC8 (planner cut, ahead of ONB4). Planner 2026-11-30: owner decision "20 decorations" + hot chocolate machine, launch item 0h rows CM2-DECO1..4 and CM2-COCOA1 after RC9; CM2-BROWSE (owner addendum 2) after KID2a, picked right after KID3. Owner addendum 3: CM2-STORM after ONB6 (aims at RC8), CM2-PEDS after NET4 (into RC9). Planner 2026-11-30: owner decision "HQ radio", rows CM2-RADIO1/RADIO2 after DECO4b.
 
 | # | ID | Tier | Status | Depends | PC | Title |
 |---|---|---|---|---|---|---|
@@ -30,6 +30,8 @@ Updated: 2026-11-30 (planner, owner decision "kid-simple UI": launch item 0f CM2
 | 23 | CM2-DECO2d | MODEL | deps | COCOA1 | — | 0h Hot chocolate vending machine model |
 | 24 | CM2-DECO4a | MODEL | deps | DECO3 | — | 0h Models for the 6 Advent decorations |
 | 25 | CM2-DECO4b | MODEL | deps | DECO4a | — | 0h Models for the 5 Candlelight decorations |
+| 25a | CM2-RADIO1 | L | deps | DECO4b (pick order) | — | 0h HQ radio picks the music (4 tracks or Off, per player, saved) |
+| 25b | CM2-RADIO2 | MODEL | deps | RADIO1 | — | 0h Radio and shelf model in every HQ tier |
 | 26 | CM2-ONB4 | L | deps | RC8 | — | Next goal in the HUD and an early unlock |
 | 27 | CM2-ONB5 | M | deps | ONB4 | — | Return hooks |
 | 28 | CM2-ONB7 | M | deps | ONB5 | — | Other players visible |
@@ -46,7 +48,7 @@ Updated: 2026-11-30 (planner, owner decision "kid-simple UI": launch item 0f CM2
 | 39 | CM2-UIP | S | pc | PC-14, UI3H | PC-14 | 22a4 Phone and tablet readings of CM2-UI |
 | 40 | CM2-UI | M | readings | UIP | PC-14 | 22a Final UI redesign |
 | 41 | CM2-VIBE4 | plans | readings | UIP | PC-14 | Full UI redesign (merged; Studio and phone readings) |
-| 42 | CM2-G18 | L | ready | CM2-40 | — | 21 Audio: HQ radio, effects, volume |
+| 42 | CM2-G18 | L | ready | CM2-40 | — | 21 Audio: effects, volume (radio moved to RADIO1) |
 | 43 | CM2-13D | MODEL | ready | CM2-13, 13W | — | Desk setup for the HQ computer in every tier |
 | 44 | CM2-44 | MODEL | ready | 12W, 13W, 14W | — | Art pass and removal of all Codex/CC0 models |
 | 45 | CM2-ARTREF | MODEL | pc | PC-1 | PC-1 | Look check of the art against the reference screenshots |
