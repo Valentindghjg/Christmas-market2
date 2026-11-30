@@ -24,3 +24,8 @@ __pycache__/
 # Obsidian vault over docs/ (owner 2026-11-30): keep only the shared settings, not the per-user workspace
 docs/.obsidian/*
 !docs/.obsidian/app.json
+
+# Owner reference screenshots of another game (2026-11-30): third-party images, kept local because the repository is public (docs/art/ui-reference/README.md)
+docs/art/ui-reference/*.webp
+docs/art/ui-reference/*.png
+docs/art/ui-reference/*.jpg

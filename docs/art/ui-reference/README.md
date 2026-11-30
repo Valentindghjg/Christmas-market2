@@ -12,3 +12,5 @@ No owner images supplied (checked 2026-11-27); target derived from PRODUCT_SPEC 
 | Not generic, modern | Dark outlines, rounded corners, soft shadow, subtle same-hue gradients, smooth transitions, one style everywhere | PRODUCT_SPEC "UI look" (2026-11-26) |
 
 Later owner images go here, uncommitted if unlicensed.
+
+Owner screenshots (local only, gitignored): ref-1-plot-picker.webp, ref-2-save-panel.webp, ref-3-hud.webp, ref-4-lot-manager.webp; the UI brief derived from them is docs/UI_REFERENCE_LAYOUT.md.
