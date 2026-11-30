@@ -18,10 +18,11 @@ Scope: $ARGUMENTS
 
 ## Rules for the whole run
 - The main chat writes nothing itself (CLAUDE.md): the `planner` writes the backlog and plans, the `reviewer` commits. Start agents with `subagent_type`, `description` and `prompt` only; never pass `model` or `effort`.
-- One session, one task at a time. Do not start other sessions or worktrees, and do not run tasks in parallel.
+- **One fresh session per task** (owner decision 2026-11-30, usage): this chat is only the dispatcher. It runs each task in a new session with a fresh context window (step 3), one at a time, never in parallel, never in a worktree. It starts no other sessions.
+- **Usage cap:** before starting each task, call `mcp__ccd_session_mgmt__get_usage`. If "Weekly · all models" is at 75 % or more, start nothing new and end the run (step 7, reason "Wochenlimit"), unless the owner lifted the cap in this chat.
 - Every commit is pushed right away by whoever commits (owner decision 2026-11-22). Never force-push, merge branches on the remote, publish, or create or enable paid products. A failed push is a blocker (step 5, kind `zugriff`).
 - Never commit `.mcp.json`, secrets or `build.rbxlx`, and never touch uncommitted changes the owner made. If `git status` shows foreign changes in files a task needs, treat that as a blocker (step 5).
-- Do not stop between tasks, at milestone gates or after reports. Do not call `wrap_up` and do not end the turn until a stop condition in step 7 is met.
+- Do not stop between tasks, at milestone gates or after reports. Do not call `wrap_up` until a stop condition in step 7 is met; end the turn only to wait for a task session (step 3).
 - Keep the chat lean: pass file paths and short reports between agents, not file contents. After each task, write at most two lines to the user (task, verdict, commit SHA). The task list (`update_plan`) shows the run: one item per task, plus "Backlog aktualisieren" and "Abschlussbericht".
 
 ## 1. Start
@@ -40,7 +41,9 @@ Scope: $ARGUMENTS
 If the index is missing, or its rows and the backlog's open tasks differ (the count check in the CM2-SLIM due rules), the backlog wins: start `planner` to fix the index (docs only), `reviewer` commits, then pick again. If no task qualifies, go to step 6.
 
 ## 3. Run the task
-Invoke the skill `cm2-task` with the task ID and follow it step by step (planner, implementer tier or modeler, playtester, reviewer). Its own rules apply, with these additions:
+**In a fresh session** (owner decision 2026-11-30, usage). Load `mcp__ccd_session__start_session` (ToolSearch) if needed and start one session: `initiation` "user_asked" (the owner asked for task sessions by invoking hasseln), `context` "fresh", `use_worktree` false, `model` the app's Sonnet id, title "<ID> <short title>", prompt: "Run task <ID> of Christmas Market 2 with the skill `cm2-task` (.claude/skills/cm2-task/SKILL.md) in this checkout, exactly as it says, including the additions in .claude/skills/hasseln/SKILL.md step 3. Do not start further sessions. End with `wrap_up`; your final message is one line: `<ID> COMMITTED <sha>` or `<ID> BLOCKED <reason>` or `<ID> RE-PLAN <reason>`." Then end your turn without `wrap_up`; the app wakes you with a `<side-sessions-event>` when that session ends its turn. Check its result in git (`git log -1`, backlog tick), never only its note; then step 4, then step 2. If the session waits on the owner, record a blocker (step 5) instead of answering for the owner. If the app refuses to start a session (for example on a turn another session's note started), run the task inline as below for this one task.
+
+Inline fallback, and what the task session does: invoke the skill `cm2-task` with the task ID and follow it step by step (planner, implementer tier or modeler, playtester, reviewer). Its own rules apply, with these additions:
 - A Studio playtest that cannot run (Studio closed, MCP or Rojo plugin not connected): try once to reconnect (`list_roblox_studios`, then the playtester again). If it still fails, the playtest counts as BLOCKED; the reviewer still reviews and commits, and the missing Studio checks become a blocker entry (step 5, kind `studio`). The task itself is not counted as blocked.
 - After the reviewer reports COMMITTED, check with `git log -1` that the commit exists and that the backlog item is ticked or has a dated status line. If the reviewer did not tick it, have it do that in the same commit series.
 
