@@ -60,3 +60,10 @@ Ten largest text files after: archive BACKLOG_DONE_2026-11-22_to_2026-11-25 1367
 - Owner approved the UI v3 HTML mockup ("passt so") in place of the Figma design (Figma MCP hit its Starter-plan limit). Files: `docs/ui-mockup/` (index.html, mockup.css, bg-ground.svg, bg-aerial.svg; own design, own vector placeholder backgrounds, icons from `assets/ui/png`), `.claude/launch.json` (preview "ui-mockup"), `docs/UI_ICON_BRIEF.md`, planner edits to DECISION_LOG, UI_REFERENCE_LAYOUT, CLAUDE_BACKLOG, BACKLOG_INDEX.
 - Gate for CM2-SPAWN, CM2-UIREF-LM, CM2-UIREF-HUD is now the mockup (DECISION_LOG "UI v3 HTML mockup approved"); they wait only for their dependencies.
 - Checks: no third-party images (SVGs have no embedded raster, no reference webp); index row count unchanged from HEAD. Studio: not run, no game code changed.
+
+## 2026-12-01 CM2-OFFERPOP Rotating Robux offer popup (tier M, `6cd4d38`, plan `docs/plans/CM2-OFFERPOP.md`, Amendment 1)
+- Popup every 5 min for 20 s (`ShopConfig.Offer`), pure `OfferRotation` (gate, candidates, rotation, icon), `UiTheme.offerPopupLayout` (drops below a wrapped rail, 780x281), client `OfferPopup.client.lua`; Buy reuses `Shop.Prompt`. No new remote, save, money or product change; strings via keys (`offerFrom` en/de), urgency-word test.
+- Checks: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=962/962 rojo=ok (956 + 6, as planned).
+- Studio (playtester, place 92354134900807): smoke 13/13 PASS on retry (first run: step 41 CHECKOUT_MANUAL FAIL, queue slots not at rest within 10 s, then Rojo reconnect; treated as flaky). O1-O5 PASS (rotation in ShopConfig order, Close, Modal/Tutorial skip, ShopButton hides popup, Buy -> state `Prompted`). O6 phone 666x374 BLOCKED (device preset, PC-14): queued in "Studio-Test ausstehend".
+- Not verified: the Roblox purchase dialog (not visible in the capture; nothing confirmed, no Robux spent). Console: `ContentId rbxassetid://203785492` asset-type warning x6 (pre-existing).
+- Also: PROGRESS entries 2026-11-29 to 2026-11-30 archived (log was 23 KB); backlog ticked, index row removed (76 rows = 76 open tasks).
