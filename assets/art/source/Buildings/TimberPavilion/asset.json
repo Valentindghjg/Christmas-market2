@@ -2,14 +2,14 @@
 	"schemaVersion": 1,
 	"artPath": "Buildings/TimberPavilion",
 	"displayName": "Timber Pavilion",
-	"tier": "A",
-	"version": 3,
-	"maxTriangles": 4000,
-	"maxMeshParts": 10,
-	"requiredAttachments": ["Entrance", "Computer", "Radio"],
+	"tier": "H",
+	"version": 4,
+	"maxTriangles": 6000,
+	"maxMeshParts": 16,
+	"requiredAttachments": ["Entrance", "Computer", "Radio", "WarmLight"],
 	"upload": {
-		"modelAssetId": "111428160750379",
-		"sourceSha256": "ed5abd0c2b992cc07aaf29c9e96a8b407e8b03f4b3db991fb6f9fadff785b350",
-		"uploadedAt": "2026-12-01T14:19:47Z"
+		"modelAssetId": "78552772064108",
+		"sourceSha256": "bbe19b737b8a368c7f91d39c3e8fa253222c11ae662730e4caefe5d4fab8c651",
+		"uploadedAt": "2026-12-01T21:34:19Z"
 	}
 }

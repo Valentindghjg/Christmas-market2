@@ -1,4 +1,8 @@
-"""Timber Pavilion (CM2-13a, HQ tier 2): open timber frame on a stone plinth, stepped green hip roof.
+"""Timber Pavilion (CM2-HQART2, HQ tier 2): an open, festive timber pavilion on a stone plinth, the step
+between the Sales Tent and the Alpine Hut: plank floor, low board half-walls on the back and sides (the
+front stays open), timber frame with knee braces and a tie beam, a shingle-look green hip roof of six
+courses with snow and icicles, garlands, five lanterns, a crate corner with saplings, a blank sign, the
+counter, and the desk with the radio on its shelf. No closed walls, no door, no chimney.
 
 blender -b --factory-startup --python assets/art/source/Buildings/TimberPavilion/build.py -- --out assets/art/source/Buildings/TimberPavilion/model.blend
 """
@@ -15,10 +19,10 @@ BEAM_Z = 8.2  # beam centre; 0.8 square, so its top meets the roof underside
 BEAM_BOTTOM = BEAM_Z - 0.4
 # hip roof: eave half sizes, eave and ridge heights (top surface of band 0), ridge half length
 ROOF_A, ROOF_B, EAVE_Z, RIDGE_Z, RIDGE_R, ROOF_T = 11.7, 8.7, 8.0, 12.6, 3.0, 0.3
-BANDS = (0.0, 0.36, 0.68)
-STEP = 0.12
+COURSES = (0.0, 0.12, 0.24, 0.36, 0.48, 0.60)  # shingle courses (slope fractions)
+STEP = 0.07
 # Amendment 1: r 0.35 / spacing 0.65, maxTriangles 4000
-GARLAND_SPACING, GARLAND_RADIUS = 0.8, 0.4
+GARLAND_SPACING, GARLAND_RADIUS = 1.0, 0.4  # CM2-HQART2: 0.8 -> 1.0 to stay under 5600 triangles
 
 
 def hip(f0, lift, thick, key, part):
@@ -38,15 +42,18 @@ def hip(f0, lift, thick, key, part):
 
 
 def roof():
-    for index, f0 in enumerate(BANDS):
-        hip(f0, STEP * index, ROOF_T, "RoofGreen", "Roof")
-        if index >= 1:  # snow on the upper two bands, leaving a green lip at each step
-            hip(f0 + 0.06, STEP * index + 0.01, 0.11, "SnowWhite", "Snow")
+    for index, f0 in enumerate(COURSES):
+        hip(f0, STEP * index, ROOF_T, "RoofGreen" if index % 2 == 0 else "RoofGreenShade", "Roof")
+        if index >= 2:  # snow from f 0.28 up, leaving a green lip at each course
+            hip(f0 + 0.04, STEP * index + 0.01, 0.12, "SnowWhite", "Snow")
     z = EAVE_Z - ROOF_T / 2.0
     for sy in (-1, 1):
         K.box("Fascia", "RoofGreenShade", (2 * ROOF_A + 0.24, 0.12, 0.42), (0, sy * (ROOF_B + 0.06), z))
     for sx in (-1, 1):
         K.box("Fascia", "RoofGreenShade", (0.12, 2 * ROOF_B, 0.42), (sx * (ROOF_A + 0.06), 0, z))
+    for sy in (-1, 1):
+        for x in (-10.0, -6.0, -2.0, 2.0, 6.0, 10.0):
+            K.cone("Icicles", "SnowShade", 0.12, 0.0, 0.7, (x, sy * 8.7, 7.45), rot=(180, 0, 0), verts=6)
 
 
 def frame():
@@ -64,38 +71,71 @@ def frame():
         K.box("Beams", "WoodWarm", (21.0, 0.8, 0.8), (0, y, BEAM_Z), bevel=0.05)
     for x in (-10.0, 10.0):
         K.box("Beams", "WoodWarm", (0.8, 15.0, 0.8), (x, 0, BEAM_Z), bevel=0.05)
+    K.box("Beams", "WoodWarm", (19.2, 0.6, 0.6), (0, 0, BEAM_Z), bevel=0.04)  # tie beam for the centre lantern
 
 
-def railing(a, b, count):
-    """Railing 1.1 high between two floor points along X or Y: two rails plus balusters."""
-    along_x = abs(b[0] - a[0]) > abs(b[1] - a[1])
-    length = abs(b[0] - a[0]) if along_x else abs(b[1] - a[1])
-    cx, cy = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
-    for z, h in ((FLOOR + 1.0, 0.2), (FLOOR + 0.35, 0.16)):
-        size = (length, 0.24, h) if along_x else (0.24, length, h)
-        K.box("Railing", "WoodWarm", size, (cx, cy, z))
-    for k in range(count):
-        t = (k + 1) / (count + 1)
-        p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-        K.box("Railing", "WoodWarm", (0.18, 0.18, 0.9), (p[0], p[1], FLOOR + 0.6))
+def floor():
+    """Plank floor on the plinth; the 0.033 gaps show the stone as seams."""
+    K.planks("Floor", "WoodWarmShade", 15, (20.0, 0.9, 0.05), (0, -6.533, 0.625), (0, 0.933, 0), bevel=0.02,
+             jitter=0.1)
+
+
+def half_walls():
+    """Three board rows (top z 1.71) under a cap rail (top z 1.83) on the sides and back; the front stays
+    open. The rail colliders are frozen at 1.1 high (top z 1.7), so the wall stays within 0.15 of them."""
+    for sx in (-10.0, 10.0):
+        K.planks("HalfWall", "WoodWarm", 3, (0.2, 12.7, 0.34), (sx, 0, 0.82), (0, 0, 0.36), jitter=0)
+        K.box("HalfWall", "WoodWarmShade", (0.32, 12.7, 0.12), (sx, 0, 1.77), bevel=0.03)
+    for sx in (-5.0, 5.0):
+        K.planks("HalfWall", "WoodWarm", 3, (8.7, 0.2, 0.34), (sx, 7.0, 0.82), (0, 0, 0.36), jitter=0.06)
+        K.box("HalfWall", "WoodWarmShade", (8.7, 0.32, 0.12), (sx, 7.0, 1.77), bevel=0.03)
+
+
+def crate(loc, size, rot_z):
+    """WoodWarm crate standing on loc with two WoodWarmShade bands at 1/4 and 3/4 of its height."""
+    x, y, z = loc
+    K.box("Crates", "WoodWarm", (size, size, size), (x, y, z + size / 2.0), rot=(0, 0, rot_z), bevel=0.04)
+    for t in (0.25, 0.75):
+        K.box("Crates", "WoodWarmShade", (size + 0.06, size + 0.06, 0.12), (x, y, z + size * t), rot=(0, 0, rot_z))
+
+
+def crate_corner():
+    """Front-left inside, no colliders: two crates on the floor, a third on top with three saplings."""
+    crate((-8.4, -5.9, 0.65), 1.4, 0)
+    crate((-8.9, -4.4, 0.65), 1.2, 8)
+    crate((-8.4, -5.9, 2.05), 1.0, -12)
+    for dx, dy in ((-0.25, 0.0), (0.25, 0.0), (0.0, 0.25)):
+        K.cone("Saplings", "NeedleGreen", 0.28, 0.0, 0.9, (-8.4 + dx, -5.9 + dy, 2.9 + 0.45), verts=6)
+
+
+def sign():
+    """Blank WoodWarm board with a RoofRed frame on the front face of the front-left post; no text."""
+    x, y, z = -10.0, -7.55, 4.6
+    K.box("Sign", "WoodWarm", (1.6, 0.1, 1.1), (x, y, z), bevel=0.03)
+    fy = -7.62
+    for dz in (-0.5, 0.5):
+        K.box("Sign", "RoofRed", (1.6, 0.04, 0.1), (x, fy, z + dz))
+    for dx in (-0.75, 0.75):
+        K.box("Sign", "RoofRed", (0.1, 0.04, 0.9), (x + dx, fy, z))
 
 
 def build():
     K.seed(132)
     K.box("Plinth", "StoneGray", (22.0, 16.0, FLOOR), (0, 0, FLOOR / 2.0), bevel=0.08)
+    floor()
+    half_walls()
     frame()
     roof()
-    for sx in (-10.0, 10.0):
-        railing((sx, -6.35), (sx, 6.35), 4)
-    for x0, x1 in ((-9.35, -0.65), (0.65, 9.35)):
-        railing((x0, 7.0), (x1, 7.0), 3)
+    crate_corner()
+    sign()
     H.counter(-6.0, 5.0, -7.4, FLOOR, 4, "RoofRed")
     top = H.desk((0, 6.2, FLOOR), 7)
     H.computer((-1.5, top[1], top[2]))
     H.chair((-1.5 + 2.2, top[1] - 1.4, FLOOR), "RoofRed", "WoodWarmShade")
     H.desk_props(top, 7, -1.5, dict(mouse="MetalDark", mug="RoofRed", paper="SnowWhite", lamp="MetalDark",
                                     pot="RoofRed"))
-    H.radio((2.2, top[1], top[2]), "WoodWarmShade")
+    H.radio_shelf(2.2, 6.72, top[2])
+    H.retro_radio((2.2, 6.2, top[2]))
     # garland on the front and both side beams, lanterns under the front beam
     H.garland((-10.5, -7.72, 7.75), (10.5, -7.72, 7.75), 5, "RoofRed", sag=0.7,
               spacing=GARLAND_SPACING, radius=GARLAND_RADIUS)
@@ -105,6 +145,8 @@ def build():
     for x in (-7.5, -2.5, 2.5, 7.5):
         H.lantern((x, -7.0, BEAM_BOTTOM - 1.15), "WoodWarmShade")
         K.box("Lantern", "WoodWarmShade", (0.06, 0.06, 0.5), (x, -7.0, BEAM_BOTTOM - 0.25))
+    H.lantern((0, 0, 6.75), "WoodWarmShade")  # centre lantern on the tie beam
+    K.box("Lantern", "WoodWarmShade", (0.06, 0.06, 0.7), (0, 0, 7.55))
     # pipeline objects
     K.collider("Plinth", (22.0, 16.0, FLOOR), (0, 0, FLOOR / 2.0))
     for index, (x, y) in enumerate(POSTS):
@@ -117,6 +159,7 @@ def build():
     K.attachment("Entrance", (7.0, -8.0, 0))
     K.attachment("Computer", (-1.5, top[1] - 0.3, top[2]))
     K.attachment("Radio", (2.2, 6.2, top[2]))
+    K.attachment("WarmLight", (0, 0, 6.1))
 
 
-K.run(build, tier="A")
+K.run(build, tier="H")
