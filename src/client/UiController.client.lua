@@ -431,6 +431,7 @@ local function updateReady()
 		company = line
 	end
 	status.Text = company
+	manager.setCompany(if ready then company else "")
 	detailStatus.Text = line
 	lotStatusLabel.Text = if ready
 		then localized("hudLotOpen")

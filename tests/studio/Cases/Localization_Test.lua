@@ -308,7 +308,7 @@ return function(t)
 		for _, tab in ipairs(UiTheme.LotManagerTabs) do
 			table.insert(ids, tab.id)
 		end
-		expect.equal(table.concat(ids, ","), "Supplier,Catalog,Pricing,Employees,Land,Analytics")
+		expect.equal(table.concat(ids, ","), "Supplier,Pricing,Employees,Land")
 		expect.equal(Localization.format("en", "hudCash", "1,615"), "$1,615")
 		expect.equal(Localization.format("en", "hudDayClock", 2, "14:30"), "Day 2 · 14:30")
 		expect.equal(Localization.format("de", "hudDayClock", 2, "14:30"), "Tag 2 · 14:30")
@@ -685,21 +685,24 @@ return function(t)
 			savePanelTeamOf = true,
 			savePanelDelete = true,
 			savePanelKeep = true,
+			-- Lot Manager tiles and window (CM2-UIREF-LM).
+			tabSupplier = true,
+			pricing = true,
+			employees = true,
+			land = true,
+			lotManagerTitle = true,
+			lotManagerClose = true,
 		}
 		local DEFERRED = {
-			-- CM2-UIREF-LM (Lot Manager layout and texts)
+			-- CM2-UIREF-LMb (Supplier tab texts)
 			"addRecommended",
 			"cart",
 			"customerStatus",
-			"land",
-			"lotManagerTab",
 			"noFreeBay",
 			"notEnough",
-			"pricing",
 			"recommend",
 			"recentOrder",
 			"sellBack",
-			"staff",
 			"supplier",
 		}
 		-- Exempt keys (error or legal text only); each needs a reason.

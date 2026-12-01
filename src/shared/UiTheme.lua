@@ -74,7 +74,8 @@ export type ManagerLayout = {
 	header: Box,
 	title: Box,
 	close: Box,
-	cash: Box?,
+	cash: Box,
+	company: Box?,
 	tabBar: Box,
 	tabs: { Box },
 	body: Box,
@@ -453,14 +454,13 @@ UiTheme.Leaderboard = {
 	textSize = 22,
 }
 
--- The six Lot Manager tabs in the OBSERVED order (REFERENCE_GAME_LIVE_TEST section 4).
+-- The Lot Manager tabs in the OBSERVED order (REFERENCE_GAME_LIVE_TEST section 4).
+-- Catalog and Analytics return in CM2-LMTABS.
 UiTheme.LotManagerTabs = {
 	{ id = "Supplier", labelKey = "tabSupplier", module = "SupplierTab", icon = "supplier" },
-	{ id = "Catalog", labelKey = "catalog", module = "CatalogTab", icon = "tree" },
 	{ id = "Pricing", labelKey = "pricing", module = "PricingTab", icon = "pricing" },
 	{ id = "Employees", labelKey = "employees", module = "EmployeesTab", icon = "employees" },
 	{ id = "Land", labelKey = "land", module = "LandTab", icon = "land" },
-	{ id = "Analytics", labelKey = "analytics", module = "AnalyticsTab", icon = "analytics" },
 } :: { TabDef }
 
 -- Picker heightScale 0.92 (CM2-UVF5): the list shows two whole save rows and part of a third (from 724 px safe height with the
@@ -714,10 +714,10 @@ local THUMB_RESERVE = 96
 local RAIL_OVERFLOW_MIN_WIDTH = 72 -- PROVISIONAL
 local RAIL_SCROLLBAR = 6
 local TOAST_MAX_WIDTH = 460
-local MANAGER_MAX_WIDTH = 920
-local MANAGER_MAX_HEIGHT = 640
+local MANAGER_MAX_WIDTH = 1600 -- mockup #s4 (CM2-UIREF-LM)
+local MANAGER_MAX_HEIGHT = 912 -- mockup #s4 (CM2-UIREF-LM)
 local PHONE_MANAGER_PADDING = 6 -- PROVISIONAL (22a3c)
-local PHONE_TAB_WIDTH = 100 -- PROVISIONAL (22a3c)
+local PHONE_TAB_WIDTH = 52 -- mockup #p4: icon-only tiles (CM2-UIREF-LM)
 local TAB_SCROLLBAR = 6 -- PROVISIONAL (22a3c)
 -- CM2-KID2: reputation and the lot pill moved to the sign details.
 local CHIP_DEFS = {
@@ -854,14 +854,12 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 
 	local manager: Box
 	if m.compact then
-		-- Phones cap the Lot Manager at 70 % x 80 % of the safe area (22a3c).
-		local w = math.max(0, math.min(math.floor(0.7 * m.width), m.width - 2 * m.margin))
-		local h = math.max(0, math.min(math.floor(0.8 * m.height), m.height - 2 * m.margin))
-		manager = box(math.floor((m.width - w) / 2), math.floor((m.height - h) / 2), w, h)
+		-- Phones: the whole safe area (owner 98 % exception, DECISION_LOG 2026-12-01 "UI v3 HTML mockup approved").
+		manager = box(m.margin, m.margin, math.max(0, m.width - 2 * m.margin), math.max(0, m.height - 2 * m.margin))
 	else
 		local left = m.margin + m.railWidth + GAP
-		-- The title plaque straddles the top edge: its upper half needs plaqueOverhang px above the frame.
-		local top = m.margin + HUD_HEIGHT + GAP + UiTheme.Festive.plaqueOverhang
+		-- The header plaque sits inside the frame, so no plaqueOverhang is needed above it.
+		local top = m.margin + HUD_HEIGHT + GAP
 		local availableWidth = math.max(0, m.width - left - m.margin)
 		local managerWidth = math.min(availableWidth, MANAGER_MAX_WIDTH)
 		local managerHeight = math.min(m.height - top - m.margin, MANAGER_MAX_HEIGHT)
@@ -1080,31 +1078,34 @@ function UiTheme.tutorialBarLayout(m: Metrics, docked: boolean?): TutorialBarLay
 	}
 end
 
+-- CM2-UIREF-LM (mockup #s4 / #p4): header row (title plaque, company name, cash, red X), a left column of big
+-- tiles and the body. The company box is nil where it would be narrower than 120 px.
 function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 	local padding = if m.compact then PHONE_MANAGER_PADDING else 12
 	local cw = math.max(0, manager.w - 2 * padding)
 	local ch = math.max(0, manager.h - 2 * padding)
-	local closeWidth = 96
-	local cashWidth = 128
+	local titleWidth = if m.compact then 190 else UiTheme.Festive.plaqueMaxWidth
+	local cashWidth = if m.compact then 110 else 220
+	local gap = if m.compact then 6 else GAP
+	local companyGap = if m.compact then 6 else 16
 	local header = box(0, 0, cw, BUTTON_HEIGHT)
-	local close = box(cw - closeWidth, 0, closeWidth, BUTTON_HEIGHT)
-	local cash: Box? = nil
-	local titleWidth = cw - closeWidth - GAP
-	if m.compact then
-		cash = box(cw - closeWidth - GAP - cashWidth, 0, cashWidth, BUTTON_HEIGHT)
-		titleWidth -= cashWidth + GAP
-	end
 	local title = box(0, 0, titleWidth, BUTTON_HEIGHT)
+	local close = box(cw - BUTTON_HEIGHT, 0, BUTTON_HEIGHT, BUTTON_HEIGHT)
+	local cash = box(cw - BUTTON_HEIGHT - gap - cashWidth, 0, cashWidth, BUTTON_HEIGHT)
+	local companyX = titleWidth + companyGap
+	local companyWidth = cash.x - gap - companyX
+	local company: Box? = if companyWidth < 120 then nil else box(companyX, 0, companyWidth, BUTTON_HEIGHT)
 
 	local tabs: { Box } = {}
 	local count = #UiTheme.LotManagerTabs
 	if m.compact then
-		-- Phones: a scrolling vertical tab column on the left (22a3c).
-		local phoneTabBar = box(0, 50, PHONE_TAB_WIDTH, ch - 50)
-		local phoneScrolls = count * 48 - 4 > phoneTabBar.h
-		local tw = PHONE_TAB_WIDTH - (if phoneScrolls then TAB_SCROLLBAR else 0)
+		-- Phones: a column of icon-only tiles, scrolling when it does not fit (22a3c, mockup #p4).
+		local tabBar = box(0, 50, PHONE_TAB_WIDTH, ch - 50)
+		local tileHeight = math.max(BUTTON_HEIGHT, math.min(52, math.floor((tabBar.h - (count - 1) * 6) / count)))
+		local scrolls = count * tileHeight + (count - 1) * 6 > tabBar.h
+		local tileWidth = PHONE_TAB_WIDTH - (if scrolls then TAB_SCROLLBAR else 0)
 		for index = 1, count do
-			table.insert(tabs, box(0, (index - 1) * 48, tw, BUTTON_HEIGHT))
+			table.insert(tabs, box(0, (index - 1) * (tileHeight + 6), tileWidth, tileHeight))
 		end
 		return {
 			padding = padding,
@@ -1112,26 +1113,29 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 			title = title,
 			close = close,
 			cash = cash,
-			tabBar = phoneTabBar,
+			company = company,
+			tabBar = tabBar,
 			tabs = tabs,
-			body = box(PHONE_TAB_WIDTH + 6, 50, cw - PHONE_TAB_WIDTH - 6, ch - 50),
-			tabScrolls = phoneScrolls,
+			body = box(58, 50, cw - 58, ch - 50),
+			tabScrolls = scrolls,
 		}
 	end
+	local tabBar = box(0, 56, 240, ch - 56)
+	local tileHeight = math.max(BUTTON_HEIGHT, math.min(120, math.floor((tabBar.h - (count - 1) * 12) / count)))
 	for index = 1, count do
-		table.insert(tabs, box(0, (index - 1) * (48 + 6), 168, 48))
+		table.insert(tabs, box(0, (index - 1) * (tileHeight + 12), 240, tileHeight))
 	end
-	local tabBar = box(0, 52, 168, ch - 52)
 	return {
 		padding = padding,
 		header = header,
 		title = title,
 		close = close,
-		cash = nil,
+		cash = cash,
+		company = company,
 		tabBar = tabBar,
 		tabs = tabs,
-		body = box(180, 52, cw - 180, ch - 52),
-		tabScrolls = count * 54 - 6 > tabBar.h,
+		body = box(256, 56, cw - 256, ch - 56),
+		tabScrolls = count * tileHeight + (count - 1) * 12 > tabBar.h,
 	}
 end
 

@@ -1,5 +1,5 @@
 --!strict
--- Lot Manager (CM2-40): the frame with its header, the six reference tabs and one lazily built
+-- Lot Manager (CM2-40): the frame with its header, the reference tabs and one lazily built
 -- page per tab. It is presentation only; tabs send validated requests through their context.
 --
 -- Tab contract (for G7 Pricing, CM2-25/26 Employees and Land, G9, CM2-32/33 and CM2-35 Analytics):
@@ -16,7 +16,6 @@
 --   the HUD poll. A missing module shows the "opens in a later update" placeholder; a module
 --   that fails to load or create shows the error text.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme") :: ModuleScript)
@@ -46,6 +45,7 @@ export type Manager = {
 	select: (tabId: string) -> (),
 	render: (summary: any?) -> (),
 	applyLayout: (m: UiTheme.Metrics, box: UiTheme.Box) -> (),
+	setCompany: (text: string) -> (),
 }
 
 local MODAL_ID = "LotManager"
@@ -63,7 +63,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local inset = UiKit.padding(frame, 12)
 
 	local title = UiKit.label(frame, "Title", UiKit.localized("lotManagerTitle"), UiTheme.TextSize.Title)
-	UiKit.headerBand(title, "lotmanager", "center")
+	UiKit.headerBand(title, "lotmanager")
 	local closeButton =
 		UiKit.button(frame, "CloseLotManager", UiKit.localized("lotManagerClose"), colors.Sand, UiTheme.TextSize.Body)
 	UiKit.setButtonKind(closeButton, "close")
@@ -72,7 +72,18 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local cashLabel = UiKit.label(frame, "ManagerCash", "", UiTheme.TextSize.Chip, true)
 	cashLabel.TextXAlignment = Enum.TextXAlignment.Right
 	UiKit.setCardKind(cashLabel, "tint", "Primary")
-	cashLabel.Visible = false
+
+	local companyLabel = UiKit.label(frame, "ManagerCompany", "", UiTheme.TextSize.Title, true)
+	companyLabel.TextXAlignment = Enum.TextXAlignment.Left
+	companyLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	companyLabel.TextColor3 = colors.DarkText
+	local companyFits = false
+
+	-- The company name shows only where the layout has room and a name is set.
+	local function applyCompanyVisible()
+		companyLabel.Visible = companyFits and companyLabel.Text ~= ""
+	end
+	applyCompanyVisible()
 
 	local tabBar = Instance.new("ScrollingFrame")
 	tabBar.Name = "TabBar"
@@ -96,17 +107,6 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 		tabButtons[tab.id] = tabButton
 		tabIndex[tab.id] = index
 	end
-
-	-- The outline and the indicator bar mark the selection, so it is not shown by colour alone.
-	local indicator = Instance.new("Frame")
-	indicator.Name = "Indicator"
-	indicator.BackgroundColor3 = colors.Header
-	indicator.BorderSizePixel = 0
-	indicator.Active = false
-	indicator.ZIndex = 2
-	indicator.Size = UDim2.fromOffset(0, UiTheme.Motion.indicatorHeight)
-	indicator.Parent = tabBar
-	local indicatorTween: Tween? = nil
 
 	local selectedId: string = UiTheme.LotManagerTabs[1].id
 	local pages: { [string]: ScrollingFrame } = {}
@@ -143,30 +143,6 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 		end
 	end
 
-	-- Puts the indicator under the selected tab: instantly on layout, with a tween on selection.
-	local function placeIndicator(animate: boolean)
-		local tabButton = tabButtons[selectedId]
-		local position =
-			UDim2.fromOffset(tabButton.Position.X.Offset + 6, tabButton.Position.Y.Offset + tabButton.Size.Y.Offset - 6)
-		local size = UDim2.fromOffset(math.max(0, tabButton.Size.X.Offset - 12), UiTheme.Motion.indicatorHeight)
-		if indicatorTween then
-			indicatorTween:Cancel()
-			indicatorTween = nil
-		end
-		if animate then
-			local tween = TweenService:Create(
-				indicator,
-				TweenInfo.new(UiTheme.Motion.tabTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{ Position = position, Size = size }
-			)
-			indicatorTween = tween
-			tween:Play()
-		else
-			indicator.Position = position
-			indicator.Size = size
-		end
-	end
-
 	-- Keeps the selected tab inside the scrolling phone tab column (22a3c).
 	local function revealSelected()
 		local tabButton = tabButtons[selectedId]
@@ -182,16 +158,16 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 		end
 	end
 
-	local function updateTabs(animate: boolean?)
+	local function updateTabs()
 		for tabId, tabButton in pairs(tabButtons) do
 			local selected = tabId == selectedId
-			UiKit.setFill(tabButton, if selected then colors.Primary else colors.Sand)
+			UiKit.setFill(tabButton, if selected then colors.Primary else colors.Pine)
 			UiKit.setSelected(tabButton, selected)
+			tabButton.TextColor3 = if selected then colors.DarkText else colors.Cream
 			if tabButton:GetAttribute("IconName") ~= nil then
 				UiKit.setIconAccent(tabButton, selected)
 			end
 		end
-		placeIndicator(animate == true)
 		revealSelected()
 	end
 
@@ -252,7 +228,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			callShown(selectedId, false)
 		end
 		selectedId = tabId
-		updateTabs(true)
+		updateTabs()
 		if not pages[tabId] then
 			buildPage(tab)
 		end
@@ -327,12 +303,16 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			title.Size = UDim2.fromOffset(layout.title.w, layout.title.h)
 			closeButton.Position = UDim2.fromOffset(layout.close.x, layout.close.y)
 			closeButton.Size = UDim2.fromOffset(layout.close.w, layout.close.h)
-			local cashBox = layout.cash
-			cashLabel.Visible = cashBox ~= nil
-			if cashBox then
-				cashLabel.Position = UDim2.fromOffset(cashBox.x, cashBox.y)
-				cashLabel.Size = UDim2.fromOffset(cashBox.w, cashBox.h)
+			cashLabel.Position = UDim2.fromOffset(layout.cash.x, layout.cash.y)
+			cashLabel.Size = UDim2.fromOffset(layout.cash.w, layout.cash.h)
+			cashLabel.Visible = true
+			local companyBox = layout.company
+			companyFits = companyBox ~= nil
+			if companyBox then
+				companyLabel.Position = UDim2.fromOffset(companyBox.x, companyBox.y)
+				companyLabel.Size = UDim2.fromOffset(companyBox.w, companyBox.h)
 			end
+			applyCompanyVisible()
 			tabBar.Position = UDim2.fromOffset(layout.tabBar.x, layout.tabBar.y)
 			tabBar.Size = UDim2.fromOffset(layout.tabBar.w, layout.tabBar.h)
 			tabBar.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -342,10 +322,20 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			for index, tab in ipairs(UiTheme.LotManagerTabs) do
 				local tabBox = layout.tabs[index]
 				local tabButton = tabButtons[tab.id]
-				if tab.icon and not m.compact then
-					UiKit.setIcon(tabButton, tab.icon, "left", m.compact, "Sand")
+				local icon = tab.icon
+				if m.compact then
+					tabButton.Text = ""
+					if icon then
+						UiKit.setIcon(tabButton, icon, "left", true)
+					end
+					tabButton:SetAttribute("IconCenter", true)
 				else
-					UiKit.clearIcon(tabButton)
+					tabButton.Text = UiKit.localized(tab.labelKey)
+					tabButton.TextSize = UiTheme.TextSize.Title
+					if icon then
+						UiKit.setIcon(tabButton, icon, "left", false)
+					end
+					tabButton:SetAttribute("IconCenter", nil)
 				end
 				if tabBox then
 					tabButton.Position = UDim2.fromOffset(tabBox.x, tabBox.y)
@@ -354,10 +344,14 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 				end
 			end
 			UiKit.setCanvasHeight(tabBar, canvasHeight)
-			placeIndicator(false)
 			revealSelected()
 			body.Position = UDim2.fromOffset(layout.body.x, layout.body.y)
 			body.Size = UDim2.fromOffset(layout.body.w, layout.body.h)
+			updateTabs()
+		end,
+		setCompany = function(text: string)
+			companyLabel.Text = text
+			applyCompanyVisible()
 		end,
 	}
 	updateTabs()

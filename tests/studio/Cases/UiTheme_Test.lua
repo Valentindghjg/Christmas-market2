@@ -588,23 +588,23 @@ return function(t)
 				expect.falsy(UiTheme.overlaps(layout.manager, absolute(layout.hud, layout.status)))
 			end
 			local inner = UiTheme.managerLayout(m, layout.manager)
-			expect.equal(inner.tabScrolls, m.compact)
-			expect.equal(#inner.tabs, 6)
+			expect.falsy(inner.tabScrolls)
+			expect.equal(#inner.tabs, #UiTheme.LotManagerTabs)
 			for _, tab in ipairs(inner.tabs) do
-				expect.truthy(tab.w >= 88)
+				expect.truthy(tab.w >= (if m.compact then 44 else 88))
 				expect.truthy(tab.h >= 44)
 			end
 			expect.truthy(inner.body.w >= 340)
 			expect.truthy(inner.body.h >= 160)
 			expect.falsy(UiTheme.overlaps(inner.title, inner.close))
-			if m.compact then
-				expect.truthy(inner.cash ~= nil)
-				if inner.cash then
-					expect.falsy(UiTheme.overlaps(inner.title, inner.cash))
-					expect.falsy(UiTheme.overlaps(inner.cash, inner.close))
-				end
-			else
-				expect.equal(inner.cash, nil)
+			expect.truthy(inner.cash ~= nil)
+			expect.falsy(UiTheme.overlaps(inner.title, inner.cash))
+			expect.falsy(UiTheme.overlaps(inner.cash, inner.close))
+			local company = inner.company
+			if company then
+				expect.falsy(UiTheme.overlaps(company, inner.title))
+				expect.falsy(UiTheme.overlaps(company, inner.cash))
+				expect.falsy(UiTheme.overlaps(company, inner.close))
 			end
 		end
 	end)
@@ -1199,13 +1199,12 @@ return function(t)
 		expect.equal(b.h, h)
 	end
 
-	-- 22a3c: the phone Lot Manager is at most 70 % x 80 % with a scrolling tab column.
-	t.test("phone Lot Manager fits 70 % x 80 % (22a3c)", function()
+	-- 22a3c, then UI v3: the phone Lot Manager fills the safe area (owner 98 % exception) with icon-only tiles.
+	t.test("phone Lot Manager fits the 98 % exception (UI v3)", function()
 		for _, size in ipairs(PHONES) do
 			local m = UiTheme.metrics(size[1], size[2])
 			local manager = UiTheme.hudLayout(m, 0).manager
-			expect.truthy(manager.w <= math.floor(0.7 * size[1]))
-			expect.truthy(manager.h <= math.floor(0.8 * size[2]))
+			expectBox(manager, m.margin, m.margin, size[1] - 2 * m.margin, size[2] - 2 * m.margin)
 			expect.truthy(UiTheme.inside(manager, size[1], size[2]))
 			local base = BASELINE[size[1] .. "x" .. size[2]]
 			if base then
@@ -1216,6 +1215,9 @@ return function(t)
 			local cw, ch = manager.w - 2 * inner.padding, manager.h - 2 * inner.padding
 			local cash = inner.cash :: UiTheme.Box
 			local parts = { inner.title, cash, inner.close, inner.tabBar, inner.body }
+			if inner.company then
+				table.insert(parts, inner.company)
+			end
 			for index, b in ipairs(parts) do
 				noNegativeSize(b)
 				expect.truthy(UiTheme.inside(b, cw, ch))
@@ -1225,12 +1227,12 @@ return function(t)
 			end
 			for index, tab in ipairs(inner.tabs) do
 				expect.equal(tab.x, 0)
-				expect.equal(tab.y, (index - 1) * 48)
+				expect.equal(tab.y, (index - 1) * (tab.h + 6))
 				if inner.tabScrolls then
 					expect.equal(tab.w, inner.tabBar.w - 6)
 				end
 				expect.truthy(tab.h >= 44 and tab.h <= 52)
-				expect.truthy(tab.w >= 88)
+				expect.truthy(tab.w >= 44)
 				expect.truthy(UiTheme.inside(tab, inner.tabBar.w, math.huge))
 			end
 
@@ -1264,25 +1266,49 @@ return function(t)
 		end
 		local small = UiTheme.metrics(780, 281)
 		local smallManager = UiTheme.hudLayout(small, 0).manager
-		expectBox(smallManager, 117, 28, 546, 224)
-		expectBox(UiTheme.managerLayout(small, smallManager).body, 106, 50, 428, 162)
+		expectBox(smallManager, 8, 8, 764, 265)
+		expectBox(UiTheme.managerLayout(small, smallManager).body, 58, 50, 694, 203)
 	end)
 
-	t.test("desktop Lot Manager boxes unchanged (22a3c)", function()
+	-- CM2-UIREF-LM: the desktop and phone Lot Manager boxes follow mockup #s4 / #p4.
+	t.test("Lot Manager follows the mockup (CM2-UIREF-LM)", function()
+		local ids = {}
+		for _, tab in ipairs(UiTheme.LotManagerTabs) do
+			table.insert(ids, tab.id)
+		end
+		expect.equal(table.concat(ids, ","), "Supplier,Pricing,Employees,Land")
+
 		local pcMetrics = UiTheme.metrics(1920, 1022)
 		local manager = UiTheme.hudLayout(pcMetrics, 0).manager
-		expectBox(manager, 578, 116, 920, 640)
+		expectBox(manager, 238, 94, 1600, 912)
 		local inner = UiTheme.managerLayout(pcMetrics, manager)
-		expectBox(inner.tabBar, 0, 52, 168, 564)
-		expectBox(inner.body, 180, 52, 716, 564)
-		expectBox(inner.close, 800, 0, 96, 44)
+		expectBox(inner.tabBar, 0, 56, 240, 832)
+		expectBox(inner.body, 256, 56, 1320, 832)
+		expectBox(inner.close, 1532, 0, 44, 44)
+		expectBox(inner.cash, 1304, 0, 220, 44)
+		expectBox(inner.company :: UiTheme.Box, 376, 0, 920, 44)
 		for index, tab in ipairs(inner.tabs) do
-			expectBox(tab, 0, (index - 1) * 54, 168, 48)
+			expectBox(tab, 0, (index - 1) * 132, 240, 120)
 		end
 		expect.falsy(inner.tabScrolls)
-		expect.equal(inner.cash, nil)
-		expectBox(UiTheme.hudLayout(UiTheme.metrics(960, 542), 0).manager, 168, 116, 780, 414)
+		expectBox(UiTheme.hudLayout(UiTheme.metrics(960, 542), 0).manager, 168, 94, 780, 436)
 
+		local phone = UiTheme.metrics(844, 390)
+		local phoneManager = UiTheme.hudLayout(phone, 0).manager
+		expectBox(phoneManager, 8, 8, 828, 374)
+		local phoneInner = UiTheme.managerLayout(phone, phoneManager)
+		for index, tab in ipairs(phoneInner.tabs) do
+			expectBox(tab, 0, (index - 1) * 58, 52, 52)
+		end
+		expectBox(phoneInner.body, 58, 50, 758, 312)
+		expectBox(phoneInner.cash, 656, 0, 110, 44)
+		expectBox(phoneInner.company :: UiTheme.Box, 196, 0, 454, 44)
+		expect.falsy(phoneInner.tabScrolls)
+	end)
+
+	-- Supplier panel and row boxes at the desktop body width the Lot Manager had before CM2-UIREF-LM.
+	t.test("supplier panel and rows at 716 px (22a3c)", function()
+		local pcMetrics = UiTheme.metrics(1920, 1022)
 		local panel = UiTheme.supplierPanelLayout(pcMetrics, 716)
 		expect.equal(panel.rowPitch, 48)
 		expect.equal(panel.rowHeight, 44)
@@ -1385,7 +1411,7 @@ return function(t)
 			local clip = UiTheme.clipBox(inner.tabBar)
 			if m.compact then
 				for _, tab in ipairs(inner.tabs) do
-					expect.truthy(tab.w <= inner.tabBar.w - 4)
+					expect.truthy(tab.w <= inner.tabBar.w - (if inner.tabScrolls then 4 else 0))
 				end
 			else
 				local cw = manager.w - 2 * inner.padding
@@ -1612,15 +1638,18 @@ return function(t)
 				local m = UiTheme.metrics(size.w, size.h)
 				local hud = UiTheme.hudLayout(m, 0).hud
 				for _, entry in ipairs(windowFrames(m)) do
-					local b = entry.box
-					local half = f.plaqueMaxWidth / 2
-					local plaque = {
-						x = b.x + b.w / 2 - half,
-						y = b.y - f.plaqueOverhang,
-						w = f.plaqueMaxWidth,
-						h = f.plaqueHeight,
-					}
-					expect.falsy(UiTheme.overlaps(plaque, hud))
+					-- The Lot Manager header plaque sits inside its frame (CM2-UIREF-LM).
+					if entry.name ~= "manager" then
+						local b = entry.box
+						local half = f.plaqueMaxWidth / 2
+						local plaque = {
+							x = b.x + b.w / 2 - half,
+							y = b.y - f.plaqueOverhang,
+							w = f.plaqueMaxWidth,
+							h = f.plaqueHeight,
+						}
+						expect.falsy(UiTheme.overlaps(plaque, hud))
+					end
 				end
 			end
 		end
