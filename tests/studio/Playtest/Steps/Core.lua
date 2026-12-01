@@ -219,10 +219,14 @@ return function(ctx: any)
 			if not character or character == oldCharacter or not character:FindFirstChild("HumanoidRootPart") then
 				return false
 			end
+			-- CM2-SPAWNbF: SpawnRepivots is set only when the spawn settle has finished.
+			if character:GetAttribute("SpawnRepivots") == nil then
+				return false
+			end
 			local order = findOrder(snap(R.userId), orderA)
 			return order ~= nil and not order.carried and orderPart(R.plotId, "PickupTree_" .. orderA) ~= nil
-		end, 3)
-		check(ok, "order " .. orderA .. " not released with its pickup tree within 3 s")
+		end, 5)
+		check(ok, "order " .. orderA .. " not released with its pickup tree within 5 s")
 		local tree = orderPart(R.plotId, "PickupTree_" .. orderA) :: BasePart
 		local drift = (tree.Position - pickupHome).Magnitude
 		check(drift <= 0.05, string.format("pickup tree moved %.3f studs", drift))

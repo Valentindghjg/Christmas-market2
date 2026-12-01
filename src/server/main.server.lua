@@ -755,6 +755,9 @@ local function checkoutAt(player: Player, plotId: string)
 end
 WorldService.setCheckoutHandler(checkoutAt)
 
+-- CM2-SPAWNbF: LoadCharacter fires CharacterAdded before the engine parents and places the
+-- character (at the origin without a SpawnLocation); pivot once it is in the workspace, then
+-- re-pivot while it lands off target.
 local function spawnAtClaimedPlot(player: Player, character: Model)
 	local plotId = player:GetAttribute("PlotId")
 	if type(plotId) ~= "string" then
@@ -767,11 +770,66 @@ local function spawnAtClaimedPlot(player: Player, character: Model)
 	local spawnName = if config.Start.AirJoin then "EntranceSpawn" else "Spawn"
 	local spawn = plot and plot:FindFirstChild(spawnName)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if spawn and spawn:IsA("BasePart") and root and root:IsA("BasePart") then
-		local rise = if spawnName == "EntranceSpawn" then 3 else 4
-		character:PivotTo(spawn.CFrame + Vector3.new(0, rise, 0))
-		funnel:mark(player, "AtLot")
+	if not (spawn and spawn:IsA("BasePart") and root and root:IsA("BasePart")) then
+		return
 	end
+	-- CM2-SPAWNbF: true while this function may still pivot the character (tests wait for it).
+	character:SetAttribute("SpawnSettling", true)
+	local function finish()
+		character:SetAttribute("SpawnSettling", nil)
+	end
+	local rise = if spawnName == "EntranceSpawn" then 3 else 4
+	local target = spawn.CFrame + Vector3.new(0, rise, 0)
+	local start = config.Start
+	local function stillCurrent(): boolean
+		return player.Character == character and player:GetAttribute("PlotId") == plotId
+	end
+	-- Wait (bounded) until the engine has parented the character to the workspace.
+	local deadline = os.clock() + start.SpawnParentTimeout
+	while not character:IsDescendantOf(workspace) do
+		if player.Character ~= character or os.clock() > deadline then
+			finish()
+			return
+		end
+		task.wait()
+	end
+	-- One frame for the engine's own placement, then pivot over it.
+	task.wait()
+	if not stillCurrent() then
+		finish()
+		return
+	end
+	character:PivotTo(target)
+	funnel:mark(player, "AtLot")
+	-- Settle: re-pivot (bounded) while the character lands off target.
+	local repivots = 0
+	local settleEnd = os.clock() + start.SpawnSettleSeconds
+	while os.clock() < settleEnd do
+		task.wait()
+		if not stillCurrent() then
+			finish()
+			return
+		end
+		local distance = (root.Position - target.Position).Magnitude
+		if AirSpawn.shouldRepivot(distance, repivots, start.SpawnSettleRange, start.SpawnMaxRepivots) then
+			character:PivotTo(target)
+			repivots += 1
+		end
+	end
+	character:SetAttribute("SpawnRepivots", repivots)
+	local distance = (root.Position - target.Position).Magnitude
+	if distance > start.SpawnSettleRange then
+		warn(
+			string.format(
+				"[ChristmasMarket2] spawn not settled for %d: %.1f studs from %s %s",
+				player.UserId,
+				distance,
+				plotId,
+				spawnName
+			)
+		)
+	end
+	finish()
 end
 
 -- A failing pass is logged and retried next interval instead of killing its loop.
@@ -967,7 +1025,7 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 	local player = Players:GetPlayerByUserId(userId)
 	if player then
 		player:SetAttribute("PlotId", plotId)
-		funnel:mark(player, "PlotChosen")
+		funnel:activated(player)
 		player:SetAttribute("ActiveSaveId", string.match(companyId, "^save:(.+)$"))
 		player:SetAttribute("ActiveSaveRole", view.role)
 		player:SetAttribute("ActiveSaveSize", view.size)
@@ -1045,8 +1103,8 @@ local function handleSaveAction(player: Player, request)
 	local response = saveSlots:handle(player.UserId, request)
 	local action = type(request) == "table" and request.action or nil
 	if response.ok and (action == Protocol.SaveActions.Plots or action == Protocol.SaveActions.Start) then
-		-- CM2-ONB1: other paths back-fill "Save chosen" through "Plot chosen". CM2-SPAWN: a
-		-- Start failure never sets CompanyError; the save panel shows it.
+		-- CM2-ONB1: Save.Plots marks the save before activation; activation marks it too
+		-- (funnel:activated). CM2-SPAWN: a Start failure never sets CompanyError; the save panel shows it.
 		funnel:mark(player, "SaveChosen")
 	end
 	if response.ok and action == Protocol.SaveActions.Rename and type(response.data) == "table" then

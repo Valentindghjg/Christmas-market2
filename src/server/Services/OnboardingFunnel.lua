@@ -200,6 +200,13 @@ function OnboardingFunnel:mark(player: Player, key: string)
 	end
 end
 
+-- A save went live on a plot: a save was chosen, then the plot (a Start join activates before
+-- handleSaveAction marks the save).
+function OnboardingFunnel:activated(player: Player)
+	self:mark(player, "SaveChosen")
+	self:mark(player, "PlotChosen")
+end
+
 -- The save's tutorial value (the `TutorialStep` attribute). A step logs when reached, after
 -- the player stands at the own lot; `changed` is false for the value at activation.
 function OnboardingFunnel:tutorial(player: Player, value: string?, changed: boolean)

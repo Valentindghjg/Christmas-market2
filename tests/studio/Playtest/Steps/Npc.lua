@@ -441,6 +441,8 @@ return function(ctx: any)
 	addStep("37", "NPC_WALK", { "03" }, withNpcCleanup(npcWalkStep))
 
 	local function npcGiveUpStep(): string?
+		-- CM2-SPAWNbF: stocks itself, so a failed step 37 does not cascade.
+		ensureDouglas(2)
 		-- (a) Profile 5 (Fraser Fir Medium) must find nothing. CM2-SALE2: customers buy any tree within budget and PREFLIGHT prices Douglas at its 0.5 x minimum, so every species on the lot is priced at its 2.5 x maximum (above any 155 % budget) during (a) and restored after.
 		local startSnap = snap(R.userId)
 		local seen: { [string]: boolean } = {}
@@ -536,6 +538,8 @@ return function(ctx: any)
 	addStep("38", "NPC_GIVE_UP", { "03" }, withNpcCleanup(npcGiveUpStep))
 
 	local function npcRejoinStep(): string?
+		-- CM2-SPAWNbF: stocks itself, so a failed step 37 does not cascade.
+		ensureDouglas(1)
 		local visitId = npcVisit(8)
 		local reserved = poll(function()
 			local customer = findNpc(npcSnapshot(), visitId)

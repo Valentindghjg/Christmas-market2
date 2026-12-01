@@ -450,6 +450,10 @@ return function(ctx: any)
 		local character = realPlayer().Character
 		check(character ~= nil, "player has no character")
 		local model = character :: Model
+		local settled = poll(function()
+			return model:GetAttribute("SpawnSettling") ~= true
+		end, 12)
+		check(settled, "character still settling at its spawn after 12 s")
 		model:PivotTo(CFrame.new((target :: BasePart).Position + Vector3.new(3, 3, 0)))
 		task.wait(TELEPORT_PAUSE)
 	end

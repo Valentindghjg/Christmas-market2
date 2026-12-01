@@ -92,3 +92,18 @@ Place 92354134900807, Rojo at the fix commit. This is the CM2-SPAWNbT re-run; re
 
 ## Out of scope
 The "Rewards & quests" window in the J4 landing: it is the designed daily-reward auto-open (`QuestPanel` `AutoOpenState = "Opened"` once `CompanyReady`); a timing change is UI work (UIREF-HUD). `Player:Move called, but player currently has no character` (client control script before the first character; harmless). `ContentId rbxassetid://203785492` asset-type warning (pre-existing). SpawnLocation-based spawning (`Player.RespawnLocation`). J7 phone part (PC-14). The CM2-SPAWNc dead ends.
+
+## Amendment 1 (2026-12-01): playtest FAIL 12 WRONG_CAR, 43 LOT_LIKE
+Run on the uncommitted fix: smoke 13/13, J4/J8/J9 PASS (`SpawnRepivots` 0), full 78/82; FAIL 12 "order <n> not carried again" (2/2 re-runs; 13, 15 SKIP), 43 OutOfReach (1 of 3).
+**Cause (confirmed from the code):** `spawnAtClaimedPlot` now yields (parent wait, one frame, 0.5 s settle) and pivots to the entrance afterwards. Step 11 passes as soon as the new character exists and the order is released (`releaseCarried` runs in `CharacterAdded` before the yield); step 12 then `teleport`s to the pickup tree, and the late pivot or a re-pivot (distance > 12) puts the character back at the entrance, so the carry prompt is out of reach. 43: step 42's `rejoin` activates with a living character, which `task.spawn`s `spawnAtClaimedPlot`; when 43's first `teleport` lands inside that window it is undone (intermittent, step 42 waits up to 2 s after the rejoin). Before the fix the pivot ran synchronously, hence the PASS at 106e5ee. Server behaviour stays as is (no server code moves player characters; J4 to J9 need it); the fix gives the runner a signal to wait on.
+### Fix steps
+A1. **main.server.lua `spawnAtClaimedPlot`**: right after the early return on missing `spawn`/`root`, `character:SetAttribute("SpawnSettling", true)`. Every later exit (each `return` in the parent wait, after the frame wait, in the settle loop, and the normal end after the warn) first runs `character:SetAttribute("SpawnSettling", nil)`, through a local `local function finish() character:SetAttribute("SpawnSettling", nil) end`. Comment: "CM2-SPAWNbF: true while this function may still pivot the character (tests wait for it)."
+A2. **tests/studio/Playtest/Support/Base.lua `teleport`**: after the `character ~= nil` check and before `PivotTo`: `local settled = poll(function() return model:GetAttribute("SpawnSettling") ~= true end, 12)`; `check(settled, "character still settling at its spawn after 12 s")`. (12 = `SpawnParentTimeout` 10 + settle 0.5 + margin.)
+A3. **tests/studio/Playtest/Steps/Core.lua step 11**: inside the poll also require `character:GetAttribute("SpawnRepivots") ~= nil` (the settle finished; the attribute is set only at its normal end); poll timeout 3 → 5 s; failure text unchanged.
+No config, headless test or schema change; checks stay 979/979.
+### Playtest (replaces nothing above; run after A1-A3)
+P1. Smoke 13/13 PASS.
+P2. Steps 10, 11, 12, 13, 15 in order (re-run twice): all PASS; 12 returns "wrong car refused".
+P3. Steps 42, 43 in order (re-run three times): all PASS.
+P4. J4, J8, J9 as in Playtest 2-4: PASS (≤ 6 studs), `SpawnRepivots` recorded, `SpawnSettling` nil on the character after 1 s, no "spawn not settled" warning.
+P5. Full run: 82/82 PASS (the CM2-SPAWNbT re-run). If 12 or 43 still FAIL: record the character's `SpawnSettling`/`SpawnRepivots` and root position at the failing teleport; the task stays open.

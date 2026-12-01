@@ -647,6 +647,7 @@ local function addComputer(plot: Model, model: Model)
 	spot.CanCollide = false
 	spot.CanQuery = false
 	spot.CanTouch = false
+	spot.CollisionGroup = STRUCTURE_GROUP
 	local computerPrompt = Instance.new("ProximityPrompt")
 	computerPrompt.Name = "ComputerPrompt"
 	computerPrompt.ActionText = "Use computer"

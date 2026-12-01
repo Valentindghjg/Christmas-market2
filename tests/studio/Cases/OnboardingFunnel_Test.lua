@@ -233,4 +233,30 @@ return function(t)
 		end
 		expect.equal(#analytics.calls, 8)
 	end)
+
+	-- CM2-SPAWNbF: a Start join activates before handleSaveAction marks the save.
+	t.test("activation logs the save before the plot", function()
+		local function expectSteps(actual: { number }, expected: { number })
+			expect.equal(#actual, #expected)
+			for index, step in expected do
+				expect.equal(actual[index], step)
+			end
+		end
+
+		local startAnalytics = fakeAnalytics()
+		local startFunnel = newFunnel(startAnalytics)
+		local starter = fakePlayer(10)
+		startFunnel:begin(starter, true)
+		startFunnel:activated(starter)
+		startFunnel:mark(starter, "AtLot")
+		expectSteps(onboardingSteps(startAnalytics), { 1, 2, 3, 4 })
+
+		local plotsAnalytics = fakeAnalytics()
+		local plotsFunnel = newFunnel(plotsAnalytics)
+		local picker = fakePlayer(11)
+		plotsFunnel:begin(picker, true)
+		plotsFunnel:mark(picker, "SaveChosen")
+		plotsFunnel:activated(picker)
+		expectSteps(onboardingSteps(plotsAnalytics), { 1, 2, 3 })
+	end)
 end

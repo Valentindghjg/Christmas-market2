@@ -11,7 +11,11 @@
 -- EntranceSpawn facing like it, and the Onboarding funnel logs 1 "Joined", 2 "Save chosen",
 -- 3 "Plot chosen", 4 "At own lot" after `funnelReset`. 2. the hook `respawn` puts the new
 -- character at the same entrance.
+-- CM2-SPAWNbF: before `Save.Start` the player's character is removed (an air join has none), so
+-- Start spawns one and the poll requires a new character. 3. a death (Health 0) respawns a new
+-- character at the same entrance within `Players.RespawnTime + 10` s.
 return function(ctx: any)
+	local Players = game:GetService("Players")
 	local R = ctx.R
 	local S2 = ctx.S2
 	local addStep = ctx.addStep
@@ -68,6 +72,13 @@ return function(ctx: any)
 		saveRefused("Save.Hold", { plotId = plotId }, "PlotTaken")
 		saveActAsOk(u2, "Save.Release", {})
 		saveActOk("Save.Hold", { plotId = plotId })
+		-- CM2-SPAWNbF: an air join has no character, so Start spawns one through LoadCharacter.
+		local before = realPlayer()
+		local airCharacter = before.Character
+		before.Character = nil
+		if airCharacter then
+			airCharacter:Destroy()
+		end
 		saveActOk("Save.Start", { saveId = ctx.saveA })
 
 		local plot = plotFolder(plotId)
@@ -76,7 +87,11 @@ return function(ctx: any)
 		local spawn = found :: BasePart
 		local joined = poll(function()
 			local current = realPlayer()
-			if current:GetAttribute("ActiveSaveId") ~= ctx.saveA or current:GetAttribute("PlotId") ~= plotId then
+			if
+				current.Character == airCharacter
+				or current:GetAttribute("ActiveSaveId") ~= ctx.saveA
+				or current:GetAttribute("PlotId") ~= plotId
+			then
 				return false
 			end
 			local root = rootAt(spawn)
@@ -120,7 +135,17 @@ return function(ctx: any)
 		end, 10)
 		check(respawned, "no new character at the entrance of " .. tostring(plotId) .. " within 10 s")
 
+		-- 3. A death respawns at the same entrance.
+		local dying = realPlayer().Character
+		local humanoid = dying and dying:FindFirstChildOfClass("Humanoid")
+		check(humanoid ~= nil, "no Humanoid to kill on " .. tostring(plotId));
+		(humanoid :: Humanoid).Health = 0
+		local revived = poll(function()
+			return realPlayer().Character ~= dying and rootAt(spawn) ~= nil
+		end, Players.RespawnTime + 10)
+		check(revived, "no new character at the entrance of " .. tostring(plotId) .. " after a death")
+
 		R.plotId = plotId
-		return string.format("join %s, entrance spawn, respawn ok", tostring(plotId))
+		return string.format("join %s, entrance spawn, respawn ok, death respawn ok", tostring(plotId))
 	end)
 end

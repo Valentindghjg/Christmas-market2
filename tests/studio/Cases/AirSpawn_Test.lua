@@ -26,4 +26,12 @@ return function(t)
 		expect.equal(AirSpawn.afterDeath(nil), "Clear")
 		expect.equal(AirSpawn.afterDeath(5), "Clear")
 	end)
+
+	-- CM2-SPAWNbF: re-pivot a fresh character only while it is off target and tries are left.
+	t.test("shouldRepivot: off target with tries left", function()
+		expect.equal(AirSpawn.shouldRepivot(118, 0, 12, 2), true)
+		expect.equal(AirSpawn.shouldRepivot(118, 2, 12, 2), false)
+		expect.equal(AirSpawn.shouldRepivot(5, 0, 12, 2), false)
+		expect.equal(AirSpawn.shouldRepivot(12, 0, 12, 2), false)
+	end)
 end

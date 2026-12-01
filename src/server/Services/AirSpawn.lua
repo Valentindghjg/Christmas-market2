@@ -17,4 +17,9 @@ function AirSpawn.afterDeath(plotId: unknown): "Respawn" | "Clear"
 	return if type(plotId) == "string" then "Respawn" else "Clear"
 end
 
+-- True while a fresh character stands off its spawn target and re-pivots are left (CM2-SPAWNbF).
+function AirSpawn.shouldRepivot(distance: number, repivots: number, range: number, maxRepivots: number): boolean
+	return distance > range and repivots < maxRepivots
+end
+
 return AirSpawn

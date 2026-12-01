@@ -242,6 +242,13 @@ GameConfig.Start = {
 	HoldSeconds = 60,
 	EntranceOutside = 4,
 	LotRefreshSeconds = 3,
+	-- CM2-SPAWNbF: spawn settling after LoadCharacter (all PROVISIONAL). SpawnParentTimeout: s to wait
+	-- for the character to enter the workspace. SpawnSettleSeconds: s watch window after the pivot.
+	-- SpawnSettleRange: studs off target that trigger a re-pivot. SpawnMaxRepivots: re-pivot limit.
+	SpawnParentTimeout = 10,
+	SpawnSettleSeconds = 0.5,
+	SpawnSettleRange = 12,
+	SpawnMaxRepivots = 2,
 }
 
 local validSizes = { Small = true, Medium = true, Large = true }
