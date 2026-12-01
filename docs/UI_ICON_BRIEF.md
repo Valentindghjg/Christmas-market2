@@ -55,6 +55,11 @@ Delivered as one sheet `assets/ui/raw/icon_sheet_2.png` (grid in table order, ro
 | `team_3.png` | Three cheerful gingerbread figures side by side |
 | `team_4.png` | Four cheerful gingerbread figures side by side |
 
+## Batch 3 (owner 2026-12-01): later-feature icons, staff, price moods, Advent
+One sheet `assets/ui/raw/icon_sheet_3.png`, 6×3 grid in this order: the 9 "Later" icons below (`icon_storm` … `icon_decor_shop`), then `staff_cashier` (cartoon worker in a dark green coat and gold scarf behind a small wooden till), `staff_worker` (same outfit, carrying a fir tree), `staff_manager` (same outfit, holding a clipboard), `mood_bargain` (round cartoon face in a red knitted winter hat, big happy grin, star eyes), `mood_fair` (same face, warm smile), `mood_pricey` (same face, unsure frown), `mood_toohigh` (same face, cross and red-cheeked), `advent_door` (a small wooden calendar door with a gold star knob and a red ribbon), `advent_special` (a big gift box with a golden star on top and sparkles). Uses: Employees tab hire cards, Pricing tab sentiment (Bargain, Fair, Pricey, TooHigh), Advent calendar doors and the Dec 6 / Dec 24 specials, and the new features as they are built.
+
+Store art (not game UI; the owner uploads it to the Roblox page himself): `assets/store/store_icon.png` (512×512) and `assets/store/store_thumb_1.png` … `store_thumb_3.png` (1920×1080), own motifs, no text, never like the reference game.
+
 ## Later (new features, same chat)
 | File | Item prompt |
 |---|---|
