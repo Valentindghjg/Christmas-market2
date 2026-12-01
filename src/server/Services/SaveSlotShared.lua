@@ -49,15 +49,17 @@ local function callHandler(handler, label: string, ...)
 		end
 	end
 end
--- Every transform after the profile exists starts from a valid stored profile.
+-- Every transform after the profile exists starts from a valid stored profile, migrated to
+-- the current version first (CM2-SAVESTAT), so every later write stores the current version.
 local function storedProfile(stored)
 	if stored == nil then
 		return nil, "ProfileUnavailable"
 	end
-	if not SaveProfile.validate(stored) then
+	local current = SaveProfile.migrate(stored)
+	if current == nil or not SaveProfile.validate(current) then
 		return nil, "ProfileCorrupt"
 	end
-	return stored, nil
+	return current, nil
 end
 SaveSlotShared.companyIdOf = companyIdOf
 SaveSlotShared.saveIdOf = saveIdOf

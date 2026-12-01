@@ -280,6 +280,8 @@ return function(ctx: any)
 	ctx.rowOf = rowOf
 	ctx.memberOf = memberOf
 	ctx.SAVE_FAR = SAVE_FAR
+	-- Save summaries (CM2-SAVESTAT, step 82).
+	ctx.SAVE_SUM = "Playtest Sum"
 	-- Guided tutorial (CM2-49, steps 54 and 55).
 	ctx.SAVE_T = "Playtest T"
 	ctx.SAVE_T2 = "Playtest T2"

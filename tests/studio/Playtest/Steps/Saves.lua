@@ -1,5 +1,6 @@
 --!strict
--- Playtest steps 24-35 (full mode): save slots, co-op saves and cross-server saves.
+-- Playtest steps 24-35 and 82 (full mode): save slots, co-op saves, cross-server saves and save
+-- summaries.
 -- Installed by RunPlaytest.execute (CM2-RF).
 -- Step details (moved from docs/TEST_PLAN.md, CM2-FAST):
 -- `24 SAVE_CREATE` (create "Playtest B", replayed request ID deduplicated), `25 SAVE_SWITCH` (same
@@ -18,7 +19,10 @@
 -- other shadow-owned co-op save; then the shadow's search creates a Duo, the player joins it
 -- through the finder as a Member on the returned plot, the full listing disappears and a third user
 -- gets `ListingGone`; leave, relist the same save, stop, relist, a switch removes the listing, the
--- save is deleted)
+-- save is deleted), `82 SAVE_SUMMARY` (CM2-SAVESTAT: create and play "Playtest Sum", order one
+-- tree, switch back to "Playtest A"; within 40 s its profile entry carries the summary with
+-- StartingCash - UNIT_PRICE, day >= 1 and no rating; the save stays for the client reading and the
+-- next run removes it as a leftover)
 return function(ctx: any)
 	local GameConfig = ctx.GameConfig
 	local HttpService = ctx.HttpService
@@ -31,6 +35,7 @@ return function(ctx: any)
 	local SAVE_C = ctx.SAVE_C
 	local SAVE_DUO = ctx.SAVE_DUO
 	local SAVE_FAR = ctx.SAVE_FAR
+	local SAVE_SUM = ctx.SAVE_SUM
 	local SIZE = ctx.SIZE
 	local SPECIES = ctx.SPECIES
 	local UNIT_PRICE = ctx.UNIT_PRICE
@@ -436,5 +441,29 @@ return function(ctx: any)
 			tostring(join.plotId),
 			if swept > 0 then string.format(", %d leftover shadow saves removed", swept) else ""
 		)
+	end)
+
+	addStep("82", "SAVE_SUMMARY", { "02a" }, function()
+		deleteLeftover(SAVE_SUM)
+		local saveSum = saveActOk("Save.Create", { name = SAVE_SUM }).saveId
+		playSave(saveSum)
+		orderTrees(R.userId, 1)
+		-- The switch back unloads Playtest Sum: its final save queues the summary.
+		playSave(ctx.saveA)
+		local summary = nil
+		local written = poll(function()
+			local entry = findSave(SAVE_SUM)
+			summary = entry and entry.summary
+			return summary ~= nil
+		end, 40)
+		check(written, SAVE_SUM .. " has no summary within 40 s")
+		local expectedCash = GameConfig.StartingCash - UNIT_PRICE
+		check(
+			summary.cash == expectedCash,
+			string.format("summary cash %s, expected %d", tostring(summary.cash), expectedCash)
+		)
+		check(type(summary.day) == "number" and summary.day >= 1, "summary day " .. tostring(summary.day))
+		check(summary.ratingTenths == nil, "summary rating " .. tostring(summary.ratingTenths))
+		return string.format("Sum day %d cash %d", summary.day, summary.cash)
 	end)
 end

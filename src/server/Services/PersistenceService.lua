@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
+local SaveSummary = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveSummary"))
 local Tutorial = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tutorial"))
 
 local PersistenceService = {}
@@ -254,6 +255,32 @@ function PersistenceService:peekReceipt(companyId: string, purchaseId: string): 
 		return nil, "LoadFailed"
 	end
 	return status, nil
+end
+
+-- The save-card summary of a stored save (CM2-SAVESTAT backfill). One GetAsync; never writes.
+-- A store error is "LoadFailed"; a missing, deleted, migrated-away or unreadable record has no
+-- summary (nil, nil).
+function PersistenceService:peekSummary(companyId: string): (SaveSummary.Summary?, string?)
+	local success, record = self:_retry(function()
+		return self._store:GetAsync(self:_key(companyId))
+	end)
+	if not success then
+		return nil, "LoadFailed"
+	end
+	if type(record) ~= "table" or record._deletedAt ~= nil or record._migratedTo ~= nil then
+		return nil, nil
+	end
+	local called, summary = pcall(function()
+		local migrated = BusinessState.migrate(deepCopy(record), companyId, record.ownerUserId)
+		if migrated == nil then
+			return nil
+		end
+		return BusinessState.summaryOf(migrated)
+	end)
+	if not called or summary == nil then
+		return nil, nil
+	end
+	return summary, nil
 end
 
 -- Non-owner member IDs (ascending) and the invite code of a stored record (CM2-S2).

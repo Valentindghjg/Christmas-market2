@@ -92,6 +92,7 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	self._ordersChanged = nil
 	self._receivingChanged = nil
 	self._reviewsChanged = nil
+	self._saved = nil
 	return self
 end
 
@@ -119,6 +120,18 @@ end
 -- session stops accepting mutations, so the HUD can show why (CM2-R3).
 function CompanyStateService:setSessionFailedHandler(handler)
 	self._sessionFailed = handler
+end
+
+-- Trusted server code (SaveSlotService save summaries, CM2-SAVESTAT) learns of every
+-- successful save: the live summary, the member user IDs and whether it was the final save.
+-- The handler must not yield; it runs inside _save.
+function CompanyStateService:setSavedHandler(handler: (
+	companyId: string,
+	summary: any,
+	userIds: { number },
+	final: boolean
+) -> ())
+	self._saved = handler
 end
 
 -- Marks the session failed and reports it once. An unloading session is never reported:
@@ -342,6 +355,9 @@ function CompanyStateService:_save(companyId: string, session): (boolean, string
 	session.saving = false
 	if called and saved then
 		session.lastSavedAt = self._clock()
+		if self._saved then
+			self:_notifySaved(companyId, session)
+		end
 		return true, nil
 	end
 	session.dirty = true
@@ -354,6 +370,28 @@ function CompanyStateService:_save(companyId: string, session): (boolean, string
 		self:_failSession(companyId, session, "SaveFailed")
 	end
 	return false, reason
+end
+
+-- Reports a successful save to the saved handler (CM2-SAVESTAT); never yields.
+function CompanyStateService:_notifySaved(companyId: string, session)
+	local summary = BusinessState.summaryOf(session.state)
+	if summary == nil then
+		return
+	end
+	local userIds = {}
+	if type(session.state.members) == "table" then
+		for key in pairs(session.state.members) do
+			local userId = tonumber(key)
+			if userId ~= nil then
+				table.insert(userIds, userId)
+			end
+		end
+	end
+	table.sort(userIds)
+	local ok, err = pcall(self._saved, companyId, summary, userIds, session.unloading == true)
+	if not ok then
+		warn(string.format("[ChristmasMarket2] saved handler errored: %s", tostring(err)))
+	end
 end
 
 -- Persists dirty sessions plus any session whose lock renewal is due. force saves

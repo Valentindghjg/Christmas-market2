@@ -203,6 +203,14 @@ GameConfig.Saves = {
 	LocatorMapName = "CM2_SaveServers_v1",
 	-- Teammate finder (CM2-S3): the size of a save created by a search.
 	FinderDefaultSize = "Duo",
+	-- Save-card summaries (CM2-SAVESTAT, all PROVISIONAL). SummaryWriteSeconds: min. gap between
+	-- non-final summary writes of one save. SummaryWritesPerPass: profile writes per flush pass at
+	-- most. SummaryBackfillReads: company reads per user backfill (most recently played first).
+	-- SummaryBackfillUsersPerPass: users backfilled per pass.
+	SummaryWriteSeconds = 300,
+	SummaryWritesPerPass = 20,
+	SummaryBackfillReads = 10,
+	SummaryBackfillUsersPerPass = 3,
 	RateLimits = {
 		["Save.List"] = { limit = 20, window = 10 },
 		["Save.Create"] = { limit = 5, window = 60 },

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local JoinRoute = require(Shared:WaitForChild("JoinRoute"))
 local Localization = require(Shared:WaitForChild("Localization"))
+local SaveSummary = require(Shared:WaitForChild("SaveSummary"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
@@ -358,6 +359,18 @@ local function errorText(code: unknown): string
 	return localized(Localization.saveErrorKey(code))
 end
 
+-- The card's day, cash and rating line (CM2-SAVESTAT); nil without a valid server summary.
+local function summaryText(summary: any): string?
+	if not SaveSummary.isValid(summary) then
+		return nil
+	end
+	local cash = UiTheme.formatMoney(summary.cash)
+	if summary.ratingTenths ~= nil then
+		return localizedFormat("saveRowStats", summary.day, cash, string.format("%.1f", summary.ratingTenths / 10))
+	end
+	return localizedFormat("saveRowStatsNew", summary.day, cash)
+end
+
 local render: () -> ()
 local startSave: (saveId: string?) -> ()
 
@@ -498,7 +511,8 @@ local function buildCard(current: Session, row: any, order: number, selected: bo
 	stats.TextColor3 = Colors.Muted
 	stats.Position = UDim2.fromOffset(textX, pad + nameHeight)
 	stats.Size = UDim2.new(1, -(textX + pad), 0, statHeight)
-	stats.Visible = row.elsewhere == true
+	local text = summaryText(row.summary)
+	stats.Visible = row.elsewhere == true or text ~= nil
 	if row.elsewhere == true then
 		if type(row.hostName) == "string" then
 			stats.Text = localizedFormat("saveRowElsewhere", row.hostName)
@@ -507,6 +521,8 @@ local function buildCard(current: Session, row: any, order: number, selected: bo
 		else
 			stats.Text = localized("saveRowElsewhereUnknown")
 		end
+	elseif text ~= nil then
+		stats.Text = text
 	end
 
 	local startButton = UiKit.button(card, "Start", localized("savePanelStart"), PINE, sizes.startText)

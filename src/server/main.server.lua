@@ -253,6 +253,10 @@ local saveSlots = SaveSlotService.new({
 	-- CM2-PP: the plot picker shows a taken plot's public lot-sign name.
 	plotLabel = WorldService.lotSignName,
 })
+-- CM2-SAVESTAT: every successful save queues its save-card summary for the members' profiles.
+companies:setSavedHandler(function(companyId, summary, userIds, final)
+	saveSlots:noteSaved(companyId, summary, userIds, final)
+end)
 
 -- Robux shop (CM2-46a): receipts into the buyer's active save, passes, perks, Robux spent.
 local ledger = PurchaseLedgerService.new()
@@ -849,6 +853,9 @@ end
 
 every(config.SaveFlushSeconds, "save flush", function()
 	return companies:flushDirty()
+end)
+every(config.SaveFlushSeconds, "save summaries", function()
+	return saveSlots:flushSummaries()
 end)
 -- CM2-N1: customers walk; simulateCustomerVisits stays a headless and test path only.
 every(config.Customers.Npc.ArrivalIntervalSeconds, "customer arrivals", function()
@@ -1474,6 +1481,8 @@ game:BindToClose(function()
 	while saveSlots:pendingCount() > 0 and waited < SHUTDOWN_WAIT_SECONDS do
 		waited += task.wait(0.1)
 	end
+	-- CM2-SAVESTAT: the final saves' summaries, best effort.
+	pcall(saveSlots.flushSummaries, saveSlots, true)
 	-- Leaderboards last, best effort: the saves come first (CM2-G12b).
 	pcall(leaderboards.flush, leaderboards, true)
 end)

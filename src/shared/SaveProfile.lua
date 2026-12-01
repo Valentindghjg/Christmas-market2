@@ -5,9 +5,11 @@ local AdventCalendar = require(script.Parent.AdventCalendar)
 local DailyRewards = require(script.Parent.DailyRewards)
 local GameConfig = require(script.Parent.GameConfig)
 local MusicSettings = require(script.Parent.MusicSettings)
+local SaveSummary = require(script.Parent.SaveSummary)
 
 local SaveProfile = {}
-SaveProfile.VERSION = 1
+-- v2 (CM2-SAVESTAT): entry `summary` and profile `summaryBackfill`; see SaveProfile.migrate.
+SaveProfile.VERSION = 2
 
 local SAVES = GameConfig.Saves
 local ROLES = { Owner = true, Member = true }
@@ -144,10 +146,9 @@ local function validEntry(entry): boolean
 		and isTimestamp(entry.createdAt)
 		and isTimestamp(entry.lastPlayedAt)
 		-- CM2-PP: the last plot this player played the save on (no version bump).
-		and (
-			entry.lastPlotId == nil
-			or (type(entry.lastPlotId) == "string" and #entry.lastPlotId >= 1 and #entry.lastPlotId <= 32)
-		)
+		and (entry.lastPlotId == nil or (type(entry.lastPlotId) == "string" and #entry.lastPlotId >= 1 and #entry.lastPlotId <= 32))
+		-- CM2-SAVESTAT (v2): the save-card summary; nil = unknown.
+		and (entry.summary == nil or SaveSummary.isValid(entry.summary))
 end
 
 local function isArray(value): boolean
@@ -220,7 +221,32 @@ function SaveProfile.validate(profile): boolean
 	if not MusicSettings.isValid(profile.musicVolume) then
 		return false
 	end
+	-- CM2-SAVESTAT (v2): nil = backfill done.
+	if profile.summaryBackfill ~= nil and profile.summaryBackfill ~= "Pending" then
+		return false
+	end
 	return true
+end
+
+-- Brings a stored profile to VERSION inside an UpdateAsync transform (pure, never yields).
+-- Returns (profile, changed); (nil, false) for a non-table or an unknown version, which stays
+-- untouched. v1 -> v2 marks the summary backfill pending when the profile has saves; the
+-- backfill itself reads the saves later, outside the transform (SaveSlotService).
+function SaveProfile.migrate(stored: any): (any?, boolean)
+	if type(stored) ~= "table" then
+		return nil, false
+	end
+	if stored.profileVersion == 2 then
+		return stored, false
+	end
+	if stored.profileVersion ~= 1 then
+		return nil, false
+	end
+	stored.profileVersion = 2
+	if type(stored.saves) == "table" and #stored.saves > 0 then
+		stored.summaryBackfill = "Pending"
+	end
+	return stored, true
 end
 
 -- Entries for the save picker: last played first, then newest, then by ID.
@@ -236,6 +262,7 @@ function SaveProfile.listView(profile, activeSaveId: string?)
 			lastPlayedAt = entry.lastPlayedAt,
 			active = entry.saveId == activeSaveId,
 			lastPlayed = profile.lastSaveId ~= nil and entry.saveId == profile.lastSaveId,
+			summary = if entry.summary ~= nil then SaveSummary.copy(entry.summary) else nil,
 		})
 	end
 	table.sort(view, function(a, b)

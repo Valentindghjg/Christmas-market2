@@ -10,6 +10,7 @@ local QuestBoard = require(script.Parent.QuestBoard)
 local Receiving = require(script.Parent.Receiving)
 local Reviews = require(script.Parent.Reviews)
 local SaveProfile = require(script.Parent.SaveProfile)
+local SaveSummary = require(script.Parent.SaveSummary)
 local Staff = require(script.Parent.Staff)
 local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
@@ -1031,6 +1032,19 @@ function BusinessState.pruneCompletedOrders(state): number
 		end
 	end
 	return removed
+end
+
+-- The save-card summary of a live state (CM2-SAVESTAT); nil when a field is out of range.
+function BusinessState.summaryOf(state): SaveSummary.Summary?
+	local ratingTenths = nil
+	if type(state.reviews) == "table" and type(state.reviews.recent) == "table" then
+		ratingTenths = Reviews.ratingTenths(state)
+	end
+	local summary = { day = state.dayCycle.day, cash = state.cash, ratingTenths = ratingTenths }
+	if not SaveSummary.isValid(summary) then
+		return nil
+	end
+	return summary
 end
 
 return BusinessState

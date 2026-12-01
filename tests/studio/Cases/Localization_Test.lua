@@ -570,6 +570,9 @@ return function(t)
 			saveRowCoopOwner = true,
 			saveRowCoopMember = true,
 			saveRowElsewhereUnknown = true,
+			-- Save card summary (CM2-SAVESTAT).
+			saveRowStats = true,
+			saveRowStatsNew = true,
 			saveDeleteWarning = true,
 			saveDeleteInstruction = true,
 			teamCodeHint = true,

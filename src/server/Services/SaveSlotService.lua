@@ -27,8 +27,10 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MusicSettings = require(Shared:WaitForChild("MusicSettings"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
+local SaveSummary = require(Shared:WaitForChild("SaveSummary"))
 local SaveSlotShared = require(script.Parent:WaitForChild("SaveSlotShared"))
 local failure = SaveSlotShared.failure
+local companyIdOf = SaveSlotShared.companyIdOf
 local saveIdOf = SaveSlotShared.saveIdOf
 local newEntry = SaveSlotShared.newEntry
 local sortedKeys = SaveSlotShared.sortedKeys
@@ -108,6 +110,11 @@ function SaveSlotService.new(deps)
 	self._listings = {}
 	self._finderSeq = 0
 	self._onListingsChanged = nil
+	-- CM2-SAVESTAT: queued save summaries (companyId -> {saveId, summary, userIds, final}), the
+	-- last written ones (companyId -> {at, summary}) and profiles waiting for a backfill.
+	self._summaryQueue = {}
+	self._summaryWritten = {}
+	self._backfillDue = {}
 	return self
 end
 
@@ -209,14 +216,15 @@ function SaveSlotService:_openProfile(userId: number): (any, string?)
 			fresh.legacySaveId = pendingId
 			return fresh, true
 		end
-		if not SaveProfile.validate(stored) then
+		local migrated, changed = SaveProfile.migrate(stored)
+		if migrated == nil or not SaveProfile.validate(migrated) then
 			return nil, false, "ProfileCorrupt"
 		end
-		if stored.legacyState == "Pending" and stored.legacySaveId == nil then
-			stored.legacySaveId = pendingId
-			return stored, true
+		if migrated.legacyState == "Pending" and migrated.legacySaveId == nil then
+			migrated.legacySaveId = pendingId
+			return migrated, true
 		end
-		return stored, false
+		return migrated, changed
 	end)
 	if not profile then
 		return nil, openError
@@ -260,6 +268,10 @@ function SaveSlotService:_openProfile(userId: number): (any, string?)
 		end
 	end
 
+	-- CM2-SAVESTAT: a migrated profile fills its save summaries in a later flush pass.
+	if profile.summaryBackfill == "Pending" then
+		self._backfillDue[userId] = true
+	end
 	self._profiles[userId] = profile
 	return profile, nil
 end
@@ -729,6 +741,153 @@ function SaveSlotService:setMusicVolume(userId: number, volume: number): (number
 		return nil, updateError
 	end
 	return MusicSettings.volumeOf(updated), nil
+end
+
+-- Save summaries (CM2-SAVESTAT) ---------------------------------------------------------------
+
+local function sortedTextKeys(map): { string }
+	local keys = {}
+	for key in pairs(map) do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	return keys
+end
+
+-- Queues the summary of a just saved company for its members (CompanyStateService saved
+-- handler). Never yields; flushSummaries writes it. A final save stays final until written.
+function SaveSlotService:noteSaved(companyId: string, summary, userIds: { number }, final: boolean)
+	local saveId = saveIdOf(companyId)
+	if saveId == nil or not SaveSummary.isValid(summary) then
+		return
+	end
+	local previous = self._summaryQueue[companyId]
+	self._summaryQueue[companyId] = {
+		saveId = saveId,
+		summary = SaveSummary.copy(summary),
+		userIds = table.clone(userIds),
+		final = final or (previous ~= nil and previous.final == true),
+	}
+end
+
+-- Writes one member's entry summary. A failure is dropped; the next save queues it again.
+function SaveSlotService:_writeSummary(userId: number, saveId: string, summary): boolean
+	local _, writeError = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		local entry = SaveProfile.find(current, saveId)
+		if entry == nil or SaveSummary.equal(entry.summary, summary) then
+			return current, false
+		end
+		entry.summary = SaveSummary.copy(summary)
+		return current, true
+	end)
+	if writeError then
+		warn(string.format("[ChristmasMarket2] summary write for %d failed: %s", userId, writeError))
+		return false
+	end
+	return true
+end
+
+-- Fills the missing summaries of a migrated profile from its saves (read only), then clears
+-- `summaryBackfill`. Unreadable saves stay empty until played; a failed read retries later.
+function SaveSlotService:_backfill(userId: number): boolean
+	local profile = self._profiles[userId]
+	if profile == nil then
+		self._backfillDue[userId] = nil
+		return true
+	end
+	local found = {}
+	local reads = 0
+	for _, row in ipairs(SaveProfile.listView(profile)) do
+		if reads >= SAVES.SummaryBackfillReads then
+			break
+		end
+		if row.summary == nil then
+			reads += 1
+			local summary, peekError = self._persistence:peekSummary(companyIdOf(row.saveId))
+			if peekError then
+				return false
+			end
+			if summary ~= nil then
+				found[row.saveId] = summary
+			end
+		end
+	end
+	local _, backfillError = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.summaryBackfill ~= "Pending" then
+			return current, false
+		end
+		for saveId, summary in pairs(found) do
+			local entry = SaveProfile.find(current, saveId)
+			if entry ~= nil and entry.summary == nil then
+				entry.summary = SaveSummary.copy(summary)
+			end
+		end
+		current.summaryBackfill = nil
+		return current, true
+	end)
+	if backfillError ~= "ProfileUnavailable" then
+		self._backfillDue[userId] = nil
+	end
+	return backfillError == nil
+end
+
+-- Writes queued summaries (sorted by company) and runs due backfills. Non-final summaries of
+-- one save are written at most every SummaryWriteSeconds unless forced; an unchanged summary
+-- is never written. Returns (failures == 0, written, failures).
+function SaveSlotService:flushSummaries(force: boolean?): (boolean, number, number)
+	local now = self._clock()
+	local written, failures = 0, 0
+	for _, companyId in ipairs(sortedTextKeys(self._summaryQueue)) do
+		if not force and written >= SAVES.SummaryWritesPerPass then
+			break
+		end
+		local queued = self._summaryQueue[companyId]
+		local last = self._summaryWritten[companyId]
+		if last ~= nil and SaveSummary.equal(last.summary, queued.summary) then
+			self._summaryQueue[companyId] = nil
+			if queued.final then
+				self._summaryWritten[companyId] = nil
+			end
+		elseif not queued.final and not force and last ~= nil and now - last.at < SAVES.SummaryWriteSeconds then
+			continue
+		else
+			self._summaryQueue[companyId] = nil
+			for _, userId in ipairs(queued.userIds) do
+				if self:_writeSummary(userId, queued.saveId, queued.summary) then
+					written += 1
+				else
+					failures += 1
+				end
+			end
+			if queued.final then
+				self._summaryWritten[companyId] = nil
+			else
+				self._summaryWritten[companyId] = { at = now, summary = queued.summary }
+			end
+		end
+	end
+	local due = {}
+	for userId in pairs(self._backfillDue) do
+		table.insert(due, userId)
+	end
+	table.sort(due)
+	for index, userId in ipairs(due) do
+		if index > SAVES.SummaryBackfillUsersPerPass then
+			break
+		end
+		if not self:_backfill(userId) then
+			failures += 1
+		end
+	end
+	return failures == 0, written, failures
 end
 
 -- The parts add their methods to the class (CM2-RF); a name defined twice is a bug.

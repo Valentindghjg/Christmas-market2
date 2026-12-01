@@ -208,6 +208,6 @@ return function(t)
 			profile.musicVolume = bad
 			expect.falsy(SaveProfile.validate(profile))
 		end
-		expect.equal(SaveProfile.VERSION, 1)
+		expect.equal(SaveProfile.VERSION, 2)
 	end)
 end

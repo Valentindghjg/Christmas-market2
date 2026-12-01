@@ -140,7 +140,7 @@ return function(t)
 		expect.truthy(response.ok)
 		expect.equal(response.data.musicVolume, 0.3)
 		expect.equal(stored(env).musicVolume, 0.3)
-		expect.equal(stored(env).profileVersion, 1)
+		expect.equal(stored(env).profileVersion, SaveProfile.VERSION)
 	end)
 
 	t.test("clamps and rounds", function()

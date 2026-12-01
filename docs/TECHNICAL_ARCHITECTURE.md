@@ -101,6 +101,8 @@ DataStore keys scoped by company ID; use UpdateAsync-based session lock with job
 | `ChristmasMarket2_LB_HoursPlayed_v1` (OrderedDataStore, CM2-G12b; Studio `_Studio`) | `player_<userId>` (`LeaderboardService.playerKey`) | Seconds played with an active save, integer (`IncrementAsync`) |
 | `ChristmasMarket2_LB_RobuxSpent_v1` (OrderedDataStore, CM2-G12b; Studio `_Studio`) | `player_<userId>` | Robux spent from the ledger, integer |
 
+Profile v2 (CM2-SAVESTAT): entry `summary {day, cash, ratingTenths?}`, `summaryBackfill`; written by `flushSummaries`.
+
 Every key contains the user ID as a fixed substring, so RTBF erasure templates can match it. Store names are not scoped by environment (out of scope). `Profiles_v1` held only Studio test profiles with old 32-hex save IDs that the current `isSaveId` rejects; it is abandoned and never read.
 
 **Key budget.** Roblox DataStore keys are limited to 50 characters (`KeyNameLimit`, `SaveProfile.KEY_MAX_LENGTH`). The worst case is a 19-digit user ID:
