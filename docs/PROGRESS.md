@@ -82,3 +82,9 @@ Ten largest text files after: archive BACKLOG_DONE_2026-11-22_to_2026-11-25 1367
 - Checks: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=965/965 rojo=ok (962 + 1 check + 2 UiStyle cases from Amendment 2). Also updated `stockingRowHint` expectation (CM2-VIBE4f test) for the new text.
 - Studio (playtester, final re-run): smoke 13/13 PASS; toast error badge PASS; Advent locked door PASS (badge right edge 534 <= text start 540, full sentence visible), close/reopen PASS; quest success path PASS; T2 "Walk to the bay" PASS; desktop probe 0. Earlier FAILs were wrong test steps (Amendment 1) and the badge overlap (fixed by Amendment 2).
 - BLOCKED (queued in "Studio-Test ausstehend"): T4 phone 666x374 (PC-14); quest, event shop and shop error lines, stocking reason line, T2 no-trees half (states not reachable by the test hooks).
+
+## 2026-12-01 CM2-KID3b Shop, quest, Advent and Event panel texts (tier S, no plan, backlog entry)
+- Shortened en/de in place: `shopPromptOpen`, `shopLoading` (de), `questsTitle`, `dailyClaim` ("Claim day N"), `dailyGroupJoined`, `adventHint`, `eventTitleAdvent1` (dropped "1st Advent"), `eventHint`, `eventDescCandlelightPack`. KID3b keys removed from `DEFERRED` in `Localization_Test`; `adventHint`, `eventHint`, `shopPromptOpen` added to the hint limit (6 words); new label class (3 words) for `shopCategory*`, `eventTitle*`, `eventItem*` and the panel button/title keys of the four panels.
+- Own decision, accepted: `shopName*`/`shopDesc*` exempt via `ALLOW_PREFIXES` (Creator Hub product texts must equal the in-game texts, RELEASE_CHECKLIST part C; ticket allows purchase text via ALLOW with a reason). No server, remote or money change.
+- Checks: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=965/965 rojo=ok.
+- Studio: deferred (batch); queued in "Studio-Test ausstehend" (four panels at desktop and 666x374, `probe ""` 0, titles, "Claim day N", hints fit).

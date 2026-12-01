@@ -558,7 +558,38 @@ return function(t)
 			questComplete = true,
 		}
 		local HINT_PREFIXES = { "stockingHint" }
-		local HINT_KEYS = { stockingRowHint = true, stockingStoreHint = true, breakAreaHint = true }
+		local HINT_KEYS = {
+			stockingRowHint = true,
+			stockingStoreHint = true,
+			breakAreaHint = true,
+			adventHint = true,
+			eventHint = true,
+			shopPromptOpen = true,
+		}
+		-- Panel labels of the shop, quest, Advent and Event panels (CM2-KID3b): tabs, buttons, titles.
+		local LABEL_PREFIXES = { "shopCategory", "eventTitle", "eventItem" }
+		local LABEL_KEYS = {
+			shopBuy = true,
+			shopOwned = true,
+			shopComingSoon = true,
+			shopClose = true,
+			shopLoading = true,
+			questsButton = true,
+			questsTitle = true,
+			questsClose = true,
+			dailyHeader = true,
+			dailyClaim = true,
+			dailyGroupJoinButton = true,
+			questClaim = true,
+			questDone = true,
+			questLocked = true,
+			adventButton = true,
+			adventTitle = true,
+			adventClose = true,
+			eventButton = true,
+			eventClose = true,
+			eventBoughtButton = true,
+		}
 		local DEFERRED = {
 			-- CM2-UIREF-LM (Lot Manager layout and texts)
 			"addRecommended",
@@ -574,18 +605,6 @@ return function(t)
 			"sellBack",
 			"staff",
 			"supplier",
-			-- CM2-KID3b (shop, quest, Advent and Event panel texts)
-			"shopDesc",
-			"eventDesc",
-			"adventHint",
-			"eventHint",
-			"dailyGroup",
-			"shopPromptOpen",
-			"questsTitle",
-			"dailyClaim",
-			"eventTitle",
-			"shopName",
-			"shopLoading",
 			-- CM2-KID3c (save, team, finder and teleport texts)
 			"save",
 			"team",
@@ -597,6 +616,8 @@ return function(t)
 		}
 		-- Exempt keys (error or legal text only); each needs a reason.
 		local ALLOW: { [string]: boolean } = {}
+		-- Product names and descriptions must equal the Creator Hub product text (RELEASE_CHECKLIST part C).
+		local ALLOW_PREFIXES = { "shopName", "shopDesc" }
 		local function hasPrefix(key: string, prefixes: { string }): boolean
 			for _, prefix in ipairs(prefixes) do
 				if string.sub(key, 1, #prefix) == prefix then
@@ -608,11 +629,13 @@ return function(t)
 		for _, language in ipairs({ "en", "de" }) do
 			for key, text in pairs(Localization.Strings[language]) do
 				local limit = 8
-				if hasPrefix(key, TOAST_PREFIXES) or TOAST_KEYS[key] then
+				if hasPrefix(key, LABEL_PREFIXES) or LABEL_KEYS[key] then
+					limit = 3
+				elseif hasPrefix(key, TOAST_PREFIXES) or TOAST_KEYS[key] then
 					limit = 5
 				elseif hasPrefix(key, HINT_PREFIXES) or HINT_KEYS[key] then
 					limit = 6
-				elseif hasPrefix(key, DEFERRED) or ALLOW[key] then
+				elseif hasPrefix(key, DEFERRED) or hasPrefix(key, ALLOW_PREFIXES) or ALLOW[key] then
 					limit = math.huge
 				end
 				if words(text) > limit then
