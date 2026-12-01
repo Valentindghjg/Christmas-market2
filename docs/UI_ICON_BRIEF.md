@@ -32,6 +32,29 @@ The owner makes these images with ChatGPT (image tool). They are **our own motif
 | `icon_reputation.png` | A shiny gold star with a soft glow |
 | `arrow_left.png` | A chunky cream-coloured left arrow button with a wooden rim (we mirror it for right) |
 
+## Batch 2 (owner 2026-12-01): status, buttons, Lot Manager and save panel
+Delivered as one sheet `assets/ui/raw/icon_sheet_2.png` (grid in table order, row by row), same style chat. Uses: quest rows (done / open / locked), error and "not possible" lines (replaces the red error glyph of CM2-KID3), taken plots, supplier species cards, stock-refresh pill, demand tag, order column, save cards, team-size tabs.
+| File | Item prompt |
+|---|---|
+| `status_done.png` | A big glossy green round badge with a thick white check mark |
+| `status_no.png` | A big glossy red round badge with a thick white cross (two crossed bars) |
+| `status_open.png` | A small golden hourglass with red sand |
+| `status_locked.png` | A small gold padlock with a red ribbon |
+| `btn_close.png` | A square cranberry-red button with rounded corners and a thick white cross (two crossed bars) |
+| `btn_trash.png` | A small cartoon trash bin with a lid |
+| `btn_rename.png` | A wooden pencil with a red cap |
+| `tree_douglas.png` | A full soft dark-green Christmas tree with dense short needles |
+| `tree_fraser.png` | A slim Christmas tree with silver-green needles |
+| `tree_noble.png` | A Christmas tree with clear layered blue-green branches |
+| `tree_spruce.png` | A Christmas tree with icy blue needles and a little snow |
+| `icon_timer.png` | A round wooden alarm clock with two gold bells |
+| `icon_hot.png` | A small bright cartoon flame |
+| `icon_order.png` | A wooden crate holding two small fir trees |
+| `team_1.png` | One cheerful gingerbread figure |
+| `team_2.png` | Two cheerful gingerbread figures side by side |
+| `team_3.png` | Three cheerful gingerbread figures side by side |
+| `team_4.png` | Four cheerful gingerbread figures side by side |
+
 ## Later (new features, same chat)
 | File | Item prompt |
 |---|---|
