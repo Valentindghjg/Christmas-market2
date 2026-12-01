@@ -78,6 +78,7 @@ Es gibt genau eine Studio-Experience, Place 92354134900807; jeder Release wird a
 - [ ] 5. Play-Modus beenden; nur aus dem Edit-Modus veröffentlichen. File → **Publish to Roblox** in denselben Place. Ein Update ändert die Sichtbarkeit nicht (bleibt öffentlich). Neue Versionsnummer aus Creator Hub → Place → Versionsverlauf notieren.
 - [ ] 6. Live-Prüfung mit eigenem Konto im echten Spiel (nicht Studio): beitreten, speichern, neu beitreten; F9 → Server-Log ohne Fehler `[ChristmasMarket2]`; in der Server-Befehlszeile der Entwicklerkonsole `print(game:GetService("ServerStorage"):FindFirstChild("StudioTestHook"))` muss `nil` ausgeben.
 - [ ] 7. PROGRESS-Eintrag: Release-SHA, Versionsnummer, Ergebnisse von 2, 4 und 6. `rojo serve` darf weiterlaufen; es gibt nichts zurückzuschalten.
+- Hinweis (CM2-SAVESTAT, Spielerprofil v2): beim Veröffentlichen „Server bei Updates neu starten“ (Restart servers for updates) wählen; ein Server mit altem Build lehnt ein v2-Profil als `ProfileCorrupt` ab, bis er neu startet. Das gilt ab dem ersten Release mit CM2-SAVESTAT (RC8).
 - Hinweis: Jeder „Publish to Roblox“ aus Studio geht jetzt sofort an echte Spieler; Studio-Tests schreiben die geteilten DataStores (B2).
 
 ### B7. Owner-Nachschritte nach dem Release (offen)
