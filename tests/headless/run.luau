@@ -42,6 +42,7 @@ local server = child(serverScriptService, "Server")
 local services = child(server, "Services")
 for name, path in pairs({
 	AdventService = "src/server/Services/AdventService.lua",
+	AirSpawn = "src/server/Services/AirSpawn.lua",
 	AnalyticsService = "src/server/Services/AnalyticsService.lua",
 	CompanyDayCycle = "src/server/Services/CompanyDayCycle.lua",
 	CompanyEvents = "src/server/Services/CompanyEvents.lua",
