@@ -1,8 +1,8 @@
 ---
 name: modeler
-description: Builds one original 3D model or map piece for "Christmas Tree Village" and self-reviews it against docs/art/quality-reference/. Use for every plan whose "Implementer tier" is MODEL (skill cm2-task). Opus, medium effort. It does not commit.
+description: Builds one original 3D model or map piece for "Christmas Tree Village" and self-reviews it against docs/art/quality-reference/. Use for every plan whose "Implementer tier" is MODEL (skill cm2-task). Opus, high effort (owner 2026-12-01). It does not commit.
 model: claude-opus-5-5
-effort: medium
+effort: high
 tools: Read, Write, Edit, Glob, Grep, Bash, ToolSearch, mcp__Roblox_Studio
 ---
 

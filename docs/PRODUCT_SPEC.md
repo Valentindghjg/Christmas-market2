@@ -55,11 +55,12 @@ Source: owner interview after the reference play-test ([REFERENCE_GAME_LIVE_TEST
 - **Own palette**, low-poly winter style, with quality over free packs. **All current Codex/CC0 models are removed** and replaced.
 - **Required for version 1 (owner decision 2026-11-26):** the vehicle models in the world (supplier truck and customer cars, CM2-14W), and village infrastructure so the map is not empty between and around the plots: utility poles with wires, bus stops, mailboxes, hydrants, road signs, guard rails, sheds and two small village buildings (CM2-10I, CM2-10IW), in addition to the snow and village dressing (CM2-10D).
 - **Larger and visible models** (buildings, cars, truck, trees, stalls, terrain props) are modeled in **Blender** and imported as MeshParts. Roblox Parts are used only for small items (signs, pallets, slats, small decor), always in the palette and cleanly finished.
-- **Self-review:** Opus 5.5 (medium effort) builds and reviews models itself against the owner's reference images in `docs/art/quality-reference/`. The owner supplied them on 2026-11-22: 3 liked, 3 disliked. The descriptions and the checklist are in its README. Only models that pass are integrated.
+- **Self-review:** Opus 5.5 (high effort since 2026-12-01) builds and reviews models itself against the owner's reference images in `docs/art/quality-reference/`. The owner supplied them on 2026-11-22: 3 liked, 3 disliked. The descriptions and the checklist are in its README. Only models that pass are integrated.
 - **Quality tiers (owner decision 2026-11-22):**
   - The target is stylised low-poly that is neither too simple nor too detailed or realistic.
   - Models seen often or for long (stand and HQ, cars, truck, buildings, trees for sale) need the higher tier A.
   - Small, distant or rare models need at least tier B.
+- **HQ art upgrade (owner decision 2026-12-01; DECISION_LOG "HQ art upgrade, modeler on high effort"; backlog launch item 0i):** all four HQ tiers are reworked and get visibly better from tier to tier; HQ 4 (Mountain Chalet) becomes a real small cosy log cabin (snowy pitched roof, smoking chimney, door, warm-lit windows, porch, lantern, wreath, firewood). Gameplay points and footprints stay. Models are built by the modeler on high effort.
 - **Reference look (owner decision 2026-11-22):** every model follows the reference game's look: how it is built, its proportions, the arrangement of its parts and its colour mood. It is never identical: the silhouette details, palette values and decoration are our own, with no logos, names or textures from the reference.
 
 ## UI look (owner decision 2026-11-22)
