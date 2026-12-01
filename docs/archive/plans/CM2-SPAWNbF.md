@@ -7,7 +7,7 @@ Rule: everything below is decided. If something is missing, the implementer stop
 A player who presses Start, dies or plays a save without a character lands at the lot's `EntranceSpawn` (not at the world origin); the Onboarding funnel logs "Save chosen"; the full run has no FAIL in steps 37-39 and 81.
 
 ## Source of truth
-Backlog CM2-SPAWNbT (d) and its Studio run 2026-12-01 (place 92354134900807, `main` 106e5ee): full run 78/82, FAIL 37, 38, 39, 81; J4, J8, J9 FAIL (position). Plans `docs/plans/CM2-SPAWNa.md`, `docs/plans/CM2-SPAWNb.md` (step 7, A1.2). PRODUCT_SPEC "Join flow".
+Backlog CM2-SPAWNbT (d) and its Studio run 2026-12-01 (place 92354134900807, `main` 106e5ee): full run 78/82, FAIL 37, 38, 39, 81; J4, J8, J9 FAIL (position). Plans `docs/archive/plans/CM2-SPAWNa.md`, `docs/plans/CM2-SPAWNb.md` (step 7, A1.2). PRODUCT_SPEC "Join flow".
 
 ## Diagnosis (from the code at 106e5ee)
 | FAIL | Cause | SPAWN-caused |
