@@ -18,7 +18,7 @@ ROOF_A, ROOF_B, EAVE_Z, RIDGE_Z, RIDGE_R, ROOF_T = 11.7, 8.7, 8.0, 12.6, 3.0, 0.
 BANDS = (0.0, 0.36, 0.68)
 STEP = 0.12
 # Amendment 1: r 0.35 / spacing 0.65, maxTriangles 4000
-GARLAND_SPACING, GARLAND_RADIUS = 0.65, 0.35
+GARLAND_SPACING, GARLAND_RADIUS = 0.8, 0.4
 
 
 def hip(f0, lift, thick, key, part):
@@ -92,6 +92,9 @@ def build():
     H.counter(-6.0, 5.0, -7.4, FLOOR, 4, "RoofRed")
     top = H.desk((0, 6.2, FLOOR), 7)
     H.computer((-1.5, top[1], top[2]))
+    H.chair((-1.5 + 2.2, top[1] - 1.4, FLOOR), "RoofRed", "WoodWarmShade")
+    H.desk_props(top, 7, -1.5, dict(mouse="MetalDark", mug="RoofRed", paper="SnowWhite", lamp="MetalDark",
+                                    pot="RoofRed"))
     H.radio((2.2, top[1], top[2]), "WoodWarmShade")
     # garland on the front and both side beams, lanterns under the front beam
     H.garland((-10.5, -7.72, 7.75), (10.5, -7.72, 7.75), 5, "RoofRed", sag=0.7,
@@ -112,7 +115,7 @@ def build():
     K.collider("Counter", (11.0, 1.4, 3.6), (-0.5, -7.45, FLOOR + 1.8))
     K.collider("Desk", (7.0, 0.9, 3.2), (0, 6.2, FLOOR + 1.6))
     K.attachment("Entrance", (7.0, -8.0, 0))
-    K.attachment("Computer", (-1.5, 6.2, top[2]))
+    K.attachment("Computer", (-1.5, top[1] - 0.3, top[2]))
     K.attachment("Radio", (2.2, 6.2, top[2]))
 
 

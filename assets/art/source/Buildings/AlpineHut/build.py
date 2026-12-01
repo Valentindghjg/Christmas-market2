@@ -134,7 +134,11 @@ def build():
     windows()
     roof()
     top = H.desk((0, 5.0, BASE), 6, "BarkBrownShade")
+    H.computer((-1.2, top[1], top[2]), "RoofSlateShade")
     H.radio((2.0, 5.0, top[2]), "WoodWarm")
+    H.chair((-1.2 + 2.2, top[1] - 1.4, BASE), "WoodWarm", "BarkBrown")
+    H.desk_props(top, 6, -1.2, dict(mouse="RoofSlateShade", mug="StoneGray", paper="SnowWhite",
+                                    lamp="RoofSlateShade", pot="BarkBrownShade"))
     # garland around the hatch (no bows) with 7 warm bulbs along its top
     x0, x1, sill, htop = HATCH
     y = -WY - 0.75
@@ -148,7 +152,7 @@ def build():
     K.collider("Body", (2 * WX + 0.8, 2 * WY + 0.8, EAVE - BASE), (0, 0, (BASE + EAVE) / 2.0))
     K.collider("Step", (4.6, 1.0, BASE - 0.5), (7.5, -8.5, (BASE - 0.5) / 2.0))
     K.attachment("Entrance", (7.5, -8.0, 0))
-    K.attachment("Computer", (0, 5.0, top[2]))
+    K.attachment("Computer", (-1.2, top[1] - 0.3, top[2]))
     K.attachment("Radio", (2.0, 5.0, top[2]))
 
 

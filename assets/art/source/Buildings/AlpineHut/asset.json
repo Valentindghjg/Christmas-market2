@@ -3,13 +3,13 @@
 	"artPath": "Buildings/AlpineHut",
 	"displayName": "Alpine Hut",
 	"tier": "A",
-	"version": 2,
-	"maxTriangles": 3600,
+	"version": 3,
+	"maxTriangles": 4000,
 	"maxMeshParts": 10,
 	"requiredAttachments": ["Entrance", "Computer", "Radio"],
 	"upload": {
-		"modelAssetId": "96170871620807",
-		"sourceSha256": "9002903a06bf7cc80f13a45b69192799983b50248ce9ee66aa6a217328e80de4",
-		"uploadedAt": "2026-11-24T18:21:34Z"
+		"modelAssetId": "72789109181817",
+		"sourceSha256": "33ace398dc7b01f70830996f380b0033a3a3a13367a4bf0cdd1cd4122bdf74d7",
+		"uploadedAt": "2026-12-01T14:19:59Z"
 	}
 }

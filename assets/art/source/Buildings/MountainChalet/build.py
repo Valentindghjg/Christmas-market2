@@ -97,8 +97,8 @@ def balcony():
     K.snow_cap((2 * BX + 0.3, 0.28, 0.14), (0, yr, GROUND + 1.25))
     # garland along the balcony with gold baubles instead of bows
     points = H.garland((-BX, yr - 0.3, GROUND + 1.15), (BX, yr - 0.3, GROUND + 1.15), 0, None, sag=0.45,
-                       spacing=0.5)
-    H.baubles(points, "GoldAccent", radius=0.18, every=6, drop=0.35)
+                       spacing=0.75, radius=0.38)
+    H.baubles(points, "GoldAccent", radius=0.18, every=5, drop=0.35)
 
 
 def roof():
@@ -133,14 +133,18 @@ def build():
     balcony()
     roof()
     top = H.desk((0, 6.0, 0.0), 7)
+    H.computer((-1.5, top[1], top[2]), "StoneGrayShade")
     H.radio((2.2, 6.0, top[2]), "WoodWarmShade")
+    H.chair((-1.5 + 2.2, top[1] - 1.4, 0.0), "RoofRed", "WoodWarmShade")
+    H.desk_props(top, 7, -1.5, dict(mouse="StoneGrayShade", mug="RoofRed", paper="SnowWhite", lamp="GoldAccent",
+                                    pot="RoofRed"))
     # pipeline objects
     K.collider("Body", (2 * BX, 2 * BY, UPPER), (0, 0, UPPER / 2.0))
     K.collider("Balcony", (2 * BX + 0.4, BALCONY_D, 1.7), (0, -BY - BALCONY_D / 2.0, GROUND + 0.45))
     K.collider("Sill", (WINDOW[1] - WINDOW[0] + 0.8, 1.0, 0.3), ((WINDOW[0] + WINDOW[1]) / 2.0, -BY - 0.4,
                                                               WINDOW[2] - 0.15))
     K.attachment("Entrance", ((DOOR[0] + DOOR[1]) / 2.0, -BY, 0))
-    K.attachment("Computer", (0, 6.0, top[2]))
+    K.attachment("Computer", (-1.5, top[1] - 0.3, top[2]))
     K.attachment("Radio", (2.2, 6.0, top[2]))
 
 

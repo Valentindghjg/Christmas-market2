@@ -68,6 +68,9 @@ def build():
     H.counter(-7.6, 4.4, -5.2, FLOOR, 3, "RoofRed")
     top = H.desk((0, 4.6, FLOOR), 6)
     H.computer((-1.2, top[1], top[2]))
+    H.stool((-1.2 + 2.2, top[1] - 1.4, FLOOR), "RoofRed", "WoodWarm")
+    H.desk_props(top, 6, -1.2, dict(mouse="MetalDark", mug="RoofRed", paper="FabricCream", lamp="MetalDark",
+                                    pot="RoofRed"))
     H.radio((2.0, top[1], top[2]), "WoodWarmShade")
     # string lights on the front eave and both sides
     K.string_lights((-EAVE_X, -6.82, 7.3), (EAVE_X, -6.82, 7.3), 11, sag=0.5, radius=0.22)
@@ -81,7 +84,7 @@ def build():
     K.collider("Counter", (12.0, 1.4, 3.6), (-1.6, -5.25, FLOOR + 1.8))
     K.collider("Desk", (6.0, 0.9, 3.2), (0, 4.6, FLOOR + 1.6))
     K.attachment("Entrance", (6.4, -6.0, 0))
-    K.attachment("Computer", (-1.2, 4.6, top[2]))
+    K.attachment("Computer", (-1.2, top[1] - 0.3, top[2]))
     K.attachment("Radio", (2.0, 4.6, top[2]))
 
 

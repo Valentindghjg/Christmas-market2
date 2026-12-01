@@ -71,24 +71,76 @@ def log(part, key, axis, start, end, centre, radius, cap_key=None, sides=6, ends
 
 # ---------------------------------------------------------------- HQ parts (plan table)
 
-def desk(loc, width, body_key="WoodWarmShade"):
-    """Desk 0.9 deep, top at loc z + 3.2 (WoodWarm top, body in body_key); loc = floor point
-    under its centre. Returns the desk-top centre point."""
+def desk(loc, width, body_key="WoodWarmShade", top_key="WoodWarm"):
+    """Drawer desk 0.9 deep (CM2-13D): top_key top at loc z + 3.2 on a left pedestal with three
+    drawer fronts, a right side panel and a back modesty panel (body_key); loc = floor point under
+    its centre. Returns the desk-top centre point (x0, y0, T)."""
     x, y, z = loc
-    K.box("Desk", body_key, (width - 0.3, 0.75, 3.0), (x, y + 0.03, z + 1.5), bevel=0.04)
-    K.box("Desk", "WoodWarm", (width, 0.9, 0.2), (x, y, z + 3.1), bevel=0.04)
+    K.box("Desk", top_key, (width, 0.9, 0.2), (x, y, z + 3.1), bevel=0.04)
+    px = x - width / 2.0 + 0.75
+    K.box("Desk", body_key, (1.3, 0.8, 3.0), (px, y, z + 1.5))
+    for dz in (0.55, 1.5, 2.45):
+        K.box("Desk", top_key, (1.1, 0.05, 0.8), (px, y - 0.43, z + dz))
+    K.box("Desk", body_key, (0.15, 0.8, 3.0), (x + width / 2.0 - 0.2, y, z + 1.5))
+    K.box("Desk", body_key, (width - 0.3, 0.1, 1.6), (x, y + 0.3, z + 2.2))
     return (x, y, z + 3.2)
 
 
-def computer(loc):
-    """Monitor 1.4 x 0.2 x 1.0 on a stand plus keyboard (MetalDark), screen 1.2 x 0.8 facing -Y
+def computer(loc, body_key="MetalDark"):
+    """Monitor 1.4 x 0.2 x 1.0 on a stand plus keyboard (body_key), screen 1.2 x 0.8 facing -Y
     (LightWarm); loc = desk-top point under the monitor."""
     x, y, z = loc
-    K.box("Computer", "MetalDark", (0.6, 0.4, 0.06), (x, y + 0.15, z + 0.03))
-    K.box("Computer", "MetalDark", (0.16, 0.16, 0.5), (x, y + 0.15, z + 0.3))
-    K.box("Computer", "MetalDark", (1.4, 0.2, 1.0), (x, y + 0.1, z + 1.0), bevel=0.04)
+    K.box("Computer", body_key, (0.6, 0.4, 0.06), (x, y + 0.15, z + 0.03))
+    K.box("Computer", body_key, (0.16, 0.16, 0.5), (x, y + 0.15, z + 0.3))
+    K.box("Computer", body_key, (1.4, 0.2, 1.0), (x, y + 0.1, z + 1.0), bevel=0.04)
     K.box("Computer", "LightWarm", (1.2, 0.04, 0.8), (x, y - 0.01, z + 1.0))
-    K.box("Computer", "MetalDark", (1.1, 0.35, 0.06), (x, y - 0.3, z + 0.03))
+    K.box("Computer", body_key, (1.1, 0.35, 0.06), (x, y - 0.3, z + 0.03))
+
+
+def chair(loc, seat_key, frame_key, angle=20):
+    """Chair facing +Y (the desk), turned by angle degrees about Z; loc = floor point under the
+    seat. Seat 1.2 x 1.2 at floor + 1.5 (seat_key), four legs and a back (frame_key)."""
+    x, y, z = loc
+    a = math.radians(angle)
+
+    def at(dx, dy, h):
+        return (x + dx * math.cos(a) - dy * math.sin(a), y + dx * math.sin(a) + dy * math.cos(a), z + h)
+
+    rot = (0, 0, angle)
+    K.box("Chair", seat_key, (1.2, 1.2, 0.2), at(0, 0, 1.5), rot=rot)
+    for dx in (-0.5, 0.5):
+        for dy in (-0.5, 0.5):
+            K.box("Chair", frame_key, (0.15, 0.15, 1.4), at(dx, dy, 0.7), rot=rot)
+    K.box("Chair", frame_key, (1.2, 0.15, 1.4), at(0, -0.55, 2.3), rot=rot)
+
+
+def stool(loc, seat_key, leg_key):
+    """Round stool: 8-sided seat r 0.55 at floor + 1.6 (seat_key) on three legs (leg_key)."""
+    x, y, z = loc
+    K.cylinder("Stool", seat_key, 0.55, 0.2, (x, y, z + 1.6), verts=8)
+    for deg in (90, 210, 330):
+        a = math.radians(deg)
+        K.box("Stool", leg_key, (0.12, 0.12, 1.5), (x + 0.4 * math.cos(a), y + 0.4 * math.sin(a), z + 0.75))
+
+
+def desk_props(top, width, cx, keys):
+    """Mouse, mug, two papers, desk lamp (LightWarm shade) and a small potted tree on the desk top
+    (x0, y0, T); cx = monitor x; keys = palette keys for mouse, mug, paper, lamp, pot."""
+    x0, y0, t = top
+    K.box("DeskProps", keys["mouse"], (0.18, 0.28, 0.08), (cx + 0.8, y0 - 0.3, t + 0.04))
+    mx, my = cx + 1.2, y0 - 0.2
+    K.cylinder("DeskProps", keys["mug"], 0.15, 0.3, (mx, my, t + 0.15), verts=6)
+    K.box("DeskProps", keys["mug"], (0.08, 0.06, 0.18), (mx + 0.19, my, t + 0.15))
+    px, py = cx + 1.95, y0 - 0.05
+    K.box("DeskProps", keys["paper"], (0.55, 0.75, 0.02), (px, py, t + 0.01))
+    K.box("DeskProps", keys["paper"], (0.55, 0.75, 0.02), (px + 0.05, py - 0.03, t + 0.03), rot=(0, 0, 8))
+    lx, ly = x0 - width / 2.0 + 0.45, y0 + 0.15
+    K.cylinder("DeskProps", keys["lamp"], 0.25, 0.08, (lx, ly, t + 0.04), verts=6)
+    K.box("DeskProps", keys["lamp"], (0.08, 0.08, 1.0), (lx, ly, t + 0.58))
+    K.cone("DeskProps", "LightWarm", 0.35, 0.12, 0.35, (lx, ly, t + 1.2), verts=6)
+    tx, ty = x0 + width / 2.0 - 0.25, y0 + 0.15
+    K.cylinder("DeskProps", keys["pot"], 0.18, 0.25, (tx, ty, t + 0.125), verts=6)
+    K.cone("DeskProps", "NeedleGreen", 0.22, 0.0, 0.6, (tx, ty, t + 0.55), verts=6)
 
 
 def radio(loc, body_key):
