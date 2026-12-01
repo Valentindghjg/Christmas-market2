@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Localization = require(Shared:WaitForChild("Localization"))
@@ -2502,21 +2503,15 @@ local function probe(path: string): { [string]: any }
 			end
 		end
 	end
-	-- Readings for the HUD pair (status line below the chips); independent of the path filter.
-	local statusTop: number? = nil
-	local chipsBottom: number? = nil
+	-- Reading for the HUD (bottom of the pill stack); independent of the path filter.
+	local pillsBottom: number? = nil
 	local market = playerGui:FindFirstChild("ChristmasMarketUI")
 	local hud = market and market:FindFirstChild("Hud")
 	if market and market:IsA("ScreenGui") and hud then
-		local status = hud:FindFirstChild("SaveStatus")
-		if status and status:IsA("GuiObject") then
-			statusTop = localBox(status, market).y
-		end
-		for _, name in ipairs({ "CashLabel", "ReputationLabel", "DayLabel", "LotStatusLabel" }) do
-			local chip = hud:FindFirstChild(name)
-			if chip and chip:IsA("GuiObject") and not isHidden(chip) then
-				local b = localBox(chip, market)
-				chipsBottom = math.max(chipsBottom or (b.y + b.h), b.y + b.h)
+		for _, pill in ipairs(hud:GetChildren()) do
+			if pill:IsA("GuiObject") and string.sub(pill.Name, -4) == "Pill" and not isHidden(pill) then
+				local b = localBox(pill, market)
+				pillsBottom = math.max(pillsBottom or (b.y + b.h), b.y + b.h)
 			end
 		end
 	end
@@ -2529,8 +2524,7 @@ local function probe(path: string): { [string]: any }
 		plaqueChecked = plaqueChecked,
 		problems = problems,
 		railLeft = railLeft,
-		statusTop = statusTop,
-		chipsBottom = chipsBottom,
+		pillsBottom = pillsBottom,
 		viewport = { math.round(size.X), math.round(size.Y) },
 	}
 end
@@ -2812,6 +2806,91 @@ local function styleRailButton(railButton: TextButton, compact: boolean)
 	)
 end
 
+-- CM2-UIREF-HUD: a rail button in the left tile column. A square tile stacks a round badge over its label, a
+-- wide one puts the badge left of it (mockup #s3 / #p3). Idempotent per shape and compact state (TileStyle).
+local function tileSpec(compact: boolean)
+	return if compact then UiTheme.HudTiles.compact else UiTheme.HudTiles.regular
+end
+
+local function styleTile(railButton: TextButton, shape: string, compact: boolean)
+	local styleKey = `{shape}:{compact}`
+	if railButton:GetAttribute("TileStyle") == styleKey then
+		return
+	end
+	railButton:SetAttribute("TileStyle", styleKey)
+	UiKit.clearIcon(railButton)
+	local ownPad = railButton:FindFirstChild("IconInset")
+	if ownPad then
+		ownPad:Destroy()
+	end
+	railButton:SetAttribute("IconOwnPad", nil)
+	local old = railButton:FindFirstChild("Badge")
+	if old then
+		old:Destroy()
+	end
+	local c = tileSpec(compact)
+	local wide = shape == "Wide"
+	local pad = railButton:FindFirstChild("TileInset")
+	if not (pad and pad:IsA("UIPadding")) then
+		pad = Instance.new("UIPadding")
+		pad.Name = "TileInset"
+		pad.Parent = railButton
+	end
+	local padTop = if wide then 0 else c.badgeTop + c.badge + 2
+	local padLeft = if wide then 2 * c.widePad + c.wideBadge else 0
+	pad.PaddingTop = UDim.new(0, padTop)
+	pad.PaddingLeft = UDim.new(0, padLeft)
+	pad.PaddingBottom = UDim.new(0, 0)
+	pad.PaddingRight = UDim.new(0, 0)
+	local icon = railButton:GetAttribute("RailIcon")
+	if type(icon) == "string" then
+		local badge =
+			UiKit.iconBadge(railButton, icon, if wide then c.wideBadge else c.badge, if wide then "Red" else "Gold")
+		-- UIPadding moves children too, so the badge steps back out of it.
+		if wide then
+			badge.AnchorPoint = Vector2.new(0, 0.5)
+			badge.Position = UDim2.new(0, c.widePad - padLeft, 0.5, 0)
+		else
+			badge.AnchorPoint = Vector2.new(0.5, 0)
+			badge.Position = UDim2.new(0.5, 0, 0, c.badgeTop - padTop)
+		end
+	end
+	local textSize = if wide then c.wideText else c.text
+	railButton.TextSize = textSize
+	railButton.TextColor3 = colors.DarkText
+	railButton.TextXAlignment = if wide then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+	railButton.TextYAlignment = Enum.TextYAlignment.Center
+	local limit = railButton:FindFirstChild("RailTextLimit")
+	if limit and limit:IsA("UITextSizeConstraint") then
+		limit.MaxTextSize = textSize
+	end
+	UiKit.snowCap(
+		railButton,
+		10 * (if compact then skinTheme.compactDecor else 1),
+		if compact then 0 else festiveTheme.snowOverhang
+	)
+end
+
+-- Back to the list style of the computer tray: drops the tile parts and restores icon, text and snow.
+local function dropTileStyle(railButton: TextButton, compact: boolean)
+	if railButton:GetAttribute("TileStyle") == nil then
+		return
+	end
+	railButton:SetAttribute("TileStyle", nil)
+	for _, name in ipairs({ "Badge", "TileInset" }) do
+		local part = railButton:FindFirstChild(name)
+		if part then
+			part:Destroy()
+		end
+	end
+	railButton.TextXAlignment = Enum.TextXAlignment.Center
+	local limit = railButton:FindFirstChild("RailTextLimit")
+	if limit and limit:IsA("UITextSizeConstraint") then
+		limit.MaxTextSize = UiTheme.TextSize.Small
+	end
+	styleRailButton(railButton, compact)
+end
+
 -- CM2-KID2: the lot computer tray (UiTheme.ComputerPage). computerNav holds the kit's own Settings, Close
 -- and Back buttons.
 local computerTray: Frame? = nil
@@ -2850,8 +2929,8 @@ local function sortRail(list: { TextButton })
 	end)
 end
 
--- CM2-KID2: the light panel behind the rail and the LED garlands of that panel and of the computer tray.
-type PanelDecor = { backing: Frame, railGarland: ImageLabel, trayGarland: ImageLabel }
+-- CM2-KID2: the LED garland of the computer tray (CM2-UIREF-HUD: the rail has no backing or garland any more).
+type PanelDecor = { trayGarland: ImageLabel }
 local panelDecor: PanelDecor? = nil
 
 local function newPanelGarland(parent: Instance, name: string): ImageLabel
@@ -2882,20 +2961,103 @@ local function placePanelGarland(image: ImageLabel, garland: UiTheme.Box, origin
 	image.Size = UDim2.fromOffset(garland.w, garland.h)
 end
 
-local function placeRailButtons(list: { TextButton }, boxes: { UiTheme.Box }, compact: boolean)
+-- tiles true: the buttons of the left tile column (CM2-UIREF-HUD); false: the list buttons of the computer tray.
+local function placeRailButtons(list: { TextButton }, boxes: { UiTheme.Box }, compact: boolean, tiles: boolean)
 	for index, railButton in ipairs(list) do
 		local b = boxes[index]
 		railButton.Position = UDim2.fromOffset(b.x, b.y)
 		railButton.Size = UDim2.fromOffset(b.w, b.h)
-		railButton.TextSize = UiTheme.railTextSize(b.w)
-		railButton.TextScaled = b.w < UiTheme.RailFullWidth
-		if
-			railButton:GetAttribute("RailIcon") ~= nil
-			and (railButton:GetAttribute("IconCompact") == true) ~= compact
-		then
-			styleRailButton(railButton, compact)
+		if tiles then
+			styleTile(railButton, if railButton:GetAttribute("TileShape") == "Wide" then "Wide" else "Square", compact)
+			railButton.TextScaled = true
+		else
+			dropTileStyle(railButton, compact)
+			railButton.TextSize = UiTheme.railTextSize(b.w)
+			railButton.TextScaled = b.w < UiTheme.RailFullWidth
+			if
+				railButton:GetAttribute("RailIcon") ~= nil
+				and (railButton:GetAttribute("IconCompact") == true) ~= compact
+			then
+				styleRailButton(railButton, compact)
+			end
 		end
 	end
+end
+
+-- CM2-UIREF-HUD: the action tiles in a centred row at the bottom (UiKit.addActionTile).
+type ActionTile = { button: TextButton, keyCap: TextLabel, key: Enum.KeyCode?, iconName: string }
+local actionTiles: { ActionTile } = {}
+local actionFrame: Frame? = nil
+
+local function actionTilesShown(): boolean
+	return not railHidden and UiKit.heldModal() == nil and not computerOpen
+end
+
+local function updateKeyCaps(compact: boolean)
+	local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	for _, tile in ipairs(actionTiles) do
+		tile.keyCap.Visible = tile.key ~= nil and tileSpec(compact).key > 0 and keyboard
+	end
+end
+
+local function styleActionTile(tile: ActionTile, compact: boolean)
+	local button = tile.button
+	local styleKey = tostring(compact)
+	if button:GetAttribute("TileStyle") == styleKey then
+		return
+	end
+	button:SetAttribute("TileStyle", styleKey)
+	local c = tileSpec(compact)
+	local old = button:FindFirstChild("Badge")
+	if old then
+		old:Destroy()
+	end
+	local edge = math.floor(c.action * 0.08)
+	local pad = button:FindFirstChild("TileInset")
+	if not (pad and pad:IsA("UIPadding")) then
+		pad = Instance.new("UIPadding")
+		pad.Name = "TileInset"
+		pad.Parent = button
+	end
+	pad.PaddingBottom = UDim.new(0, edge)
+	local badge = UiKit.iconBadge(button, tile.iconName, c.actionBadge, "Sand", "Wood")
+	badge.AnchorPoint = Vector2.new(0.5, 0)
+	badge.Position = UDim2.new(0.5, 0, 0, edge)
+	button.TextSize = c.text
+	local cap = tile.keyCap
+	cap.Size = UDim2.fromOffset(c.key, c.key)
+	cap.TextSize = math.floor(c.key * 0.55)
+	updateKeyCaps(compact)
+end
+
+local function applyActionTiles(m: UiTheme.Metrics)
+	local frame = actionFrame
+	if not frame then
+		return
+	end
+	local visible: { ActionTile } = {}
+	for _, tile in ipairs(actionTiles) do
+		if tile.button.Visible then
+			table.insert(visible, tile)
+		end
+	end
+	table.sort(visible, function(a, b)
+		if a.button.LayoutOrder ~= b.button.LayoutOrder then
+			return a.button.LayoutOrder < b.button.LayoutOrder
+		end
+		return a.button.Name < b.button.Name
+	end)
+	local boxes = UiTheme.actionTileLayout(m, #visible)
+	for index, tile in ipairs(visible) do
+		local b = boxes[index]
+		tile.button.Position = UDim2.fromOffset(b.x, b.y)
+		tile.button.Size = UDim2.fromOffset(b.w, b.h)
+	end
+	for _, tile in ipairs(actionTiles) do
+		styleActionTile(tile, m.compact)
+	end
+	updateKeyCaps(m.compact)
+	frame.Visible = actionTilesShown()
 end
 
 local function applyRail()
@@ -2931,25 +3093,25 @@ local function applyRail()
 	end
 	sortRail(visible)
 	sortRail(visibleTray)
-	local layout = UiTheme.hudLayout(m, #visible)
-	frame.Position = UDim2.fromOffset(layout.rail.x, layout.rail.y)
-	frame.Size = UDim2.fromOffset(layout.rail.w, layout.rail.h)
-	frame.ScrollingEnabled = layout.railScrolls
-	frame.CanvasSize = UDim2.fromOffset(0, layout.railCanvas)
-	if not layout.railScrolls then
-		frame.CanvasPosition = Vector2.zero
+	local shapes: { string } = {}
+	for index, railButton in ipairs(visible) do
+		shapes[index] = if railButton:GetAttribute("TileShape") == "Wide" then "Wide" else "Square"
 	end
+	local column = UiTheme.tileColumnLayout(m, shapes)
+	-- The frame is the column grown by RailInset per side, so the tiles' strokes and snow caps stay inside it.
+	local inset = UiTheme.RailInset
+	local tiles: { UiTheme.Box } = {}
+	for index, tile in ipairs(column.tiles) do
+		tiles[index] = { x = tile.x + inset, y = tile.y + inset, w = tile.w, h = tile.h }
+	end
+	frame.Position = UDim2.fromOffset(column.column.x - inset, column.column.y - inset)
+	frame.Size = UDim2.fromOffset(column.column.w + 2 * inset, column.column.h + 2 * inset)
+	frame.ScrollingEnabled = false
+	frame.CanvasSize = UDim2.fromOffset(column.column.w + 2 * inset, column.column.h + 2 * inset)
+	frame.CanvasPosition = Vector2.zero
 	frame.Visible = not railHidden
-	decor.backing.Position = frame.Position
-	decor.backing.Size = frame.Size
-	decor.backing.Visible = frame.Visible and #visible > 0
-	local railGarland = UiTheme.panelGarlandBox(layout.rail, m.compact)
-	if railGarland then
-		placePanelGarland(decor.railGarland, railGarland, nil)
-	end
-	decor.railGarland.Visible = decor.backing.Visible and railGarland ~= nil
-	placeRailButtons(visible, layout.railButtons, m.compact)
-	local trayLayout = UiTheme.computerTrayLayout(m, layout.rail, #visibleTray)
+	placeRailButtons(visible, tiles, m.compact, true)
+	local trayLayout = UiTheme.computerTrayLayout(m, column.column, #visibleTray)
 	tray.Position = UDim2.fromOffset(trayLayout.tray.x, trayLayout.tray.y)
 	tray.Size = UDim2.fromOffset(trayLayout.tray.w, trayLayout.tray.h)
 	local trayGarland = UiTheme.panelGarlandBox(trayLayout.tray, m.compact)
@@ -2957,9 +3119,10 @@ local function applyRail()
 		placePanelGarland(decor.trayGarland, trayGarland, trayLayout.tray)
 	end
 	decor.trayGarland.Visible = trayGarland ~= nil
-	placeRailButtons(visibleTray, trayLayout.buttons, m.compact)
+	placeRailButtons(visibleTray, trayLayout.buttons, m.compact, false)
 	tray.Visible = computerOpen and not railHidden
 	applyRailActive()
+	applyActionTiles(m)
 	if computerNotified ~= computerOpen then
 		computerNotified = computerOpen
 		for _, listener in ipairs(table.clone(computerListeners)) do
@@ -3042,16 +3205,6 @@ local function ensureRail(): ScrollingFrame
 		return railFrame
 	end
 	local gui = UiKit.screenGui("HudRailUI", 5)
-	local backing = Instance.new("Frame")
-	backing.Name = "RailBacking"
-	backing.BackgroundColor3 = colors.Panel
-	backing.BorderSizePixel = 0
-	backing.ZIndex = skinTheme.z.frame
-	backing.Active = false
-	backing.Interactable = false
-	backing.Visible = false
-	UiKit.corner(backing, UiTheme.CornerRadius.Button)
-	backing.Parent = gui
 	local frame = Instance.new("ScrollingFrame")
 	frame.Name = "Rail"
 	frame.BackgroundTransparency = 1
@@ -3070,11 +3223,17 @@ local function ensureRail(): ScrollingFrame
 	UiKit.corner(tray, UiTheme.CornerRadius.Button)
 	tray.Parent = gui
 	computerTray = tray
-	panelDecor = {
-		backing = backing,
-		railGarland = newPanelGarland(gui, "RailGarland"),
-		trayGarland = newPanelGarland(tray, "Garland"),
-	}
+	panelDecor = { trayGarland = newPanelGarland(tray, "Garland") }
+	local actions = Instance.new("Frame")
+	actions.Name = "ActionTiles"
+	actions.BackgroundTransparency = 1
+	actions.BorderSizePixel = 0
+	actions.Active = false
+	actions.Interactable = false
+	actions.Size = UDim2.fromScale(1, 1)
+	actions.Visible = false
+	actions.Parent = gui
+	actionFrame = actions
 	addComputerNav(tray, "ComputerSettingsButton", "computerSettings", 20, "settings", function()
 		showComputerPage("Settings")
 	end)
@@ -3097,6 +3256,13 @@ local function ensureRail(): ScrollingFrame
 			UiKit.setComputerOpen(false)
 		else
 			applyRailActive()
+		end
+		actions.Visible = actionTilesShown()
+	end)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		local m = railMetrics
+		if m then
+			updateKeyCaps(m.compact)
 		end
 	end)
 	UiKit.onLayout(gui, function(m)
@@ -3123,6 +3289,49 @@ function UiKit.addRailButton(name: string, textKey: string, order: number, iconN
 	railButton:GetPropertyChangedSignal("Visible"):Connect(applyRail)
 	applyRail()
 	return railButton
+end
+
+-- CM2-UIREF-HUD: a square action tile in the centred row at the bottom of the screen (order sorts the row).
+-- It starts hidden; its owner shows it. A key cap sits on its corner while the preferred input is a keyboard.
+function UiKit.addActionTile(
+	name: string,
+	textKey: string,
+	order: number,
+	iconName: string,
+	key: Enum.KeyCode?
+): TextButton
+	ensureRail()
+	local frame = actionFrame :: Frame
+	local button = UiKit.button(frame, name, UiKit.localized(textKey), colors.Panel)
+	UiKit.setButtonKind(button, "card")
+	button.LayoutOrder = order
+	button.FontFace = UiTheme.fontFace("Title")
+	button.TextColor3 = colors.DarkText
+	button.TextYAlignment = Enum.TextYAlignment.Bottom
+	button.Visible = false
+	local cap = Instance.new("TextLabel")
+	cap.Name = "KeyCap"
+	cap.AutoLocalize = false
+	cap.AnchorPoint = Vector2.new(1, 0)
+	cap.Position = UDim2.new(1, 14, 0, -14)
+	cap.BackgroundColor3 = colors.Pine
+	cap.BorderSizePixel = 0
+	cap.TextColor3 = colors.Snow
+	cap.FontFace = UiTheme.fontFace("Title")
+	cap.ZIndex = zLayer.icon + 1
+	cap.Active = false
+	cap.Interactable = false
+	cap.Visible = false
+	if key ~= nil then
+		local keyText = UserInputService:GetStringForKeyCode(key)
+		cap.Text = if keyText ~= "" then keyText else key.Name
+	end
+	UiKit.corner(cap, 10)
+	cap.Parent = button
+	table.insert(actionTiles, { button = button, keyCap = cap, key = key, iconName = iconName })
+	button:GetPropertyChangedSignal("Visible"):Connect(applyRail)
+	applyRail()
+	return button
 end
 
 -- Runs the handlers of a rail button as a press would (the reminder cards use it); no-op when the button is

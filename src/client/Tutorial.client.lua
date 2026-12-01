@@ -156,6 +156,17 @@ local function lotManagerButton(): GuiObject?
 	return guiObject(tray and tray:FindFirstChild("LotManagerButton"))
 end
 
+-- The Layout action tile while it has trees to place (CM2-UIREF-HUD).
+local function layoutTile(): GuiObject?
+	local rail = playerGui:FindFirstChild("HudRailUI")
+	local actions = rail and rail:FindFirstChild("ActionTiles")
+	local tile = guiObject(actions and actions:FindFirstChild("LayoutTile"))
+	if tile ~= nil and shown(tile) and tile:GetAttribute("HasTrees") == true then
+		return tile
+	end
+	return nil
+end
+
 -- The Supplier tab button and the Order button inside the Lot Manager's Supplier page.
 local function supplierTargets(): (GuiObject?, GuiObject?)
 	local main = playerGui:FindFirstChild("ChristmasMarketUI")
@@ -377,9 +388,16 @@ local function refresh()
 		setGuiTarget(nil, false)
 		setWorldTarget(nil)
 	else
-		showBar(text, true)
-		setGuiTarget(if step == "Order" then lotManagerButton() else nil, step == "Order")
-		setWorldTarget(worldTarget)
+		local tile = if step == "Stock" then layoutTile() else nil
+		if tile ~= nil then
+			showBar(localized("tutorialLayoutTile"), true)
+			setGuiTarget(tile, true)
+			setWorldTarget(nil)
+		else
+			showBar(text, true)
+			setGuiTarget(if step == "Order" then lotManagerButton() else nil, step == "Order")
+			setWorldTarget(worldTarget)
+		end
 	end
 end
 

@@ -29,7 +29,6 @@ export type Metrics = {
 	railGap: number,
 	railTop: number,
 	railMaxHeight: number,
-	showDay: boolean,
 	topbar: Topbar,
 }
 
@@ -55,8 +54,7 @@ export type TabDef = { id: string, labelKey: string, module: string, icon: strin
 export type HudLayout = {
 	hud: Box,
 	sign: Box,
-	chips: { { id: string, box: Box } },
-	status: Box,
+	pills: { { id: string, box: Box } },
 	rail: Box,
 	railButtons: { Box },
 	railScrolls: boolean,
@@ -749,9 +747,6 @@ end
 local GAP = 8
 local BUTTON_HEIGHT = 44
 local HUD_HEIGHT = 74
-local CHIP_HEIGHT = 36
-local CHIP_GAP = 6
-local STATUS_TOP = 44 -- CHIP_HEIGHT 36 + GAP 8
 local STATUS_HEIGHT = 30
 local RAIL_SIDE_PADDING = 8
 local THUMB_RESERVE = 96
@@ -763,15 +758,159 @@ local MANAGER_MAX_HEIGHT = 912 -- mockup #s4 (CM2-UIREF-LM)
 local PHONE_MANAGER_PADDING = 6 -- PROVISIONAL (22a3c)
 local PHONE_TAB_WIDTH = 52 -- mockup #p4: icon-only tiles (CM2-UIREF-LM)
 local TAB_SCROLLBAR = 6 -- PROVISIONAL (22a3c)
--- CM2-KID2: reputation and the lot pill moved to the sign details.
-local CHIP_DEFS = {
-	{ id = "Cash", width = 116 },
-	{ id = "Day", width = 136 },
-}
-local FULL_STRIP_WIDTH = 258
 
 local function box(x: number, y: number, w: number, h: number): Box
 	return { x = x, y = y, w = math.max(0, w), h = math.max(0, h) }
+end
+
+-- CM2-UIREF-HUD (OBSERVED, mockup #s3 / #p3): the left tile column, the action tiles and the top-right pills, in px
+-- for a regular and a compact screen. The key cap sits 14 px outside the tile's top-right corner (PROVISIONAL).
+-- The compact tile, badge, text and action sizes follow the phone rule "buttons 44-52 px" (PROVISIONAL, scaled from
+-- #p3).
+UiTheme.HudTiles = {
+	regular = {
+		tile = { w = 128, h = 146 },
+		wide = { w = 270, h = 104 },
+		gap = 14,
+		rowGap = 16,
+		left = 24,
+		topScale = 0.40,
+		badge = 80,
+		wideBadge = 76,
+		badgeTop = 12,
+		widePad = 16,
+		text = 24,
+		wideText = 30,
+		action = 128,
+		actionGap = 20,
+		actionBottom = 26,
+		actionBadge = 72,
+		key = 40,
+	},
+	compact = {
+		tile = { w = 60, h = 52 },
+		wide = { w = 126, h = 50 },
+		gap = 6,
+		rowGap = 8,
+		left = 10,
+		topScale = 0.31,
+		badge = 28,
+		wideBadge = 36,
+		badgeTop = 4,
+		widePad = 8,
+		text = 14,
+		wideText = 15,
+		action = 52,
+		actionGap = 12,
+		actionBottom = 10,
+		actionBadge = 28,
+		key = 0,
+	},
+}
+UiTheme.HudPills = {
+	order = { "Cash", "Reputation", "Lot", "Day" },
+	regular = {
+		width = 300,
+		cash = 80,
+		row = 62,
+		gap = 10,
+		right = 20,
+		top = 14,
+		badge = 56,
+		rowBadge = 44,
+		cashText = 44,
+		labelText = 22,
+		valueText = 30,
+	},
+	compact = {
+		width = 156,
+		cash = 42,
+		row = 32,
+		gap = 5,
+		right = 8,
+		top = 6,
+		badge = 30,
+		rowBadge = 24,
+		cashText = 23,
+		labelText = 12,
+		valueText = 16,
+	},
+}
+
+local function hudTiles(m: Metrics)
+	return if m.compact then UiTheme.HudTiles.compact else UiTheme.HudTiles.regular
+end
+
+local function hudPills(m: Metrics)
+	return if m.compact then UiTheme.HudPills.compact else UiTheme.HudPills.regular
+end
+
+-- Px from the screen edge that the tile column and the pill stack reach, plus the gap: the toast row and the
+-- tutorial bar fit between them.
+local function hudSide(m: Metrics): number
+	local tiles, pills = hudTiles(m), hudPills(m)
+	return math.max(tiles.left + tiles.wide.w, pills.right + pills.width) + GAP
+end
+
+-- A5: the HUD (tile column, pills, action tiles) hides behind the Lot Manager, the base layer (save picker) and
+-- every dialog panel of `UiTheme.Dialogs` (mockup #s1, #s2, #s4 show windows without it). Stocking, the break area,
+-- the join pad and the offer keep it.
+function UiTheme.hudHiddenBy(managerOpen: boolean, baseLayer: boolean, held: string?): boolean
+	return managerOpen or baseLayer or (held ~= nil and UiTheme.Dialogs[held] ~= nil)
+end
+
+-- The left tile column: rows of two squares, a "Wide" fills a row. `column` is a screen box, the tiles are
+-- relative to it. The column keeps the margin from the top and the bottom (phones also the thumbstick reserve).
+function UiTheme.tileColumnLayout(m: Metrics, shapes: { string }): { column: Box, tiles: { Box } }
+	local c = hudTiles(m)
+	local tiles: { Box } = {}
+	local y = 0
+	local width = 0
+	local rowHeight = 0
+	local pending = 0 -- squares in the open row
+	local function closeRow()
+		if pending > 0 then
+			y += rowHeight + c.rowGap
+			width = math.max(width, pending * c.tile.w + (pending - 1) * c.gap)
+			pending = 0
+			rowHeight = 0
+		end
+	end
+	for index, shape in ipairs(shapes) do
+		if shape == "Wide" then
+			closeRow()
+			tiles[index] = box(0, y, c.wide.w, c.wide.h)
+			width = math.max(width, c.wide.w)
+			y += c.wide.h + c.rowGap
+		else
+			tiles[index] = box(pending * (c.tile.w + c.gap), y, c.tile.w, c.tile.h)
+			rowHeight = c.tile.h
+			pending += 1
+			if pending == 2 then
+				closeRow()
+			end
+		end
+	end
+	closeRow()
+	local height = math.max(0, y - c.rowGap)
+	local reserve = if m.compact then THUMB_RESERVE else 0
+	local top = math.max(m.margin, math.min(math.floor(m.height * c.topScale), m.height - m.margin - reserve - height))
+	return { column = box(c.left, top, width, height), tiles = tiles }
+end
+
+-- `count` action tiles in a centred row at the bottom of the screen (screen boxes).
+function UiTheme.actionTileLayout(m: Metrics, count: number): { Box }
+	local c = hudTiles(m)
+	local n = math.max(0, math.floor(count))
+	local boxes: { Box } = {}
+	local rowWidth = n * c.action + math.max(0, n - 1) * c.actionGap
+	-- The row never starts under the left tile column.
+	local x0 = math.max(math.floor((m.width - rowWidth) / 2), c.left + c.wide.w + GAP)
+	for index = 1, n do
+		boxes[index] =
+			box(x0 + (index - 1) * (c.action + c.actionGap), m.height - c.actionBottom - c.action, c.action, c.action)
+	end
+	return boxes
 end
 
 -- Px the festive frame reaches outside a window on this screen.
@@ -826,72 +965,29 @@ function UiTheme.metrics(width: number, height: number, topbar: Topbar?): Metric
 		railGap = railGap,
 		railTop = railTop,
 		railMaxHeight = math.max(0, h - railTop - margin - reserve),
-		showDay = w >= railWidth + 2 * margin + RAIL_SIDE_PADDING + FULL_STRIP_WIDTH,
 		topbar = bar,
 	}
 end
 
 function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
-	local chips: { { id: string, box: Box } } = {}
-	local x = 0
-	for _, def in ipairs(CHIP_DEFS) do
-		if def.id ~= "Day" or m.showDay then
-			table.insert(chips, { id = def.id, box = box(x, 0, def.width, CHIP_HEIGHT) })
-			x += def.width + CHIP_GAP
-		end
-	end
-	local stripWidth = x - CHIP_GAP
-	local side = UiTheme.signOutset(m.compact)
-	local hudX = m.width - m.margin - side - stripWidth
-	local below = m.margin
-	local raised = m.margin + side - m.topbar.rise
-	local canRise = m.topbar.rise > 0 and hudX - side >= m.topbar.left + GAP and m.width - m.margin <= m.topbar.right
-	local hud = box(hudX, if canRise then raised else below, stripWidth, HUD_HEIGHT)
-	local sign = box(hud.x - side, hud.y - side, hud.w + 2 * side, hud.h + side + UiTheme.Festive.signOutsetBottom)
-
-	local count = math.max(0, math.floor(railButtons))
-	local content = if count > 0 then count * BUTTON_HEIGHT + (count - 1) * m.railGap else 0
-	local cell = m.railWidth - RAIL_SCROLLBAR
-	local step = BUTTON_HEIGHT + m.railGap
-	local inset = UiTheme.RailInset
-	-- A compact rail that would scroll keeps no inset; a short one keeps its strokes inside the rail.
-	if m.compact and content + 2 * UiTheme.RailInset > m.railMaxHeight then
-		inset = 0
-	end
-	local railScrolls = content + 2 * inset > m.railMaxHeight
-	-- A scrolling desktop rail shows its bar: keep the grown stroke clear of it with a right inset.
-	local buttonWidth = cell - inset - (if railScrolls and not m.compact then inset else 0)
-	local railButtonBoxes: { Box } = {}
-	for index = 1, count do
-		railButtonBoxes[index] = box(inset, inset + (index - 1) * step, buttonWidth, BUTTON_HEIGHT)
-	end
-	local rail = box(m.margin, m.railTop, m.railWidth, math.min(content + 2 * inset, m.railMaxHeight))
-
-	-- CM2-UVF13: on phones the buttons that do not fit above the thumbstick go right of row 1.
-	if m.compact and railScrolls then
-		local rows = math.max(1, math.floor((m.railMaxHeight + m.railGap) / step))
-		local extra = count - rows
-		local startX = cell + m.railGap
-		if extra > 0 then
-			local room = hud.x - GAP - m.margin - startX - extra * m.railGap + m.railGap
-			local ow = math.min(cell, math.floor(room / extra))
-			if ow >= RAIL_OVERFLOW_MIN_WIDTH then
-				for k = 1, extra do
-					railButtonBoxes[rows + k] = box(startX + (k - 1) * (ow + m.railGap), 0, ow, BUTTON_HEIGHT)
-				end
-				rail = box(
-					m.margin,
-					m.railTop,
-					startX + extra * ow + (extra - 1) * m.railGap,
-					rows * BUTTON_HEIGHT + (rows - 1) * m.railGap
-				)
-				railScrolls = false
-			end
-		end
+	-- CM2-UIREF-HUD: the pill stack top-right; the sign box is the same stack.
+	local p = hudPills(m)
+	local hud = box(m.width - p.right - p.width, p.top, p.width, p.cash + 3 * p.row + 3 * p.gap)
+	local pills: { { id: string, box: Box } } = {}
+	for index, id in ipairs(UiTheme.HudPills.order) do
+		pills[index] = if index == 1
+			then { id = id, box = box(0, 0, p.width, p.cash) }
+			else { id = id, box = box(0, p.cash + p.gap + (index - 2) * (p.row + p.gap), p.width, p.row) }
 	end
 
-	local toastWidth =
-		math.max(0, math.min(TOAST_MAX_WIDTH, m.width - 2 * (m.margin + m.railWidth + RAIL_SIDE_PADDING)))
+	local squares: { string } = {}
+	for index = 1, math.max(0, math.floor(railButtons)) do
+		squares[index] = "Square"
+	end
+	local column = UiTheme.tileColumnLayout(m, squares)
+	local rail = column.column
+
+	local toastWidth = math.max(0, math.min(TOAST_MAX_WIDTH, m.width - 2 * hudSide(m)))
 	local toast = box(math.floor((m.width - toastWidth) / 2), m.margin + HUD_HEIGHT + GAP, toastWidth, BUTTON_HEIGHT)
 	local actionBar =
 		box(math.floor(m.width * 0.40), m.height - m.margin - BUTTON_HEIGHT, math.floor(m.width * 0.35), BUTTON_HEIGHT)
@@ -912,13 +1008,12 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 
 	return {
 		hud = hud,
-		sign = sign,
-		chips = chips,
-		status = box(0, STATUS_TOP, stripWidth, STATUS_HEIGHT),
+		sign = hud,
+		pills = pills,
 		rail = rail,
-		railButtons = railButtonBoxes,
-		railScrolls = railScrolls,
-		railCanvas = if railScrolls then content + 2 * inset else rail.h,
+		railButtons = column.tiles,
+		railScrolls = false,
+		railCanvas = rail.h,
 		toast = toast,
 		actionBar = actionBar,
 		manager = manager,
@@ -987,15 +1082,12 @@ function UiTheme.computerTrayLayout(m: Metrics, rail: Box, count: number): TrayL
 	return { tray = box(x0, y, w, h), buttons = buttons }
 end
 
--- CM2-KID2: the details frame under the status sign (screen box); its children are relative to the frame.
-function UiTheme.signDetailsLayout(m: Metrics): { frame: Box, reputation: Box, lot: Box, status: Box }
+-- CM2-UIREF-HUD: the details frame under the pill stack (screen box); the status line is relative to the frame.
+function UiTheme.signDetailsLayout(m: Metrics): { frame: Box, status: Box }
 	local l = UiTheme.hudLayout(m, 0)
-	local pad = 8
 	return {
-		frame = box(l.hud.x, l.sign.y + l.sign.h + GAP, l.hud.w, 2 * pad + CHIP_HEIGHT + GAP + STATUS_HEIGHT),
-		reputation = box(pad, pad, 72, CHIP_HEIGHT),
-		lot = box(pad + 72 + CHIP_GAP, pad, 100, CHIP_HEIGHT),
-		status = box(pad, pad + CHIP_HEIGHT + GAP, l.hud.w - 2 * pad, STATUS_HEIGHT),
+		frame = box(l.hud.x, l.hud.y + l.hud.h + GAP, l.hud.w, 16 + STATUS_HEIGHT),
+		status = box(8, 8, l.hud.w - 16, STATUS_HEIGHT),
 	}
 end
 
@@ -1061,6 +1153,11 @@ function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
 		frame = box(frame.x, hud.rail.y + hud.rail.h + o, w, h)
 		grown = box(frame.x - o, frame.y - o, frame.w + 2 * o, frame.h + 2 * o)
 	end
+	-- The pill stack reaches down over the toast row on narrow screens: drop below it, once.
+	if UiTheme.overlaps(grown, hud.sign) then
+		frame = box(frame.x, hud.sign.y + hud.sign.h + GAP + o, w, h)
+		grown = box(frame.x - o, frame.y - o, frame.w + 2 * o, frame.h + 2 * o)
+	end
 	if not UiTheme.inside(grown, m.width, m.height) then
 		return nil
 	end
@@ -1104,16 +1201,17 @@ end
 function UiTheme.tutorialBarLayout(m: Metrics, docked: boolean?): TutorialBarLayout
 	local config = UiTheme.TutorialBar
 	local p = config.padding
+	local hud = UiTheme.hudLayout(m, 0).hud
 	if docked == true and m.compact then
 		local dockedWidth = config.skipWidth + 2 * p
 		return {
-			frame = box(m.width - m.margin - dockedWidth, m.margin + HUD_HEIGHT + GAP, dockedWidth, config.height),
+			frame = box(m.width - m.margin - dockedWidth, hud.y + hud.h + GAP, dockedWidth, config.height),
 			text = box(p, p, 0, BUTTON_HEIGHT),
 			skip = box(p, p, config.skipWidth, BUTTON_HEIGHT),
 			showText = false,
 		}
 	end
-	local w = math.min(config.maxWidth, m.width - 2 * (m.margin + m.railWidth + RAIL_SIDE_PADDING))
+	local w = math.min(config.maxWidth, m.width - 2 * hudSide(m))
 	return {
 		frame = box(math.floor((m.width - w) / 2), m.margin + HUD_HEIGHT + GAP + BUTTON_HEIGHT + GAP, w, config.height),
 		text = box(p, p, w - 3 * p - config.skipWidth, BUTTON_HEIGHT),
@@ -1546,7 +1644,15 @@ function UiTheme.stockingBarLayout(m: Metrics): StockingBarLayout
 	local unit = math.floor((w - 2 * STOCKING_PADDING - 5 * STOCKING_GAP) / 6)
 	row(STOCKING_TOP_ROW, if m.compact then 58 else 52, unit)
 	row(STOCKING_BOTTOM_ROW, if m.compact then 106 else 102, unit)
-	local x = if m.compact then math.floor(0.3 * m.width) else math.floor((m.width - w) / 2)
+	local x: number
+	if m.compact then
+		-- The bar ends left of the pill stack and starts right of the tile column.
+		local tiles, pills = UiTheme.HudTiles.compact, UiTheme.HudPills.compact
+		local columnEnd = tiles.left + tiles.wide.w + GAP
+		x = math.max(columnEnd, math.min(math.floor(0.3 * m.width), m.width - pills.right - pills.width - GAP - w))
+	else
+		x = math.floor((m.width - w) / 2)
+	end
 	return {
 		frame = clampedBox(x, m.height - m.margin - 154 - (if m.compact then 0 else STOCKING_DESKTOP_LIFT), w, 154),
 		header = if m.compact then clampedBox(8, 4, w - 16, 18) else clampedBox(8, 8, w - 16, 20),

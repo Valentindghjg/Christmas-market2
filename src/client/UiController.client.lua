@@ -1,6 +1,6 @@
 --!strict
--- HUD shell (CM2-40): the status sign (cash, day, company), its details (reputation, lot status, full
--- save line) and the one goal slot (CM2-KID2), the lot computer's Lot Manager button, and the summary
+-- HUD shell (CM2-40): the pills (cash, reputation, lot status, day), their details (full save line) and
+-- the one goal slot (CM2-KID2), the lot computer's Lot Manager button, and the summary
 -- poll. It only sends validated requests and renders responses; the Supplier tab lives in
 -- LotManagerTabs/SupplierTab.
 local Lighting = game:GetService("Lighting")
@@ -23,53 +23,75 @@ local localizedFormat = UiKit.localizedFormat
 
 local gui = UiKit.screenGui("ChristmasMarketUI", 10)
 
+-- CM2-UIREF-HUD (mockup #s3 / #p3): the HUD is a stack of four pills top-right (cash, reputation, lot, day), a
+-- transparent frame. A tap on the stack opens the details with the full save line.
 local hud = Instance.new("Frame")
 hud.Name = "Hud"
-hud.BackgroundColor3 = UiKit.Colors.Panel
-hud.BackgroundTransparency = 0
+hud.BackgroundTransparency = 1
 hud.BorderSizePixel = 0
 hud.Parent = gui
 
--- CM2-VIBE4e: the HUD is a wooden status sign with a snow cap; the wood ring sits outside the box except 4 px
--- at the bottom (clear of the toast row). The outset follows the compact state (UiKit.festive reads this table
--- on every re-layout of the frame).
-local CHIP_MIN_TEXT = 12
-local festiveOptions = {
-	garland = false,
-	outset = UiTheme.Festive.ring,
-	outsetBottom = UiTheme.Festive.signOutsetBottom,
-}
-local function updateSignOutset(compact: boolean)
-	festiveOptions.outset = UiTheme.signOutset(compact)
-end
-do
-	local size = gui.AbsoluteSize
-	updateSignOutset(UiTheme.metrics(size.X, size.Y).compact)
-end
-UiKit.festive(hud, festiveOptions)
+local PILL_MIN_TEXT = 8
+local PILL_ICONS: { [string]: string } = { Cash = "cash", Reputation = "reputation", Lot = "store", Day = "clock" }
 
--- Chip text is the player's own numbers or a status word; cash and reputation are never
--- auto-translated. A chip is plain scaled text on the sign.
-local function chip(name: string, text: string, playerText: boolean): TextLabel
-	local value = UiKit.label(hud, name, text, UiTheme.TextSize.Chip, playerText)
+type Pill = { frame: Frame, badge: Frame, title: TextLabel? }
+local pills: { [string]: Pill } = {}
+
+local function newPill(id: string): Pill
+	local frame = Instance.new("Frame")
+	frame.Name = id .. "Pill"
+	frame.BackgroundColor3 = UiKit.Colors.Row
+	frame.BorderSizePixel = 0
+	frame.Parent = hud
+	UiKit.card(frame)
+	local badge = UiKit.iconBadge(
+		frame,
+		PILL_ICONS[id],
+		UiTheme.HudPills.regular.rowBadge,
+		if id == "Lot" then "Pine" else "Gold"
+	)
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	local pill: Pill = { frame = frame, badge = badge, title = nil }
+	pills[id] = pill
+	return pill
+end
+
+-- A pill text is the player's own numbers or a status word: plain scaled text, never auto-translated for numbers.
+local function pillLabel(parent: Instance, name: string, text: string, playerText: boolean): TextLabel
+	local value = UiKit.label(parent, name, text, UiTheme.TextSize.Chip, playerText)
 	value.BackgroundTransparency = 1
-	value.TextXAlignment = Enum.TextXAlignment.Center
 	value.TextScaled = true
 	local constraint = Instance.new("UITextSizeConstraint")
-	constraint.Name = "ChipSize"
+	constraint.Name = "PillSize"
 	constraint.MaxTextSize = UiTheme.TextSize.Chip
-	constraint.MinTextSize = CHIP_MIN_TEXT
+	constraint.MinTextSize = PILL_MIN_TEXT
 	constraint.Parent = value
 	return value
 end
+
+local function pillTitle(pill: Pill, name: string, key: string)
+	local title = pillLabel(pill.frame, name, localized(key), false)
+	title.TextColor3 = UiKit.Colors.Muted
+	pill.title = title
+end
+
+local cashPill = newPill("Cash")
+local reputationPill = newPill("Reputation")
+local lotPill = newPill("Lot")
+local dayPill = newPill("Day")
+
 -- CashLabel is named so playtests can compare the HUD cash with the server cash (CM2-S2).
-local cashLabel = chip("CashLabel", localized("loading"), true)
-local reputationLabel = chip("ReputationLabel", localized("loading"), true)
-local dayLabel = chip("DayLabel", localized("hudDayUnknown"), false)
-local lotStatusLabel = chip("LotStatusLabel", localized("hudLotClosed"), false)
-UiKit.setIcon(cashLabel, "cash", "left", true, "Primary")
-UiKit.setIcon(reputationLabel, "reputation", "left", true, "Primary")
-UiKit.setIcon(dayLabel, "clock", "left", true, "Primary")
+local cashLabel = pillLabel(cashPill.frame, "CashLabel", localized("loading"), true)
+pillTitle(reputationPill, "ReputationTitle", "hudReputationTitle")
+local reputationLabel = pillLabel(reputationPill.frame, "ReputationLabel", localized("loading"), true)
+pillTitle(lotPill, "LotTitle", "hudYourLot")
+local lotStatusLabel = pillLabel(lotPill.frame, "LotStatusLabel", localized("hudLotClosed"), false)
+local dayLabel = pillLabel(dayPill.frame, "DayLabel", localized("hudDayUnknown"), false)
+for _, value in { cashLabel, reputationLabel, dayLabel } do
+	value.TextXAlignment = Enum.TextXAlignment.Right
+	value.TextColor3 = UiKit.Colors.GoldText
+end
+lotStatusLabel.TextXAlignment = Enum.TextXAlignment.Center
 -- The Open pill is read-only: it mirrors CompanyReady and CompanyError (Valid open, Gold paused, Muted closed).
 lotStatusLabel.BackgroundTransparency = 0
 UiKit.corner(lotStatusLabel, UiTheme.CornerRadius.Button)
@@ -90,12 +112,8 @@ local openDotCorner = Instance.new("UICorner")
 openDotCorner.CornerRadius = UDim.new(0.5, 0)
 openDotCorner.Parent = openDot
 openDot.Parent = lotStatusLabel
-local chipLabels: { [string]: TextLabel } = {
-	Cash = cashLabel,
-	Day = dayLabel,
-}
 
--- CM2-KID2: reputation, the lot pill and the full status line wait under the sign until it is tapped.
+-- CM2-KID2: the full status line waits under the pills until they are tapped.
 local details = Instance.new("Frame")
 details.Name = "SignDetails"
 details.BackgroundColor3 = UiKit.Colors.Panel
@@ -104,8 +122,6 @@ details.Active = true
 details.Visible = false
 UiKit.corner(details, UiTheme.CornerRadius.Panel)
 details.Parent = gui
-reputationLabel.Parent = details
-lotStatusLabel.Parent = details
 
 local STATUS_MAX_TEXT = UiTheme.TextSize.Small
 local STATUS_MIN_TEXT = 10
@@ -130,10 +146,9 @@ local function statusLine(parent: Instance, name: string, text: string): TextLab
 	statusInset.Parent = label
 	return label
 end
-local status = statusLine(hud, "SaveStatus", "Christmas Market 2")
 local detailStatus = statusLine(details, "DetailStatus", "")
 
--- A tap anywhere on the sign opens the details.
+-- A tap anywhere on the pills opens the details.
 local signTap = Instance.new("TextButton")
 signTap.Name = "SignTap"
 signTap.Text = ""
@@ -212,9 +227,9 @@ local function updateGoal()
 		and hud.Visible
 end
 
--- Details open only on a ready save with the sign shown and no modal; they close after a while.
+-- Details open with the pills shown and no modal (also before CompanyReady); they close after a while.
 local function setDetailsOpen(open: boolean)
-	if open and (player:GetAttribute("CompanyReady") ~= true or UiKit.heldModal() ~= nil or not hud.Visible) then
+	if open and (UiKit.heldModal() ~= nil or not hud.Visible) then
 		return
 	end
 	if detailsOpen == open then
@@ -236,9 +251,11 @@ local function setDetailsOpen(open: boolean)
 	updateMiniCards()
 end
 
--- On a phone the open Lot Manager covers the middle of the safe area (70 % x 80 %), so the HUD and the rail step aside.
+-- The open Lot Manager, the save picker and the dialog panels (shop, quests, advent, event, finder, team, music)
+-- are shown without the HUD, so the pills, the rail and the action tiles step aside on every screen
+-- (CM2-UIREF-HUD D4, A5).
 local function updateChrome()
-	local hide = managerOpen and currentMetrics.compact
+	local hide = UiTheme.hudHiddenBy(managerOpen, UiKit.baseLayerOpen(), UiKit.heldModal())
 	hud.Visible = not hide
 	UiKit.setRailHidden(hide)
 	if hide then
@@ -333,7 +350,7 @@ UiKit.onModalsChanged(function()
 	if UiKit.heldModal() ~= nil then
 		setDetailsOpen(false)
 	end
-	updateGoal()
+	updateChrome()
 end)
 UiKit.onComputerToggled(function(open: boolean)
 	if open then
@@ -359,32 +376,61 @@ local manager = LotManager.new(gui, context, function(open: boolean)
 	updateChrome()
 end)
 
+-- Positions the parts of one pill; `placed` is its box relative to the Hud.
+local function layoutPill(id: string, placed: UiTheme.Box, m: UiTheme.Metrics)
+	local p = if m.compact then UiTheme.HudPills.compact else UiTheme.HudPills.regular
+	local pill = pills[id]
+	local size = if id == "Cash" then p.badge else p.rowBadge
+	local pad = math.floor((placed.h - size) / 2)
+	pill.frame.Position = UDim2.fromOffset(placed.x, placed.y)
+	pill.frame.Size = UDim2.fromOffset(placed.w, placed.h)
+	pill.badge.Size = UDim2.fromOffset(size, size)
+	pill.badge.Position = UDim2.new(0, pad, 0.5, 0)
+	local textLeft = 2 * pad + size
+	local function put(label: TextLabel, x: number, w: number, maxText: number)
+		label.Position = UDim2.fromOffset(x, 0)
+		label.Size = UDim2.fromOffset(math.max(0, w), placed.h)
+		local constraint = label:FindFirstChild("PillSize")
+		if constraint and constraint:IsA("UITextSizeConstraint") then
+			constraint.MaxTextSize = maxText
+		end
+	end
+	if id == "Cash" then
+		put(cashLabel, textLeft, placed.w - textLeft - pad, p.cashText)
+	elseif id == "Day" then
+		put(dayLabel, textLeft, placed.w - textLeft - pad, p.valueText)
+	elseif id == "Reputation" then
+		local valueWidth = math.floor(placed.w * 0.28)
+		put(reputationLabel, placed.w - pad - valueWidth, valueWidth, p.valueText)
+		put(pill.title :: TextLabel, textLeft, placed.w - textLeft - pad - valueWidth, p.labelText)
+	else
+		local tagWidth = math.floor(placed.w * 0.38)
+		local tagHeight = placed.h - 2 * pad
+		lotStatusLabel.AnchorPoint = Vector2.new(1, 0.5)
+		lotStatusLabel.Position = UDim2.new(1, -pad, 0.5, 0)
+		lotStatusLabel.Size = UDim2.fromOffset(tagWidth, tagHeight)
+		local constraint = lotStatusLabel:FindFirstChild("PillSize")
+		if constraint and constraint:IsA("UITextSizeConstraint") then
+			constraint.MaxTextSize = p.labelText
+		end
+		local dot = if m.compact then 6 else 8
+		openDot.Size = UDim2.fromOffset(dot, dot)
+		openDot.Position = UDim2.new(0, if m.compact then 5 else 10, 0.5, 0)
+		put(pill.title :: TextLabel, textLeft, placed.w - textLeft - 2 * pad - tagWidth, p.labelText)
+	end
+end
+
 UiKit.onLayout(gui, function(m)
 	currentMetrics = m
-	updateSignOutset(m.compact)
 	local layout = UiTheme.hudLayout(m, 0)
 	hud.Position = UDim2.fromOffset(layout.hud.x, layout.hud.y)
 	hud.Size = UDim2.fromOffset(layout.hud.w, layout.hud.h)
-	local shown: { [string]: boolean } = {}
-	for _, placed in ipairs(layout.chips) do
-		local label = chipLabels[placed.id]
-		shown[placed.id] = true
-		label.Visible = true
-		label.Position = UDim2.fromOffset(placed.box.x, placed.box.y)
-		label.Size = UDim2.fromOffset(placed.box.w, placed.box.h)
+	for _, placed in ipairs(layout.pills) do
+		layoutPill(placed.id, placed.box, m)
 	end
-	for id, label in pairs(chipLabels) do
-		if not shown[id] then
-			label.Visible = false
-		end
-	end
-	status.Position = UDim2.fromOffset(layout.status.x, layout.status.y)
-	status.Size = UDim2.fromOffset(layout.status.w, layout.status.h)
 	local detailsLayout = UiTheme.signDetailsLayout(m)
 	local placements: { [GuiObject]: UiTheme.Box } = {
 		[details] = detailsLayout.frame,
-		[reputationLabel] = detailsLayout.reputation,
-		[lotStatusLabel] = detailsLayout.lot,
 		[detailStatus] = detailsLayout.status,
 		[goalSlot] = layout.toast,
 	}
@@ -402,9 +448,8 @@ local function updateReady()
 	local ready = player:GetAttribute("CompanyReady") == true
 	local errorCode = player:GetAttribute("CompanyError")
 	-- The ready lines carry a save name or a username and must not be auto-translated.
-	status.AutoLocalize = not ready
 	detailStatus.AutoLocalize = not ready
-	-- The sign names the company only; the details carry the full line (CM2-KID2).
+	-- The company name goes to the Lot Manager; the details carry the full line (CM2-KID2).
 	local company: string
 	local line: string
 	if ready and player:GetAttribute("ActiveSaveRole") == "Member" then
@@ -430,7 +475,6 @@ local function updateReady()
 		end
 		company = line
 	end
-	status.Text = company
 	manager.setCompany(if ready then company else "")
 	detailStatus.Text = line
 	lotStatusLabel.Text = if ready

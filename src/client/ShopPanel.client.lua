@@ -42,6 +42,9 @@ local ERROR_KEYS: { [string]: string } = {
 
 local gui = UiKit.screenGui("ShopUI", 15)
 local shopButton = UiKit.addRailButton("ShopButton", "shopButton", 20, "shop")
+-- CM2-UIREF-HUD: the wide tile under Shop and Quests opens the shop on the passes.
+local gamepassButton = UiKit.addRailButton("GamepassButton", "gamepassButton", 32, "gift")
+gamepassButton:SetAttribute("TileShape", "Wide")
 
 local panel = Instance.new("Frame")
 panel.Name = "ShopPanel"
@@ -217,6 +220,7 @@ end
 
 local function render()
 	clearRows()
+	panel:SetAttribute("Category", selected)
 	for _, id in ipairs(ShopConfig.Categories) do
 		categoryButtons[id].BackgroundColor3 = if id == selected then SELECTED else SAND
 		UiKit.setSelected(categoryButtons[id], id == selected)
@@ -298,11 +302,11 @@ local function startCountdown(token: number)
 	end)
 end
 
-local function open()
+local function open(category: string?)
 	UiKit.claimModal("Shop", close)
 	openToken += 1
 	panel.Visible = true
-	selected = "Starter"
+	selected = category or "Starter"
 	catalog = nil
 	boostLeft = 0
 	updateBoostLabel()
@@ -335,9 +339,21 @@ UiKit.onActivated(shopButton, function()
 	end
 end)
 
+UiKit.onActivated(gamepassButton, function()
+	if panel.Visible and selected == "Passes" then
+		close()
+	elseif panel.Visible then
+		selected = "Passes"
+		render()
+	else
+		open("Passes")
+	end
+end)
+
 local function updateReady()
 	local ready = player:GetAttribute("CompanyReady") == true
 	shopButton.Visible = ready
+	gamepassButton.Visible = ready
 	if not ready and panel.Visible then
 		close()
 	end
