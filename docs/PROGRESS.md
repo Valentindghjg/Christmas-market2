@@ -20,6 +20,22 @@ Archived 2026-11-29 (entries CM2-VIBE4c, CM2-VIBE4d, CM2-VIBE4e, CM2-VIBE4f, CM2
 Archived 2026-11-29 (entries CM2-UISKIN, CM2-RAILSKIN, CM2-HANG41 Phase A and B, CM2-VIBE2B, CM2-UIPOLISH): [archive/PROGRESS_2026-11-28_to_2026-11-28_UISKIN-RAILSKIN-HANG41-VIBE2B-UIPOLISH.md](archive/PROGRESS_2026-11-28_to_2026-11-28_UISKIN-RAILSKIN-HANG41-VIBE2B-UIPOLISH.md).
 Archived 2026-11-30 (entries CM2-CLEAN1, CM2-RC6, CM2-VIBE2C, CM2-VIBE2D, CM2-RC7): [archive/PROGRESS_2026-11-29_to_2026-11-29_CLEAN1-RC6-VIBE2C-VIBE2D-RC7.md](archive/PROGRESS_2026-11-29_to_2026-11-29_CLEAN1-RC6-VIBE2C-VIBE2D-RC7.md).
 
+## 2026-12-01 CM2-SLIM run 9 (docs only; no `src` change)
+- Due: index row count (74 integer rows, 80 with letter rows) differed from 77 open backlog tasks. Index rebuilt: 77 rows, plain integers 1..77, same pick order; rows CM2-DECO2a/2b/2c merged into one row "CM2-DECO2a/2b/2c" and CM2-DECO4a/4b into one row "CM2-DECO4a/4b" (they are single backlog entries); no row added or removed otherwise; letter rows 3a-3d, 25a, 25b now plain integers. `grep -c '\[ \] \*\*'` = 77, `grep -cE '^\| [0-9]+ \|'` = 77. Set check: every open `[ ] **` ID is in the index.
+- Archived (grep by ID finds them): CM2-KID1, CM2-KID2, CM2-ONB1, CM2-ONB2 entries and PC-19 (resolved) -> `docs/archive/BACKLOG_DONE_2026-11-30_to_2026-12-01.md` (one `[x]` line each stays); three superseded RC owner entries of 2026-11-28 (RC `debc1cb`, `ce265b6`, `f181bb9`) -> `docs/archive/DECISION_LOG_2026-11-28_RC_superseded.md` with a pointer line at the top of the log.
+- Removals: none (dead files/code: every file in `src/client` and `tools` is referenced by name elsewhere, `git grep -w`). Plans of ticked tasks (KID1, KID2, ONB1, CLEAN2) stay: `src`/`tests` comments still link them.
+- Filed, not fixed: Luau files over 800 lines (UiKit 3004, WorldService 1741, StudioTestService 1595, CompanyStateService 1572, main.server 1410, Localization 1256, CustomerNpcService 1080, BusinessState 1036, StockingMode.client 896, SavePicker.client 813) are covered by CM2-SPLIT-a..d; follow-up tasks: none. DECISION_LOG stays over 60 KB (91989 B): nearly all entries are owner entries, which stay.
+| Measure | Before | After |
+|---|---|---|
+| CLAUDE_BACKLOG.md | 97347 B | 90010 B |
+| DECISION_LOG.md | 99727 B | 91989 B |
+| BACKLOG_INDEX.md | 10018 B | about the same |
+| PROGRESS.md | about 20.6 KB | grows by this entry |
+| Agents read per task (CLAUDE.md 8062 + backlog + 60 KB log tail) | 165409 B | 158072 B |
+| Lines src / tests / docs (tracked) | 43877 / 35889 / 22550 | unchanged src/tests; docs about the same |
+Ten largest text files after: archive BACKLOG_DONE_2026-11-22_to_2026-11-25 136778, archive DECISION_LOG_2026-11-19_to_2026-11-23 114176, UiKit.lua 100711, DECISION_LOG 91989, CLAUDE_BACKLOG 90010, archive BACKLOG_DONE_2026-11-21_to_2026-11-25 76055, UiTheme_Test 71392, Localization 63513, WorldService 61283, CompanyStateService 57488.
+- Checks: `lune run tools/check.luau --fix` CHECK PASS stylua=ok selene=ok tests=956/956 rojo=ok (count unchanged). Studio not needed.
+
 ## 2026-11-29 RELEASED; single-place release rule (docs only, planner)
 - Released ~01:30 (relayed by Basechat, which acted on the owner's instruction): RC7 `8033c74` (`release.project.json` build, `[ART] 67/0/0`, no test code) published via Open Cloud to place 92354134900807 as versionNumber 320 (HTTP 200). Public for 16+ (Manage audience → "Publish on Roblox"); the under-16 fee (1,000 Robux) was not paid.
 - Owner steps left (RELEASE_CHECKLIST B7): delete the API key "CM2 Place Publish" (expires 2026-12-29; local key file already deleted), archive an accidental second private experience (universe 10779671861), upload `assets/marketing/icon_symbol_512.png`, set devices (B5.5).
