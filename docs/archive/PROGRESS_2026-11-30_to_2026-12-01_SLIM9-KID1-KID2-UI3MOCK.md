@@ -1,0 +1,41 @@
+# Progress log archive (2026-11-30 to 2026-12-01)
+
+## 2026-12-01 CM2-SLIM run 9 (docs only; no `src` change)
+- Due: index row count (74 integer rows, 80 with letter rows) differed from 77 open backlog tasks. Index rebuilt: 77 rows, plain integers 1..77, same pick order; rows CM2-DECO2a/2b/2c merged into one row "CM2-DECO2a/2b/2c" and CM2-DECO4a/4b into one row "CM2-DECO4a/4b" (they are single backlog entries); no row added or removed otherwise; letter rows 3a-3d, 25a, 25b now plain integers. `grep -c '\[ \] \*\*'` = 77, `grep -cE '^\| [0-9]+ \|'` = 77. Set check: every open `[ ] **` ID is in the index.
+- Archived (grep by ID finds them): CM2-KID1, CM2-KID2, CM2-ONB1, CM2-ONB2 entries and PC-19 (resolved) -> `docs/archive/BACKLOG_DONE_2026-11-30_to_2026-12-01.md` (one `[x]` line each stays); three superseded RC owner entries of 2026-11-28 (RC `debc1cb`, `ce265b6`, `f181bb9`) -> `docs/archive/DECISION_LOG_2026-11-28_RC_superseded.md` with a pointer line at the top of the log.
+- Removals: none (dead files/code: every file in `src/client` and `tools` is referenced by name elsewhere, `git grep -w`). Plans of ticked tasks (KID1, KID2, ONB1, CLEAN2) stay: `src`/`tests` comments still link them.
+- Filed, not fixed: Luau files over 800 lines (UiKit 3004, WorldService 1741, StudioTestService 1595, CompanyStateService 1572, main.server 1410, Localization 1256, CustomerNpcService 1080, BusinessState 1036, StockingMode.client 896, SavePicker.client 813) are covered by CM2-SPLIT-a..d; follow-up tasks: none. DECISION_LOG stays over 60 KB (91989 B): nearly all entries are owner entries, which stay.
+| Measure | Before | After |
+|---|---|---|
+| CLAUDE_BACKLOG.md | 97347 B | 90010 B |
+| DECISION_LOG.md | 99727 B | 91989 B |
+| BACKLOG_INDEX.md | 10018 B | about the same |
+| PROGRESS.md | about 20.6 KB | grows by this entry |
+| Agents read per task (CLAUDE.md 8062 + backlog + 60 KB log tail) | 165409 B | 158072 B |
+| Lines src / tests / docs (tracked) | 43877 / 35889 / 22550 | unchanged src/tests; docs about the same |
+Ten largest text files after: archive BACKLOG_DONE_2026-11-22_to_2026-11-25 136778, archive DECISION_LOG_2026-11-19_to_2026-11-23 114176, UiKit.lua 100711, DECISION_LOG 91989, CLAUDE_BACKLOG 90010, archive BACKLOG_DONE_2026-11-21_to_2026-11-25 76055, UiTheme_Test 71392, Localization 63513, WorldService 61283, CompanyStateService 57488.
+- Checks: `lune run tools/check.luau --fix` CHECK PASS stylua=ok selene=ok tests=956/956 rojo=ok (count unchanged). Studio not needed.
+
+## 2026-11-30 CM2-KID1 Start in two taps (tier L, plan `docs/plans/CM2-KID1.md`, Amendments 1-4)
+- The server resumes the last-played save (0 taps) or makes/picks a first save; a first start taps a glowing lot or gets the nearest after 8 s (client timer, same `Save.Play` as a tap); "Join friend" number pad. No new remote, `preferPlotId` server-only, save creation re-checked in the transform, hooks Studio-only. CHECK PASS stylua=ok selene=ok tests=952/952 rojo=ok. First review: RE-PLAN ("Saves" button could stay hidden after a resume) -> Amendment 4.
+- Planner rulings, deviating from the ticket: a new player already gets "Tree Lot 1"; auto-created saves use the "Tree Lot N" GameConfig format, not a string key (stored save data, name-filtered for others); the lot tap on auto-start is only for a never-played save, a `PlotPickSaveId` arrival gets it for any save (Amendment 4); a resume without a free lot takes the existing ServerFull/teleport path at join.
+- Studio (playtester): full run steps=82 pass=82 fail=0 skip=0 PASS (incl. 80, 81); after Amendment 2 smoke + 81 14/14; after Amendment 4 smoke 13/13. M1-M5 PASS (desktop, 666x374, 667x317; the faulty M5 top-bar check re-run per Amendment 3 PASS); M6.1 forced order and M6.2 cold start 3/3 PASS. Studio unit runner 946/946 vs headless 950/950 then: expected, 4 checks exist only in `tests/headless/run.luau`.
+- BLOCKED, unverified (TeleportService, two real clients): teleport join, M6.3 slow teleport (code reading only), invite-code join -> owner live checks in CM2-RC8. Fresh-player taps = 1 on a hook-made pick state, not a real no-save account (auto-create headless only). Glowing lots were out of camera view in the first phone capture (left to ONB2).
+- Observation "`startPick` set ActiveSaveId nil; Plot_02 listed free while held": by code intended, not a defect (`Save.Plots` frees the caller's own plot, CM2-PP; the hook only sets an attribute, the following `Save.Play` leaves the old save first; real join sets `StartPickSaveId` only without an active save). Console: UiSkins 54/54 pieces TimedOut (flat look) in the full run, repeated "ContentId rbxassetid://203785492 failed" (asset type mismatch); no [ChristmasMarket2] errors.
+- Queue, nothing removed (666x374): MUSIC `probe "MusicUI"` 0 PASS (Mute width not read); RAILSKIN `probe HudRailUI` and UIPOLISH `probe ""` problems=18 FAIL. Deliberate deviation from cm2-task step 3: no separate fix cycle for these failing probes; KID2 restructures the rail and carries them as Accept (e) (planner, weekly usage budget).
+
+## 2026-11-30 CM2-KID2 HUD, rail, status sign and lot computer (tier M, `febb886`, plan commit `4b77eb4`, `docs/plans/CM2-KID2.md`, Amendments 1-3)
+- Rail = Shop, Quests, Advent/Event; Lot Manager and settings at the HQ computer (new `LotComputer.client.lua`); More, Hide HUD and keys M/U gone; rail backing and garlands; daily window once per save load. CHECK PASS stylua=ok selene=ok tests=956/956 rojo=ok. No remote, save or money change; ordering only at the computer is enforced by the UI only (server check: CM2-KID2b).
+- Studio (playtester, 3 runs): smoke 13/13 PASS each. PASS: K1 (keys M/U in run 3), K2 (own computer only, free plot disabled, walk-away closes), K4, K5 (HQ tiers 1-4), pre-lot SavesButton (simulated), garlands desktop and phone, R4 daily window after rejoin (`DailyClaimable=false`), Team Close one press (run 2 needed two once; no follow-up). Phone 665x354: `probe "HudRailUI"` and `probe ""` 0 with tray Main, Settings, closed and sign details.
+- K6: tray-closed and tray-open hints PASS (run 2); with the Lot Manager open the hint bar hides (pre-KID2, expectation corrected), the `TutorialHighlight` there is NOT verified; the run 3 retest was BLOCKED (no save at step Order).
+- BLOCKED/not verified: (g) tutorial-active and reopen-after-toggle; teammate computer access with two real clients; a real join without a lot; 1024x710 (667x317 not run for KID2); screenshots taken, not saved. Probe problem `SavePickerUI/.../PlaqueText fit` (pre-existing) -> CM2-KID2a. Console: repeated "ContentId rbxassetid://203785492 failed" (asset type), no [ChristmasMarket2] errors, no UiSkins failed line in run 3.
+- Not ticked (open: the (g) cases, queued). Queue: removed CLEAN2 (Employees tab opened, `probe ""` 0, no UiKit/UiTheme error) and MUSIC (`probe "MusicUI"` 0 at 667x317 and 666x374, Mute 232x44, numeric only; both run 1, earlier rail design); RAILSKIN/UIPOLISH 666x374 probes PASS, entries stay for the rest.
+
+## 2026-11-30 CM2-KID2 ticked (docs only; playtester, HEAD `2024f00`)
+- Studio 3/3 PASS: R4 tutorial gate (done via `tutorialSet`; skip path not run), R1 reopen once, K6 highlight over `AddRecommended`. Console not read; test save left at step Order. CHECK PASS tests=956/956.
+- Not verified: two-client teammate access and a real no-lot join (RC8 live checks), skip path, 1024x710, 667x317.
+
+## 2026-12-01 UI v3 HTML mockup approved (docs only; PC-19 done)
+- Owner approved the UI v3 HTML mockup ("passt so") in place of the Figma design (Figma MCP hit its Starter-plan limit). Files: `docs/ui-mockup/` (index.html, mockup.css, bg-ground.svg, bg-aerial.svg; own design, own vector placeholder backgrounds, icons from `assets/ui/png`), `.claude/launch.json` (preview "ui-mockup"), `docs/UI_ICON_BRIEF.md`, planner edits to DECISION_LOG, UI_REFERENCE_LAYOUT, CLAUDE_BACKLOG, BACKLOG_INDEX.
+- Gate for CM2-SPAWN, CM2-UIREF-LM, CM2-UIREF-HUD is now the mockup (DECISION_LOG "UI v3 HTML mockup approved"); they wait only for their dependencies.
+- Checks: no third-party images (SVGs have no embedded raster, no reference webp); index row count unchanged from HEAD. Studio: not run, no game code changed.
