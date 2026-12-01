@@ -95,3 +95,8 @@ Archived 2026-11-30 (entries CM2-CLEAN1, CM2-RC6, CM2-VIBE2C, CM2-VIBE2D, CM2-RC
 ## 2026-11-30 CM2-KID2 ticked (docs only; playtester, HEAD `2024f00`)
 - Studio 3/3 PASS: R4 tutorial gate (done via `tutorialSet`; skip path not run), R1 reopen once, K6 highlight over `AddRecommended`. Console not read; test save left at step Order. CHECK PASS tests=956/956.
 - Not verified: two-client teammate access and a real no-lot join (RC8 live checks), skip path, 1024x710, 667x317.
+
+## 2026-12-01 UI v3 HTML mockup approved (docs only; PC-19 done)
+- Owner approved the UI v3 HTML mockup ("passt so") in place of the Figma design (Figma MCP hit its Starter-plan limit). Files: `docs/ui-mockup/` (index.html, mockup.css, bg-ground.svg, bg-aerial.svg; own design, own vector placeholder backgrounds, icons from `assets/ui/png`), `.claude/launch.json` (preview "ui-mockup"), `docs/UI_ICON_BRIEF.md`, planner edits to DECISION_LOG, UI_REFERENCE_LAYOUT, CLAUDE_BACKLOG, BACKLOG_INDEX.
+- Gate for CM2-SPAWN, CM2-UIREF-LM, CM2-UIREF-HUD is now the mockup (DECISION_LOG "UI v3 HTML mockup approved"); they wait only for their dependencies.
+- Checks: no third-party images (SVGs have no embedded raster, no reference webp); index row count unchanged from HEAD. Studio: not run, no game code changed.

@@ -1,1 +1,0 @@
-Erinnerung für Valentin (offen seit 2026-11-30): Du wolltest die neue UI zuerst mit Claude in Figma entwerfen (ohne Agenten), nach deinen 4 Screenshots: Plätze-Auswahl, Spielstand-Liste, HUD und Lot Manager. Anleitung: docs/UI_REFERENCE_LAYOUT.md. Dafür eine Sitzung auf Opus öffnen und schreiben: "Entwirf die UI in Figma nach docs/UI_REFERENCE_LAYOUT.md". Erst danach "hasseln".

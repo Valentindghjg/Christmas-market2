@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>UI v3 – Referenz-Layout (Mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockup.css">
+<style>
+/* screen-specific bits */
+.title-big { font-size: 92px; color: var(--plaqueText); letter-spacing: 2px; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.tile .lbl { font-size: 26px; color: var(--caramelDark); }
+.pill { display: flex; align-items: center; gap: 14px; padding: 0 18px 0 10px; border-radius: 999px; }
+.lm-tab { display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 16px; font-size: 28px; white-space: nowrap; }
+.lm-tab .t { --o: var(--bd); }
+.qty { display: flex; align-items: center; justify-content: center; background: #fff; border: 3px solid var(--border); border-radius: 14px; color: var(--text); }
+.srow { display: flex; align-items: center; gap: 14px; background: #FBF3E6; border-radius: 14px; }
+.muted { color: var(--muted); }
+.pinedark { color: #2F5440; }
+.money { color: var(--caramelDark); }
+.sep { height: 3px; background: var(--sand); border-radius: 2px; }
+.trash { width: 52px; height: 52px; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>UI v3 – Referenz-Layout (HTML-Mockup)</h1>
+  Aufbau nach <code>docs/UI_REFERENCE_LAYOUT.md</code> (Screenshots des Referenzspiels), Look ganz unser eigener: v2-Palette (Creme, Holz, Karamell, Tannengrün), Fredoka, Rahmen/Girlande/Schnee/Icons aus <code>assets/ui/png</code>. Hintergründe sind ruhige Platzhalter statt Spielszene. Icons sind Platzhalter, bis die ChatGPT-Bilder da sind (<code>docs/UI_ICON_BRIEF.md</code>).
+  <div class="toc">
+    <a href="#s1">1 Lot-Auswahl</a><a href="#s2">2 Spielstände</a><a href="#s2b">2b Erster Besuch</a><a href="#s3">3 HUD</a><a href="#s4">4 Lot Manager</a><a href="#p3">3p HUD Handy</a><a href="#p4">4p Lot Manager Handy</a>
+  </div>
+  <p>Einzelansicht: Link anklicken (passt sich ans Fenster an), zurück zur Übersicht mit „#“ entfernen.</p>
+</div>
+
+<!-- ===================================================== 1 LOT PICKER ===================================================== -->
+<section class="screen" id="s1"><h2>1 · Lot-Auswahl <small>Desktop 1920×1080 · Kamera in der Luft über dem Platz</small></h2>
+<div class="fit" data-w="1920" data-h="1080"><div class="stage bg-aerial" style="width:1920px;height:1080px">
+  <div class="rbx"></div>
+  <div class="a" style="left:0;right:0;top:30px;text-align:center">
+    <div class="title-big ol5">Choose your lot</div>
+    <div class="ol3" style="font-size:46px;color:#F6C766;margin-top:6px">Lot 3 of 6</div>
+  </div>
+  <div class="a ol3" style="left:0;right:0;top:300px;text-align:center;font-size:40px;color:#fff">Available</div>
+
+  <div class="a card tile" style="left:36px;top:450px;width:140px;height:180px"><i class="ic" data-i="chevronleft" style="--s:72px;--c:var(--caramelDark)"></i></div>
+  <div class="a card tile" style="right:36px;top:450px;width:140px;height:180px"><i class="ic flip" data-i="chevronleft" style="--s:72px;--c:var(--caramelDark)"></i></div>
+
+  <div class="win" style="--fw:56px;left:570px;top:730px;width:780px;height:334px">
+    <div class="snowcap" style="--sh:38px"></div>
+    <div class="col" style="align-items:center;padding-top:36px;gap:10px">
+      <div style="font-size:72px;color:var(--pine);line-height:1">Available</div>
+      <div class="muted" style="font-size:30px">By the village gate</div>
+      <div class="btn green" style="width:560px;height:100px;margin-top:6px"><span class="t ol3" style="font-size:46px">Select</span></div>
+      <div class="muted" style="font-size:24px;margin-top:6px">← → or A / D</div>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- ===================================================== 2 SAVE PANEL ===================================================== -->
+<section class="screen" id="s2"><h2>2 · Spielstände <small>Desktop 1920×1080 · Kamera bleibt über dem gewählten Platz</small></h2>
+<div class="fit" data-w="1920" data-h="1080"><div class="stage bg-aerial left" style="width:1920px;height:1080px">
+  <div class="rbx"></div>
+  <div class="a ol3" style="left:210px;width:700px;top:300px;text-align:center;font-size:40px;color:#fff">Lot 3</div>
+
+  <div class="win" style="--fw:64px;left:1100px;top:22px;width:800px;height:1040px">
+    <div class="snowcap" style="--sh:44px"></div>
+    <div class="garland" style="--gh:44px;left:44px;right:44px;top:20px"></div>
+    <div class="col" style="padding:84px 48px 0;gap:0">
+      <div class="pinedark" style="font-size:78px;text-align:center;line-height:1.05">Your tree lots</div>
+      <div style="font-size:32px;text-align:center;color:var(--caramel);margin-top:6px">Pick a save for this lot</div>
+
+      <div class="row" style="gap:14px;margin-top:28px">
+        <div class="btn green grow" style="height:76px"><span class="t ol" style="font-size:30px">Solo</span></div>
+        <div class="btn cream grow" style="height:76px;font-size:30px">Duos</div>
+        <div class="btn cream grow" style="height:76px;font-size:30px">Trios</div>
+        <div class="btn cream grow" style="height:76px;font-size:30px">Quads</div>
+      </div>
+
+      <div class="card" style="margin-top:30px;padding:22px 22px 26px">
+        <div class="row" style="gap:20px;align-items:flex-start">
+          <div class="badge cran" style="--b:112px"><i class="ic" data-i="tree" style="--s:64px;--c:#F6C766"></i></div>
+          <div class="col grow" style="gap:8px;padding-top:6px">
+            <div style="font-size:46px;line-height:1">Snowy Pines Co.</div>
+            <div class="muted" style="font-size:27px">Day 6 · <span style="color:var(--sage)">$1,771</span> · <span style="color:var(--caramel)">★ 3.5</span> · Europe</div>
+          </div>
+          <div class="btn cream sm" style="width:148px;height:56px;font-size:24px">Rename</div>
+        </div>
+        <div class="row" style="gap:16px;margin-top:22px">
+          <div class="btn green grow" style="height:100px"><span class="t ol3" style="font-size:46px">Start</span></div>
+          <div class="btn red" style="width:118px;height:100px">
+            <svg class="trash" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn gold" style="height:112px;margin-top:30px"><span class="t ol3" style="font-size:42px">+ New save</span></div>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- ===================================================== 2b FIRST VISIT ===================================================== -->
+<section class="screen" id="s2b"><h2>2b · Spielstände beim ersten Besuch <small>noch kein Spielstand → ein großer Start (2 Taps insgesamt: Select, Start)</small></h2>
+<div class="fit" data-w="1920" data-h="1080"><div class="stage bg-aerial left" style="width:1920px;height:1080px">
+  <div class="rbx"></div>
+  <div class="a ol3" style="left:210px;width:700px;top:300px;text-align:center;font-size:40px;color:#fff">Lot 3</div>
+  <div class="win" style="--fw:64px;left:1100px;top:22px;width:800px;height:1040px">
+    <div class="snowcap" style="--sh:44px"></div>
+    <div class="garland" style="--gh:44px;left:44px;right:44px;top:20px"></div>
+    <div class="col" style="padding:84px 48px 0;align-items:center">
+      <div class="pinedark" style="font-size:78px;line-height:1.05">Your tree lot</div>
+      <div style="font-size:32px;color:var(--caramel);margin-top:6px">Your first lot is ready!</div>
+      <div class="badge cran" style="--b:260px;margin-top:80px;border-width:6px"><i class="ic" data-i="tree" style="--s:150px;--c:#F6C766"></i></div>
+      <div class="btn green" style="width:100%;height:150px;margin-top:90px"><span class="t ol5" style="font-size:72px;--o:var(--pineLip)">Start</span></div>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- ===================================================== 3 HUD ===================================================== -->
+<section class="screen" id="s3"><h2>3 · HUD im Spiel <small>Desktop 1920×1080 · ohne Travel, ohne Menü- und Hide-Knopf</small></h2>
+<div class="fit" data-w="1920" data-h="1080"><div class="stage bg-ground" style="width:1920px;height:1080px">
+  <div class="rbx"></div>
+
+  <!-- world label over a tree -->
+  <div class="a card col" style="left:1290px;top:470px;padding:10px 18px;border-color:var(--woodDark);align-items:center;gap:2px">
+    <div style="font-size:28px">Douglas Fir</div>
+    <div class="muted" style="font-size:20px">Medium · 7.5 ft</div>
+    <div style="font-size:28px;color:var(--caramelDark)">$146</div>
+  </div>
+
+  <!-- left column -->
+  <div class="a col" style="left:24px;top:430px;gap:16px">
+    <div class="row" style="gap:14px">
+      <div class="card tile" style="width:128px;height:146px"><div class="badge" style="--b:80px"><i class="ic" data-i="shop" style="--s:48px"></i></div><div class="lbl">Shop</div></div>
+      <div class="card tile" style="width:128px;height:146px"><div class="badge" style="--b:80px"><i class="ic" data-i="quests" style="--s:48px"></i></div><div class="lbl">Quests</div></div>
+    </div>
+    <div class="card row" style="width:270px;height:104px;gap:16px;padding:0 16px"><div class="badge cran" style="--b:76px"><i class="ic" data-i="gift" style="--s:46px"></i></div><div style="font-size:30px;color:var(--caramelDark)">Gamepass</div></div>
+  </div>
+
+  <!-- top right status pills -->
+  <div class="a col" style="right:20px;top:14px;gap:10px;align-items:flex-end">
+    <div class="card pill" style="width:300px;height:80px"><div class="badge" style="--b:56px"><i class="ic" data-i="cash" style="--s:34px"></i></div><div class="grow" style="font-size:44px;color:var(--caramelDark);text-align:right">$1,771</div></div>
+    <div class="card pill" style="width:300px;height:62px"><div class="badge" style="--b:44px"><i class="ic" data-i="reputation" style="--s:26px"></i></div><div class="muted grow" style="font-size:22px">Reputation</div><div style="font-size:30px;color:var(--caramelDark)">117</div></div>
+    <div class="card pill" style="width:300px;height:62px"><div class="badge pine" style="--b:44px"><i class="ic" data-i="store" style="--s:26px"></i></div><div class="muted grow" style="font-size:22px">Your lot</div><span class="tag" style="background:var(--sage);font-size:22px">OPEN</span></div>
+  </div>
+
+  <!-- bottom centre actions -->
+  <div class="a row" style="left:822px;bottom:26px;gap:20px">
+    <div class="card tile" style="width:128px;height:128px;position:relative"><i class="ic" data-i="row" style="--s:60px;--c:var(--caramel)"></i><div class="lbl" style="font-size:24px">Layout</div><div class="key">L</div></div>
+    <div class="card tile" style="width:128px;height:128px;position:relative"><i class="ic" data-i="decor" style="--s:60px;--c:var(--caramel)"></i><div class="lbl" style="font-size:24px">Decorate</div><div class="key">B</div></div>
+  </div>
+</div></div></section>
+
+<!-- ===================================================== 4 LOT MANAGER ===================================================== -->
+<section class="screen" id="s4"><h2>4 · Lot Manager <small>Desktop 1920×1080 · am Lot-Computer geöffnet · Tab „Tree Supplier“</small></h2>
+<div class="fit" data-w="1920" data-h="1080"><div class="stage bg-ground dim" style="width:1920px;height:1080px">
+  <div class="rbx"></div>
+  <div class="win" style="--fw:80px;left:160px;top:150px;width:1600px;height:912px">
+    <div class="snowcap" style="--sh:50px"></div>
+    <div class="garland" style="--gh:56px;left:56px;right:56px;top:18px"></div>
+
+    <!-- header -->
+    <div class="a row" style="left:48px;right:48px;top:86px;height:76px;gap:22px">
+      <div class="plaque" style="height:68px;padding:0 26px 0 18px"><i class="ic" data-i="lotmanager" style="--s:40px;--c:var(--plaqueText)"></i><span class="ol" style="font-size:32px">Lot Manager</span></div>
+      <div style="font-size:34px">Snowy Pines Co.</div>
+      <div class="grow"></div>
+      <div class="money" style="font-size:42px">$1,771</div>
+      <div class="btn red close"><i class="ic" data-i="close" style="--s:38px"></i></div>
+    </div>
+
+    <!-- body -->
+    <div class="a row" style="left:44px;right:44px;top:180px;bottom:40px;gap:22px;align-items:stretch">
+      <!-- tabs -->
+      <div class="card sand col" style="width:300px;padding:14px;gap:13px;box-shadow:none">
+        <div class="btn gold lm-tab grow"><i class="ic" data-i="supplier" style="--s:48px"></i><span class="t ol">Tree Supplier</span></div>
+        <div class="btn green lm-tab grow"><i class="ic" data-i="store" style="--s:48px"></i><span class="t ol">Catalog</span></div>
+        <div class="btn green lm-tab grow"><i class="ic" data-i="pricing" style="--s:48px"></i><span class="t ol">Pricing</span></div>
+        <div class="btn green lm-tab grow"><i class="ic" data-i="employees" style="--s:48px"></i><span class="t ol">Employees</span></div>
+        <div class="btn green lm-tab grow"><i class="ic" data-i="land" style="--s:48px"></i><span class="t ol">Land</span></div>
+        <div class="btn green lm-tab grow"><i class="ic" data-i="analytics" style="--s:48px"></i><span class="t ol">Analytics</span></div>
+      </div>
+
+      <!-- centre: Tree Supplier -->
+      <div class="card col grow" style="padding:18px 20px;gap:14px;overflow:hidden;box-shadow:none">
+        <div class="row" style="gap:20px">
+          <div class="pinedark" style="font-size:44px">Tree Supplier</div>
+          <div class="row" style="gap:10px;background:#2F5440;color:#fff;border-radius:999px;padding:8px 18px 8px 10px;font-size:22px"><i class="ic" data-i="clock" style="--s:28px"></i>New stock in 03:57</div>
+        </div>
+        <div class="row" style="gap:14px">
+          <div class="btn green grow" style="height:60px"><span class="t ol" style="font-size:26px">Buy trees</span></div>
+          <div class="btn cream grow" style="height:60px;font-size:26px">Sell back · 25%</div>
+        </div>
+        <div class="row" style="background:#2F5440;border:3px solid var(--pineLip);border-radius:16px;padding:14px 18px;gap:18px">
+          <div class="col grow" style="gap:4px;color:#fff;font-size:22px">
+            <div style="color:#F6C766;font-size:24px">Suggested order</div>
+            <div>1 × Douglas Fir · Small</div><div>2 × Fraser Fir · Medium</div><div>+ 3 more trees</div>
+          </div>
+          <div class="btn gold" style="width:300px;height:84px"><span class="t ol3" style="font-size:34px">Add · $192</span></div>
+        </div>
+        <!-- species card -->
+        <div class="card col" style="padding:14px;gap:8px;box-shadow:0 4px 0 var(--lip)">
+          <div class="row" style="gap:14px">
+            <div class="badge sq" style="--b:48px;background:var(--pineTint);border-color:#B9D2BC"><i class="ic" data-i="tree" style="--s:30px;--c:var(--pine)"></i></div>
+            <div class="pinedark grow" style="font-size:34px">Douglas Fir</div>
+            <div class="muted" style="font-size:22px">Common</div>
+          </div>
+          <div class="srow" style="padding:8px 12px;height:84px">
+            <div class="col grow" style="gap:4px"><div><span class="pinedark" style="font-size:28px">Small</span> <span class="muted" style="font-size:22px;margin-left:10px">5–6 ft</span></div><div style="font-size:21px">$21 each · 16 left</div></div>
+            <div class="btn cream sm" style="width:60px;height:60px"><i class="ic" data-i="minus" style="--s:30px;--c:var(--caramelDark)"></i></div>
+            <div class="qty" style="width:74px;height:60px;font-size:32px">2</div>
+            <div class="btn cream sm" style="width:60px;height:60px"><i class="ic" data-i="plus" style="--s:30px;--c:var(--caramelDark)"></i></div>
+            <div class="btn green sm" style="width:96px;height:60px"><span class="t ol" style="font-size:26px">MAX</span></div>
+          </div>
+          <div class="srow" style="padding:8px 12px;height:84px">
+            <div class="col grow" style="gap:4px"><div><span class="pinedark" style="font-size:28px">Medium</span> <span class="muted" style="font-size:22px;margin-left:10px">7–8 ft</span> <span class="tag" style="background:var(--brick);font-size:15px;margin-left:8px">Low demand</span></div><div style="font-size:21px">$28 each · 12 left</div></div>
+            <div class="btn cream sm" style="width:60px;height:60px"><i class="ic" data-i="minus" style="--s:30px;--c:var(--caramelDark)"></i></div>
+            <div class="qty" style="width:74px;height:60px;font-size:32px">1</div>
+            <div class="btn cream sm" style="width:60px;height:60px"><i class="ic" data-i="plus" style="--s:30px;--c:var(--caramelDark)"></i></div>
+            <div class="btn green sm" style="width:96px;height:60px"><span class="t ol" style="font-size:26px">MAX</span></div>
+          </div>
+          <div class="srow" style="padding:8px 12px;height:84px">
+            <div class="col grow" style="gap:4px"><div><span class="pinedark" style="font-size:28px">Large</span> <span class="muted" style="font-size:22px;margin-left:10px">9–10 ft</span></div><div style="font-size:21px">$41 each · 8 left</div></div>
+            <div class="btn cream sm" style="width:60px;height:60px"><i class="ic" data-i="minus" style="--s:30px;--c:var(--caramelDark)"></i></div>
+            <div class="qty" style="width:74px;height:60px;font-size:32px">0</div>
+            <div class="btn cream sm" style="width:60px;height:60px"><i class="ic" data-i="plus" style="--s:30px;--c:var(--caramelDark)"></i></div>
+            <div class="btn green sm" style="width:96px;height:60px"><span class="t ol" style="font-size:26px">MAX</span></div>
+          </div>
+        </div>
+        <div class="card row" style="padding:14px;gap:14px;flex:none;box-shadow:none">
+          <div class="badge sq" style="--b:48px;background:var(--pineTint);border-color:#B9D2BC"><i class="ic" data-i="tree" style="--s:30px;--c:var(--pine)"></i></div>
+          <div class="pinedark grow" style="font-size:34px">Fraser Fir</div><div class="muted" style="font-size:22px">Uncommon</div>
+        </div>
+      </div>
+
+      <!-- right: your order -->
+      <div class="card col" style="width:380px;padding:20px 22px;gap:10px;box-shadow:none">
+        <div class="pinedark" style="font-size:38px">Your order</div>
+        <div class="row" style="font-size:22px"><span class="grow">2 × Douglas Fir · S</span><span class="money">$42</span></div>
+        <div class="row" style="font-size:22px"><span class="grow">1 × Douglas Fir · M</span><span class="money">$28</span></div>
+        <div class="grow"></div>
+        <div class="sep"></div>
+        <div class="muted" style="font-size:22px">3 trees</div>
+        <div class="pinedark" style="font-size:52px;line-height:1">Total $70</div>
+        <div class="muted" style="font-size:20px">Delivery free · Stands 4 / 4</div>
+        <div class="btn green" style="height:88px;margin:8px 0 14px"><span class="t ol3" style="font-size:38px">Place order</span></div>
+        <div class="pinedark" style="font-size:22px">Recent orders</div>
+        <div class="muted" style="font-size:18px;line-height:1.4">3 trees · $63 · Delivered<br>9 trees · $286 · Delivered<br>21 trees · $719 · Delivered<br>7 trees · $220 · Delivered</div>
+      </div>
+    </div>
+  </div>
+</div></div></section>
+
+<!-- ===================================================== 3p HUD PHONE ===================================================== -->
+<section class="screen" id="p3"><h2>3p · HUD auf dem Handy <small>844×390 (quer) · HUD-Fläche ca. 13 %</small></h2>
+<div class="fit" data-w="844" data-h="390" data-max="1500"><div class="stage bg-ground phone" style="width:844px;height:390px">
+  <div class="rbx phone"></div>
+  <div class="a card col" style="left:560px;top:150px;padding:4px 9px;border-width:2px;border-color:var(--woodDark);border-radius:10px;align-items:center;box-shadow:0 3px 0 var(--lip)">
+    <div style="font-size:13px">Douglas Fir</div><div class="muted" style="font-size:10px">Medium · 7.5 ft</div><div style="font-size:13px;color:var(--caramelDark)">$146</div>
+  </div>
+  <div class="a col" style="left:10px;top:122px;gap:8px">
+    <div class="row" style="gap:6px">
+      <div class="card tile" style="width:64px;height:72px;border-width:2px;border-radius:12px;gap:3px;box-shadow:0 3px 0 var(--lip)"><div class="badge" style="--b:40px;border-width:2px"><i class="ic" data-i="shop" style="--s:24px"></i></div><div class="lbl" style="font-size:13px">Shop</div></div>
+      <div class="card tile" style="width:64px;height:72px;border-width:2px;border-radius:12px;gap:3px;box-shadow:0 3px 0 var(--lip)"><div class="badge" style="--b:40px;border-width:2px"><i class="ic" data-i="quests" style="--s:24px"></i></div><div class="lbl" style="font-size:13px">Quests</div></div>
+    </div>
+    <div class="card row" style="width:134px;height:50px;gap:8px;padding:0 8px;border-width:2px;border-radius:12px;box-shadow:0 3px 0 var(--lip)"><div class="badge cran" style="--b:36px;border-width:2px"><i class="ic" data-i="gift" style="--s:22px"></i></div><div style="font-size:15px;color:var(--caramelDark)">Gamepass</div></div>
+  </div>
+  <div class="a col" style="right:8px;top:6px;gap:5px;align-items:flex-end">
+    <div class="card pill" style="width:156px;height:42px;gap:6px;padding:0 10px 0 5px;border-width:2px;box-shadow:0 3px 0 var(--lip)"><div class="badge" style="--b:30px;border-width:2px"><i class="ic" data-i="cash" style="--s:18px"></i></div><div class="grow" style="font-size:23px;color:var(--caramelDark);text-align:right">$1,771</div></div>
+    <div class="card pill" style="width:156px;height:32px;gap:6px;padding:0 10px 0 4px;border-width:2px;box-shadow:0 3px 0 var(--lip)"><div class="badge" style="--b:24px;border-width:2px"><i class="ic" data-i="reputation" style="--s:14px"></i></div><div class="muted grow" style="font-size:12px">Reputation</div><div style="font-size:16px;color:var(--caramelDark)">117</div></div>
+    <div class="card pill" style="width:156px;height:32px;gap:6px;padding:0 6px 0 4px;border-width:2px;box-shadow:0 3px 0 var(--lip)"><div class="badge pine" style="--b:24px;border-width:2px"><i class="ic" data-i="store" style="--s:14px"></i></div><div class="muted grow" style="font-size:12px">Your lot</div><span class="tag" style="background:var(--sage);font-size:12px;padding:2px 7px">OPEN</span></div>
+  </div>
+  <div class="a row" style="left:352px;bottom:10px;gap:12px">
+    <div class="card tile" style="width:64px;height:64px;border-width:2px;border-radius:12px;gap:2px;position:relative;box-shadow:0 3px 0 var(--lip)"><i class="ic" data-i="row" style="--s:30px;--c:var(--caramel)"></i><div class="lbl" style="font-size:12px">Layout</div></div>
+    <div class="card tile" style="width:64px;height:64px;border-width:2px;border-radius:12px;gap:2px;position:relative;box-shadow:0 3px 0 var(--lip)"><i class="ic" data-i="decor" style="--s:30px;--c:var(--caramel)"></i><div class="lbl" style="font-size:12px">Decorate</div></div>
+  </div>
+</div></div></section>
+
+<!-- ===================================================== 4p LOT MANAGER PHONE ===================================================== -->
+<section class="screen" id="p4"><h2>4p · Lot Manager auf dem Handy <small>844×390 (quer) · Tabs nur mit Icon, Liste scrollt</small></h2>
+<div class="fit" data-w="844" data-h="390" data-max="1500"><div class="stage bg-ground phone dim" style="width:844px;height:390px">
+  <div class="win" style="--fw:40px;left:8px;top:8px;width:828px;height:376px;filter:drop-shadow(0 6px 12px rgba(20,12,4,.45))">
+    <div class="snowcap" style="--sh:22px;left:-6px;right:-6px"></div>
+    <div class="garland" style="--gh:24px;left:26px;right:26px;top:8px"></div>
+    <div class="a row" style="left:20px;right:20px;top:32px;height:40px;gap:10px">
+      <div class="plaque" style="height:34px;padding:0 12px 0 8px;gap:6px"><i class="ic" data-i="lotmanager" style="--s:20px;--c:var(--plaqueText)"></i><span class="ol" style="font-size:16px;--o:var(--plaqueStroke);text-shadow:-1px -1px 0 #4E2E15,1px -1px 0 #4E2E15,-1px 1px 0 #4E2E15,1px 1px 0 #4E2E15,0 2px 0 #4E2E15">Lot Manager</span></div>
+      <div style="font-size:15px">Snowy Pines Co.</div>
+      <div class="grow"></div>
+      <div class="money" style="font-size:20px">$1,771</div>
+      <div class="btn red sm" style="width:44px;height:40px;border-radius:10px"><i class="ic" data-i="close" style="--s:20px"></i></div>
+    </div>
+    <div class="a row" style="left:18px;right:18px;top:80px;bottom:16px;gap:8px;align-items:stretch">
+      <div class="col" style="width:52px;gap:4px;justify-content:space-between">
+        <div class="btn gold sm" style="height:42px;border-radius:10px"><i class="ic" data-i="supplier" style="--s:26px"></i></div>
+        <div class="btn green sm" style="height:42px;border-radius:10px"><i class="ic" data-i="store" style="--s:26px"></i></div>
+        <div class="btn green sm" style="height:42px;border-radius:10px"><i class="ic" data-i="pricing" style="--s:26px"></i></div>
+        <div class="btn green sm" style="height:42px;border-radius:10px"><i class="ic" data-i="employees" style="--s:26px"></i></div>
+        <div class="btn green sm" style="height:42px;border-radius:10px"><i class="ic" data-i="land" style="--s:26px"></i></div>
+        <div class="btn green sm" style="height:42px;border-radius:10px"><i class="ic" data-i="analytics" style="--s:26px"></i></div>
+      </div>
+      <div class="card col grow" style="padding:8px 10px;gap:7px;overflow:hidden;border-width:2px;border-radius:12px;box-shadow:none">
+        <div class="row" style="gap:8px">
+          <div class="pinedark grow" style="font-size:19px">Tree Supplier</div>
+          <div class="row" style="gap:4px;background:#2F5440;color:#fff;border-radius:999px;padding:3px 9px 3px 5px;font-size:11px"><i class="ic" data-i="clock" style="--s:14px"></i>New stock 03:57</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <div class="btn green sm grow" style="height:30px;border-radius:9px"><span class="t" style="font-size:13px;text-shadow:0 1px 0 #26452F">Buy trees</span></div>
+          <div class="btn cream sm grow" style="height:30px;font-size:13px;border-radius:9px">Sell back · 25%</div>
+        </div>
+        <div class="row" style="background:#2F5440;border-radius:10px;padding:5px 6px 5px 10px;gap:8px">
+          <div class="grow" style="color:#fff;font-size:12px"><span style="color:#F6C766">Suggested:</span> 6 trees, 3 kinds</div>
+          <div class="btn gold sm" style="width:118px;height:36px;border-radius:9px"><span class="t" style="font-size:15px;text-shadow:-1px -1px 0 #8E5519,1px -1px 0 #8E5519,-1px 1px 0 #8E5519,1px 1px 0 #8E5519">Add · $192</span></div>
+        </div>
+        <div class="row" style="gap:6px"><div class="pinedark grow" style="font-size:15px">Douglas Fir</div><div class="muted" style="font-size:11px">Common</div></div>
+        <div class="srow" style="padding:4px 6px;gap:5px;border-radius:9px">
+          <div class="col grow" style="gap:1px"><div><span class="pinedark" style="font-size:14px">Small</span> <span class="muted" style="font-size:11px">5–6 ft</span></div><div style="font-size:11px">$21 · 16 left</div></div>
+          <div class="btn cream sm" style="width:40px;height:40px;border-radius:9px"><i class="ic" data-i="minus" style="--s:18px;--c:var(--caramelDark)"></i></div>
+          <div class="qty" style="width:40px;height:40px;font-size:17px;border-width:2px;border-radius:9px">2</div>
+          <div class="btn cream sm" style="width:40px;height:40px;border-radius:9px"><i class="ic" data-i="plus" style="--s:18px;--c:var(--caramelDark)"></i></div>
+          <div class="btn green sm" style="width:50px;height:40px;border-radius:9px"><span class="t" style="font-size:13px;text-shadow:0 1px 0 #26452F">MAX</span></div>
+        </div>
+        <div class="srow" style="padding:4px 6px;gap:5px;border-radius:9px">
+          <div class="col grow" style="gap:1px"><div><span class="pinedark" style="font-size:14px">Medium</span> <span class="muted" style="font-size:11px">7–8 ft</span> <span class="tag" style="background:var(--brick);font-size:9px;padding:1px 5px">Low demand</span></div><div style="font-size:11px">$28 · 12 left</div></div>
+          <div class="btn cream sm" style="width:40px;height:40px;border-radius:9px"><i class="ic" data-i="minus" style="--s:18px;--c:var(--caramelDark)"></i></div>
+          <div class="qty" style="width:40px;height:40px;font-size:17px;border-width:2px;border-radius:9px">1</div>
+          <div class="btn cream sm" style="width:40px;height:40px;border-radius:9px"><i class="ic" data-i="plus" style="--s:18px;--c:var(--caramelDark)"></i></div>
+          <div class="btn green sm" style="width:50px;height:40px;border-radius:9px"><span class="t" style="font-size:13px;text-shadow:0 1px 0 #26452F">MAX</span></div>
+        </div>
+        <div class="srow" style="padding:4px 6px;gap:5px;border-radius:9px">
+          <div class="col grow" style="gap:1px"><div><span class="pinedark" style="font-size:14px">Large</span> <span class="muted" style="font-size:11px">9–10 ft</span></div><div style="font-size:11px">$41 · 8 left</div></div>
+          <div class="btn cream sm" style="width:40px;height:40px;border-radius:9px"><i class="ic" data-i="minus" style="--s:18px;--c:var(--caramelDark)"></i></div>
+          <div class="qty" style="width:40px;height:40px;font-size:17px;border-width:2px;border-radius:9px">0</div>
+          <div class="btn cream sm" style="width:40px;height:40px;border-radius:9px"><i class="ic" data-i="plus" style="--s:18px;--c:var(--caramelDark)"></i></div>
+          <div class="btn green sm" style="width:50px;height:40px;border-radius:9px"><span class="t" style="font-size:13px;text-shadow:0 1px 0 #26452F">MAX</span></div>
+        </div>
+      </div>
+      <div class="card col" style="width:200px;padding:8px 10px;gap:4px;border-width:2px;border-radius:12px;box-shadow:none">
+        <div class="pinedark" style="font-size:18px">Your order</div>
+        <div class="row" style="font-size:12px"><span class="grow">2 × Douglas Fir · S</span><span class="money">$42</span></div>
+        <div class="row" style="font-size:12px"><span class="grow">1 × Douglas Fir · M</span><span class="money">$28</span></div>
+        <div class="grow"></div>
+        <div class="sep" style="height:2px"></div>
+        <div class="muted" style="font-size:12px">3 trees · Delivery free</div>
+        <div class="pinedark" style="font-size:26px;line-height:1">Total $70</div>
+        <div class="btn green sm" style="height:44px;margin-top:4px;border-radius:10px"><span class="t" style="font-size:18px;text-shadow:-1px -1px 0 #26452F,1px -1px 0 #26452F,-1px 1px 0 #26452F,1px 1px 0 #26452F,0 2px 0 #26452F">Place order</span></div>
+      </div>
+    </div>
+  </div>
+</div></div></section>
+
+<script>
+// icons: data-i="name" -> mask image assets/ui/png/icon_<name>.png
+document.querySelectorAll('[data-i]').forEach(el => el.style.setProperty('--i', `url(../../assets/ui/png/icon_${el.dataset.i}.png)`));
+// scale each fixed-size stage into its box; "#id" shows one screen fitted to the window
+function layout() {
+  const id = location.hash.slice(1);
+  const solo = !!id && document.getElementById(id);
+  document.body.classList.toggle('solo', !!solo);
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.fit').forEach(f => {
+    const w = +f.dataset.w, h = +f.dataset.h, st = f.firstElementChild;
+    let sc;
+    if (solo) sc = Math.min(innerWidth / w, innerHeight / h);
+    else sc = Math.min((f.parentElement.clientWidth || innerWidth - 48) / w, (+f.dataset.max || w) / w);
+    st.style.transform = `scale(${sc})`;
+    f.style.width = (w * sc) + 'px'; f.style.height = (h * sc) + 'px';
+    if (solo) { f.style.margin = `${(innerHeight - h * sc) / 2}px auto 0`; } else { f.style.margin = ''; }
+  });
+}
+addEventListener('resize', layout); addEventListener('hashchange', layout); layout();
+</script>
+</body>
+</html>

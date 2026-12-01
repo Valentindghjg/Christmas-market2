@@ -1,0 +1,91 @@
+/* UI v3 reference-layout mockup (docs/UI_REFERENCE_LAYOUT.md). Our own look: Figma v2 palette, Fredoka,
+   skins and icons from assets/ui/png. Layout only; not game code. */
+:root {
+  --cream: #FFF8EC; --card: #FFFBF4; --sand: #EAD9BC; --sand2: #F4E6CC; --lip: #D9C29C; --border: #CDB58C;
+  --text: #3A2A1C; --muted: #7A6550; --caramel: #C8832F; --caramelLip: #8E5519; --caramelDark: #6B3F14;
+  --pine: #3F6B4E; --pine2: #527F5F; --pineLip: #26452F; --pineTint: #DCEBDD;
+  --cran: #B23A32; --cranLip: #7E2620; --sage: #5F8A5A; --brick: #A8553F;
+  --plaqueText: #FFF3DF; --plaqueStroke: #4E2E15; --wood: #9A6A40; --woodDark: #6E4626;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #2A2420; color: var(--text); font-family: "Fredoka", system-ui, sans-serif; }
+body { padding: 24px; }
+body.solo { padding: 0; overflow: hidden; }
+
+/* ---------- page chrome (not part of the design) ---------- */
+.intro { color: #F3E7D4; max-width: 1200px; margin: 0 auto 18px; font-size: 17px; line-height: 1.45; }
+.intro h1 { margin: 0 0 6px; font-size: 30px; }
+.intro a { color: #F6C766; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.toc a { background: #3B322B; padding: 6px 12px; border-radius: 10px; text-decoration: none; }
+.screen { margin: 0 auto 40px; max-width: 1920px; }
+.screen > h2 { color: #F3E7D4; font-size: 22px; margin: 0 0 10px; font-weight: 600; }
+.screen > h2 small { color: #BFA98C; font-weight: 400; font-size: 16px; margin-left: 10px; }
+.fit { position: relative; overflow: hidden; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+body.solo .screen { display: none; margin: 0; }
+body.solo .screen.on { display: block; }
+body.solo .screen > h2, body.solo .intro { display: none; }
+body.solo .fit { border-radius: 0; box-shadow: none; }
+
+/* ---------- stage ---------- */
+.stage { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; font-weight: 600; }
+.bg-ground { background: url(bg-ground.svg) 0 0 / 1920px 1080px no-repeat; }
+.bg-ground.phone { background-size: 844px 475px; background-position: 0 -40px; }
+.bg-aerial { background: url(bg-aerial.svg) -240px 0 / 2400px 1080px no-repeat; }
+.bg-aerial.left { background-position: -640px 0; }
+.dim::before { content: ""; position: absolute; inset: 0; background: rgba(30, 22, 14, .28); }
+.a { position: absolute; }
+.row { display: flex; align-items: center; }
+.col { display: flex; flex-direction: column; }
+.grow { flex: 1; }
+
+/* Roblox top-left system buttons are reserved space (drawn as a ghost, not our design) */
+.rbx { position: absolute; left: 16px; top: 12px; width: 192px; height: 44px; border-radius: 22px; background: rgba(20,20,20,.55); }
+.rbx.phone { left: 8px; top: 6px; width: 120px; height: 30px; }
+
+/* ---------- outlined text ---------- */
+.ol  { --o: var(--plaqueStroke); text-shadow: -2px -2px 0 var(--o), 2px -2px 0 var(--o), -2px 2px 0 var(--o), 2px 2px 0 var(--o), 0 -2px 0 var(--o), 0 2px 0 var(--o), -2px 0 0 var(--o), 2px 0 0 var(--o), 0 3px 0 var(--o); }
+.ol3 { --o: var(--plaqueStroke); text-shadow: -3px -3px 0 var(--o), 3px -3px 0 var(--o), -3px 3px 0 var(--o), 3px 3px 0 var(--o), 0 -3px 0 var(--o), 0 3px 0 var(--o), -3px 0 0 var(--o), 3px 0 0 var(--o), 0 5px 0 var(--o); }
+.ol5 { --o: var(--plaqueStroke); text-shadow: -5px -5px 0 var(--o), 5px -5px 0 var(--o), -5px 5px 0 var(--o), 5px 5px 0 var(--o), 0 -5px 0 var(--o), 0 5px 0 var(--o), -5px 0 0 var(--o), 5px 0 0 var(--o), -4px -2px 0 var(--o), 4px 2px 0 var(--o), -2px 4px 0 var(--o), 2px -4px 0 var(--o), 0 9px 0 var(--o), 0 12px 14px rgba(0,0,0,.35); }
+
+/* ---------- icons: white PNGs tinted through a mask ---------- */
+.ic { display: inline-block; flex: none; width: var(--s, 40px); height: var(--s, 40px); background: var(--c, #fff);
+  -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.ic.flip { transform: scaleX(-1); }
+
+/* ---------- chunky buttons ---------- */
+.btn { display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 16px; border: 3px solid var(--bd);
+  background: linear-gradient(var(--t1), var(--t2)); box-shadow: inset 0 3px 0 rgba(255,255,255,.28), 0 6px 0 var(--lp), 0 10px 16px rgba(40,25,10,.28);
+  color: #fff; letter-spacing: .5px; line-height: 1; }
+.btn.green { --t1: #63996E; --t2: #3F6B4E; --bd: #26452F; --lp: #26452F; }
+.btn.gold  { --t1: #F7CB6A; --t2: #DE9C38; --bd: #8E5519; --lp: #8E5519; }
+.btn.red   { --t1: #CC4B42; --t2: #A9342D; --bd: #7E2620; --lp: #7E2620; }
+.btn.cream { --t1: #FFFDF8; --t2: #F4E8D3; --bd: #CDB58C; --lp: #D9C29C; color: var(--text); }
+.btn.grey  { --t1: #EEE5D5; --t2: #E1D5BF; --bd: #CDB58C; --lp: #CDB58C; color: #A39079; box-shadow: 0 4px 0 var(--lp); }
+.btn.green .t, .btn.gold .t, .btn.red .t { --o: var(--bd); }
+.btn.sm { border-radius: 12px; border-width: 2px; box-shadow: inset 0 2px 0 rgba(255,255,255,.28), 0 4px 0 var(--lp), 0 6px 10px rgba(40,25,10,.22); }
+
+/* ---------- cards, pills, badges ---------- */
+.card { background: var(--card); border: 3px solid var(--border); border-radius: 18px; box-shadow: 0 5px 0 var(--lip), 0 8px 14px rgba(40,25,10,.2); }
+.card.sand { background: var(--sand2); }
+.badge { display: flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; background: var(--caramel);
+  border: 3px solid var(--caramelLip); width: var(--b, 48px); height: var(--b, 48px); }
+.badge.pine { background: var(--pine2); border-color: var(--pineLip); }
+.badge.cran { background: var(--cran); border-color: var(--cranLip); }
+.badge.sq { border-radius: 14px; }
+.key { position: absolute; top: -14px; right: -14px; width: 40px; height: 40px; border-radius: 10px; background: var(--pine);
+  border: 3px solid var(--pineLip); color: #fff; font-size: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 var(--pineLip); }
+.tag { display: inline-block; padding: 4px 10px; border-radius: 999px; color: #fff; font-size: 15px; letter-spacing: .5px; }
+
+/* ---------- festive window ---------- */
+.win { position: absolute; border: 1px solid transparent; border-image: url(../../assets/ui/png/window_frame.png) 160 fill / var(--fw, 80px) stretch;
+  filter: drop-shadow(0 18px 30px rgba(20,12,4,.45)); }
+.snowcap { position: absolute; left: -12px; right: -12px; top: calc(var(--sh, 40px) * -0.45); height: var(--sh, 40px);
+  background: url(../../assets/ui/png/snow_tile.png) 0 0 / calc(var(--sh, 40px) * 3.75) var(--sh, 40px) repeat-x; }
+.snowcap::before, .snowcap::after { content: ""; position: absolute; top: 0; width: var(--sh, 40px); height: var(--sh, 40px);
+  background: url(../../assets/ui/png/snow_end_left.png) 0 0 / 100% 100% no-repeat; left: calc(var(--sh, 40px) * -0.9); }
+.snowcap::after { left: auto; right: calc(var(--sh, 40px) * -0.9); background-image: url(../../assets/ui/png/snow_end_right.png); }
+.garland { position: absolute; height: var(--gh, 48px); background: url(../../assets/ui/png/garland_tile.png) 0 0 / calc(var(--gh, 48px) * 5.88) var(--gh, 48px) repeat-x; }
+.plaque { display: flex; align-items: center; gap: 12px; border: 1px solid transparent;
+  border-image: url(../../assets/ui/png/plaque.png) 64 72 64 72 fill / 16px 18px stretch; color: var(--plaqueText); }
+.close { width: 72px; height: 72px; border-radius: 16px; }
