@@ -523,6 +523,26 @@ end)
 
 UiKit.onActivated(lotManagerButton, manager.toggle)
 
+-- CM2-UIOPEN: Studio hook "openmanager <tab>": the tray opens as the computer prompt opens it, then the
+-- manager opens as its rail button does, on the named tab (default Tree Supplier).
+UiKit.setStudioAction("openmanager", function(tabName: string)
+	if player:GetAttribute("CompanyReady") ~= true then
+		return { ok = false, errorCode = "NoSave" }
+	end
+	if player:GetAttribute("PlotId") == nil then
+		return { ok = false, errorCode = "NoLot" }
+	end
+	local tabId = UiTheme.lotManagerTabId(tabName)
+	if not tabId then
+		return { ok = false, errorCode = "UnknownTab" }
+	end
+	UiKit.closeModals()
+	UiKit.setComputerOpen(true)
+	manager.select(tabId)
+	manager.open()
+	return { ok = manager.isOpen(), tab = tabId, errorCode = if manager.isOpen() then nil else "NotOpened" }
+end)
+
 task.spawn(function()
 	while gui.Parent do
 		refreshSummary()

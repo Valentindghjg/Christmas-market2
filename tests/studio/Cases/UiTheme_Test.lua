@@ -1602,6 +1602,16 @@ return function(t)
 		expect.equal(UiTheme.festiveOutset(UiTheme.metrics(1920, 1022)), f.outset)
 	end)
 
+	-- CM2-UIOPEN: the Studio hook's tab name parsing.
+	t.test("lotManagerTabId parses the hook's tab name", function()
+		expect.equal(UiTheme.lotManagerTabId(nil), "Supplier")
+		expect.equal(UiTheme.lotManagerTabId(""), "Supplier")
+		expect.equal(UiTheme.lotManagerTabId("pricing"), "Pricing")
+		expect.equal(UiTheme.lotManagerTabId("LAND"), "Land")
+		expect.equal(UiTheme.lotManagerTabId("Catalog"), nil)
+		expect.equal(UiTheme.lotManagerTabId(5), nil)
+	end)
+
 	t.test("Lot Manager tabs have icons", function()
 		local UiAssets = require(Shared:WaitForChild("UiAssets"))
 		for _, tab in ipairs(UiTheme.LotManagerTabs) do

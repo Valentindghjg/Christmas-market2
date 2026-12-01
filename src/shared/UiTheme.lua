@@ -489,6 +489,24 @@ UiTheme.LotManagerTabs = {
 	{ id = "Land", labelKey = "land", module = "LandTab", icon = "land" },
 } :: { TabDef }
 
+-- CM2-UIOPEN: the tab id a Studio test hook names (case-insensitive); empty or missing means the first
+-- tab (Tree Supplier), an unknown name gives nil.
+function UiTheme.lotManagerTabId(name: any): string?
+	if name == nil or name == "" then
+		return UiTheme.LotManagerTabs[1].id
+	end
+	if type(name) ~= "string" then
+		return nil
+	end
+	local wanted = string.lower(name)
+	for _, tab in ipairs(UiTheme.LotManagerTabs) do
+		if string.lower(tab.id) == wanted then
+			return tab.id
+		end
+	end
+	return nil
+end
+
 -- Picker heightScale 0.92 (CM2-UVF5): the list shows two whole save rows and part of a third (from 724 px safe height with the
 -- 22 px plaque overhang of CM2-VIBE4d, which starts the frame lower).
 UiTheme.Dialogs = {

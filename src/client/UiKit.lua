@@ -2535,11 +2535,27 @@ local function probe(path: string): { [string]: any }
 	}
 end
 
+-- CM2-UIOPEN: Studio-only actions that other client scripts own (the Lot Manager lives in
+-- UiController); they register here and run through the StudioUiHook.
+local studioActions: { [string]: (arg: string) -> { [string]: any } } = {}
+
+function UiKit.setStudioAction(action: string, run: (arg: string) -> { [string]: any })
+	if RunService:IsStudio() then
+		studioActions[action] = run
+	end
+end
+
 local function studioHook(action: string, path: string, state: string?): { [string]: any }
 	if action == "probe" then
 		return probe(path)
 	elseif action == "skins" then
 		return UiSkins.report()
+	elseif action == "openmanager" or action == "usecomputer" then
+		local run = studioActions[action]
+		if not run then
+			return { ok = false, errorCode = "NotReady" }
+		end
+		return run(path)
 	end
 	local target = resolve(path)
 	if not (target and target:IsA("GuiObject")) then

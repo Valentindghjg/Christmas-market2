@@ -81,12 +81,85 @@ local function watch(spot: Instance?)
 	end)
 end
 
-ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, triggeredBy: Player)
+local triggerCount = 0
+
+local function onPromptTriggered(prompt: ProximityPrompt, triggeredBy: Player)
 	if triggeredBy ~= player or not isComputerPrompt(prompt) or not prompt.Enabled then
 		return
 	end
+	triggerCount += 1
 	local spot = prompt.Parent
 	UiKit.closeModals()
 	UiKit.setComputerOpen(true)
 	watch(spot)
+end
+
+ProximityPromptService.PromptTriggered:Connect(onPromptTriggered)
+
+local shown: { [ProximityPrompt]: boolean } = {}
+ProximityPromptService.PromptShown:Connect(function(p: ProximityPrompt)
+	shown[p] = true
+end)
+ProximityPromptService.PromptHidden:Connect(function(p: ProximityPrompt)
+	shown[p] = nil
+end)
+
+-- CM2-UIOPEN: Studio hook "usecomputer": real hold first, then the PromptTriggered handler when the engine
+-- does not trigger an unshown prompt (playtest 2026-12-01).
+UiKit.setStudioAction("usecomputer", function(_: string)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return { ok = false, errorCode = "NoCharacter" }
+	end
+	local best: ProximityPrompt? = nil
+	local bestDistance = math.huge
+	for prompt in pairs(prompts) do
+		local spot = prompt.Parent
+		if prompt.Enabled and spot and spot:IsA("BasePart") and prompt:IsDescendantOf(workspace) then
+			local distance = (root.Position - spot.Position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = prompt, distance
+			end
+		end
+	end
+	if not best then
+		return { ok = false, errorCode = "NoPrompt" }
+	end
+	if bestDistance > best.MaxActivationDistance then
+		return { ok = false, errorCode = "TooFar", distance = bestDistance }
+	end
+	local wasShown = shown[best] == true
+	local otherShown: string? = nil
+	for other in pairs(shown) do
+		if other ~= best and other.KeyboardKeyCode == best.KeyboardKeyCode and other:IsDescendantOf(workspace) then
+			otherShown = other.Name
+			break
+		end
+	end
+	local before = triggerCount
+	best:InputHoldBegin()
+	local deadline = os.clock() + best.HoldDuration + 0.5
+	while triggerCount == before and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	best:InputHoldEnd()
+	local path = "engine"
+	if triggerCount == before then
+		path = "handler"
+		onPromptTriggered(best, player)
+	end
+	local camera = workspace.CurrentCamera
+	local viewport = if camera then string.format("%dx%d", camera.ViewportSize.X, camera.ViewportSize.Y) else "none"
+	local open = UiKit.isComputerOpen()
+	return {
+		ok = open,
+		errorCode = if open then nil else "NotOpened",
+		distance = bestDistance,
+		shown = wasShown,
+		otherShown = otherShown,
+		path = path,
+		viewport = viewport,
+		open = open,
+	}
 end)
