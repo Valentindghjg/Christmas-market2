@@ -219,7 +219,7 @@ def awning(width, depth, loc, stripes=4, key_a="RoofRed", key_b="FabricCream", t
     for index in range(stripes):
         x = loc[0] - width / 2.0 + stripe_w * (index + 0.5)
         box("Awning", key_a if index % 2 == 0 else key_b, (stripe_w, depth, thickness), (x, cy, cz),
-            rot=(-tilt, 0, 0), bevel=0.02)
+            rot=(tilt, 0, 0), bevel=0.02)  # +X turn lowers the front (-Y) edge
 
 
 # ---------------------------------------------------------------- pipeline objects

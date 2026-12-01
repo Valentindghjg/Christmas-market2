@@ -40,3 +40,8 @@ Archived 2026-12-01 (entries CM2-UIREF-LM, CM2-HQART4, CM2-HQART3, CM2-HQART2, C
 - Backlog still over 80 KB (105.6 KB): the rest is open tasks and the open "Studio-Test ausstehend" queue; only the planner can cut those.
 - Before/after (bytes): CLAUDE.md 8062 / 8062; CLAUDE_BACKLOG.md 117272 / 105600; DECISION_LOG.md 92249 / 92249; PROGRESS.md 23351 / 9946 with this entry. Agent read per task (CLAUDE.md + backlog + last 60 KB of decision log): about 186 KB / about 175 KB. Largest text files outside the archive: CLAUDE_BACKLOG 105.6 KB, UiKit.lua 105.3 KB, DECISION_LOG 92.2 KB, UiTheme_Test.lua 77.7 KB, WorldService.lua 62.0 KB. Lines: src 46784, tests 36802, docs 24494 (unchanged except docs).
 - Follow-up tasks: none new. Studio: not needed (docs only).
+
+## 2026-12-01 CM2-KAWN `K.awning` slope (tier S, no plan, backlog entry)
+- Done: `K.awning` stripes now turn by +tilt, so the front (-Y) edge drops as the docstring says (`tools/art/kit/cm2_kit.py`, one line plus comment). No model uses `K.awning` (only a comment in AlpineHut build.py); nothing rebuilt or uploaded.
+- Evidence (reviewer): throwaway Blender 5.2 script built one `K.awning(4, 2, (0,0,3), stripes=1)`: front edge Z 2.38, back edge Z 3.0 (front lower, PASS). `lune run tools/check.luau` CHECK PASS tests=984/984; `tests/tools/art_pipeline.luau` PASS 22/22 (implementer).
+- Studio: not needed (tools only).
