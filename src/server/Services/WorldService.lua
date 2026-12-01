@@ -760,6 +760,22 @@ function WorldService.build()
 			Enum.Material.Grass
 		)
 		spawn.Transparency = 0.35
+		-- CM2-SPAWN: an invisible spawn point just outside the gate, facing the lot.
+		local gateX, gateZ = LotArt.gatePose()
+		local entrancePosition = lotPosition(plot, gateX, gateZ + GameConfig.Start.EntranceOutside, lotTop(plot) + 0.1)
+		local entrance = part(
+			plot,
+			"EntranceSpawn",
+			Vector3.new(4, 0.2, 4),
+			entrancePosition,
+			Color3.fromRGB(69, 132, 82),
+			Enum.Material.SmoothPlastic
+		)
+		entrance.CFrame = CFrame.lookAt(entrancePosition, Vector3.new(entrancePosition.X, entrancePosition.Y, center.Z))
+		entrance.Transparency = 1
+		entrance.CanCollide = false
+		entrance.CanQuery = false
+		entrance.CanTouch = false
 		buildHQ(plot, 1)
 		buildCounter(plot)
 		for _, fence in GameConfig.Placement.DecorFences do

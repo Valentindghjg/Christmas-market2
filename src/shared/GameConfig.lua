@@ -223,6 +223,11 @@ GameConfig.Saves = {
 		["Save.FinderStop"] = { limit = 5, window = 60 },
 		["Save.FinderList"] = { limit = 20, window = 10 },
 		["Save.FinderJoin"] = { limit = 5, window = 60 },
+		-- Join from the air (CM2-SPAWN, PROVISIONAL): Lots as Save.Plots, Start as Save.Play.
+		["Save.Lots"] = { limit = 20, window = 10 },
+		["Save.Hold"] = { limit = 10, window = 10 },
+		["Save.Release"] = { limit = 10, window = 10 },
+		["Save.Start"] = { limit = 10, window = 60 },
 	},
 }
 
@@ -233,6 +238,14 @@ GameConfig.Start = {
 	AutoClaimSeconds = 8,
 	FallbackPickerSeconds = 20,
 	JoinPadDigits = 5,
+	-- CM2-SPAWN: join from the air. AirJoin: characters wait in the air until Start (b: true).
+	-- HoldSeconds: a browsing player's lot hold (PROVISIONAL). EntranceOutside: studs outside the
+	-- gate pivot along the lot depth (PROVISIONAL). LotRefreshSeconds: the client's lot list
+	-- refresh (PROVISIONAL, used by CM2-SPAWNb).
+	AirJoin = false,
+	HoldSeconds = 60,
+	EntranceOutside = 4,
+	LotRefreshSeconds = 3,
 }
 
 local validSizes = { Small = true, Medium = true, Large = true }

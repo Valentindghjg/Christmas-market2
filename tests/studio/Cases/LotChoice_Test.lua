@@ -44,4 +44,21 @@ return function(t)
 		}
 		expect.equal(LotChoice.nearest(plots, distances({ Plot_02 = 40 })), "Plot_02")
 	end)
+
+	-- CM2-SPAWN: the lot list's arrows and its start.
+	t.test("step wraps both ways", function()
+		expect.equal(LotChoice.step(6, 1, 6), 1)
+		expect.equal(LotChoice.step(1, -1, 6), 6)
+		expect.equal(LotChoice.step(3, 1, 6), 4)
+	end)
+
+	t.test("nearest to centre with tie by number", function()
+		local plots = {}
+		for number = 1, 6 do
+			table.insert(plots, { plotId = string.format("Plot_%02d", number), number = number, free = true })
+		end
+		expect.equal(LotChoice.nearestToCentre(plots), "Plot_02")
+		plots[2].free = false
+		expect.equal(LotChoice.nearestToCentre(plots), "Plot_05")
+	end)
 end

@@ -1374,6 +1374,22 @@ function StudioTestService.install(context)
 		return success(true)
 	end
 
+	-- CM2-SPAWN: leaves the active save of a real player ({userId}); no start runs afterwards.
+	function commands.leaveSave(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local player = realPlayer(arg.userId)
+		if not player then
+			return failure("NoPlayer")
+		end
+		local left, leaveError = saveSlots:leave(arg.userId)
+		if not left then
+			return failure(tostring(leaveError))
+		end
+		return success(true)
+	end
+
 	-- Day/night (CM2-G12a): sets the save's clock ({userId, day?, elapsed}) and returns the view.
 	function commands.setDay(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.elapsed) ~= "number" then

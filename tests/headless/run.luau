@@ -76,6 +76,7 @@ for name, path in pairs({
 	SaveSlotService = "src/server/Services/SaveSlotService.lua",
 	SaveSlotShared = "src/server/Services/SaveSlotShared.lua",
 	SaveSlotStart = "src/server/Services/SaveSlotStart.lua",
+	SaveSlotJoin = "src/server/Services/SaveSlotJoin.lua",
 	SaveSlotTeam = "src/server/Services/SaveSlotTeam.lua",
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StudioTestService = "src/server/Services/StudioTestService.lua",

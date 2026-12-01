@@ -16,8 +16,8 @@
 -- co-op saves with a free seat on this server.
 -- CM2-RF: the code is split into parts: SaveSlotPicker (slots, picker, play/switch/leave),
 -- SaveSlotTeam (co-op members, invite codes), SaveSlotCrossServer (save-to-server map, teleport,
--- teammate finder), SaveSlotStart (the start of a joining player, CM2-KID1) and SaveSlotShared
--- (helpers).
+-- teammate finder), SaveSlotStart (the start of a joining player, CM2-KID1), SaveSlotJoin (join
+-- from the air: lot list, lot hold, save start, CM2-SPAWN) and SaveSlotShared (helpers).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -526,6 +526,14 @@ function SaveSlotService:_handle(userId: number, request)
 		return self:_finderList(userId)
 	elseif action == Protocol.SaveActions.FinderJoin then
 		return self:_finderJoin(userId, profile, payload)
+	elseif action == Protocol.SaveActions.Lots then
+		return self:_lots(userId)
+	elseif action == Protocol.SaveActions.Hold then
+		return self:_hold(userId, profile, payload)
+	elseif action == Protocol.SaveActions.Release then
+		return self:_release(userId)
+	elseif action == Protocol.SaveActions.Start then
+		return self:_start(userId, profile, payload)
 	end
 	return failure("UnknownAction")
 end
@@ -730,6 +738,7 @@ for _, part in
 		require(script.Parent:WaitForChild("SaveSlotTeam")),
 		require(script.Parent:WaitForChild("SaveSlotCrossServer")),
 		require(script.Parent:WaitForChild("SaveSlotStart")),
+		require(script.Parent:WaitForChild("SaveSlotJoin")),
 	}
 do
 	for name, member in pairs(part) do

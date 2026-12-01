@@ -405,6 +405,37 @@ return function(t)
 		expect.equal(extra, "UnexpectedField")
 	end)
 
+	-- CM2-SPAWN: join from the air (Save.Lots/Hold/Release/Start).
+	t.test("join actions validate their payloads", function()
+		local Save = Protocol.SaveActions
+		expect.truthy(saveRequest(Save.Lots, {}))
+		expect.truthy(saveRequest(Save.Hold, { plotId = "Plot_03" }))
+		expect.truthy(saveRequest(Save.Release, {}))
+		expect.truthy(saveRequest(Save.Start, {}))
+		expect.truthy(saveRequest(Save.Start, { saveId = SAVE_ID }))
+		for _, plotId in { "Plot_07", "Plot_9", 3 } do
+			local _, reason = saveRequest(Save.Hold, { plotId = plotId })
+			expect.equal(reason, "InvalidPlotId")
+		end
+		local _, missingPlot = saveRequest(Save.Hold, {})
+		expect.equal(missingPlot, "InvalidPlotId")
+		for _, saveId in { "42_NOTHEX", "nope", 5 } do
+			local _, reason = saveRequest(Save.Start, { saveId = saveId })
+			expect.equal(reason, "InvalidSaveId")
+		end
+		for _, case in
+			{
+				{ Save.Lots, { all = true } },
+				{ Save.Hold, { plotId = "Plot_01", saveId = SAVE_ID } },
+				{ Save.Release, { plotId = "Plot_01" } },
+				{ Save.Start, { saveId = SAVE_ID, plotId = "Plot_01" } },
+			}
+		do
+			local _, reason = saveRequest(case[1], case[2])
+			expect.equal(reason, "UnexpectedField")
+		end
+	end)
+
 	t.test("counts recent requests without recording them", function()
 		local limiter = Protocol.newRateLimiter(3, 60)
 		expect.equal(Protocol.recentCount(limiter, 7, "fail", 100), 0)

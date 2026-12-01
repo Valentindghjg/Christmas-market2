@@ -89,6 +89,11 @@ Protocol.SaveActions = {
 	FinderStop = "Save.FinderStop",
 	FinderList = "Save.FinderList",
 	FinderJoin = "Save.FinderJoin",
+	-- Join from the air (CM2-SPAWN)
+	Lots = "Save.Lots",
+	Hold = "Save.Hold",
+	Release = "Save.Release",
+	Start = "Save.Start",
 }
 
 local saveActionSet = {}
@@ -523,6 +528,10 @@ local SAVE_PAYLOAD_KEYS = {
 	[Protocol.SaveActions.FinderStop] = {},
 	[Protocol.SaveActions.FinderList] = {},
 	[Protocol.SaveActions.FinderJoin] = { saveId = true },
+	[Protocol.SaveActions.Lots] = {},
+	[Protocol.SaveActions.Hold] = { plotId = true },
+	[Protocol.SaveActions.Release] = {},
+	[Protocol.SaveActions.Start] = { saveId = true },
 }
 
 -- Sizes a teammate search can create; a Solo save has no free seat.
@@ -539,10 +548,12 @@ function Protocol.validateSaveRequest(request)
 	if not hasOnlyKeys(payload, SAVE_PAYLOAD_KEYS[action]) then
 		return false, "UnexpectedField"
 	end
-	-- Save.Teleport carries either a saveId or a code; it is checked below.
+	-- Save.Teleport carries either a saveId or a code, Save.Start an optional saveId; both are
+	-- checked below.
 	if
 		SAVE_PAYLOAD_KEYS[action].saveId
 		and action ~= Protocol.SaveActions.Teleport
+		and action ~= Protocol.SaveActions.Start
 		and not SaveProfile.isSaveId(payload.saveId)
 	then
 		return false, "InvalidSaveId"
@@ -593,6 +604,16 @@ function Protocol.validateSaveRequest(request)
 		-- CM2-PP: an optional chosen plot; a number or any non-listed string fails.
 		if payload.plotId ~= nil and table.find(GameConfig.PersonalPlotIds, payload.plotId) == nil then
 			return false, "InvalidPlotId"
+		end
+	elseif action == Protocol.SaveActions.Hold then
+		-- CM2-SPAWN: a listed plot is required.
+		if table.find(GameConfig.PersonalPlotIds, payload.plotId) == nil then
+			return false, "InvalidPlotId"
+		end
+	elseif action == Protocol.SaveActions.Start then
+		-- CM2-SPAWN: an optional saveId; nil starts the start save.
+		if payload.saveId ~= nil and not SaveProfile.isSaveId(payload.saveId) then
+			return false, "InvalidSaveId"
 		end
 	end
 	return true, nil

@@ -236,6 +236,11 @@ function SaveSlotService:_plotFreeFor(userId: number, plotId: string): boolean
 	if not self._plots:has(plotId) then
 		return false
 	end
+	-- CM2-SPAWN: another player's live lot hold.
+	local holdUser = self._plots:holdUserOf(plotId)
+	if holdUser ~= nil and holdUser ~= userId then
+		return false
+	end
 	local holder = self._plots:holderOf(plotId)
 	return holder == nil or self:_releasesOnLeave(userId, holder)
 end
@@ -499,7 +504,18 @@ function SaveSlotService:_play(userId: number, saveId: string, options): (boolea
 			-- The last leaver's unload is still in flight; never load under it.
 			loadError = "SessionBusy"
 		else
-			if settings.plotId ~= nil then
+			if settings.holdUserId ~= nil then
+				-- CM2-SPAWN: the lot the player holds; the hold stays on a refusal.
+				local heldError
+				plotId, heldError = self._plots:claimHeld(companyId, settings.holdUserId)
+				if not plotId then
+					self:_endLoad(companyId)
+					if self:_idle(companyId) then
+						self:_releaseLocation(saveId)
+					end
+					return false, heldError, nil
+				end
+			elseif settings.plotId ~= nil then
 				-- CM2-PP: exactly the chosen plot; a taken one with none free goes on to the
 				-- no-free-plot path below.
 				local exactError

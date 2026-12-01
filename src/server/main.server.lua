@@ -40,6 +40,9 @@ local WorldService = require(script.Parent.Services:WaitForChild("WorldService")
 
 local SHUTDOWN_WAIT_SECONDS = 25
 
+-- CM2-SPAWN: under AirJoin a character spawns only once a save is active (Save.Start).
+Players.CharacterAutoLoads = not config.Start.AirJoin
+
 local remotes = ReplicatedStorage:FindFirstChild("Remotes") or Instance.new("Folder")
 remotes.Name = "Remotes"
 remotes.Parent = ReplicatedStorage
@@ -759,10 +762,13 @@ local function spawnAtClaimedPlot(player: Player, character: Model)
 	local world = workspace:FindFirstChild("ChristmasMarketWorld")
 	local plotsFolder = world and world:FindFirstChild("Plots")
 	local plot = plotsFolder and plotsFolder:FindFirstChild(plotId)
-	local spawn = plot and plot:FindFirstChild("Spawn")
+	-- CM2-SPAWN: under AirJoin the character arrives at the lot entrance.
+	local spawnName = if config.Start.AirJoin then "EntranceSpawn" else "Spawn"
+	local spawn = plot and plot:FindFirstChild(spawnName)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	if spawn and spawn:IsA("BasePart") and root and root:IsA("BasePart") then
-		character:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
+		local rise = if spawnName == "EntranceSpawn" then 3 else 4
+		character:PivotTo(spawn.CFrame + Vector3.new(0, rise, 0))
 		funnel:mark(player, "AtLot")
 	end
 end
@@ -974,6 +980,13 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 		funnel:tutorial(player, companies:tutorialAttribute(companyId), false)
 		pushDay(companyId)
 		player:SetAttribute("CompanyReady", true)
+		if config.Start.AirJoin then
+			-- CM2-SPAWN: the first character of an air join spawns now (at the entrance).
+			player:SetAttribute("JoinSaveId", nil)
+			if not player.Character then
+				task.spawn(player.LoadCharacter, player)
+			end
+		end
 		if player.Character then
 			task.spawn(spawnAtClaimedPlot, player, player.Character)
 		end
@@ -1031,8 +1044,9 @@ end)
 local function handleSaveAction(player: Player, request)
 	local response = saveSlots:handle(player.UserId, request)
 	local action = type(request) == "table" and request.action or nil
-	if response.ok and action == Protocol.SaveActions.Plots then
-		-- CM2-ONB1: other paths back-fill "Save chosen" through "Plot chosen".
+	if response.ok and (action == Protocol.SaveActions.Plots or action == Protocol.SaveActions.Start) then
+		-- CM2-ONB1: other paths back-fill "Save chosen" through "Plot chosen". CM2-SPAWN: a
+		-- Start failure never sets CompanyError; the save panel shows it.
 		funnel:mark(player, "SaveChosen")
 	end
 	if response.ok and action == Protocol.SaveActions.Rename and type(response.data) == "table" then
@@ -1135,6 +1149,23 @@ local function onPlayerAdded(player: Player)
 		if companyId then
 			companies:releaseCarried(companyId, player.UserId)
 		end
+		if config.Start.AirJoin then
+			-- CM2-SPAWN: CharacterAutoLoads is off, so a player on a lot respawns here.
+			local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
+			if humanoid and humanoid:IsA("Humanoid") then
+				humanoid.Died:Connect(function()
+					task.delay(Players.RespawnTime, function()
+						if
+							isInGame(player)
+							and player.Character == character
+							and type(player:GetAttribute("PlotId")) == "string"
+						then
+							player:LoadCharacter()
+						end
+					end)
+				end)
+			end
+		end
 		spawnAtClaimedPlot(player, character)
 	end)
 	-- A character that spawned before this handler ran still joins PlayerCharacter (F6).
@@ -1176,6 +1207,12 @@ local function onPlayerAdded(player: Player)
 		player:SetAttribute("PlotPickSaveId", saveId)
 		return
 	end
+	if config.Start.AirJoin then
+		-- CM2-SPAWN: the player picks a lot and a save from the air (Save.Lots/Hold/Start); a
+		-- save of theirs that is live here is offered first.
+		player:SetAttribute("JoinSaveId", saveSlots:liveSaveFor(player.UserId))
+		return
+	end
 	-- CM2-KID1: otherwise the server starts the player.
 	startPlayer(player)
 end
@@ -1203,6 +1240,8 @@ end)
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
+	-- CM2-SPAWN: a leaving player's lot hold frees the lot at once.
+	plots:releaseHold(player.UserId)
 	joinTeleports[player.UserId] = nil
 	checkoutLast[player.UserId] = nil
 	funnel:forget(player.UserId)

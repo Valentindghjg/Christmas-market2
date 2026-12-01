@@ -1,14 +1,20 @@
 --!strict
 -- Allocates plots to holders (company IDs, CM2-S1) without trusting any client-selected
 -- plot identifier. Plots are claimed in the configured order.
+-- CM2-SPAWN: a browsing player can hold one plot for a while (per user, never transferable);
+-- a plot with a live hold is not free for anyone else. Nothing here yields.
 local PlotService = {}
 PlotService.__index = PlotService
 
-function PlotService.new(plotIds)
+function PlotService.new(plotIds, clock: (() -> number)?)
 	local self = setmetatable({}, PlotService)
 	self._plots = {}
 	self._order = {}
 	self._byHolder = {}
+	self._clock = clock or os.clock
+	-- plotId -> { userId, expiresAt }; userId -> plotId.
+	self._holds = {}
+	self._holdOf = {}
 	for _, plotId in ipairs(plotIds) do
 		assert(type(plotId) == "string" and #plotId > 0, "invalid plot ID")
 		assert(self._plots[plotId] == nil, "duplicate plot ID")
@@ -22,6 +28,20 @@ local function isHolder(holderId: unknown): boolean
 	return type(holderId) == "string" and #holderId > 0
 end
 
+-- The live hold record of a plot; nil when there is none or it expired.
+function PlotService:_liveHold(plotId: string): { userId: number, expiresAt: number }?
+	local record = self._holds[plotId]
+	if record ~= nil and self._clock() < record.expiresAt then
+		return record
+	end
+	return nil
+end
+
+-- Free for a claim: nobody claimed it and nobody holds it.
+function PlotService:_free(plotId: string): boolean
+	return self._plots[plotId] == false and self:_liveHold(plotId) == nil
+end
+
 -- An existing claim keeps its plot; otherwise the preferred plot when free, else the first free one.
 function PlotService:claim(holderId: string, preferredPlotId: string?): (string?, string?)
 	if not isHolder(holderId) then
@@ -32,11 +52,11 @@ function PlotService:claim(holderId: string, preferredPlotId: string?): (string?
 		return existing, nil
 	end
 	local chosen = nil
-	if type(preferredPlotId) == "string" and self._plots[preferredPlotId] == false then
+	if type(preferredPlotId) == "string" and self:_free(preferredPlotId) then
 		chosen = preferredPlotId
 	else
 		for _, plotId in ipairs(self._order) do
-			if self._plots[plotId] == false then
+			if self:_free(plotId) then
 				chosen = plotId
 				break
 			end
@@ -63,7 +83,7 @@ function PlotService:claimExact(holderId: string, plotId: string): (string?, str
 	if not self:has(plotId) then
 		return nil, "UnknownPlot"
 	end
-	if self._plots[plotId] ~= false then
+	if not self:_free(plotId) then
 		return nil, "PlotTaken"
 	end
 	self._plots[plotId] = holderId
@@ -114,11 +134,103 @@ end
 function PlotService:freeCount(): number
 	local count = 0
 	for _, plotId in ipairs(self._order) do
-		if self._plots[plotId] == false then
+		if self:_free(plotId) then
 			count += 1
 		end
 	end
 	return count
+end
+
+-- Lot holds (CM2-SPAWN) -----------------------------------------------------------------------
+
+-- Holds plotId for userId for `seconds`; the user's hold on any other plot is released and the
+-- same plot again renews it.
+function PlotService:hold(userId: number, plotId: string, seconds: number): (string?, string?)
+	if not self:has(plotId) then
+		return nil, "UnknownPlot"
+	end
+	if self._plots[plotId] ~= false then
+		return nil, "PlotTaken"
+	end
+	local live = self:_liveHold(plotId)
+	if live ~= nil and live.userId ~= userId then
+		return nil, "PlotTaken"
+	end
+	local previous = self._holdOf[userId]
+	if previous ~= nil and previous ~= plotId then
+		self:releaseHold(userId)
+	end
+	self._holds[plotId] = { userId = userId, expiresAt = self._clock() + seconds }
+	self._holdOf[userId] = plotId
+	return plotId, nil
+end
+
+function PlotService:releaseHold(userId: number): boolean
+	local plotId = self._holdOf[userId]
+	if plotId == nil then
+		return false
+	end
+	self._holdOf[userId] = nil
+	local record = self._holds[plotId]
+	if record ~= nil and record.userId == userId then
+		self._holds[plotId] = nil
+	end
+	return true
+end
+
+-- The user's plot while the hold is live.
+function PlotService:heldPlot(userId: number): string?
+	local plotId = self._holdOf[userId]
+	if plotId == nil then
+		return nil
+	end
+	local live = self:_liveHold(plotId)
+	if live ~= nil and live.userId == userId then
+		return plotId
+	end
+	return nil
+end
+
+-- A hold record of the user exists (live or expired).
+function PlotService:hasHold(userId: number): boolean
+	return self._holdOf[userId] ~= nil
+end
+
+-- The live holder of a plot.
+function PlotService:holdUserOf(plotId: string): number?
+	if not self:has(plotId) then
+		return nil
+	end
+	local live = self:_liveHold(plotId)
+	return if live ~= nil then live.userId else nil
+end
+
+-- Converts the user's hold into a claim for holderId. An expired own hold still claims when
+-- nobody else took the plot meanwhile.
+function PlotService:claimHeld(holderId: string, userId: number): (string?, string?)
+	if not isHolder(holderId) then
+		return nil, "InvalidHolder"
+	end
+	local existing = self._byHolder[holderId]
+	if existing then
+		self:releaseHold(userId)
+		return existing, nil
+	end
+	local plotId = self._holdOf[userId]
+	if plotId == nil then
+		return nil, "NoHold"
+	end
+	if self._plots[plotId] ~= false then
+		return nil, "PlotTaken"
+	end
+	local live = self:_liveHold(plotId)
+	if live ~= nil and live.userId ~= userId then
+		return nil, "PlotTaken"
+	end
+	self._plots[plotId] = holderId
+	self._byHolder[holderId] = plotId
+	self:releaseHold(userId)
+	return plotId, nil
 end
 
 return PlotService
