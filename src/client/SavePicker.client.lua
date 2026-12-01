@@ -6,21 +6,21 @@
 -- join of a save played elsewhere and the "Find teammates" button. Mobile first; every
 -- button is at least 44 px tall. The UI only sends Save.* requests; the server validates,
 -- filters names and owns every result. CM2-UVF1: the picker is the modal base layer
--- (UiKit.setBaseLayer). CM2-KID1: the server starts the player; this script shows the lot tap
--- (LotTap) for a first start, and "Join friend" opens a number pad (JoinPad) instead of a code box.
+-- (UiKit.setBaseLayer). CM2-KID1: "Join friend" opens a number pad (JoinPad) instead of a code
+-- box. CM2-SPAWN: this script runs the join from the air: the lot (PlotPicker), then the save
+-- (SavePanel).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
 local SaveListSync = require(Shared:WaitForChild("SaveListSync"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local PlotPicker = require(script.Parent:WaitForChild("PlotPicker") :: ModuleScript)
-local LotTap = require(script.Parent:WaitForChild("LotTap") :: ModuleScript)
+local SavePanel = require(script.Parent:WaitForChild("SavePanel") :: ModuleScript)
 local JoinPad = require(script.Parent:WaitForChild("JoinPad") :: ModuleScript)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local saveAction = remotes:WaitForChild("SaveAction") :: RemoteFunction
@@ -237,12 +237,21 @@ local function request(action: string, payload: { [string]: any }): any
 	return sync.request(action, payload)
 end
 
+-- The save panel covers the picker's status line, so it shows the message while it is open.
+local function setStatus(text: string)
+	if SavePanel.isOpen() then
+		SavePanel.showError(text)
+	else
+		status.Text = text
+	end
+end
+
 local function showError(code: unknown)
-	if code == SaveListSync.BusyCode then
+	if code == SaveListSync.BusyCode and not SavePanel.isOpen() then
 		sync.showTransient(code)
 		return
 	end
-	status.Text = localized(Localization.saveErrorKey(code))
+	setStatus(localized(Localization.saveErrorKey(code)))
 end
 
 -- Rows --------------------------------------------------------------------------------------
@@ -284,7 +293,7 @@ local function teleportTo(payload: { [string]: any })
 		showError(response.errorCode)
 		return
 	end
-	status.Text = localized("teleportJoining")
+	setStatus(localized("teleportJoining"))
 end
 
 local function play(entry)
@@ -548,7 +557,6 @@ local function updateBackButton()
 end
 
 open = function()
-	LotTap.close()
 	UiKit.closeModals()
 	UiKit.setBaseLayer(close)
 	picker.Visible = true
@@ -584,6 +592,136 @@ UiKit.onActivated(createSave, function()
 	refreshList()
 end)
 
+-- Join from the air (CM2-SPAWN) -------------------------------------------------------------
+
+local openJoinPad: () -> ()
+local onHeld: (data: any) -> ()
+local panelCallbacks: SavePanel.Callbacks
+-- True while the lot picker browses for the join.
+local joinPicking = false
+
+local TOAST_SECONDS = 2
+local TOAST_WIDTH = 300
+local TOAST_HEIGHT = 36
+local TOAST_HEIGHT_SCALE = 0.33
+
+local toast = textLabel(gui, "Toast", "", UiTheme.TextSize.Chip)
+toast.BackgroundColor3 = UiKit.Colors.Toast
+toast.TextXAlignment = Enum.TextXAlignment.Center
+toast.TextWrapped = true
+toast.ZIndex = 5
+toast.Visible = false
+UiKit.card(toast)
+
+local toastToken = 0
+local function showToast(text: string)
+	local width = math.min(TOAST_WIDTH, gui.AbsoluteSize.X)
+	local box: UiTheme.Box = {
+		x = (gui.AbsoluteSize.X - width) // 2,
+		y = math.floor(gui.AbsoluteSize.Y * TOAST_HEIGHT_SCALE),
+		w = width,
+		h = TOAST_HEIGHT,
+	}
+	toast.Size = UDim2.fromOffset(box.w, box.h)
+	toast.Text = text
+	toast.Visible = true
+	UiKit.animateToast(toast, box, true)
+	toastToken += 1
+	local token = toastToken
+	task.delay(TOAST_SECONDS, function()
+		if toastToken == token then
+			UiKit.animateToast(toast, box, false)
+		end
+	end)
+	task.delay(TOAST_SECONDS + UiTheme.Motion.toastTime, function()
+		if toastToken == token then
+			toast.Visible = false
+		end
+	end)
+end
+
+local function openJoinPicker()
+	joinPicking = true
+	PlotPicker.openJoin(request, { preferPlotId = nil, onHeld = onHeld })
+end
+
+-- A request another one blocks, or a busy server, is tried again a few times.
+local LIST_RETRIES = 3
+local LIST_RETRY_SECONDS = 1
+local listing = false
+
+-- The save panel without a hold, from Save.List; elsewhere: every lot here is taken.
+local function openListPanel(elsewhere: boolean, preferSaveId: string?)
+	listing = true
+	local response = request("Save.List", {})
+	local retries = 0
+	while (response == nil or response.errorCode == SaveListSync.BusyCode) and retries < LIST_RETRIES do
+		retries += 1
+		task.wait(LIST_RETRY_SECONDS)
+		response = request("Save.List", {})
+	end
+	listing = false
+	if player:GetAttribute("ActiveSaveId") ~= nil or picker.Visible or SavePanel.isOpen() then
+		return
+	end
+	if response == nil or not response.ok or type(response.data) ~= "table" then
+		PlotPicker.close()
+		open()
+		if response ~= nil then
+			showError(response.errorCode)
+		end
+		return
+	end
+	local panelData = table.clone(response.data)
+	panelData.elsewhere = if elsewhere then true else nil
+	SavePanel.open(panelData, panelCallbacks, { live = true, preferSaveId = preferSaveId })
+end
+
+onHeld = function(holdData: any)
+	joinPicking = false
+	-- A player teleported here for a free lot (CM2-PP) gets that save selected.
+	local arrivalSaveId = player:GetAttribute("PlotPickSaveId")
+	if holdData.elsewhere == true then
+		PlotPicker.frame(nil)
+		openListPanel(true, arrivalSaveId)
+	else
+		SavePanel.open(holdData, panelCallbacks, { preferSaveId = arrivalSaveId })
+	end
+end
+
+-- Starts the join when the player has no save and nothing is open: a save of theirs that runs
+-- here (JoinSaveId) goes straight to the panel, else the player picks a lot first.
+local function joinFlow()
+	local code = player:GetAttribute("CompanyError")
+	if code ~= nil then
+		if not picker.Visible then
+			open()
+		end
+		showError(code)
+		if code == SaveListSync.BusyCode then
+			refreshList()
+		end
+		return
+	end
+	if
+		player:GetAttribute("ProfileReady") ~= true
+		or player:GetAttribute("ActiveSaveId") ~= nil
+		or picker.Visible
+		or listing
+		or PlotPicker.isOpen()
+		or SavePanel.isOpen()
+	then
+		return
+	end
+	local joinSaveId = player:GetAttribute("JoinSaveId")
+	if type(joinSaveId) == "string" then
+		PlotPicker.frame(nil)
+		task.spawn(openListPanel, false, joinSaveId)
+	else
+		openJoinPicker()
+	end
+end
+
 -- Joins by code from the number pad, then plays the joined save at once.
 local function joinByCode(code: string)
 	local response = request("Save.Join", { code = code })
@@ -592,8 +730,10 @@ local function joinByCode(code: string)
 	end
 	if not response.ok and response.errorCode == "SaveInUseElsewhere" then
 		-- CM2-S3: the tap already says "join", so go to that server at once.
-		LotTap.close()
 		JoinPad.close()
+		if SavePanel.holding() then
+			request("Save.Release", {})
+		end
 		teleportTo({ code = code })
 		return
 	end
@@ -602,23 +742,32 @@ local function joinByCode(code: string)
 		return
 	end
 	JoinPad.close()
-	LotTap.close()
+	if SavePanel.holding() then
+		-- The held lot takes the joined save (a live session attaches).
+		SavePanel.startSave(response.data.saveId)
+		return
+	end
+	SavePanel.close()
 	status.Text = ""
 	play({ saveId = response.data.saveId })
 	refreshList()
 end
 
--- The lot-tap countdown holds while the pad is open and restarts when it closes.
-local function openJoinPad()
-	LotTap.pause(true)
+openJoinPad = function()
 	JoinPad.open(joinByCode)
 end
-JoinPad.onClosed.Event:Connect(function()
-	if LotTap.isOpen() then
-		LotTap.pause(false)
-	end
-end)
 UiKit.onActivated(joinFriend, openJoinPad)
+
+panelCallbacks = {
+	request = request,
+	onBack = openJoinPicker,
+	onJoinFriend = openJoinPad,
+	onLost = function()
+		openJoinPicker()
+		showToast(localized("plotPickerTakenToast"))
+	end,
+	teleportTo = teleportTo,
+}
 
 UiKit.onActivated(confirmDelete, function()
 	local target = deleteTarget
@@ -651,13 +800,22 @@ UiKit.onActivated(findTeammates, function()
 	end
 end)
 
+-- Closes a browsing lot picker of the join before the save picker takes over.
+local function endJoinPicking()
+	if joinPicking and PlotPicker.isOpen() then
+		PlotPicker.close()
+	end
+	joinPicking = false
+end
+
 -- CM2-S3: a failed move to another server (ServerFull, SaveServerGone, TeleportFailed).
 player:GetAttributeChangedSignal("SaveTeleportError"):Connect(function()
 	local code = player:GetAttribute("SaveTeleportError")
 	if code == nil then
 		return
 	end
-	if not picker.Visible then
+	if not SavePanel.isOpen() and not picker.Visible then
+		endJoinPicking()
 		open()
 	end
 	showError(code)
@@ -684,25 +842,36 @@ end)
 
 player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 	showSavesWhenPlaying()
-	-- CM2-PP: a switch through the plot picker leaves the old save first. CM2-KID1: the lot tap
-	-- reports its own failures.
-	if PlotPicker.isOpen() or LotTap.isOpen() then
+	if player:GetAttribute("ActiveSaveId") ~= nil then
+		joinPicking = false
+		SavePanel.close()
+		PlotPicker.exitToCharacter()
+		JoinPad.close()
 		return
 	end
-	if player:GetAttribute("ActiveSaveId") == nil and not picker.Visible then
+	-- CM2-PP: a switch through the lot picker leaves the old save first.
+	if PlotPicker.isOpen() or SavePanel.isOpen() then
+		return
+	end
+	if not picker.Visible then
 		open()
 	end
 end)
 
 player:GetAttributeChangedSignal("CompanyError"):Connect(function()
-	-- CM2-PP: the plot picker reports its own failures (onFailed); so does the lot tap (CM2-KID1).
-	if PlotPicker.isOpen() or LotTap.isOpen() then
-		return
-	end
 	local code = player:GetAttribute("CompanyError")
 	if code == nil then
 		return
 	end
+	if SavePanel.isOpen() then
+		showError(code)
+		return
+	end
+	-- CM2-PP: the switch picker reports its own failures (onFailed); the join picker does not.
+	if PlotPicker.isOpen() and not joinPicking then
+		return
+	end
+	endJoinPicking()
 	if not picker.Visible then
 		open()
 	end
@@ -712,102 +881,17 @@ player:GetAttributeChangedSignal("CompanyError"):Connect(function()
 	end
 end)
 
--- The profile becomes readable a moment after joining; refresh an open picker then.
+-- The profile becomes readable a moment after joining: refresh an open picker, else start the
+-- join (CM2-SPAWN).
 player:GetAttributeChangedSignal("ProfileReady"):Connect(function()
-	if picker.Visible and player:GetAttribute("ProfileReady") == true then
-		refreshList()
-	end
-end)
-
--- CM2-KID1: a first start taps a lot (LotTap); a save that needs no pick plays at once.
-local START_RETRIES = 3
-local START_RETRY_SECONDS = 1
-local function startPick(saveId: string)
-	task.spawn(function()
-		local choices = request("Save.Plots", { saveId = saveId })
-		local retries = 0
-		while choices == nil and retries < START_RETRIES do
-			retries += 1
-			task.wait(START_RETRY_SECONDS)
-			choices = request("Save.Plots", { saveId = saveId })
-		end
-		if choices == nil then
-			open()
-			return
-		end
-		if not choices.ok then
-			open()
-			showError(choices.errorCode)
-			return
-		end
-		if type(choices.data) == "table" and choices.data.pick == true then
-			LotTap.open(saveId, choices.data, request, {
-				onFailed = function(code: string)
-					open()
-					showError(code)
-				end,
-				onJoinFriend = openJoinPad,
-			})
-			savesButton.Visible = true
-			return
-		end
-		local response = request("Save.Play", { saveId = saveId })
-		if response ~= nil and not response.ok then
-			open()
-			showError(response.errorCode)
-		end
-	end)
-end
-
-local function onStartPick()
-	local saveId = player:GetAttribute("StartPickSaveId")
-	if type(saveId) == "string" then
-		startPick(saveId)
-	end
-end
-player:GetAttributeChangedSignal("StartPickSaveId"):Connect(onStartPick)
-
--- CM2-PP: a player teleported here for a free plot picks one for that save.
-local ARRIVAL_POLL_SECONDS = 0.2
-local ARRIVAL_MAX_WAIT_SECONDS = 10
-local function playArrival()
-	local saveId = player:GetAttribute("PlotPickSaveId")
-	if type(saveId) ~= "string" or player:GetAttribute("ActiveSaveId") ~= nil or PlotPicker.isOpen() then
+	if player:GetAttribute("ProfileReady") ~= true then
 		return
 	end
-	task.spawn(function()
-		local waited = 0
-		while sync.inFlight() and waited < ARRIVAL_MAX_WAIT_SECONDS do
-			task.wait(ARRIVAL_POLL_SECONDS)
-			waited += ARRIVAL_POLL_SECONDS
-		end
-		startPick(saveId)
-	end)
-end
-player:GetAttributeChangedSignal("PlotPickSaveId"):Connect(playArrival)
-
-local startError = player:GetAttribute("CompanyError")
-if startError ~= nil then
-	open()
-	showError(startError)
-	if startError == SaveListSync.BusyCode then
+	if picker.Visible then
 		refreshList()
 	end
-elseif type(player:GetAttribute("StartPickSaveId")) == "string" then
-	onStartPick()
-elseif type(player:GetAttribute("PlotPickSaveId")) == "string" then
-	playArrival()
-end
-showSavesWhenPlaying()
-
--- Nothing started (no save, no lot tap, no plot pick): the save picker opens after a while.
-task.delay(GameConfig.Start.FallbackPickerSeconds, function()
-	if
-		player:GetAttribute("ActiveSaveId") == nil
-		and not picker.Visible
-		and not LotTap.isOpen()
-		and not PlotPicker.isOpen()
-	then
-		open()
-	end
+	joinFlow()
 end)
+
+joinFlow()
+showSavesWhenPlaying()

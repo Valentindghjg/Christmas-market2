@@ -231,18 +231,14 @@ GameConfig.Saves = {
 	},
 }
 
--- Start in two taps (CM2-KID1). AutoClaimSeconds: a first-time player who taps no glowing lot
--- gets the nearest free lot (PROVISIONAL). FallbackPickerSeconds: the client opens the save
--- picker when nothing started (PROVISIONAL). JoinPadDigits: invite code length (OWNER DECIDED).
+-- Start in two taps (CM2-KID1). JoinPadDigits: invite code length (OWNER DECIDED).
 GameConfig.Start = {
-	AutoClaimSeconds = 8,
-	FallbackPickerSeconds = 20,
 	JoinPadDigits = 5,
-	-- CM2-SPAWN: join from the air. AirJoin: characters wait in the air until Start (b: true).
+	-- CM2-SPAWN: join from the air. AirJoin: characters wait in the air until Start.
 	-- HoldSeconds: a browsing player's lot hold (PROVISIONAL). EntranceOutside: studs outside the
 	-- gate pivot along the lot depth (PROVISIONAL). LotRefreshSeconds: the client's lot list
-	-- refresh (PROVISIONAL, used by CM2-SPAWNb).
-	AirJoin = false,
+	-- refresh (PROVISIONAL).
+	AirJoin = true,
 	HoldSeconds = 60,
 	EntranceOutside = 4,
 	LotRefreshSeconds = 3,

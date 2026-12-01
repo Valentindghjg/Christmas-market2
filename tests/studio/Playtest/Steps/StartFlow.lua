@@ -1,31 +1,33 @@
 --!strict
--- Playtest step 81 (full mode): the server start flow (CM2-KID1, docs/plans/CM2-KID1.md).
+-- Playtest step 81 (full mode): the CM2-SPAWN join flow (docs/plans/CM2-SPAWNb.md).
 -- Installed by RunPlaytest.execute right after Steps/Funnel. The step runs on the server and
--- checks server state only (no PlayerGui reads); the client UI (lot tap, glows, join pad) is
--- checked by hand (plan "Playtest" M1-M4).
--- Step details (CM2-KID1):
--- `81 START_FLOW` in `Steps/StartFlow.lua`: 1. the hook `startPlayer` leaves "Playtest A" and runs
--- the server start; within 20 s the player resumes the same save with 0 taps (`CompanyReady`,
--- `ActiveSaveId` unchanged, no `StartPickSaveId`, no `CompanyError`) and the Onboarding funnel
--- logs 1 "Joined", 2 "Save chosen", 3 "Plot chosen", 4 "At own lot" after `funnelReset`.
--- 2. a fresh save "Playtest K" with the hook `startPick` sets `StartPickSaveId` at once; the real
--- client auto-claims the nearest free lot within `AutoClaimSeconds + 6` s (`ActiveSaveId == K`,
--- `CompanyReady`, a plot other than the shadow's, `StartPickSaveId` cleared). 3. "Playtest A" is
--- played back and "Playtest K" deleted.
+-- checks server state only (no PlayerGui reads); the client UI (lot picker, save panel, join
+-- pad) is checked by hand (plan "Playtest" J1-J11).
+-- Step details (plan step 7 and amendment A2):
+-- `81 JOIN_FLOW` in `Steps/StartFlow.lua`: 1. the player leaves its save (hook `leaveSave`). The
+-- second synthetic user holds the first free lot P, so the player's `Save.Hold` of P is refused
+-- (`PlotTaken`); that user releases P, the player holds it and `Save.Start` plays "Playtest A":
+-- within 20 s `ActiveSaveId` is that save, `PlotId` is P and the character stands at the lot's
+-- EntranceSpawn facing like it, and the Onboarding funnel logs 1 "Joined", 2 "Save chosen",
+-- 3 "Plot chosen", 4 "At own lot" after `funnelReset`. 2. the hook `respawn` puts the new
+-- character at the same entrance.
 return function(ctx: any)
 	local R = ctx.R
-	local S = ctx.S
+	local S2 = ctx.S2
 	local addStep = ctx.addStep
 	local call = ctx.call
 	local check = ctx.check
-	local deleteLeftover = ctx.deleteLeftover
-	local playSave = ctx.playSave
+	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local realPlayer = ctx.realPlayer
+	local saveActAs = ctx.saveActAs
+	local saveActAsOk = ctx.saveActAsOk
 	local saveActOk = ctx.saveActOk
+	local saveRefused = ctx.saveRefused
 
-	local SAVE_K = "Playtest K"
 	local ONBOARDING_NAMES = { "Joined", "Save chosen", "Plot chosen", "At own lot" }
+	local ENTRANCE_RANGE = 6
+	local FACING_MIN = 0.7
 
 	-- The Onboarding funnel calls of the player, oldest first.
 	local function onboardingEntries(): { any }
@@ -38,27 +40,56 @@ return function(ctx: any)
 		return entries
 	end
 
-	addStep("81", "START_FLOW", { "03" }, function()
-		-- 1. A returning player resumes the last save with 0 taps.
-		local before = realPlayer():GetAttribute("ActiveSaveId")
-		check(type(before) == "string", "the player has no active save before the start")
+	-- The character's root while it stands at the spawn, else nil.
+	local function rootAt(spawn: BasePart): BasePart?
+		local character = realPlayer().Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and (root.Position - spawn.Position).Magnitude <= ENTRANCE_RANGE then
+			return root
+		end
+		return nil
+	end
+
+	addStep("81", "JOIN_FLOW", { "03" }, function()
+		-- 1. Lot first, then the save. A hold left over from an earlier run is dropped.
+		local u2 = S2.userId
+		saveActAs(u2, "Save.Release", {})
+		call("leaveSave", { userId = R.userId })
 		call("funnelReset", { userId = R.userId })
-		call("startPlayer", { userId = R.userId })
-		local resumed = poll(function()
+		local plotId: string? = nil
+		for _, row in saveActAsOk(u2, "Save.Lots", {}).plots do
+			if row.free then
+				plotId = row.plotId
+				break
+			end
+		end
+		check(plotId ~= nil, "no free lot")
+		saveActAsOk(u2, "Save.Hold", { plotId = plotId })
+		saveRefused("Save.Hold", { plotId = plotId }, "PlotTaken")
+		saveActAsOk(u2, "Save.Release", {})
+		saveActOk("Save.Hold", { plotId = plotId })
+		saveActOk("Save.Start", { saveId = ctx.saveA })
+
+		local plot = plotFolder(plotId)
+		local found = plot and plot:FindFirstChild("EntranceSpawn")
+		check(found ~= nil and found:IsA("BasePart"), "EntranceSpawn missing on " .. tostring(plotId))
+		local spawn = found :: BasePart
+		local joined = poll(function()
 			local current = realPlayer()
-			return current:GetAttribute("CompanyReady") == true
-				and current:GetAttribute("ActiveSaveId") == before
-				and current:GetAttribute("StartPickSaveId") == nil
-				and current:GetAttribute("CompanyError") == nil
+			if current:GetAttribute("ActiveSaveId") ~= ctx.saveA or current:GetAttribute("PlotId") ~= plotId then
+				return false
+			end
+			local root = rootAt(spawn)
+			return root ~= nil and root.CFrame.LookVector:Dot(spawn.CFrame.LookVector) > FACING_MIN
 		end, 20)
 		local now = realPlayer()
 		check(
-			resumed,
+			joined,
 			string.format(
-				"no resume within 20 s: ActiveSaveId %s, CompanyReady %s, StartPickSaveId %s, CompanyError %s",
+				"not at the entrance of %s within 20 s: ActiveSaveId %s, PlotId %s, CompanyError %s",
+				tostring(plotId),
 				tostring(now:GetAttribute("ActiveSaveId")),
-				tostring(now:GetAttribute("CompanyReady")),
-				tostring(now:GetAttribute("StartPickSaveId")),
+				tostring(now:GetAttribute("PlotId")),
 				tostring(now:GetAttribute("CompanyError"))
 			)
 		)
@@ -80,35 +111,16 @@ return function(ctx: any)
 				)
 			)
 		end
-		R.plotId = realPlayer():GetAttribute("PlotId")
 
-		-- 2. A first-time save asks for a lot; the client auto-claims the nearest free one.
-		deleteLeftover(SAVE_K)
-		local saveK = saveActOk("Save.Create", { name = SAVE_K }).saveId
-		call("startPick", { userId = R.userId, saveId = saveK })
-		check(realPlayer():GetAttribute("StartPickSaveId") == saveK, "StartPickSaveId is not the fresh save")
-		local claimed = poll(function()
-			local current = realPlayer()
-			return current:GetAttribute("ActiveSaveId") == saveK
-				and current:GetAttribute("CompanyReady") == true
-				and current:GetAttribute("PlotId") ~= S.plotId
-				and current:GetAttribute("StartPickSaveId") == nil
-		end, ctx.GameConfig.Start.AutoClaimSeconds + 6)
-		local plotId = realPlayer():GetAttribute("PlotId")
-		check(
-			claimed,
-			string.format(
-				"no auto-claim within %d s: ActiveSaveId %s, PlotId %s, StartPickSaveId %s",
-				ctx.GameConfig.Start.AutoClaimSeconds + 6,
-				tostring(realPlayer():GetAttribute("ActiveSaveId")),
-				tostring(plotId),
-				tostring(realPlayer():GetAttribute("StartPickSaveId"))
-			)
-		)
+		-- 2. A respawn lands at the same entrance.
+		local oldCharacter = realPlayer().Character
+		call("respawn", R.userId)
+		local respawned = poll(function()
+			return realPlayer().Character ~= oldCharacter and rootAt(spawn) ~= nil
+		end, 10)
+		check(respawned, "no new character at the entrance of " .. tostring(plotId) .. " within 10 s")
 
-		-- 3. "Playtest A" back, then cleanup.
-		playSave(ctx.saveA)
-		deleteLeftover(SAVE_K)
-		return string.format("resume 0 taps, funnel 1..4, auto-claim %s", tostring(plotId))
+		R.plotId = plotId
+		return string.format("join %s, entrance spawn, respawn ok", tostring(plotId))
 	end)
 end

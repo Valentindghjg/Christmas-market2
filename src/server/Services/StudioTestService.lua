@@ -1339,41 +1339,6 @@ function StudioTestService.install(context)
 		return success(context.funnel:logForTest(arg.userId))
 	end
 
-	-- CM2-KID1: asks a real player to tap a lot for a never-played Owner save ({userId, saveId}).
-	function commands.startPick(arg)
-		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.saveId) ~= "string" then
-			return failure("BadArgument")
-		end
-		local player = realPlayer(arg.userId)
-		if not player then
-			return failure("NoPlayer")
-		end
-		local profile = saveSlots:openProfile(arg.userId)
-		local entry = if profile then SaveProfile.find(profile, arg.saveId) else nil
-		if entry == nil or entry.role ~= "Owner" or entry.lastPlayedAt ~= 0 then
-			return failure("BadArgument")
-		end
-		player:SetAttribute("StartPickSaveId", arg.saveId)
-		return success(true)
-	end
-
-	-- CM2-KID1: leaves the active save of a real player ({userId}), then runs the server start.
-	function commands.startPlayer(arg)
-		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
-			return failure("BadArgument")
-		end
-		local player = realPlayer(arg.userId)
-		if not player then
-			return failure("NoPlayer")
-		end
-		local left, leaveError = saveSlots:leave(arg.userId)
-		if not left then
-			return failure(tostring(leaveError))
-		end
-		task.spawn(context.startPlayer, player)
-		return success(true)
-	end
-
 	-- CM2-SPAWN: leaves the active save of a real player ({userId}); no start runs afterwards.
 	function commands.leaveSave(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" then

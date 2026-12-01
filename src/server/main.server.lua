@@ -19,6 +19,7 @@ local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
 local PersistenceService = require(script.Parent.Services:WaitForChild("PersistenceService"))
+local AirSpawn = require(script.Parent.Services:WaitForChild("AirSpawn"))
 local AdventService = require(script.Parent.Services:WaitForChild("AdventService"))
 local CompanyStateService = require(script.Parent.Services:WaitForChild("CompanyStateService"))
 local CustomerNpcService = require(script.Parent.Services:WaitForChild("CustomerNpcService"))
@@ -975,19 +976,18 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 		player:SetAttribute("ActiveSaveOwnerName", view.ownerName)
 		player:SetAttribute("CompanyError", nil)
 		player:SetAttribute("PlotPickSaveId", nil)
-		player:SetAttribute("StartPickSaveId", nil)
 		player:SetAttribute("TutorialStep", companies:tutorialAttribute(companyId))
 		funnel:tutorial(player, companies:tutorialAttribute(companyId), false)
 		pushDay(companyId)
 		player:SetAttribute("CompanyReady", true)
 		if config.Start.AirJoin then
-			-- CM2-SPAWN: the first character of an air join spawns now (at the entrance).
 			player:SetAttribute("JoinSaveId", nil)
-			if not player.Character then
-				task.spawn(player.LoadCharacter, player)
-			end
 		end
-		if player.Character then
+		-- CM2-SPAWN: without a living character (an air join, or a death without a lot) one
+		-- spawns now, at the entrance.
+		if config.Start.AirJoin and AirSpawn.needsCharacter(player.Character) then
+			task.spawn(player.LoadCharacter, player)
+		elseif player.Character then
 			task.spawn(spawnAtClaimedPlot, player, player.Character)
 		end
 	end
@@ -1109,30 +1109,6 @@ local function crossServerJoin(player: Player)
 	return { saveId = data.saveId, code = data.code }
 end
 
--- CM2-KID1: the server starts a joining player. A first-time save waits for a lot tap
--- (StartPickSaveId, LotTap); any other save resumes at once on its last plot when free.
-local function startPlayer(player: Player)
-	local choice, choiceError = saveSlots:startChoice(player.UserId)
-	if not isInGame(player) then
-		return
-	end
-	if not choice then
-		if choiceError ~= "AlreadyPlaying" then
-			player:SetAttribute("CompanyError", choiceError)
-		end
-		return
-	end
-	funnel:mark(player, "SaveChosen")
-	if choice.pick then
-		player:SetAttribute("StartPickSaveId", choice.saveId)
-		return
-	end
-	local played, playError = saveSlots:play(player.UserId, choice.saveId, { preferPlotId = choice.preferPlotId })
-	if not played and isInGame(player) and saveSlots:activeCompanyId(player.UserId) == nil then
-		player:SetAttribute("CompanyError", playError)
-	end
-end
-
 local function onPlayerAdded(player: Player)
 	-- Robux spent and game passes (CM2-46a); independent of the save picker.
 	task.spawn(function()
@@ -1150,17 +1126,19 @@ local function onPlayerAdded(player: Player)
 			companies:releaseCarried(companyId, player.UserId)
 		end
 		if config.Start.AirJoin then
-			-- CM2-SPAWN: CharacterAutoLoads is off, so a player on a lot respawns here.
+			-- CM2-SPAWN: CharacterAutoLoads is off, so a player on a lot respawns here; without
+			-- a lot the dead character goes and the next activation spawns one.
 			local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 			if humanoid and humanoid:IsA("Humanoid") then
 				humanoid.Died:Connect(function()
 					task.delay(Players.RespawnTime, function()
-						if
-							isInGame(player)
-							and player.Character == character
-							and type(player:GetAttribute("PlotId")) == "string"
-						then
-							player:LoadCharacter()
+						if isInGame(player) and player.Character == character then
+							if AirSpawn.afterDeath(player:GetAttribute("PlotId")) == "Respawn" then
+								player:LoadCharacter()
+							else
+								player.Character = nil
+								character:Destroy()
+							end
 						end
 					end)
 				end)
@@ -1211,10 +1189,7 @@ local function onPlayerAdded(player: Player)
 		-- CM2-SPAWN: the player picks a lot and a save from the air (Save.Lots/Hold/Start); a
 		-- save of theirs that is live here is offered first.
 		player:SetAttribute("JoinSaveId", saveSlots:liveSaveFor(player.UserId))
-		return
 	end
-	-- CM2-KID1: otherwise the server starts the player.
-	startPlayer(player)
 end
 
 local TELEPORT_RESULT_ERRORS = {
@@ -1397,7 +1372,6 @@ if RunService:IsStudio() then
 			companyIdFor = companyIdFor,
 			handleBusinessAction = handleBusinessAction,
 			handleSaveAction = handleSaveAction,
-			startPlayer = startPlayer,
 			persistenceStoreName = PersistenceService.STORE_NAME,
 			locatorMap = locatorMap,
 			locatorKey = SaveLocatorService.keyFor,

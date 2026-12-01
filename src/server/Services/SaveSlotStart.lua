@@ -1,7 +1,5 @@
 --!strict
--- SaveSlotStart: the server-side start of a joining player (CM2-KID1). Picks the save to start
--- (the last-played one, else the most recently played Owner save, else the first), creates one
--- Solo save for a player without saves, and says whether the player taps a lot first.
+-- Start save choice and auto-create, used by Save.Start (CM2-SPAWN)
 -- Methods of SaveSlotService, merged by SaveSlotService.lua (CM2-RF).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -70,56 +68,6 @@ function SaveSlotService:_ensureStartSave(userId: number): (any?, boolean, strin
 		return nil, false, ensureError
 	end
 	return profile, created, nil
-end
-
-function SaveSlotService:_startChoice(userId: number): (any?, string?)
-	local profile, profileError = self:_openProfile(userId)
-	if not profile then
-		return nil, profileError
-	end
-	if self._active[userId] ~= nil then
-		return nil, "AlreadyPlaying"
-	end
-	local created = false
-	local entry = self:_startEntry(profile)
-	if entry == nil then
-		local ensured, wasCreated, ensureError = self:_ensureStartSave(userId)
-		if not ensured then
-			return nil, ensureError
-		end
-		created = wasCreated
-		entry = self:_startEntry(ensured)
-		if entry == nil then
-			return nil, "ProfileCorrupt"
-		end
-	end
-	local lastPlotId = entry.lastPlotId
-	return {
-		saveId = entry.saveId,
-		created = created,
-		pick = entry.role == "Owner" and entry.lastPlayedAt == 0,
-		preferPlotId = if type(lastPlotId) == "string" then lastPlotId else nil,
-	},
-		nil
-end
-
--- The start of a joining player, serialized with the player's save actions.
-function SaveSlotService:startChoice(userId: number): (any?, string?)
-	if self._closing then
-		return nil, "ServerShuttingDown"
-	end
-	if self._busy[userId] then
-		return nil, "SaveActionBusy"
-	end
-	self._busy[userId] = true
-	local called, choice, choiceError = pcall(self._startChoice, self, userId)
-	self._busy[userId] = nil
-	self:_runPendingKick(userId)
-	if not called then
-		warn(string.format("[ChristmasMarket2] startChoice failed for %d: %s", userId, tostring(choice)))
-		return nil, "InternalError"
-	end
-	return choice, choiceError
 end
 
 return SaveSlotService

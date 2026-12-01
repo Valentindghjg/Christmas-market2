@@ -412,22 +412,22 @@ return function(ctx: any)
 		if not player then
 			player = Players:GetPlayers()[1]
 		end
-		-- CM2-KID1: the server starts the player itself; wait until that start has settled.
+		-- CM2-SPAWN: the player picks a lot and a save; the runner does it for a player who has none.
 		if player then
 			local actor = player :: Player
-			local startDeadline = os.clock() + 30
-			local settled = false
-			while os.clock() < startDeadline do
-				if
-					actor:GetAttribute("CompanyReady") == true
-					or actor:GetAttribute("StartPickSaveId") ~= nil
-					or actor:GetAttribute("CompanyError") ~= nil
-				then
-					settled = true
-					break
-				end
-				task.wait(POLL_INTERVAL)
+			if
+				actor:GetAttribute("ProfileReady") == true
+				and actor:GetAttribute("ActiveSaveId") == nil
+				and actor:GetAttribute("CompanyError") == nil
+			then
+				local lots = call("saveAction", { userId = actor.UserId, action = "Save.Lots", payload = {} })
+				local plotId = lots.plots[lots.startIndex].plotId
+				call("saveAction", { userId = actor.UserId, action = "Save.Hold", payload = { plotId = plotId } })
+				call("saveAction", { userId = actor.UserId, action = "Save.Start", payload = {} })
 			end
+			local settled = poll(function()
+				return actor:GetAttribute("CompanyReady") == true or actor:GetAttribute("CompanyError") ~= nil
+			end, 30)
 			if not settled then
 				emit("NOTE start flow not settled")
 			end

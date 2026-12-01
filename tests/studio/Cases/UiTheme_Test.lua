@@ -1936,19 +1936,12 @@ return function(t)
 		expect.falsy(UiTheme.onScreen(g, tb, box(10, 660, 50, 20), 1))
 	end)
 
-	local function expectBannerBox(width: number, height: number, x: number, y: number)
-		local b = UiTheme.lotTapBannerBox(UiTheme.metrics(width, height), 340, 56, 8)
-		expect.equal(b.x, x)
-		expect.equal(b.y, y)
-		expect.equal(b.w, 340)
-		expect.equal(b.h, 56)
-	end
-
-	t.test("lot tap banner moves under the sign on a phone", function()
-		expectBannerBox(666, 316, 318, 94)
-	end)
-
-	t.test("lot tap banner stays centred on desktop", function()
-		expectBannerBox(1600, 900, 630, 8)
+	t.test("compact save panel keeps a whole card on a phone", function()
+		for _, height in ipairs({ 252, 299 }) do
+			local rows = UiTheme.savePanelCompactRows(height, 0)
+			expect.truthy(rows.cardsHeight >= rows.cardHeight)
+			expect.equal(rows.bottomY + 52, height)
+		end
+		expect.truthy(UiTheme.savePanelCompactRows(252, 2).cardsHeight >= 44)
 	end)
 end

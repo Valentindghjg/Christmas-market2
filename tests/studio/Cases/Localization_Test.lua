@@ -468,7 +468,10 @@ return function(t)
 			expect.truthy(#text > 0)
 			expect.equal(text, (string.gsub(text, "^%s+", "")))
 			expect.equal(text, (string.gsub(text, "%s+$", "")))
-			expect.falsy(string.find(text, "^[,;·+]%s"))
+			-- CM2-SPAWN: "+ New save" is a whole button label (mockup #s2), not a fragment.
+			if key ~= "savePanelNew" then
+				expect.falsy(string.find(text, "^[,;·+]%s"))
+			end
 			expect.falsy(string.find(text, "[,;:·]$"))
 			expect.falsy(string.find(text, "%s%.%s*$"))
 			if string.find(key, "^saveError") then
@@ -550,6 +553,7 @@ return function(t)
 			shopThanks = true,
 			shopPassActive = true,
 			likeSent = true,
+			plotPickerTakenToast = true,
 			eventBought = true,
 			stockingStored = true,
 			breakAreaMoved = true,
@@ -581,6 +585,14 @@ return function(t)
 			finderStartHint = true,
 			finderOwnListing = true,
 			teleportJoining = true,
+			-- Join from the air (CM2-SPAWN).
+			plotPickerFreeLine = true,
+			plotPickerTakenLine = true,
+			plotPickerHint = true,
+			savePanelHint = true,
+			savePanelFirstHint = true,
+			savePanelEmpty = true,
+			savePanelDeleteAsk = true,
 		}
 		-- Panel labels of the shop, quest, Advent and Event panels (CM2-KID3b): tabs, buttons, titles.
 		local LABEL_PREFIXES = { "shopCategory", "eventTitle", "eventItem" }
@@ -647,6 +659,32 @@ return function(t)
 			finderJoin = true,
 			finderStart = true,
 			finderStop = true,
+			-- Join from the air (CM2-SPAWN).
+			plotPickerTitle = true,
+			plotPickerNumber = true,
+			plotPickerLotLabel = true,
+			plotPickerFree = true,
+			plotPickerTaken = true,
+			plotPickerFull = true,
+			plotPickerPick = true,
+			plotPickerElsewhere = true,
+			plotPickerPrev = true,
+			plotPickerNext = true,
+			plotPickerBack = true,
+			plotPickerMoving = true,
+			savePanelTitle = true,
+			savePanelTitleFirst = true,
+			savePanelTabSolo = true,
+			savePanelTabDuo = true,
+			savePanelTabTrio = true,
+			savePanelTabQuad = true,
+			savePanelStart = true,
+			savePanelNew = true,
+			savePanelRename = true,
+			savePanelBack = true,
+			savePanelTeamOf = true,
+			savePanelDelete = true,
+			savePanelKeep = true,
 		}
 		local DEFERRED = {
 			-- CM2-UIREF-LM (Lot Manager layout and texts)
@@ -663,9 +701,6 @@ return function(t)
 			"sellBack",
 			"staff",
 			"supplier",
-			-- CM2-SPAWN (replaces the plot picker and lot taps)
-			"plotPicker",
-			"lotTap",
 		}
 		-- Exempt keys (error or legal text only); each needs a reason.
 		local ALLOW: { [string]: boolean } = {}
@@ -681,6 +716,14 @@ return function(t)
 		end
 		for _, language in ipairs({ "en", "de" }) do
 			for key, text in pairs(Localization.Strings[language]) do
+				-- CM2-SPAWN: every join text has a class of its own; the lot tap texts are gone.
+				if hasPrefix(key, { "lotTap" }) then
+					error(string.format("%s %s should be gone", language, key))
+				elseif hasPrefix(key, { "plotPicker", "savePanel" }) then
+					if not (LABEL_KEYS[key] or HINT_KEYS[key] or TOAST_KEYS[key]) then
+						error(string.format("%s %s has no word class", language, key))
+					end
+				end
 				local limit = 8
 				if hasPrefix(key, LABEL_PREFIXES) or LABEL_KEYS[key] then
 					limit = 3

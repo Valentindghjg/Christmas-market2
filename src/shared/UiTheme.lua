@@ -601,14 +601,103 @@ UiTheme.TutorialBar = {
 	displayOrder = 12,
 }
 
--- Plot picker at session start (CM2-PP). PROVISIONAL.
+-- Plot picker at session start (CM2-PP). PROVISIONAL. CM2-SPAWN: from titleText on, sizes are
+-- mockup px at 1920x1080 (the client scales them); labelOffset, dash* and panelShift are studs.
 UiTheme.PlotPicker = {
 	cameraHeight = 55,
 	cameraBack = 60,
 	tweenSeconds = 0.6,
 	displayOrder = 21,
 	numberTextSize = 18,
+	titleText = 88,
+	numberText = 46,
+	arrowSize = { 140, 180 },
+	arrowInset = 36,
+	cardSize = { 780, 334 },
+	cardBottom = 16,
+	statusText = 72,
+	lineText = 30,
+	pickSize = { 560, 100 },
+	pickText = 46,
+	hintText = 24,
+	labelOffset = 18,
+	labelSize = { 300, 60 },
+	dashLength = 4,
+	dashGap = 3,
+	dashWidth = 0.6,
+	dashColor = { 246, 199, 102 },
+	panelShift = 30,
+	easeSeconds = 1.2,
 }
+
+-- Save panel of the join from the air (CM2-SPAWN, PROVISIONAL): mockup px at 1920x1080.
+UiTheme.SavePanel = {
+	displayOrder = 22,
+	size = { 800, 1040 },
+	inset = 20,
+	titleText = 78,
+	subText = 32,
+	tabHeight = 76,
+	tabText = 30,
+	emblem = 112,
+	nameText = 46,
+	statText = 27,
+	renameSize = { 148, 56 },
+	startHeight = 100,
+	startText = 46,
+	trashWidth = 118,
+	newHeight = 112,
+	newText = 42,
+	bottomHeight = 64,
+	firstEmblem = 260,
+	firstStartHeight = 150,
+	firstStartText = 72,
+	-- CM2-SPAWN A2: a phone (metrics compact) uses these fixed px instead.
+	compact = {
+		top = 26,
+		side = 12,
+		gap = 6,
+		bottomPad = 8,
+		button = 44,
+		start = 48,
+		cardPad = 6,
+		emblem = 40,
+		nameText = 16,
+		statText = 14,
+		buttonText = 15,
+		startText = 18,
+		hintText = 18,
+		firstStart = 52,
+	},
+}
+
+-- CM2-SPAWN A2: the rows of the phone save panel. The card list sits between the tabs and the
+-- bottom buttons; an error (errorLines > 0) takes its room from the list.
+function UiTheme.savePanelCompactRows(
+	panelHeight: number,
+	errorLines: number
+): {
+	tabsY: number,
+	cardsY: number,
+	cardsHeight: number,
+	errorY: number,
+	bottomY: number,
+	cardHeight: number,
+}
+	local c = UiTheme.SavePanel.compact
+	local bottomY = panelHeight - c.bottomPad - c.button
+	local errorHeight = if errorLines > 0 then errorLines * c.statText + 4 else 0
+	local errorY = bottomY - (if errorHeight > 0 then errorHeight + c.gap else 0)
+	local cardsY = c.top + c.button + c.gap
+	return {
+		tabsY = c.top,
+		cardsY = cardsY,
+		cardsHeight = math.max(0, errorY - c.gap - cardsY),
+		errorY = errorY,
+		bottomY = bottomY,
+		cardHeight = 3 * c.cardPad + c.button + c.start,
+	}
+end
 
 -- Layout constants.
 local GAP = 8
@@ -1390,19 +1479,6 @@ function UiTheme.plotPickerLayout(m: Metrics): PlotPickerLayout
 		yes = yes,
 		no = no,
 	}
-end
-
--- CM2-KID1 amendment 2: the lot tap banner sits top-centre; where that meets the status sign (grown by
--- `edge`), it moves under the sign, right-aligned with it and clear of the rail.
-function UiTheme.lotTapBannerBox(m: Metrics, w: number, h: number, edge: number): Box
-	local width = math.min(w, m.width - 2 * m.margin)
-	local candidate = box(math.floor((m.width - width) / 2), edge, width, h)
-	local s = UiTheme.hudLayout(m, 0).sign
-	local grown = box(s.x - edge, s.y - edge, s.w + 2 * edge, s.h + 2 * edge)
-	if UiTheme.overlaps(candidate, grown) then
-		candidate = box(math.max(m.margin + m.railWidth + edge, s.x + s.w - width), s.y + s.h + edge, width, h)
-	end
-	return candidate
 end
 
 -- 1615 -> "1,615", -1200 -> "-1,200"; the fraction is dropped.
