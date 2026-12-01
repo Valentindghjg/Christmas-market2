@@ -29,3 +29,6 @@ docs/.obsidian/*
 docs/art/ui-reference/*.webp
 docs/art/ui-reference/*.png
 docs/art/ui-reference/*.jpg
+
+# Owner 2026-12-01: title banner with baked-in text, too close to the reference plaque; never use or commit (use title_banner_empty.png)
+assets/ui/raw/title_banner.png

@@ -8,6 +8,8 @@ The owner makes these images with ChatGPT (image tool). They are **our own motif
 3. Download each as **PNG with transparent background**, 1024 × 1024, named exactly as in the table (e.g. `tile_shop.png`).
 4. Put all files in `C:\Users\valen\OneDrive\Dokumente\ChatGPT\Christmas Market\assets\ui\raw\` and tell Claude. Agents crop, scale, upload (`assets/ui/uploads.json`) and wire them (task CM2-UIREF-ICONS, PC-18).
 
+**Delivered 2026-12-01 (PC-18 done):** the "Must have" icons came as one sheet, `assets/ui/raw/icon_sheet_1.png` (5×3 grid in table order), plus `ui_frames_sheet.png`, `garland_strip.png`, `snow_strip.png` and `title_banner_empty.png`; CM2-UIREF-ICONS cuts, cleans and wires them. `title_banner.png` is not used (baked text, too close to the reference; gitignored).
+
 ## Style prompt (send first)
 > I need a set of game UI icons for my own cozy Christmas tree-selling game on Roblox. Style for every icon: glossy, chunky 3D cartoon illustration, soft studio lighting, warm Christmas colours (deep green, cranberry red, gold, cream, warm wood), a little snow where it fits, 3/4 front view, centred with a small margin, no text, no letters, no numbers, no background (transparent PNG), 1024×1024. Keep exactly this style for all following icons. Reply "ready".
 
