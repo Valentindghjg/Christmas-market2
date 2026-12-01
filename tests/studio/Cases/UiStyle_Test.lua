@@ -203,4 +203,25 @@ return function(t)
 		expect.equal(UiStyle.hoverFill("Panel"), nil)
 		expect.equal(UiStyle.hoverFill("Red"), nil)
 	end)
+
+	-- CM2-KID3: a badge sits inside the left padding, left of the text.
+	t.test("badge slot", function()
+		local status = UiStyle.badgeSlot(0, 20, 6)
+		expect.equal(status.padLeft, 26)
+		expect.equal(status.x, -26)
+		local toast = UiStyle.badgeSlot(8, 28, 8)
+		expect.equal(toast.padLeft, 44)
+		expect.equal(toast.x, -36)
+	end)
+
+	t.test("badge slot keeps the badge between the base padding and the text", function()
+		for _, basePad in ipairs({ 0, 4, 12 }) do
+			for _, spec in ipairs({ UiStyle.StatusBadge, UiStyle.ToastBadge }) do
+				local slot = UiStyle.badgeSlot(basePad, spec.size, spec.gap)
+				expect.equal(slot.padLeft + slot.x, basePad)
+				expect.equal(slot.padLeft + slot.x + spec.size, slot.padLeft - spec.gap)
+				expect.truthy(slot.padLeft + slot.x + spec.size < slot.padLeft)
+			end
+		end
+	end)
 end

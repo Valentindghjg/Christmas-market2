@@ -11,6 +11,7 @@ local LabelDeclutter = require(ReplicatedStorage:WaitForChild("Shared"):WaitForC
 local TreeHeight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeHeight"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reviews"))
+local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
@@ -272,10 +273,17 @@ toast.Parent = gui
 UiKit.card(toast)
 -- CM2-VIBE4e: a pill with a sage badge; the text starts right of it.
 UiKit.setCardKind(toast, "pill")
-local toastBadge = UiKit.iconBadge(toast, "place", 28, "Valid")
-toastBadge.Position = UDim2.fromOffset(8, 8)
+-- UIPadding also moves children, so the badges sit at a negative offset inside the padding.
+local toastSlot = UiStyle.badgeSlot(8, UiStyle.ToastBadge.size, UiStyle.ToastBadge.gap)
+local toastBadge = UiKit.iconBadge(toast, "place", UiStyle.ToastBadge.size, "Valid")
+toastBadge.Position = UDim2.fromOffset(toastSlot.x, 8)
+-- CM2-KID3: an error toast shows a red badge instead of the sage one.
+local toastErrorBadge = UiKit.iconBadge(toast, "close", UiStyle.ToastBadge.size, "Red")
+toastErrorBadge.Name = "ErrorBadge"
+toastErrorBadge.Position = UDim2.fromOffset(toastSlot.x, 8)
+toastErrorBadge.Visible = false
 local toastPadding = Instance.new("UIPadding")
-toastPadding.PaddingLeft = UDim.new(0, 44)
+toastPadding.PaddingLeft = UDim.new(0, toastSlot.padLeft)
 toastPadding.Parent = toast
 local toastBox: UiTheme.Box = { x = 0, y = 0, w = 0, h = 0 }
 UiKit.onLayout(gui, function(m)
@@ -286,8 +294,10 @@ UiKit.onLayout(gui, function(m)
 end)
 
 local shownAt = 0
-local function showToast(text: string)
+local function showToast(text: string, isError: boolean?)
 	toast.Text = text
+	toastErrorBadge.Visible = isError == true
+	toastBadge.Visible = not toastErrorBadge.Visible
 	toast.Visible = true
 	UiKit.animateToast(toast, toastBox, true)
 	local token = os.clock()
@@ -304,6 +314,7 @@ local function showToast(text: string)
 	end)
 end
 
+local ERROR_TOAST_KEYS = { handsFull = true, wrongCar = true, outOfReach = true, alreadyCarried = true }
 local notify = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notify") :: RemoteEvent
 notify.OnClientEvent:Connect(function(message)
 	if type(message) ~= "table" or type(message.key) ~= "string" then
@@ -314,7 +325,7 @@ notify.OnClientEvent:Connect(function(message)
 	if Reviews.TextKeys[message.key] then
 		args[1] = Reviews.starText(args[1])
 	end
-	showToast(UiKit.localizedFormat(message.key, table.unpack(args)))
+	showToast(UiKit.localizedFormat(message.key, table.unpack(args)), ERROR_TOAST_KEYS[message.key] == true)
 end)
 
 -- Lot sign likes (CM2-G15): the prompt sends Lot.Like; the server checks everything.
@@ -337,8 +348,8 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt,
 	local response = UiKit.request(businessAction, "Lot.Like", { plotId = plotId })
 	likeInFlight = false
 	if response.ok then
-		showToast(UiKit.localized("likeSent"))
+		showToast(UiKit.localized("likeSent"), false)
 	else
-		showToast(UiKit.localized(LIKE_ERROR_KEYS[response.errorCode] or "likeUnavailable"))
+		showToast(UiKit.localized(LIKE_ERROR_KEYS[response.errorCode] or "likeUnavailable"), true)
 	end
 end)

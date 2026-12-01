@@ -52,6 +52,7 @@ type Session = {
 	inFlight: boolean,
 	closing: boolean,
 	result: string?,
+	resultError: boolean,
 	resultAt: number,
 	placeCount: number,
 	placeValid: boolean,
@@ -324,6 +325,7 @@ local function render(current: Session)
 
 	local carrying = player.Character ~= nil and (player.Character :: Model):FindFirstChild("CarriedTree") ~= nil
 	local reasonText: string? = nil
+	local errorShown = false
 	local valid = false
 	current.placeCount = 0
 	current.storeTarget = nil
@@ -341,6 +343,7 @@ local function render(current: Session)
 			current.highlight.OutlineColor = if reserved then INVALID_COLOR else VALID_COLOR
 			if reserved then
 				reasonText = errorText("Reserved")
+				errorShown = true
 			else
 				current.storeTarget = target
 				valid = true
@@ -372,6 +375,7 @@ local function render(current: Session)
 		end
 		if not fits then
 			reasonText = errorText(code)
+			errorShown = true
 		end
 		current.placeCount = validCount
 		valid = validCount > 0
@@ -384,6 +388,7 @@ local function render(current: Session)
 	if reasonText == nil then
 		if carrying then
 			reasonText = UiKit.localized("handsFull")
+			errorShown = true
 		elseif available < 1 and not current.storeOn then
 			reasonText = UiKit.localized("stockingBayEmpty")
 		else
@@ -395,8 +400,10 @@ local function render(current: Session)
 	end
 	if current.result and os.clock() - current.resultAt < RESULT_SECONDS then
 		reasonText = current.result
+		errorShown = current.resultError
 	end
 	current.reason.Text = reasonText :: string
+	UiKit.setStatusError(current.reason, errorShown)
 	current.placeValid = valid
 
 	local buttons = current.buttons
@@ -447,8 +454,9 @@ end
 
 -- Actions --------------------------------------------------------------------------------------
 
-local function showResult(current: Session, text: string)
+local function showResult(current: Session, text: string, isError: boolean?)
 	current.result = text
+	current.resultError = isError == true
 	current.resultAt = os.clock()
 	render(current)
 end
@@ -485,7 +493,7 @@ local function place()
 	end
 	current.inFlight = false
 	if not response.ok then
-		showResult(current, errorText(response.errorCode))
+		showResult(current, errorText(response.errorCode), true)
 	elseif current.storeOn then
 		showResult(current, UiKit.localized("stockingStored"))
 	else
@@ -758,6 +766,7 @@ local function start(prompt: ProximityPrompt)
 		inFlight = false,
 		closing = false,
 		result = nil,
+		resultError = false,
 		resultAt = 0,
 		placeCount = 0,
 		placeValid = false,
@@ -808,7 +817,7 @@ local function start(prompt: ProximityPrompt)
 		if type(now) == "string" and now ~= "" and now ~= current.speciesId then
 			-- Another species took this bay: say why, then leave stocking mode.
 			current.closing = true
-			showResult(current, UiKit.localized("stockBayChanged"))
+			showResult(current, UiKit.localized("stockBayChanged"), true)
 			task.delay(BAY_CHANGED_SECONDS, function()
 				if session == current then
 					exit()

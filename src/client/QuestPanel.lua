@@ -405,9 +405,10 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 
 	-- Claims --------------------------------------------------------------------------------
 
-	local function finishClaim(text: string)
+	local function finishClaim(text: string, isError: boolean)
 		inFlight = false
 		status.Text = text
+		UiKit.setStatusError(status, isError)
 		renderBoard()
 		updateDaily()
 		context.refresh()
@@ -424,9 +425,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		updateDaily()
 		local response = context.request("Quest.Claim", { slot = slot, period = board.period })
 		if response.ok and type(response.data) == "table" then
-			finishClaim(localizedFormat("questComplete", UiTheme.formatMoney(response.data.cash)))
+			finishClaim(localizedFormat("questComplete", UiTheme.formatMoney(response.data.cash)), false)
 		else
-			finishClaim(errorText(response.errorCode))
+			finishClaim(errorText(response.errorCode), true)
 		end
 	end
 
@@ -441,12 +442,12 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		if response.ok and type(response.data) == "table" then
 			local data = response.data
 			if type(data.cash) == "number" and data.cash > 0 then
-				finishClaim(localizedFormat("dailyClaimedCash", UiTheme.formatMoney(data.cash)))
+				finishClaim(localizedFormat("dailyClaimedCash", UiTheme.formatMoney(data.cash)), false)
 			else
-				finishClaim(localizedFormat("dailyClaimedReputation", data.reputation))
+				finishClaim(localizedFormat("dailyClaimedReputation", data.reputation), false)
 			end
 		else
-			finishClaim(errorText(response.errorCode))
+			finishClaim(errorText(response.errorCode), true)
 		end
 	end
 
@@ -461,6 +462,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		local ok, result = pcall(GroupService.PromptJoinAsync, GroupService, GameConfig.DailyRewards.GroupId)
 		if ok and result == Enum.GroupMembershipStatus.Joined then
 			status.Text = localized("dailyGroupJoined")
+			UiKit.setStatusError(status, false)
 		end
 	end)
 
@@ -484,6 +486,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		openToken += 1
 		panel.Visible = true
 		status.Text = ""
+		UiKit.setStatusError(status, false)
 		renderBoard()
 		updateDaily()
 		startCountdown(openToken)

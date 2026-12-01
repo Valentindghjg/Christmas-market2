@@ -1227,6 +1227,42 @@ function UiKit.iconBadge(parent: GuiObject, name: string, px: number, fill: stri
 	return badge
 end
 
+-- CM2-KID3: a status line shows a red icon left of its text while it reports an error. The badge
+-- ErrorBadge is created on the first error and sits inside the left padding (UIPadding also moves
+-- children), so the padding grows by the badge slot on top of the label's own padding. Calling it
+-- with false before any error does nothing.
+function UiKit.setStatusError(label: TextLabel, isError: boolean)
+	local badge = label:FindFirstChild("ErrorBadge") :: GuiObject?
+	if badge == nil then
+		if not isError then
+			return
+		end
+		badge = UiKit.iconBadge(label, "close", UiStyle.StatusBadge.size, "Red")
+		badge.Name = "ErrorBadge"
+		badge.AnchorPoint = Vector2.new(0, 0.5)
+	end
+	local base = 0
+	local padding = label:FindFirstChildOfClass("UIPadding")
+	if padding == nil then
+		padding = Instance.new("UIPadding")
+		padding.Name = "ErrorPad"
+		padding.Parent = label
+	elseif padding.Name ~= "ErrorPad" then
+		local stored = label:GetAttribute("ErrorPadBase")
+		if type(stored) ~= "number" then
+			stored = padding.PaddingLeft.Offset
+			label:SetAttribute("ErrorPadBase", stored)
+		end
+		base = stored
+	end
+	local slot = UiStyle.badgeSlot(base, UiStyle.StatusBadge.size, UiStyle.StatusBadge.gap)
+	if badge then
+		badge.Visible = isError
+		badge.Position = UDim2.new(0, slot.x, 0.5, 0)
+	end
+	padding.PaddingLeft = UDim.new(padding.PaddingLeft.Scale, if isError then slot.padLeft else base)
+end
+
 -- Snow ----------------------------------------------------------------------------------------
 
 local function snowImage(cap: Frame, name: string, pieceName: string): ImageLabel?

@@ -243,9 +243,11 @@ local function fetchCatalog()
 	if response.ok and type(response.data) == "table" and type(response.data.products) == "table" then
 		catalog = response.data.products
 		status.Text = ""
+		UiKit.setStatusError(status, false)
 	else
 		catalog = nil
 		status.Text = localized("shopErrorUnavailable")
+		UiKit.setStatusError(status, true)
 	end
 	local summary = UiKit.request(businessAction, "Company.GetSummary", {})
 	local seconds = 0
@@ -269,12 +271,14 @@ buy = function(key: string)
 	buyInFlight = false
 	if response.ok then
 		status.Text = localized("shopPromptOpen")
+		UiKit.setStatusError(status, false)
 	else
 		local code = response.errorCode
 		local errorKey = if type(code) == "string" and ERROR_KEYS[code] ~= nil
 			then ERROR_KEYS[code]
 			else "shopErrorUnavailable"
 		status.Text = localized(errorKey)
+		UiKit.setStatusError(status, true)
 	end
 end
 
@@ -303,6 +307,7 @@ local function open()
 	boostLeft = 0
 	updateBoostLabel()
 	status.Text = localized("shopLoading")
+	UiKit.setStatusError(status, false)
 	render()
 	startCountdown(openToken)
 	fetchCatalog()

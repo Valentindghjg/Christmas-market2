@@ -260,10 +260,12 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 		inFlight = false
 		if response.ok then
 			status.Text = localizedFormat("eventBought", localized("eventItem" .. key))
+			UiKit.setStatusError(status, false)
 		else
 			local code = response.errorCode
 			local errorKey = if type(code) == "string" then ERROR_KEYS[code] else nil
 			status.Text = localized(errorKey or "rewardErrorFailed")
+			UiKit.setStatusError(status, true)
 		end
 		renderRows()
 		context.refresh()
@@ -289,6 +291,7 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 		openToken += 1
 		panel.Visible = true
 		status.Text = ""
+		UiKit.setStatusError(status, false)
 		local summary = context.summary()
 		event = if type(summary) == "table" then summary.event else nil
 		renderRows()

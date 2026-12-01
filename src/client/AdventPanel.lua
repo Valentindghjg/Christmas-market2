@@ -215,8 +215,10 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		inFlight = false
 		if response.ok and type(response.data) == "table" then
 			status.Text = successText(door, response.data)
+			UiKit.setStatusError(status, false)
 		else
 			status.Text = errorText(response.errorCode, door)
+			UiKit.setStatusError(status, true)
 		end
 		renderDoors()
 		context.refresh()
@@ -236,6 +238,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		UiKit.claimModal(MODAL_ID, close)
 		panel.Visible = true
 		status.Text = ""
+		UiKit.setStatusError(status, false)
 		renderDoors()
 	end
 

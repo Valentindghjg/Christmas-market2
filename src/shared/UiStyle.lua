@@ -178,4 +178,14 @@ function UiStyle.interactive(active: boolean, disabled: boolean?): boolean
 	return active and disabled ~= true
 end
 
+-- CM2-KID3: an icon badge sits left of a label's text, inside its left padding (UIPadding also moves
+-- children). basePad is the padding without the badge; the badge's left edge stays at basePad.
+-- padLeft is the padding while the badge shows; x is the badge's offset relative to the padded edge.
+function UiStyle.badgeSlot(basePad: number, size: number, gap: number): { padLeft: number, x: number }
+	return { padLeft = basePad + size + gap, x = -(size + gap) }
+end
+
+UiStyle.StatusBadge = table.freeze({ size = 20, gap = 6 })
+UiStyle.ToastBadge = table.freeze({ size = 28, gap = 8 })
+
 return UiStyle

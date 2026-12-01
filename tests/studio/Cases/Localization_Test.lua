@@ -4,6 +4,17 @@ return function(t)
 		require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Localization"))
 	local expect = t.expect
 
+	-- A word is a token with a letter, format codes removed (CM2-KID2, CM2-KID3).
+	local function words(text: string): number
+		local count = 0
+		for token in string.gmatch((string.gsub(text, "%%%a", "")), "%S+") do
+			if string.find(token, "[%a\128-\255]") then
+				count += 1
+			end
+		end
+		return count
+	end
+
 	t.test("demand keys", function()
 		for _, key in ipairs({ "demandHigh", "demandNormal", "demandLow" }) do
 			expect.truthy(Localization.get("en", key) ~= key)
@@ -49,8 +60,8 @@ return function(t)
 			stockingStoreAction = { "Return tree", "Baum zurück" },
 			stockingGap = { "Spacing %s", "Abstand %s" },
 			stockingRowHint = {
-				"Places up to %d trees in a row. Use − and + to change the spacing.",
-				"Setzt bis zu %d Bäume in einer Reihe. Mit − und + änderst du den Abstand.",
+				"Up to %d in a row",
+				"Bis zu %d in einer Reihe",
 			},
 		}
 		for key, texts in pairs(expected) do
@@ -409,8 +420,8 @@ return function(t)
 			expect.equal(type(Localization.Strings.en[key]), "string")
 			expect.equal(type(Localization.Strings.de[key]), "string")
 		end
-		expect.equal(Localization.get("en", "shopPassActive"), "Thanks! Your game pass is now active.")
-		expect.equal(Localization.get("de", "shopPassActive"), "Danke! Dein Spielpass ist jetzt aktiv.")
+		expect.equal(Localization.get("en", "shopPassActive"), "Thanks! Pass active.")
+		expect.equal(Localization.get("de", "shopPassActive"), "Danke! Pass aktiv.")
 	end)
 
 	-- CM2-49: the guided tutorial's hints and Skip button.
@@ -466,17 +477,8 @@ return function(t)
 		end
 	end)
 
-	-- CM2-KID2: the HUD reads at a glance. A word is a token with a letter, format codes removed.
+	-- CM2-KID2: the HUD reads at a glance.
 	t.test("keeps HUD labels within 3 words and hints within 6", function()
-		local function words(text: string): number
-			local count = 0
-			for token in string.gmatch((string.gsub(text, "%%%a", "")), "%S+") do
-				if string.find(token, "[%a\128-\255]") then
-					count += 1
-				end
-			end
-			return count
-		end
 		local function matching(prefixes: { string }): { string }
 			local keys = {}
 			for key in pairs(Localization.Strings.en) do
@@ -531,6 +533,90 @@ return function(t)
 					if words(text) > limit then
 						error(string.format("%s %s has more than %d words: %s", language, key, limit, text))
 					end
+				end
+			end
+		end
+	end)
+
+	-- CM2-KID3: tutorial steps and toasts read at a glance (<= 5 words), stocking hints <= 6, errors <= 8.
+	-- Every key falls into the first class that matches; DEFERRED prefixes belong to a later task, which
+	-- removes its prefix from the list when it shortens the texts.
+	t.test("keeps panel texts within the kid-simple limits (CM2-KID3)", function()
+		local TOAST_PREFIXES = { "tutorial", "adventGot", "dailyClaimed", "review" }
+		local TOAST_KEYS = {
+			orderPlacedToast = true,
+			orderAcceptedTruck = true,
+			soldBackToast = true,
+			shopThanks = true,
+			shopPassActive = true,
+			likeSent = true,
+			eventBought = true,
+			stockingStored = true,
+			breakAreaMoved = true,
+			stockingPlacedMany = true,
+			stockingPlacedOne = true,
+			questComplete = true,
+		}
+		local HINT_PREFIXES = { "stockingHint" }
+		local HINT_KEYS = { stockingRowHint = true, stockingStoreHint = true, breakAreaHint = true }
+		local DEFERRED = {
+			-- CM2-UIREF-LM (Lot Manager layout and texts)
+			"addRecommended",
+			"cart",
+			"customerStatus",
+			"land",
+			"lotManagerTab",
+			"noFreeBay",
+			"notEnough",
+			"pricing",
+			"recommend",
+			"recentOrder",
+			"sellBack",
+			"staff",
+			"supplier",
+			-- CM2-KID3b (shop, quest, Advent and Event panel texts)
+			"shopDesc",
+			"eventDesc",
+			"adventHint",
+			"eventHint",
+			"dailyGroup",
+			"shopPromptOpen",
+			"questsTitle",
+			"dailyClaim",
+			"eventTitle",
+			"shopName",
+			"shopLoading",
+			-- CM2-KID3c (save, team, finder and teleport texts)
+			"save",
+			"team",
+			"finder",
+			"teleport",
+			-- CM2-SPAWN (replaces the plot picker and lot taps)
+			"plotPicker",
+			"lotTap",
+		}
+		-- Exempt keys (error or legal text only); each needs a reason.
+		local ALLOW: { [string]: boolean } = {}
+		local function hasPrefix(key: string, prefixes: { string }): boolean
+			for _, prefix in ipairs(prefixes) do
+				if string.sub(key, 1, #prefix) == prefix then
+					return true
+				end
+			end
+			return false
+		end
+		for _, language in ipairs({ "en", "de" }) do
+			for key, text in pairs(Localization.Strings[language]) do
+				local limit = 8
+				if hasPrefix(key, TOAST_PREFIXES) or TOAST_KEYS[key] then
+					limit = 5
+				elseif hasPrefix(key, HINT_PREFIXES) or HINT_KEYS[key] then
+					limit = 6
+				elseif hasPrefix(key, DEFERRED) or ALLOW[key] then
+					limit = math.huge
+				end
+				if words(text) > limit then
+					error(string.format("%s %s has more than %d words: %s", language, key, limit, text))
 				end
 			end
 		end
