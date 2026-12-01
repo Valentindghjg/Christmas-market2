@@ -696,18 +696,7 @@ return function(t)
 			rarityUncommon = true,
 			rarityRare = true,
 		}
-		local DEFERRED = {
-			-- CM2-UIREF-LMb (Supplier tab texts)
-			"addRecommended",
-			"cart",
-			"customerStatus",
-			"noFreeBay",
-			"notEnough",
-			"recommend",
-			"recentOrder",
-			"sellBack",
-			"supplier",
-		}
+		local DEFERRED = {}
 		-- Exempt keys (error or legal text only); each needs a reason.
 		local ALLOW: { [string]: boolean } = {}
 		-- Product names and descriptions must equal the Creator Hub product text (RELEASE_CHECKLIST part C).

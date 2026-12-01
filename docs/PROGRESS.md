@@ -45,3 +45,8 @@ Archived 2026-12-01 (entries CM2-UIREF-LM, CM2-HQART4, CM2-HQART3, CM2-HQART2, C
 - Done: `K.awning` stripes now turn by +tilt, so the front (-Y) edge drops as the docstring says (`tools/art/kit/cm2_kit.py`, one line plus comment). No model uses `K.awning` (only a comment in AlpineHut build.py); nothing rebuilt or uploaded.
 - Evidence (reviewer): throwaway Blender 5.2 script built one `K.awning(4, 2, (0,0,3), stripes=1)`: front edge Z 2.38, back edge Z 3.0 (front lower, PASS). `lune run tools/check.luau` CHECK PASS tests=984/984; `tests/tools/art_pipeline.luau` PASS 22/22 (implementer).
 - Studio: not needed (tools only).
+
+## 2026-12-01 CM2-UIREF-LMc Supplier texts (tier S, no plan, backlog entry)
+- Done: nine Supplier keys shortened in en and de (`Localization.lua`), format arguments kept in order; `DEFERRED` in `Localization_Test` is empty and the word-limit check passes. Kid-meaning check (reviewer): dropped details (receiving-first order of sell-back, "one kind per bay", "Ankunft" in the preparing line) do not change what a child must do.
+- Checks: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=984/984 rojo=ok.
+- Studio: deferred (batch): fit on 844x390 and 667x317 waits for CM2-UIOPEN, queued in "Studio-Test ausstehend".
