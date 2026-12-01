@@ -314,15 +314,9 @@ return function(t)
 		expect.equal(Localization.format("de", "hudDayClock", 2, "14:30"), "Tag 2 · 14:30")
 	end)
 
-	t.test("formats the supplier species row", function()
-		expect.equal(
-			Localization.format("en", "supplierSpeciesRow", "Douglas Fir", 21, 28, 41),
-			"Douglas Fir\n$21 / $28 / $41"
-		)
-		expect.equal(
-			Localization.format("de", "supplierSpeciesRow", "Douglas Fir", 21, 28, 41),
-			"Douglas Fir\n21 $ / 28 $ / 41 $"
-		)
+	t.test("formats the supplier size line", function()
+		expect.equal(Localization.format("en", "supplierSizeLine", "Small", 5, 6), "Small · 5–6 ft")
+		expect.equal(Localization.format("de", "supplierSizeLine", "Klein", 5, 6), "Klein · 5–6 Fuß")
 	end)
 
 	-- CM2-G14: every stocking error code has a sentence in both languages.
@@ -468,8 +462,9 @@ return function(t)
 			expect.truthy(#text > 0)
 			expect.equal(text, (string.gsub(text, "^%s+", "")))
 			expect.equal(text, (string.gsub(text, "%s+$", "")))
-			-- CM2-SPAWN: "+ New save" is a whole button label (mockup #s2), not a fragment.
-			if key ~= "savePanelNew" then
+			-- CM2-SPAWN: "+ New save" is a whole button label (mockup #s2), not a fragment; so is the order
+			-- column's "+ 3 more" line (CM2-UIREF-LMb).
+			if key ~= "savePanelNew" and key ~= "cartLinesMore" then
 				expect.falsy(string.find(text, "^[,;·+]%s"))
 			end
 			expect.falsy(string.find(text, "[,;:·]$"))
@@ -692,6 +687,14 @@ return function(t)
 			land = true,
 			lotManagerTitle = true,
 			lotManagerClose = true,
+			-- Supplier centre labels (CM2-UIREF-LMb)
+			cartTitle = true,
+			cartTotal = true,
+			addRecommended = true,
+			recommendTitle = true,
+			rarityCommon = true,
+			rarityUncommon = true,
+			rarityRare = true,
 		}
 		local DEFERRED = {
 			-- CM2-UIREF-LMb (Supplier tab texts)
@@ -793,9 +796,8 @@ return function(t)
 
 	-- CM2-43: strings the UI used to build from fragments are single keys now.
 	t.test("composed UI texts are single keys", function()
-		expect.equal(Localization.format("en", "supplierBuyRowInfoHigh", 21, 5), "$21 · 5 in stock · HIGH DEMAND")
-		expect.equal(Localization.format("en", "supplierBuyRowInfoLow", 21, 5), "$21 · 5 in stock · LOW DEMAND")
-		expect.equal(Localization.format("en", "cartLinesMore", "a, b", 2), "Your order: a, b, + 2 more")
+		expect.equal(Localization.format("en", "supplierBuyRowInfo", 21, 5), "$21 each · 5 left")
+		expect.equal(Localization.format("en", "cartLinesMore", 2), "+ 2 more")
 		expect.equal(Localization.format("en", "dailyCardCash", 3, "50"), "Day 3\n$50")
 		expect.equal(Localization.format("en", "dailyCardReputation", 7, 2), "Day 7\n+2 ★")
 		expect.equal(Localization.format("en", "adventDoorOpen", 4), "4\nOpen")

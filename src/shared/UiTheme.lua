@@ -82,41 +82,67 @@ export type ManagerLayout = {
 	tabScrolls: boolean,
 }
 
-export type SupplierPanelLayout = {
+-- CM2-UIREF-LMb: the Supplier centre (mockup #s4/#p4). Boxes are relative to the page content box.
+export type SupplierCentreLayout = {
+	order: Box?,
+	bar: Box?,
+	barPlace: Box?,
+	barClear: Box?,
+	barTotal: Box?,
+	info: Box,
+	refresh: Box,
 	modeBuy: Box,
 	modeSell: Box,
-	refresh: Box,
-	placeOrder: Box,
-	clear: Box,
-	recommend: Box,
-	sellHint: Box,
 	status: Box,
-	cartInfo: Box,
-	cartLines: Box,
-	orders: Box,
-	orderTitleHeight: number,
-	orderRowHeight: number,
-	orderPitch: number,
-	rowsTopBuy: number,
-	rowsTopSell: number,
-	rowPitch: number,
-	rowHeight: number,
-	footerHint: number,
-	footerLine: number,
-	footer: number,
+	list: Box,
+	infoCard: Box,
 	textSize: number,
-	width: number,
 }
 
-export type SupplierRowLayout = {
-	text: Box,
-	minus: Box,
-	qty: Box,
-	plus: Box,
-	max: Box,
+export type SupplierListLayout = {
+	recommend: Box?,
+	recButton: Box?,
+	recText: Box?,
+	cardsTop: number,
+	pad: number,
+	header: number,
+	rowHeight: number,
+	rowPitch: number,
+	cardHeight: number,
+	cardGap: number,
+	cardPitch: number,
+	name: Box,
+	rarity: Box,
+	contentHeight: number,
+	nameSize: number,
+	wide: boolean,
+}
+
+export type SupplierSizeRowLayout = {
 	sell: Box?,
-	badge: Box?,
-	chip: Box?,
+	max: Box,
+	plus: Box,
+	qty: Box,
+	minus: Box,
+	arrow: Box?,
+	picture: Box,
+	nameLine: Box,
+	infoLine: Box,
+	height: number,
+}
+
+export type SupplierOrderLayout = {
+	title: Box,
+	lines: Box,
+	count: Box,
+	clear: Box,
+	total: Box,
+	placeOrder: Box,
+	recentTitle: Box?,
+	recent: { Box },
+	titleSize: number,
+	totalSize: number,
+	buttonSize: number,
 }
 
 export type PricingCardLayout = {
@@ -1139,118 +1165,189 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 	}
 end
 
--- CM2-SUP: Supplier panel boxes relative to the page, one column on every screen. The width
--- keeps 8 px clear of the page scroll bar; every button is at least 44 x 44.
--- CM2-V2-ORD: orderRows (default 0) makes room for the "Recent orders" block above the rows.
-function UiTheme.supplierPanelLayout(m: Metrics, pageWidth: number, orderRows: number?): SupplierPanelLayout
-	local W = math.max(0, math.floor(pageWidth) - 8)
-	local n = math.max(0, math.floor(orderRows or 0))
-	local pw = math.floor((W - 88) / 2)
-	if m.compact then
-		-- Phones stack the row text over the controls so 14 px text keeps the full width (22a3c).
-		local mw = math.floor((W - 4) / 2)
-		local ch1 = 40
-		local oldTop = 148 + 2 * ch1
-		local titleHeight = 20
-		local block = if n > 0 then titleHeight + n * 38 + 4 else 0
-		return {
-			modeBuy = box(0, 0, mw, 44),
-			modeSell = box(mw + 4, 0, W - mw - 4, 44),
-			refresh = box(0, 48, W, 20),
-			placeOrder = box(0, 94, pw, 44),
-			clear = box(pw + 4, 94, 80, 44),
-			recommend = box(pw + 88, 94, W - pw - 88, 44),
-			sellHint = box(0, 94, W, 100),
-			status = box(0, 70, W, 20),
-			cartInfo = box(0, 142, W, ch1),
-			cartLines = box(0, 144 + ch1, W, ch1),
-			orders = box(0, oldTop, W, math.max(0, block - 4)),
-			orderTitleHeight = titleHeight,
-			orderRowHeight = 36,
-			orderPitch = 38,
-			rowsTopBuy = oldTop + block,
-			rowsTopSell = 198,
-			rowPitch = 92,
-			rowHeight = 88,
-			footerHint = 40,
-			footerLine = 20,
-			footer = 64,
-			textSize = 14,
-			width = W,
-		}
+-- CM2-UIREF-LMb: boxes of the Supplier centre inside the page content box (W x H). Buy view: the order
+-- column sits right of the list; below 600 px it becomes a bottom bar. Sell view: the list takes the width.
+function UiTheme.supplierCentreLayout(m: Metrics, W: number, H: number, sellView: boolean): SupplierCentreLayout
+	local big = not m.compact
+	local stacked = W < 600
+	local order: Box? = nil
+	local bar: Box? = nil
+	local barPlace: Box? = nil
+	local barClear: Box? = nil
+	local barTotal: Box? = nil
+	local L = W
+	if not sellView then
+		if not stacked then
+			local oW = if big then 380 else 200
+			order = box(W - oW, 0, oW, H)
+			L = W - oW - (if big then 16 else 8)
+		else
+			local barH = if big then 60 else 52
+			local barBox = box(0, H - barH, W, barH)
+			local place = box(W - 160, barBox.y + math.floor((barH - 44) / 2), 160, 44)
+			local clear = box(place.x - 64, place.y, 56, 44)
+			bar = barBox
+			barPlace = place
+			barClear = clear
+			barTotal = box(0, barBox.y, clear.x - 8, barH)
+		end
 	end
-	local h1 = 36
-	local oldTop = 124 + 2 * h1
-	local titleHeight = 18
-	local block = if n > 0 then titleHeight + n * 20 + 4 else 0
+	local off = if big then 6 else 0
+	local topH = if big then 56 else 44
+	local rw = if big then 160 else 84
+	local mw = math.min(if big then 240 else 160, math.floor((L - 68 - rw) / 2))
+	local iw = math.min(L, if big then 520 else 360)
+	local ih = math.min(H - topH - 4, if big then 300 else 200)
+	local listBottom = if bar then bar.y - 8 else H
 	return {
-		modeBuy = box(0, 0, 140, 44),
-		modeSell = box(144, 0, 140, 44),
-		refresh = box(292, 0, W - 292, 44),
-		placeOrder = box(0, 48, pw, 44),
-		clear = box(pw + 4, 48, 80, 44),
-		recommend = box(pw + 88, 48, W - pw - 88, 44),
-		sellHint = box(0, 48, W, 44),
-		status = box(0, 96, W, 18),
-		cartInfo = box(0, 116, W, h1),
-		cartLines = box(0, 118 + h1, W, h1),
-		orders = box(0, oldTop, W, math.max(0, block - 4)),
-		orderTitleHeight = titleHeight,
-		orderRowHeight = 18,
-		orderPitch = 20,
-		rowsTopBuy = oldTop + block,
-		rowsTopSell = 118,
-		rowPitch = 48,
-		rowHeight = 44,
-		footerHint = 36,
-		footerLine = 18,
-		footer = 58,
-		textSize = 13,
-		width = W,
+		order = order,
+		bar = bar,
+		barPlace = barPlace,
+		barClear = barClear,
+		barTotal = barTotal,
+		info = box(L - 44, off, 44, 44),
+		refresh = box(L - 52 - rw, off, rw, 44),
+		modeBuy = box(0, off, mw, 44),
+		modeSell = box(mw + 8, off, mw, 44),
+		status = box(0, topH + 4, L, 20),
+		list = box(0, topH + 28, L, listBottom - topH - 28),
+		infoCard = box(L - iw, topH + 4, iw, ih),
+		textSize = if big then 15 else 14,
 	}
 end
 
--- CM2-SUP: one supplier row (species x size); the sell view adds a SELL button on the right.
-function UiTheme.supplierRowLayout(pageWidth: number, sellView: boolean, compact: boolean?): SupplierRowLayout
-	local W = math.max(0, math.floor(pageWidth) - 8)
-	local o = if sellView then 100 else 0
-	-- Compact (22a3c): the text takes its own 44 px line and the controls sit below it.
-	local stacked = compact == true
-	local y = if stacked then 44 else 0
-	-- CM2-VIBE4g: a tree badge (36 px) and, in the buy view, a demand chip (100 px) take room from the
-	-- text; below 140 px of text the chip drops out first, then the badge. Compact keeps neither.
-	local textX = 0
-	local textW = if stacked then W else math.max(0, W - 208 - o)
-	local badge: Box? = nil
-	local chip: Box? = nil
-	if not stacked then
-		badge = box(0, 4, 36, 36)
-		textX = 44
-		textW = W - 208 - o - 44
-		if not sellView then
-			chip = box(W - 208 - 108, 11, 100, 22)
-			textW -= 112
-		end
-		if textW < 140 and chip ~= nil then
-			chip = nil
-			textW += 112
-		end
-		if textW < 140 then
-			badge = nil
-			textX = 0
-			textW += 44
-		end
-		textW = math.max(0, textW)
+-- CM2-UIREF-LMb: the species cards inside the list (LW wide). Buy view starts with the suggested-order band.
+-- Card i starts at y = cardsTop + (i - 1) * cardPitch; its row r is box(pad, header + (r - 1) * rowPitch,
+-- LW - 2 * pad, rowHeight).
+function UiTheme.supplierListLayout(m: Metrics, LW: number, sellView: boolean, cards: number): SupplierListLayout
+	local wide = not m.compact and LW >= 640
+	local recommend: Box? = nil
+	local recButton: Box? = nil
+	local recText: Box? = nil
+	local cardsTop = 0
+	if not sellView then
+		local rh = if wide then 100 else 52
+		recommend = box(0, 0, LW, rh)
+		local rb = if wide then box(LW - 272, 14, 260, 72) else box(LW - 124, 4, 118, 44)
+		recButton = rb
+		recText = box(12, 0, rb.x - 20, rh)
+		cardsTop = rh + 12
 	end
+	local pad = if wide then 12 else 6
+	local header = if wide then 56 else 28
+	local rowHeight = if wide then 84 else 52
+	local rowPitch = rowHeight + 4
+	local cardHeight = header + 3 * rowPitch + pad
+	local cardGap = if wide then 12 else 8
+	local cardPitch = cardHeight + cardGap
+	local rarW = if wide then 160 else 90
 	return {
-		text = if stacked then box(0, 0, W, 44) else box(textX, 0, textW, 44),
-		minus = box(W - 200 - o, y, 44, 44),
-		qty = box(W - 152 - o, y, 44, 44),
-		plus = box(W - 104 - o, y, 44, 44),
-		max = box(W - 56 - o, y, 56, 44),
-		sell = if sellView then box(W - 96, y, 96, 44) else nil,
-		badge = badge,
-		chip = chip,
+		recommend = recommend,
+		recButton = recButton,
+		recText = recText,
+		cardsTop = cardsTop,
+		pad = pad,
+		header = header,
+		rowHeight = rowHeight,
+		rowPitch = rowPitch,
+		cardHeight = cardHeight,
+		cardGap = cardGap,
+		cardPitch = cardPitch,
+		name = box(pad, 0, LW - 2 * pad - rarW, header),
+		rarity = box(LW - pad - rarW, 0, rarW, header),
+		contentHeight = cardsTop + math.max(0, cards * cardPitch - cardGap),
+		nameSize = if wide then 22 else 15,
+		wide = wide,
+	}
+end
+
+-- CM2-UIREF-LMb: one species/size row (RW wide) laid out right to left; the sell view adds a SELL button
+-- and drops the demand arrow.
+function UiTheme.supplierSizeRowLayout(RW: number, sellView: boolean, wide: boolean): SupplierSizeRowLayout
+	local b, q, mx, sw, h, cy, ps, aw, p2, g
+	if wide then
+		b, q, mx, sw, h, cy, ps, aw, p2, g = 60, 74, 96, 120, 84, 12, 56, 28, 8, 8
+	else
+		b, q, mx, sw, h, cy, ps, aw, p2, g = 44, 44, 56, 96, 52, 4, 36, 20, 4, 4
+	end
+	local x = RW - p2
+	local function take(w: number): Box
+		local placed = box(x - w, cy, w, b)
+		x -= w + g
+		return placed
+	end
+	local sell: Box? = nil
+	if sellView then
+		sell = take(sw)
+	end
+	local max = take(mx)
+	local plus = take(b)
+	local qty = take(q)
+	local minus = take(b)
+	local arrow: Box? = nil
+	if not sellView then
+		arrow = box(x - aw, math.floor((h - aw) / 2), aw, aw)
+		x -= aw + g
+	end
+	local tx = p2 + ps + g
+	return {
+		sell = sell,
+		max = max,
+		plus = plus,
+		qty = qty,
+		minus = minus,
+		arrow = arrow,
+		picture = box(p2, math.floor((h - ps) / 2), ps, ps),
+		nameLine = box(tx, 4, math.max(0, x - tx), math.floor(h / 2) - 4),
+		infoLine = box(tx, math.floor(h / 2), math.max(0, x - tx), math.floor(h / 2) - 4),
+		height = h,
+	}
+end
+
+-- CM2-UIREF-LMb: the "Your order" column (OW x OH) of the buy view.
+function UiTheme.supplierOrderLayout(m: Metrics, OW: number, OH: number): SupplierOrderLayout
+	if not m.compact then
+		local p = 20
+		local iw = OW - 40
+		local recentTitle = box(p, OH - p - 114, iw, 24)
+		local recent: { Box } = {}
+		for index = 1, 4 do
+			table.insert(recent, box(p, recentTitle.y + 26 + (index - 1) * 22, iw, 22))
+		end
+		local placeOrder = box(p, recentTitle.y - 84, iw, 72)
+		local total = box(p, placeOrder.y - 60, iw, 52)
+		local count = box(p, total.y - 48, iw - 104, 44)
+		return {
+			title = box(p, p, iw, 44),
+			lines = box(p, p + 52, iw, math.max(0, count.y - p - 60)),
+			count = count,
+			clear = box(p + iw - 96, count.y, 96, 44),
+			total = total,
+			placeOrder = placeOrder,
+			recentTitle = recentTitle,
+			recent = recent,
+			titleSize = 22,
+			totalSize = 32,
+			buttonSize = 22,
+		}
+	end
+	local p = 8
+	local iw = OW - 16
+	local placeOrder = box(p, OH - 52, iw, 44)
+	local total = box(p, placeOrder.y - 34, iw, 30)
+	local count = box(p, total.y - 48, iw - 60, 44)
+	return {
+		title = box(p, p, iw, 24),
+		lines = box(p, 36, iw, math.max(0, count.y - 40)),
+		count = count,
+		clear = box(p + iw - 56, count.y, 56, 44),
+		total = total,
+		placeOrder = placeOrder,
+		recentTitle = nil,
+		recent = {},
+		titleSize = 15,
+		totalSize = 20,
+		buttonSize = 15,
 	}
 end
 

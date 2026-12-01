@@ -873,159 +873,6 @@ return function(t)
 		expect.equal(regular.reason.h, 16)
 	end)
 
-	-- CM2-SUP: phone sizes plus a PC; every box keeps 8 px clear of the page scroll bar.
-	local SUPPLIER_SIZES = { { 666, 374 }, { 667, 375 }, { 666, 324 }, { 780, 302 }, { 1920, 1022 } }
-	local function supplierBody(size)
-		local m = UiTheme.metrics(size[1], size[2])
-		local manager = UiTheme.hudLayout(m, 0).manager
-		return m, UiTheme.managerLayout(m, manager).body
-	end
-
-	t.test("supplier panel fits the Lot Manager body (replaces the CM2-UVF11 test)", function()
-		for _, size in ipairs(SUPPLIER_SIZES) do
-			local m, body = supplierBody(size)
-			local layout = UiTheme.supplierPanelLayout(m, body.w)
-			expect.equal(layout.width, math.floor(body.w) - 8)
-			local ids = {
-				"modeBuy",
-				"modeSell",
-				"refresh",
-				"placeOrder",
-				"clear",
-				"recommend",
-				"status",
-				"cartInfo",
-				"cartLines",
-			}
-			for _, id in ipairs({ "modeBuy", "modeSell", "refresh", "placeOrder", "clear", "recommend", "sellHint" }) do
-				local b = layout[id]
-				noNegativeSize(b)
-				expect.truthy(UiTheme.inside(b, body.w - 8, math.huge))
-			end
-			for _, id in ipairs(ids) do
-				expect.truthy(UiTheme.inside(layout[id], body.w - 8, math.huge))
-			end
-			expect.truthy(layout.placeOrder.y + layout.placeOrder.h <= body.h)
-			for _, id in ipairs({ "modeBuy", "modeSell", "placeOrder", "clear", "recommend" }) do
-				expect.truthy(layout[id].w >= UiTheme.MinTouch)
-				expect.truthy(layout[id].h >= UiTheme.MinTouch)
-			end
-			for index, id in ipairs(ids) do
-				for other = index + 1, #ids do
-					expect.falsy(UiTheme.overlaps(layout[id], layout[ids[other]]))
-				end
-			end
-			expect.truthy(layout.rowsTopBuy >= layout.cartLines.y + layout.cartLines.h)
-			expect.truthy(layout.rowsTopSell >= layout.status.y + layout.status.h)
-			expect.truthy(layout.rowsTopSell >= layout.sellHint.y + layout.sellHint.h)
-			expect.truthy(layout.rowHeight >= UiTheme.MinTouch)
-			expect.truthy(layout.rowPitch >= layout.rowHeight)
-		end
-		local pc = UiTheme.supplierPanelLayout(UiTheme.metrics(1920, 1022), 600)
-		expect.equal(pc.cartInfo.h, 36)
-		expect.equal(pc.rowsTopBuy, 196)
-		expect.equal(pc.textSize, 13)
-	end)
-
-	-- CM2-V2-ORD: the "Recent orders" block sits between the cart lines and the rows.
-	t.test("supplier layout makes room for recent orders", function()
-		for _, size in ipairs(SUPPLIER_SIZES) do
-			local m, body = supplierBody(size)
-			local layout = UiTheme.supplierPanelLayout(m, body.w, 4)
-			expect.truthy(UiTheme.inside(layout.orders, body.w - 8, math.huge))
-			expect.truthy(layout.orders.y >= layout.cartLines.y + layout.cartLines.h)
-			expect.truthy(layout.rowsTopBuy >= layout.orders.y + layout.orders.h)
-			expect.truthy(layout.orderTitleHeight + 4 * layout.orderPitch <= layout.orders.h + 4)
-			expect.equal(
-				UiTheme.supplierPanelLayout(m, body.w).rowsTopBuy,
-				UiTheme.supplierPanelLayout(m, body.w, 0).rowsTopBuy
-			)
-		end
-		local pc = UiTheme.metrics(1920, 1022)
-		expect.equal(UiTheme.supplierPanelLayout(pc, 600, 0).rowsTopBuy, 196)
-		expect.equal(UiTheme.supplierPanelLayout(pc, 600, 4).rowsTopBuy, 298)
-	end)
-
-	t.test("supplier rows fit both views", function()
-		for _, size in ipairs(SUPPLIER_SIZES) do
-			local m, body = supplierBody(size)
-			local panel = UiTheme.supplierPanelLayout(m, body.w)
-			for _, sellView in ipairs({ false, true }) do
-				local row = UiTheme.supplierRowLayout(body.w, sellView, m.compact)
-				expect.truthy(row.text.w > 0)
-				if m.compact then
-					expect.equal(row.text.w, panel.width)
-					for _, b in ipairs({ row.minus, row.qty, row.plus, row.max }) do
-						expect.equal(b.y, 44)
-					end
-				end
-				local boxes = { row.text, row.minus, row.qty, row.plus, row.max }
-				if sellView then
-					expect.truthy(row.sell ~= nil)
-					table.insert(boxes, row.sell :: UiTheme.Box)
-				else
-					expect.equal(row.sell, nil)
-				end
-				for index, b in ipairs(boxes) do
-					expect.truthy(UiTheme.inside(b, body.w - 8, panel.rowHeight))
-					if index > 1 then
-						expect.truthy(b.w >= UiTheme.MinTouch)
-						expect.truthy(b.h >= UiTheme.MinTouch)
-					end
-					for other = index + 1, #boxes do
-						expect.falsy(UiTheme.overlaps(b, boxes[other]))
-					end
-				end
-			end
-		end
-	end)
-
-	-- CM2-VIBE4g: the tree badge and the demand chip join the row; text keeps 140 px or they drop out.
-	t.test("supplier row boxes", function()
-		local sizes = {}
-		for _, size in ipairs(MATRIX) do
-			table.insert(sizes, { size.w, size.h })
-		end
-		for _, size in ipairs(PHONES) do
-			table.insert(sizes, size)
-		end
-		for _, size in ipairs(sizes) do
-			local m, body = supplierBody(size)
-			for _, sellView in ipairs({ false, true }) do
-				local row = UiTheme.supplierRowLayout(body.w, sellView, m.compact)
-				local boxes = { row.text, row.minus, row.qty, row.plus, row.max }
-				for _, optional in ipairs({ row.badge, row.chip, row.sell }) do
-					if optional then
-						table.insert(boxes, optional)
-					end
-				end
-				for index, b in ipairs(boxes) do
-					for other = index + 1, #boxes do
-						expect.falsy(UiTheme.overlaps(b, boxes[other]))
-					end
-				end
-				if row.badge or row.chip then
-					expect.truthy(row.text.w >= 140)
-				end
-				if sellView then
-					expect.equal(row.chip, nil)
-				end
-				if m.compact then
-					expect.equal(row.badge, nil)
-					expect.equal(row.chip, nil)
-				end
-			end
-		end
-	end)
-
-	t.test("supplier row decor at 1920", function()
-		local m, body = supplierBody({ 1920, 1022 })
-		local row = UiTheme.supplierRowLayout(body.w, false, m.compact)
-		expect.truthy(row.badge ~= nil)
-		expect.truthy(row.chip ~= nil)
-		expect.equal(row.text.x, 44)
-	end)
-
 	t.test("Pricing card fits the page and keeps 44 px controls (CM2-UVF12)", function()
 		for _, size in ipairs({ { 666, 374 }, { 667, 375 }, { 666, 324 }, { 780, 302 } }) do
 			local m = UiTheme.metrics(size[1], size[2])
@@ -1180,8 +1027,6 @@ return function(t)
 			for _, b in ipairs(manager.tabs) do
 				within(b, 44, 52)
 			end
-			local supplierText = UiTheme.supplierPanelLayout(m, manager.body.w).textSize
-			expect.truthy(supplierText >= 14 and supplierText <= 16)
 		end
 		local sizes = UiTheme.TextSize
 		for _, value in ipairs({ sizes.Body, sizes.Input, sizes.Chip, UiTheme.TutorialBar.textSize }) do
@@ -1237,27 +1082,6 @@ return function(t)
 			end
 
 			local body = inner.body
-			local panel = UiTheme.supplierPanelLayout(m, body.w)
-			expect.equal(panel.textSize, 14)
-			for _, id in ipairs({ "modeBuy", "modeSell", "refresh", "placeOrder", "clear", "recommend" }) do
-				expect.truthy(UiTheme.inside(panel[id], panel.width, math.huge))
-			end
-			for _, id in ipairs({ "modeBuy", "modeSell", "placeOrder", "clear", "recommend" }) do
-				expect.truthy(panel[id].h >= 44 and panel[id].h <= 52)
-			end
-			for _, sellView in ipairs({ false, true }) do
-				local row = UiTheme.supplierRowLayout(body.w, sellView, true)
-				expect.truthy(row.text.w >= 240)
-				local controls = { row.minus, row.qty, row.plus, row.max }
-				if row.sell then
-					table.insert(controls, row.sell)
-				end
-				for _, b in ipairs(controls) do
-					expect.truthy(b.h >= 44 and b.h <= 52)
-					expect.truthy(UiTheme.inside(b, panel.width, panel.rowHeight))
-				end
-			end
-
 			local card = UiTheme.pricingCardLayout(m)
 			expect.truthy(324 <= body.w - 8)
 			expect.truthy(card.cardHeight <= body.h)
@@ -1306,25 +1130,232 @@ return function(t)
 		expect.falsy(phoneInner.tabScrolls)
 	end)
 
-	-- Supplier panel and row boxes at the desktop body width the Lot Manager had before CM2-UIREF-LM.
-	t.test("supplier panel and rows at 716 px (22a3c)", function()
-		local pcMetrics = UiTheme.metrics(1920, 1022)
-		local panel = UiTheme.supplierPanelLayout(pcMetrics, 716)
-		expect.equal(panel.rowPitch, 48)
-		expect.equal(panel.rowHeight, 44)
-		expect.equal(panel.footerHint, 36)
-		expect.equal(panel.footerLine, 18)
-		expect.equal(panel.status.h, 18)
-		expect.equal(panel.refresh.x, 292)
-		expect.equal(panel.textSize, 13)
-		local plain = UiTheme.supplierRowLayout(716, true)
-		local explicit = UiTheme.supplierRowLayout(716, true, false)
-		for _, id in ipairs({ "text", "minus", "qty", "plus", "max", "sell" }) do
-			local a, b = plain[id] :: UiTheme.Box, explicit[id] :: UiTheme.Box
-			expectBox(a, b.x, b.y, b.w, b.h)
+	-- CM2-UIREF-LMb: the Supplier centre follows mockup #s4 / #p4 (suggested order, species cards, "Your order").
+	local function supplierScreens()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { size.w, size.h })
 		end
-		expect.equal(plain.text.w, 356)
-		expect.equal(plain.text.x, 44)
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, size)
+		end
+		return sizes
+	end
+	-- Page content size of the Supplier page: the Lot Manager body without the ClipInset and scroll bar.
+	local function supplierPage(size)
+		local m = UiTheme.metrics(size[1], size[2])
+		local body = UiTheme.managerLayout(m, UiTheme.hudLayout(m, 0).manager).body
+		return m, body.w - 22, body.h - 16
+	end
+
+	t.test("supplier centre follows the mockup (CM2-UIREF-LMb)", function()
+		local pc = UiTheme.metrics(1920, 1022)
+		local big = UiTheme.supplierCentreLayout(pc, 1298, 816, false)
+		expectBox(big.order :: UiTheme.Box, 918, 0, 380, 816)
+		expectBox(big.info, 858, 6, 44, 44)
+		expectBox(big.refresh, 690, 6, 160, 44)
+		expectBox(big.list, 0, 84, 902, 732)
+		expect.equal(big.bar, nil)
+		expect.equal(big.textSize, 15)
+		local sell = UiTheme.supplierCentreLayout(pc, 1298, 816, true)
+		expect.equal(sell.order, nil)
+		expect.equal(sell.bar, nil)
+		expect.equal(sell.list.w, 1298)
+
+		local phone = UiTheme.metrics(844, 390)
+		local small = UiTheme.supplierCentreLayout(phone, 736, 296, false)
+		expectBox(small.order :: UiTheme.Box, 536, 0, 200, 296)
+		expectBox(small.refresh, 392, 0, 84, 44)
+		expectBox(small.list, 0, 72, 528, 224)
+		expect.equal(small.textSize, 14)
+
+		local stacked = UiTheme.supplierCentreLayout(phone, 555, 219, false)
+		expect.equal(stacked.order, nil)
+		expectBox(stacked.bar :: UiTheme.Box, 0, 167, 555, 52)
+		expectBox(stacked.barPlace :: UiTheme.Box, 395, 171, 160, 44)
+		expectBox(stacked.barClear :: UiTheme.Box, 331, 171, 56, 44)
+		expectBox(stacked.barTotal :: UiTheme.Box, 0, 167, 323, 52)
+		expect.equal(stacked.list.y + stacked.list.h, 159)
+
+		local wide = UiTheme.supplierListLayout(pc, 878, false, 4)
+		expectBox(wide.recommend :: UiTheme.Box, 0, 0, 878, 100)
+		expectBox(wide.recButton :: UiTheme.Box, 606, 14, 260, 72)
+		expectBox(wide.recText :: UiTheme.Box, 12, 0, 586, 100)
+		expect.truthy(wide.wide)
+		expect.equal(wide.cardsTop, 112)
+		expect.equal(wide.cardHeight, 56 + 3 * 88 + 12)
+		expect.equal(wide.cardPitch, wide.cardHeight + 12)
+		expect.equal(wide.contentHeight, 112 + 4 * wide.cardPitch - 12)
+		expectBox(wide.rarity, 12 + 878 - 24 - 160, 0, 160, 56)
+		expect.equal(wide.nameSize, 22)
+		local narrow = UiTheme.supplierListLayout(phone, 506, false, 4)
+		expect.falsy(narrow.wide)
+		expectBox(narrow.recButton :: UiTheme.Box, 382, 4, 118, 44)
+		expect.equal(narrow.cardsTop, 64)
+		expect.equal(narrow.cardHeight, 28 + 3 * 56 + 6)
+		expect.equal(narrow.contentHeight, 64 + 4 * narrow.cardPitch - 8)
+		expect.equal(narrow.nameSize, 15)
+		local sellList = UiTheme.supplierListLayout(pc, 878, true, 2)
+		expect.equal(sellList.recommend, nil)
+		expect.equal(sellList.cardsTop, 0)
+		expect.equal(sellList.contentHeight, 2 * sellList.cardPitch - 12)
+		expect.equal(UiTheme.supplierListLayout(pc, 878, true, 0).contentHeight, 0)
+		-- A phone-width list stays compact even on a big screen (the list is narrower than 640).
+		expect.falsy(UiTheme.supplierListLayout(pc, 600, false, 1).wide)
+
+		local buyRow = UiTheme.supplierSizeRowLayout(856, false, true)
+		expectBox(buyRow.max, 752, 12, 96, 60)
+		expectBox(buyRow.minus, 534, 12, 60, 60)
+		expectBox(buyRow.arrow :: UiTheme.Box, 498, 28, 28, 28)
+		expectBox(buyRow.nameLine, 72, 4, 418, 38)
+		expectBox(buyRow.picture, 8, 14, 56, 56)
+		expect.equal(buyRow.height, 84)
+		expect.equal(buyRow.sell, nil)
+		local sellRow = UiTheme.supplierSizeRowLayout(856, true, true)
+		expectBox(sellRow.sell :: UiTheme.Box, 728, 12, 120, 60)
+		expect.equal(sellRow.arrow, nil)
+		local compactRow = UiTheme.supplierSizeRowLayout(400, false, false)
+		expect.equal(compactRow.height, 52)
+		expectBox(compactRow.max, 340, 4, 56, 44)
+		expectBox(compactRow.picture, 4, 8, 36, 36)
+
+		local column = UiTheme.supplierOrderLayout(pc, 380, 816)
+		expectBox(column.placeOrder, 20, 598, 340, 72)
+		expectBox(column.lines, 20, 72, 340, 410)
+		expectBox(column.recentTitle :: UiTheme.Box, 20, 682, 340, 24)
+		expect.equal(#column.recent, 4)
+		expect.equal(column.totalSize, 32)
+		local bar = UiTheme.supplierOrderLayout(phone, 200, 296)
+		expectBox(bar.placeOrder, 8, 244, 184, 44)
+		expectBox(bar.count, 8, 162, 124, 44)
+		expect.equal(bar.recentTitle, nil)
+		expect.equal(#bar.recent, 0)
+	end)
+
+	t.test("supplier centre fits every screen", function()
+		for _, size in ipairs(supplierScreens()) do
+			local m, W, H = supplierPage(size)
+			for _, sellView in ipairs({ false, true }) do
+				local centre = UiTheme.supplierCentreLayout(m, W, H, sellView)
+				local boxes =
+					{ centre.modeBuy, centre.modeSell, centre.refresh, centre.info, centre.status, centre.list }
+				if centre.order then
+					table.insert(boxes, centre.order)
+				end
+				if centre.bar then
+					table.insert(boxes, centre.bar)
+				end
+				for index, b in ipairs(boxes) do
+					expect.truthy(UiTheme.inside(b, W, H))
+					for other = index + 1, #boxes do
+						expect.falsy(UiTheme.overlaps(b, boxes[other]))
+					end
+				end
+				expect.truthy(UiTheme.inside(centre.infoCard, W, H))
+				expect.truthy(centre.list.h > 0)
+				for _, b in ipairs({ centre.modeBuy, centre.modeSell, centre.info, centre.refresh }) do
+					expect.truthy(b.w >= UiTheme.MinTouch)
+					expect.truthy(b.h >= UiTheme.MinTouch)
+				end
+				if sellView then
+					expect.equal(centre.order, nil)
+					expect.equal(centre.bar, nil)
+				elseif W < 600 then
+					expect.equal(centre.order, nil)
+					local bar = centre.bar :: UiTheme.Box
+					local parts = {
+						centre.barTotal :: UiTheme.Box,
+						centre.barClear :: UiTheme.Box,
+						centre.barPlace :: UiTheme.Box,
+					}
+					for index, b in ipairs(parts) do
+						expect.truthy(UiTheme.inside({ x = b.x, y = b.y - bar.y, w = b.w, h = b.h }, bar.w, bar.h))
+						for other = index + 1, #parts do
+							expect.falsy(UiTheme.overlaps(b, parts[other]))
+						end
+					end
+					for _, b in ipairs({ parts[2], parts[3] }) do
+						expect.truthy(b.w >= UiTheme.MinTouch)
+						expect.truthy(b.h >= UiTheme.MinTouch)
+					end
+					expect.truthy(centre.list.y + centre.list.h <= bar.y)
+				else
+					expect.equal(centre.bar, nil)
+					expect.truthy(centre.order ~= nil)
+				end
+			end
+		end
+		-- The 667 x 317 phone stacks the order bar under the list.
+		local m, W, H = supplierPage({ 667, 317 })
+		expect.truthy(W < 600)
+		expect.truthy(UiTheme.supplierCentreLayout(m, W, H, false).bar ~= nil)
+	end)
+
+	t.test("supplier size rows fit both views", function()
+		for _, size in ipairs(supplierScreens()) do
+			local m, W, H = supplierPage(size)
+			for _, sellView in ipairs({ false, true }) do
+				local centre = UiTheme.supplierCentreLayout(m, W, H, sellView)
+				local LW = centre.list.w - 22
+				local listLayout = UiTheme.supplierListLayout(m, LW, sellView, 4)
+				local RW = LW - 2 * listLayout.pad
+				local row = UiTheme.supplierSizeRowLayout(RW, sellView, listLayout.wide)
+				expect.equal(row.height, listLayout.rowHeight)
+				local boxes = { row.minus, row.qty, row.plus, row.max, row.picture, row.nameLine, row.infoLine }
+				if row.sell then
+					table.insert(boxes, row.sell)
+				end
+				if row.arrow then
+					table.insert(boxes, row.arrow)
+				end
+				expect.equal(row.sell ~= nil, sellView)
+				expect.equal(row.arrow == nil, sellView)
+				for index, b in ipairs(boxes) do
+					expect.truthy(UiTheme.inside(b, RW, row.height))
+					for other = index + 1, #boxes do
+						expect.falsy(UiTheme.overlaps(b, boxes[other]))
+					end
+				end
+				local controls = { row.minus, row.qty, row.plus, row.max }
+				if row.sell then
+					table.insert(controls, row.sell)
+				end
+				for _, b in ipairs(controls) do
+					expect.truthy(b.w >= UiTheme.MinTouch)
+					expect.truthy(b.h >= UiTheme.MinTouch)
+				end
+				expect.truthy(row.nameLine.w >= 80)
+				expect.truthy(listLayout.header + 3 * listLayout.rowPitch + listLayout.pad == listLayout.cardHeight)
+			end
+		end
+	end)
+
+	t.test("supplier order column", function()
+		for _, spec in ipairs({
+			{ UiTheme.metrics(1920, 1022), 380, 816 },
+			{ UiTheme.metrics(844, 390), 200, 296 },
+		}) do
+			local m, OW, OH = spec[1], spec[2], spec[3]
+			local layout = UiTheme.supplierOrderLayout(m, OW, OH)
+			local boxes = { layout.title, layout.lines, layout.count, layout.clear, layout.total, layout.placeOrder }
+			if layout.recentTitle then
+				table.insert(boxes, layout.recentTitle)
+			end
+			for _, b in ipairs(layout.recent) do
+				table.insert(boxes, b)
+			end
+			for index, b in ipairs(boxes) do
+				expect.truthy(UiTheme.inside(b, OW, OH))
+				for other = index + 1, #boxes do
+					expect.falsy(UiTheme.overlaps(b, boxes[other]))
+				end
+			end
+			for _, b in ipairs({ layout.clear, layout.placeOrder }) do
+				expect.truthy(b.w >= UiTheme.MinTouch)
+				expect.truthy(b.h >= UiTheme.MinTouch)
+			end
+			expect.truthy(layout.lines.h > 0)
+		end
 	end)
 
 	-- CM2-UICLIP: the ClipInset constants and helpers.
@@ -1361,42 +1392,6 @@ return function(t)
 			local manager = UiTheme.hudLayout(m, 0).manager
 			local body = UiTheme.managerLayout(m, manager).body
 			local w = body.w - 2 * UiTheme.ClipInset - 6
-			local panel = UiTheme.supplierPanelLayout(m, w)
-			expect.equal(panel.width, math.floor(w) - 8)
-			local ids = { "modeBuy", "modeSell", "placeOrder", "clear", "recommend" }
-			for _, id in ipairs(ids) do
-				expect.truthy(panel[id].w >= UiTheme.MinTouch)
-				expect.truthy(panel[id].h >= UiTheme.MinTouch)
-			end
-			for _, id in ipairs({ "modeBuy", "modeSell", "refresh", "placeOrder", "clear", "recommend" }) do
-				expect.truthy(UiTheme.inside(panel[id], panel.width, math.huge))
-			end
-			for index, id in ipairs(ids) do
-				for other = index + 1, #ids do
-					expect.falsy(UiTheme.overlaps(panel[id], panel[ids[other]]))
-				end
-			end
-			for _, sellView in ipairs({ false, true }) do
-				local row = UiTheme.supplierRowLayout(w, sellView, m.compact)
-				expect.truthy(row.text.w > 0)
-				local boxes = { row.text, row.minus, row.qty, row.plus, row.max }
-				if row.sell then
-					table.insert(boxes, row.sell)
-				end
-				for index, b in ipairs(boxes) do
-					expect.truthy(UiTheme.inside(b, panel.width, panel.rowHeight))
-					if index > 1 then
-						expect.truthy(b.w >= UiTheme.MinTouch)
-						expect.truthy(b.h >= UiTheme.MinTouch)
-					end
-					for other = index + 1, #boxes do
-						expect.falsy(UiTheme.overlaps(b, boxes[other]))
-					end
-				end
-				if m.compact then
-					expect.truthy(row.text.w >= 240)
-				end
-			end
 			if m.compact then
 				expect.truthy(324 <= w)
 			end

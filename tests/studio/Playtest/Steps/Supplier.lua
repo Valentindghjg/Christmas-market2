@@ -14,7 +14,7 @@
 -- selling back the other 3 trees leaves `baysUsed` 0.
 -- Client readings (by the playtester, desktop and phone 666x374): the SupplierTab instances of the
 -- plan's step 8 exist; row controls have AbsoluteSize.Y >= 44 and lie inside the page.
--- `AddRecommended` sets `CartCount` > 0 and `CartInfo` shows "Delivery area" and "Bays";
+-- `AddRecommended` sets `CartCount` > 0 and `CartLines` lists the order lines (CM2-UIREF-LMb);
 -- `OrderTrees` shows the toast "Order placed: …", cash drops by the total once and the cart empties.
 -- `ModeSell` lists only unsold rows; `Max` then `Sell` shows the toast "Sold … back …" and cash
 -- rises by the refund.
