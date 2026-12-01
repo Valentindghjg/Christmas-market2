@@ -32,6 +32,8 @@ Every model gets one tier, set by the planner in the plan. If in doubt, take the
 - small decor, signs, pallets and crates
 - Expected: a simple, clean form with a clear silhouette and no visible gaps. This is never worse than liked-2.
 
+**Tier H – the four HQ buildings only (CM2-HQART0).** Budget 8000 triangles / 16 MeshParts (tier A: 4000 / 10). The quality rules are those of tier A; only the budget differs. `asset.json` may use `"tier": "H"` only on `Buildings/{SalesTent,TimberPavilion,AlpineHut,MountainChalet}`.
+
 ## Look: follow the reference game, but not identically (owner decision 2026-11-22)
 - **What to follow:** the reference game's style direction for every model type: how its stand, truck, cars, bays, trees and buildings are built, their proportions and dimensions, the arrangement of the parts and the colour mood. A player should recognise the type immediately.
 - **What stays ours:** never the same model.

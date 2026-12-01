@@ -621,6 +621,33 @@ test("S1 asset specs are validated with ART_BAD_SPEC <field>", function()
 		end),
 		"ART_BAD_SPEC maxTriangles"
 	)
+	-- Tier H (CM2-HQART0): only on the four HQ building paths; A and B limits unchanged.
+	local function heroProblem(artPath: string, tier: string, triangles: number?): string?
+		local spec = probeSpec()
+		spec.artPath = artPath
+		spec.tier = tier
+		spec.maxTriangles = triangles
+		local _, message = AssetSpec.validate(spec, nil)
+		return message
+	end
+	for _, path in
+		{ "Buildings/SalesTent", "Buildings/TimberPavilion", "Buildings/AlpineHut", "Buildings/MountainChalet" }
+	do
+		eq(heroProblem(path, "H", 8000), nil)
+	end
+	eq(heroProblem("Buildings/MountainChalet", "H", 8001), "ART_BAD_SPEC maxTriangles")
+	truthy(
+		string.find(heroProblem("Props/Other", "H", nil) :: string, "^ART_BAD_SPEC tier H only"),
+		"H rejected elsewhere"
+	)
+	truthy(heroProblem("Buildings/Other", "H", nil), "H rejected on other buildings")
+	eq(Config.BUDGET.A[1], 4000)
+	eq(Config.BUDGET.A[2], 10)
+	eq(Config.BUDGET.B[1], 1000)
+	eq(Config.BUDGET.B[2], 4)
+	eq(Config.BUDGET.H[1], 8000)
+	eq(Config.BUDGET.H[2], 16)
+	eq(heroProblem("Buildings/SalesTent", "A", 4001), "ART_BAD_SPEC maxTriangles")
 	eq(problem(function() end), nil)
 	local spec = AssetSpec.validate(probeSpec(), PROBE_PATH)
 	truthy(spec, "valid spec")

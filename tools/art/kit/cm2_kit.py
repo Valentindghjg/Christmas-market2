@@ -29,7 +29,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector
 
-BUDGET = {"A": (4000, 10), "B": (1000, 4)}  # triangles, MeshParts (tools/art/lib/Config.luau)
+BUDGET = {"A": (4000, 10), "B": (1000, 4), "H": (8000, 16)}  # triangles, MeshParts (tools/art/lib/Config.luau)
 NAME = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 _shapes = []  # (part, key, obj)
 _rng = random.Random(7)

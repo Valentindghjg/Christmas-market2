@@ -51,6 +51,9 @@ function AssetSpec.validate(data: any, expectedArtPath: string?): (Spec?, string
 	if type(data.tier) ~= "string" or budget == nil then
 		return bad("tier")
 	end
+	if data.tier == "H" and not Config.HERO_ART_PATHS[data.artPath] then
+		return bad("tier H only for Buildings/{SalesTent,TimberPavilion,AlpineHut,MountainChalet}")
+	end
 	if not isWhole(data.version, 1) then
 		return bad("version")
 	end

@@ -20,6 +20,14 @@ local Config = {
 	BUDGET = {
 		A = { 4000, 10 },
 		B = { 1000, 4 },
+		-- Hero tier for the four HQ buildings only (CM2-HQART0); quality rules of tier A.
+		H = { 8000, 16 },
+	},
+	HERO_ART_PATHS = {
+		["Buildings/SalesTent"] = true,
+		["Buildings/TimberPavilion"] = true,
+		["Buildings/AlpineHut"] = true,
+		["Buildings/MountainChalet"] = true,
 	},
 	DEFAULT_BLENDER = "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe",
 }
