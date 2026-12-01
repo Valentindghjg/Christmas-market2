@@ -277,3 +277,35 @@ def gable_snow(span, depth, height, base_z, overhang, cover=0.55, segments=6, th
         faces.append((0, n, b + n, b))
         faces.append((n - 1, b + n - 1, b + 2 * n - 1, 2 * n - 1))
         mesh("Snow", "SnowWhite", verts, faces)
+
+
+# ---------------------------------------------------------------- radio on its shelf (CM2-HQART1..4)
+
+def retro_radio(loc, case_key="WoodWarm", trim_key="WoodWarmShade"):
+    """Retro table radio, foot = loc, front -Y: case 1.1 x 0.55 x 0.75 (case_key, bevel 0.08) under an
+    arched top (8-sided cylinder along X, r 0.38, top at foot + 1.13, set 0.1 back so the front stays
+    flat); MetalDark grille with 4 trim_key slats on the left, LightWarm dial and 2 GoldAccent knobs on
+    the right. No antenna."""
+    x, y, z = loc
+    K.box("Radio", case_key, (1.1, 0.55, 0.75), (x, y, z + 0.375), bevel=0.08)
+    K.cylinder("Radio", case_key, 0.38, 1.04, (x, y + 0.1, z + 0.75), rot=(0, 90, 0), verts=8)
+    K.box("Radio", trim_key, (1.12, 0.05, 0.06), (x, y - 0.27, z + 0.74))
+    front = y - 0.285
+    K.box("Radio", "MetalDark", (0.46, 0.04, 0.5), (x - 0.24, front, z + 0.36))
+    for k in range(4):
+        K.box("Radio", trim_key, (0.05, 0.04, 0.46), (x - 0.4 + 0.107 * k, front - 0.02, z + 0.36))
+    K.box("Radio", "LightWarm", (0.3, 0.04, 0.16), (x + 0.26, front, z + 0.52))
+    for dx in (0.16, 0.36):
+        K.cylinder("Radio", "GoldAccent", 0.07, 0.08, (x + dx, front - 0.02, z + 0.22), rot=(90, 0, 0), verts=6)
+
+
+def radio_shelf(x, y_back, z, width=1.4, key="WoodWarmShade"):
+    """Small wall shelf standing on the desk top z with its back face at y_back: back board width x 0.08
+    x 1.6, two sides 0.1 x 0.8 x 1.5, a shelf board at z + 1.4 carrying 2 books (RoofRed, GoldAccent)."""
+    yc = y_back - 0.4
+    K.box("RadioShelf", key, (width, 0.08, 1.6), (x, y_back - 0.04, z + 0.8))
+    for sx in (-1, 1):
+        K.box("RadioShelf", key, (0.1, 0.8, 1.5), (x + sx * (width / 2.0 - 0.05), yc, z + 0.75))
+    K.box("RadioShelf", key, (width, 0.8, 0.1), (x, yc, z + 1.45), bevel=0.03)
+    K.box("RadioShelf", "RoofRed", (0.16, 0.5, 0.56), (x - 0.38, yc, z + 1.78))
+    K.box("RadioShelf", "GoldAccent", (0.14, 0.5, 0.48), (x - 0.2, yc, z + 1.74), rot=(0, 10, 0))

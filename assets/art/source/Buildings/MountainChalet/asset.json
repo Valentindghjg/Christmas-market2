@@ -2,14 +2,14 @@
 	"schemaVersion": 1,
 	"artPath": "Buildings/MountainChalet",
 	"displayName": "Mountain Chalet",
-	"tier": "A",
-	"version": 3,
-	"maxTriangles": 4000,
-	"maxMeshParts": 10,
-	"requiredAttachments": ["Entrance", "Computer", "Radio"],
+	"tier": "H",
+	"version": 4,
+	"maxTriangles": 8000,
+	"maxMeshParts": 16,
+	"requiredAttachments": ["Entrance", "Computer", "Radio", "ChimneySmoke", "WarmLight"],
 	"upload": {
-		"modelAssetId": "75032823939869",
-		"sourceSha256": "3f317203e9cb94bb5d037cfdc58475093aa4e890cbb5d2854234a258ddf682c9",
-		"uploadedAt": "2026-12-01T14:20:08Z"
+		"modelAssetId": "115005115076599",
+		"sourceSha256": "6ce3ab4806871b6fdbe3af97c529b9d7ee5bdf61036760a02aa1866324527b75",
+		"uploadedAt": "2026-12-01T21:08:24Z"
 	}
 }
