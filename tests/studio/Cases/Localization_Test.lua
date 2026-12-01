@@ -223,7 +223,7 @@ return function(t)
 		expect.equal(Localization.saveErrorKey("InvalidSize"), "saveErrorUnknown")
 		expect.equal(Localization.saveErrorKey("InvalidUserId"), "saveErrorUnknown")
 		expect.equal(Localization.format("en", "sharedSaveName", "Kim"), "Shared lot from Kim")
-		expect.equal(Localization.format("en", "teamSeats", 2, 4), "2 of 4 seats are taken.")
+		expect.equal(Localization.format("en", "teamSeats", 2, 4), "2 of 4 seats")
 	end)
 
 	t.test("has every cross-server and finder key in English and German", function()
@@ -266,7 +266,7 @@ return function(t)
 		expect.equal(Localization.saveErrorKey("ServerFull:3"), "saveErrorServerFull")
 		expect.equal(Localization.saveErrorKey("InvalidTeleportTarget"), "saveErrorUnknown")
 		expect.equal(Localization.format("en", "saveRowElsewhere", "Kim"), "Being played by Kim")
-		expect.equal(Localization.format("en", "finderSeats", 1, 3), "1 of 3 seats are taken.")
+		expect.equal(Localization.format("en", "finderSeats", 1, 3), "1 of 3 seats")
 	end)
 
 	-- CM2-40: the HUD and Lot Manager keys exist in both languages, and the tab list is complete.
@@ -557,7 +557,7 @@ return function(t)
 			stockingPlacedOne = true,
 			questComplete = true,
 		}
-		local HINT_PREFIXES = { "stockingHint" }
+		local HINT_PREFIXES = { "stockingHint", "saveSize" }
 		local HINT_KEYS = {
 			stockingRowHint = true,
 			stockingStoreHint = true,
@@ -565,6 +565,22 @@ return function(t)
 			adventHint = true,
 			eventHint = true,
 			shopPromptOpen = true,
+			-- Save, team, finder and teleport hints (CM2-KID3c).
+			savePickerHint = true,
+			savePickerEmpty = true,
+			saveRowCoopOwner = true,
+			saveRowCoopMember = true,
+			saveRowElsewhereUnknown = true,
+			saveDeleteWarning = true,
+			saveDeleteInstruction = true,
+			teamCodeHint = true,
+			teamCodePending = true,
+			teamNoCode = true,
+			finderHint = true,
+			finderEmpty = true,
+			finderStartHint = true,
+			finderOwnListing = true,
+			teleportJoining = true,
 		}
 		-- Panel labels of the shop, quest, Advent and Event panels (CM2-KID3b): tabs, buttons, titles.
 		local LABEL_PREFIXES = { "shopCategory", "eventTitle", "eventItem" }
@@ -589,6 +605,48 @@ return function(t)
 			eventButton = true,
 			eventClose = true,
 			eventBoughtButton = true,
+			-- Save picker, team, finder and teleport labels (CM2-KID3c).
+			savePickerTitle = true,
+			saveRowLastPlayed = true,
+			saveRowActive = true,
+			saveRowSolo = true,
+			saveRowElsewhere = true,
+			savePlay = true,
+			saveRename = true,
+			saveDelete = true,
+			saveNew = true,
+			saveNamePlaceholder = true,
+			saveRenameConfirm = true,
+			saveCancel = true,
+			saveBack = true,
+			savesButton = true,
+			saveDeleteTitle = true,
+			saveDeleteConfirm = true,
+			saveLoading = true,
+			saveLeave = true,
+			saveJoinServer = true,
+			teamButton = true,
+			teamTitle = true,
+			teamSeats = true,
+			teamCode = true,
+			teamNewCode = true,
+			teamRemove = true,
+			teamRemoveConfirm = true,
+			teamLeave = true,
+			teamLeaveConfirm = true,
+			teamOwnerTag = true,
+			teamMemberTag = true,
+			teamOnline = true,
+			teamOffline = true,
+			teamUnknownPlayer = true,
+			teamClose = true,
+			finderButton = true,
+			finderOpen = true,
+			finderTitle = true,
+			finderSeats = true,
+			finderJoin = true,
+			finderStart = true,
+			finderStop = true,
 		}
 		local DEFERRED = {
 			-- CM2-UIREF-LM (Lot Manager layout and texts)
@@ -605,11 +663,6 @@ return function(t)
 			"sellBack",
 			"staff",
 			"supplier",
-			-- CM2-KID3c (save, team, finder and teleport texts)
-			"save",
-			"team",
-			"finder",
-			"teleport",
 			-- CM2-SPAWN (replaces the plot picker and lot taps)
 			"plotPicker",
 			"lotTap",

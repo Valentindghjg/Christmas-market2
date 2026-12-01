@@ -46,6 +46,6 @@ return function(t)
 				.. "Higher prices earn more per tree, but fewer customers buy."
 		)
 		expect.equal(PricingView.errorText("InvalidPrice", en), "That price is outside the allowed range.")
-		expect.equal(PricingView.errorText("RateLimited", en), "That was too many requests. Please wait a moment.")
+		expect.equal(PricingView.errorText("RateLimited", en), "Too many requests. Please wait.")
 	end)
 end

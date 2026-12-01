@@ -88,3 +88,11 @@ Ten largest text files after: archive BACKLOG_DONE_2026-11-22_to_2026-11-25 1367
 - Own decision, accepted: `shopName*`/`shopDesc*` exempt via `ALLOW_PREFIXES` (Creator Hub product texts must equal the in-game texts, RELEASE_CHECKLIST part C; ticket allows purchase text via ALLOW with a reason). No server, remote or money change.
 - Checks: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=965/965 rojo=ok.
 - Studio: deferred (batch); queued in "Studio-Test ausstehend" (four panels at desktop and 666x374, `probe ""` 0, titles, "Claim day N", hints fit).
+
+## 2026-12-01 CM2-KID3c Save, team, finder and teleport texts (tier S, plan `docs/plans/CM2-KID3c.md` after a re-plan)
+- Shortened en/de in place: 32 `saveError*` keys (<= 8 words), save picker, delete warning, team, finder and teleport keys; `save`, `team`, `finder`, `teleport` off `DEFERRED` in `Localization_Test` (labels 3 words, hints 6); `plotPicker`/`lotTap` stay deferred to SPAWNb. `PricingView_Test` line 49 follows the new `saveErrorRateLimited`. No server, remote or save change.
+- First review found `finderStartHint` lost that the button may start a new save; the plan fixes it: en "Lists your team or starts one.", de "Listet dein Team oder startet eins.".
+- Checks: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=965/965 rojo=ok.
+- Studio desktop 1564x730 (playtester): smoke 13/13 PASS; finder, save picker, delete confirm, friend code pad fit, `probe ""` 0. BLOCKED: team rows (no co-op save), error lines (no hook), phone 666x374 (PC-14); queued in "Studio-Test ausstehend". KID3b desktop readings (shop, quests, Advent, Event, `probe ""` 0) PASS, entry updated; "Claim day N" not reached. Window title overflow seen there is pre-existing, filed as CM2-PLAQUE.
+- Planner docs (commit `715cb55`): CM2-SPAWN split into SPAWNa (L, server, behind `GameConfig.Start.AirJoin = false`) and SPAWNb (M, client), CM2-SAVESTAT filed (L, schema bump); old SPAWN (a)-(f) all covered, the card stat line moved to SAVESTAT. Index 76 rows = 76 open tasks.
+- For the owner (run report, SPAWNb plan decisions, neither breaks a recorded owner decision): deleting a save needs only a yes/no confirm (the typed-name check is filled in automatically; PRODUCT_SPEC asks for "confirm"); the lot button says "Pick" (PRODUCT_SPEC "Join flow") while the approved mockup shows "Select".
