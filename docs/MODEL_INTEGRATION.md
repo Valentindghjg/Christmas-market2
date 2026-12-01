@@ -66,7 +66,7 @@ Archived detail (budgets, measured sizes, clearances): `docs/archive/MODEL_INTEG
 ## HQ art (CM2-13a)
 - Paths: `Buildings/{SalesTent,TimberPavilion,AlpineHut,MountainChalet}` (tier A, maxMeshParts 10); sources `assets/art/source/Buildings/<Tier>/` built with the shared `assets/art/source/Buildings/hq_common.py`, previews `assets/art/previews/Buildings/<Tier>.png`.
 Archived detail (budgets, measured sizes, clearances): `docs/archive/MODEL_INTEGRATION_2026-11-28.md`, same heading.
-- Attachments: `Entrance` at ground on the front floor edge of the counter opening or door, `Computer` on the desk top (under the monitor; desk centre on Hut and Chalet), `Radio` at the radio. Colliders: unrotated `COL_` boxes, one body box on Hut and Chalet.
+- Attachments: `Entrance` at ground on the front floor edge of the counter opening or door, `Computer` on the desk top at the keyboard, in front of the monitor, all tiers (CM2-13D); 2.5 studs free in front, `Radio` at the radio. Colliders: unrotated `COL_` boxes, one body box on Hut and Chalet.
 - Front = -Z after export, so wiring (CM2-13W) turns the model 180 degrees on plots 1-3 and 0 degrees on plots 4-6 to face the road. Wired by CM2-13W.
 Archived detail (colliders, attachments, measured values, imports): `docs/archive/MODEL_INTEGRATION_2026-11-28.md`, same heading.
 
