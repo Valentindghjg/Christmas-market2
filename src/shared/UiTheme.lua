@@ -175,6 +175,19 @@ export type StockingBarLayout = {
 	twoRows: boolean,
 }
 
+-- Rotating offer popup (CM2-OFFERPOP): `frame` is a screen box; the children are relative to the padded content.
+export type OfferPopupLayout = {
+	frame: Box,
+	picture: Box,
+	from: Box,
+	name: Box,
+	description: Box,
+	price: Box,
+	buy: Box,
+	close: Box,
+	showDescription: boolean,
+}
+
 -- UI colours as RGB tuples; they stay separate from ArtPalette (3D materials).
 UiTheme.Colors = {
 	-- CM2-VIBE4c: Figma v2 palette (PROVISIONAL look values).
@@ -884,6 +897,65 @@ function UiTheme.miniCardBoxes(m: Metrics, count: number): { Box }
 		table.insert(boxes, placed)
 	end
 	return boxes
+end
+
+-- CM2-OFFERPOP: the rotating offer popup (PROVISIONAL). Widths stay >= Festive.garlandMinWidth so the garland shows.
+UiTheme.OfferPopup = {
+	width = 340,
+	height = 150,
+	compactWidth = 320,
+	compactHeight = 120,
+	pad = 10,
+	picture = 56,
+	compactPicture = 40,
+	buyWidth = 140,
+}
+
+-- The offer popup under the toast row, centred. nil where the frame (grown by the festive outset) leaves the
+-- screen or touches the rail, the sign, the toast row or the reminder cards.
+function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
+	local spec = UiTheme.OfferPopup
+	local w = if m.compact then spec.compactWidth else spec.width
+	local h = if m.compact then spec.compactHeight else spec.height
+	local pic = if m.compact then spec.compactPicture else spec.picture
+	local o = UiTheme.festiveOutset(m)
+	local toast = UiTheme.hudLayout(m, 0).toast
+	local frame = box(math.floor((m.width - w) / 2), toast.y + toast.h + GAP + o, w, h)
+	local grown = box(frame.x - o, frame.y - o, frame.w + 2 * o, frame.h + 2 * o)
+	local hud = UiTheme.hudLayout(m, 4)
+	-- A rail that wraps a button into an overflow row reaches under the toast row: drop below it, once.
+	if UiTheme.overlaps(grown, hud.rail) then
+		frame = box(frame.x, hud.rail.y + hud.rail.h + o, w, h)
+		grown = box(frame.x - o, frame.y - o, frame.w + 2 * o, frame.h + 2 * o)
+	end
+	if not UiTheme.inside(grown, m.width, m.height) then
+		return nil
+	end
+	if UiTheme.overlaps(grown, hud.rail) or UiTheme.overlaps(grown, hud.sign) or UiTheme.overlaps(grown, toast) then
+		return nil
+	end
+	for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+		if UiTheme.overlaps(grown, card) then
+			return nil
+		end
+	end
+	local pad = spec.pad
+	local cw = w - 2 * pad
+	local ch = h - 2 * pad
+	local tx = pic + 8
+	local tw = cw - tx - UiTheme.MinTouch - 8
+	local description = box(tx, 44, cw - tx, ch - 44 - 44 - 6)
+	return {
+		frame = frame,
+		picture = box(0, 0, pic, pic),
+		close = box(cw - UiTheme.MinTouch, 0, UiTheme.MinTouch, UiTheme.MinTouch),
+		from = box(tx, 0, tw, 18),
+		name = box(tx, 18, tw, 24),
+		description = description,
+		showDescription = description.h >= 18,
+		price = box(0, ch - 44, cw - spec.buyWidth - 8, 44),
+		buy = box(cw - spec.buyWidth, ch - 44, spec.buyWidth, 44),
+	}
 end
 
 -- 14.5 -> "14:30": Lighting.ClockTime as hours and ten-minute steps.

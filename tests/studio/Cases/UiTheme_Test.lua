@@ -1724,6 +1724,63 @@ return function(t)
 		expect.equal(#UiTheme.miniCardBoxes(UiTheme.metrics(1920, 1022), 0), 0)
 	end)
 
+	-- CM2-OFFERPOP: the rotating offer popup sits under the toast row, clear of rail, sign, toast and cards.
+	t.test("offer popup clears the HUD", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local layout = UiTheme.offerPopupLayout(m)
+			expect.truthy(layout ~= nil)
+			local placed = assert(layout, "offer popup layout")
+			local o = UiTheme.festiveOutset(m)
+			local frame = placed.frame
+			local grown = { x = frame.x - o, y = frame.y - o, w = frame.w + 2 * o, h = frame.h + 2 * o }
+			expect.truthy(UiTheme.inside(grown, m.width, m.height))
+			local hud = UiTheme.hudLayout(m, 4)
+			expect.falsy(UiTheme.overlaps(grown, hud.rail))
+			expect.falsy(UiTheme.overlaps(grown, hud.sign))
+			expect.falsy(UiTheme.overlaps(grown, hud.toast))
+			for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+				expect.falsy(UiTheme.overlaps(grown, card))
+			end
+			expect.truthy(frame.w >= UiTheme.Festive.garlandMinWidth)
+			local pad = UiTheme.OfferPopup.pad
+			local content = { x = 0, y = 0, w = frame.w - 2 * pad, h = frame.h - 2 * pad }
+			local children = { placed.picture, placed.from, placed.name, placed.price, placed.buy, placed.close }
+			for _, child in ipairs(children) do
+				expect.truthy(UiTheme.contains(content, child, 0))
+			end
+			if placed.showDescription then
+				expect.truthy(UiTheme.contains(content, placed.description, 0))
+			end
+			expect.falsy(UiTheme.overlaps(placed.buy, placed.close))
+			expect.falsy(UiTheme.overlaps(placed.buy, placed.price))
+			expect.falsy(UiTheme.overlaps(placed.buy, placed.name))
+			expect.falsy(UiTheme.overlaps(placed.close, placed.price))
+			expect.falsy(UiTheme.overlaps(placed.close, placed.name))
+			expect.falsy(UiTheme.overlaps(placed.price, placed.name))
+			expect.truthy(placed.buy.h >= UiTheme.MinTouch)
+			expect.truthy(placed.close.h >= UiTheme.MinTouch)
+			expect.equal(placed.showDescription, not m.compact)
+		end
+		-- Amendment 1: the wrapped rail at 780x281 pushes the popup below it.
+		local wrapped = UiTheme.metrics(780, 281)
+		local wrappedLayout = UiTheme.offerPopupLayout(wrapped)
+		expect.truthy(wrappedLayout ~= nil)
+		local wrappedRail = UiTheme.hudLayout(wrapped, 4).rail
+		expect.truthy(
+			assert(wrappedLayout, "offer popup layout").frame.y
+				>= wrappedRail.y + wrappedRail.h + UiTheme.festiveOutset(wrapped)
+		)
+		expect.equal(UiTheme.offerPopupLayout(UiTheme.metrics(400, 200)), nil)
+	end)
+
 	t.test("snow cap spans the tile", function()
 		local box = UiTheme.snowCapBox(44, 0, 0, 2)
 		expect.equal(box.x, -46)

@@ -125,6 +125,8 @@ ShopConfig.LedgerDoneCap = 200
 ShopConfig.LedgerPendingCap = 20
 ShopConfig.BoostTickSeconds = 5
 ShopConfig.ShopLimit = { limit = 10, window = 10 }
+-- CM2-OFFERPOP (OWNER DECIDED 2026-11-30): one buyable product pops up every 5 minutes for 20 seconds.
+ShopConfig.Offer = { intervalSeconds = 300, showSeconds = 20 }
 
 function ShopConfig.byKey(key: unknown): Product?
 	for _, entry in ipairs(ShopConfig.Products) do

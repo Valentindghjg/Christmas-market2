@@ -502,6 +502,7 @@ return function(t)
 			"teamButton",
 			"finderButton",
 			"musicButton",
+			"offerFrom",
 			"loading",
 		}) do
 			table.insert(labels, key)
@@ -529,6 +530,53 @@ return function(t)
 					expect.equal(type(text), "string")
 					if words(text) > limit then
 						error(string.format("%s %s has more than %d words: %s", language, key, limit, text))
+					end
+				end
+			end
+		end
+	end)
+
+	-- CM2-OFFERPOP: the popup shows no pressure wording (GAME_DESIGN 11 "no dark patterns"); whole words only.
+	t.test("offer text has no urgency words", function()
+		local ShopConfig =
+			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ShopConfig"))
+		local banned = {
+			"now",
+			"hurry",
+			"limited",
+			"last",
+			"chance",
+			"only",
+			"today",
+			"expires",
+			"ends",
+			"left",
+			"quick",
+			"fast",
+			"miss",
+			"jetzt",
+			"schnell",
+			"nur",
+			"heute",
+			"letzte",
+			"begrenzt",
+			"verpasse",
+			"endet",
+		}
+		local keys = { "offerFrom", "shopBuy", "shopPrice", "closeGlyph" }
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.id > 0 and product.ready then
+				local nameKey, descKey = ShopConfig.textKeys(product)
+				table.insert(keys, nameKey)
+				table.insert(keys, descKey)
+			end
+		end
+		for _, language in ipairs({ "en", "de" }) do
+			for _, key in ipairs(keys) do
+				local text = string.lower(Localization.Strings[language][key])
+				for word in string.gmatch(text, "[%a\128-\255]+") do
+					if table.find(banned, word) ~= nil then
+						error(string.format("%s %s has the urgency word %s: %s", language, key, word, text))
 					end
 				end
 			end
