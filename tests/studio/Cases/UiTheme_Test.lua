@@ -1944,4 +1944,45 @@ return function(t)
 		end
 		expect.truthy(UiTheme.savePanelCompactRows(252, 2).cardsHeight >= 44)
 	end)
+
+	t.test("plaque width fits the title and clears the close X", function()
+		expect.equal(UiTheme.plaqueWidth(161, 28, 0), 219)
+		expect.equal(UiTheme.plaqueWidth(161, 28, 300), 180)
+		expect.equal(UiTheme.plaqueWidth(400, 28, 1000), 360)
+		expect.equal(UiTheme.plaqueWidth(160.4, 0, 600), 191)
+		expect.equal(UiTheme.plaqueWidth(161, 28, 100), 0)
+	end)
+
+	t.test("text extent follows padding and alignment", function()
+		local function box(x: number, y: number, w: number, h: number)
+			return { x = x, y = y, w = w, h = h }
+		end
+		local label = box(100, 0, 217, 44)
+		local pad = { left = 42, right = 14, top = 0, bottom = 0 }
+		local left = UiTheme.textExtent(label, pad, 161, 20, "Left", "Center")
+		expect.equal(left.x, 142)
+		expect.equal(left.y, 12)
+		expect.equal(left.w, 161)
+		expect.equal(left.h, 20)
+		expect.equal(UiTheme.textExtent(label, pad, 161, 20, "Center", "Center").x, 142)
+		expect.equal(UiTheme.textExtent(label, pad, 161, 20, "Right", "Center").x, 142)
+		local creep = { left = 70, right = 14, top = 0, bottom = 0 }
+		expect.equal(UiTheme.textExtent(label, creep, 161, 20, "Left", "Center").x, 170)
+	end)
+
+	t.test("plaque problem catches the CM2-PLAQUE readings", function()
+		local function box(x: number, y: number, w: number, h: number)
+			return { x = x, y = y, w = w, h = h }
+		end
+		local plaque = box(100, -22, 217, 44)
+		local fitting = box(142, -10, 161, 20)
+		-- Pre-fix: the padding crept to 70, so the drawn text runs past the plaque's right edge.
+		expect.equal(UiTheme.plaqueProblem(plaque, box(170, -10, 161, 20), nil, false, nil), "text")
+		expect.equal(UiTheme.plaqueProblem(plaque, fitting, nil, false, nil), nil)
+		-- KID2a: the title was truncated after the padding outgrew the box.
+		expect.equal(UiTheme.plaqueProblem(plaque, fitting, nil, true, nil), "trunc")
+		expect.equal(UiTheme.plaqueProblem(plaque, fitting, box(300, -10, 20, 20), false, nil), "icon")
+		expect.equal(UiTheme.plaqueProblem(plaque, fitting, nil, false, box(300, -8, 44, 44)), "close")
+		expect.equal(UiTheme.plaqueProblem(plaque, fitting, nil, false, box(400, -8, 44, 44)), nil)
+	end)
 end

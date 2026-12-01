@@ -1652,17 +1652,21 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 			end
 			local container, text = ensurePlaque(host)
 			container.Visible = true
+			-- CM2-PLAQUE: reset before setIcon re-reads its base, else every refresh adds the icon space again.
+			local inner = text:FindFirstChild("HeaderInset")
+			if inner and inner:IsA("UIPadding") then
+				inner.PaddingLeft = UDim.new(0, festiveTheme.plaquePad)
+				inner.PaddingRight = UDim.new(0, festiveTheme.plaquePad)
+			end
+			text.TextSize = title.TextSize
+			text.FontFace = title.FontFace
 			text:SetAttribute("IconBaseLeft", nil)
 			if iconName then
 				UiKit.setIcon(text, iconName, "left", false)
 			end
 			local iconSpace = if iconReady then iconTheme.left + iconTheme.gap else 0
 			local hostWidth = logicalWidth(host)
-			local width = math.min(textWidth + 2 * festiveTheme.plaquePad + iconSpace, festiveTheme.plaqueMaxWidth)
-			if hostWidth > 0 then
-				width = math.min(width, hostWidth - 2 * (festiveTheme.closeSize + 16))
-			end
-			width = math.max(width, 0)
+			local width = UiTheme.plaqueWidth(textWidth, iconSpace, hostWidth)
 			local padL, padR, padT = paddingOf(host)
 			local y = -padT - festiveTheme.plaqueHeight / 2
 			container.Size = UDim2.fromOffset(width, festiveTheme.plaqueHeight)
@@ -1692,7 +1696,11 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 			local iconSpace = if iconReady
 				then (if compact then iconTheme.leftCompact + iconTheme.gapCompact else iconTheme.left + iconTheme.gap)
 				else 0
-			hugWidth = math.min(logicalWidth(title), textWidth + 2 * festiveTheme.plaquePad + iconSpace)
+			hugWidth = math.min(
+				logicalWidth(title),
+				math.ceil(textWidth) + 2 * festiveTheme.plaquePad + iconSpace + festiveTheme.plaqueSlack
+			)
+			title.TextXAlignment = Enum.TextXAlignment.Left
 			applyHug()
 		else
 			title.TextColor3 = colors.DarkText
@@ -1715,6 +1723,8 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 
 	title:GetPropertyChangedSignal("Text"):Connect(refresh)
 	title:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
+	title:GetPropertyChangedSignal("TextSize"):Connect(refresh)
+	title:GetPropertyChangedSignal("FontFace"):Connect(refresh)
 	UiSkins.onReady(refresh)
 	watchCompact(title, refresh)
 	local host = title.Parent
@@ -2379,6 +2389,98 @@ local function probeRail(railGui: ScreenGui, problems: { string }): number?
 	return left
 end
 
+-- CM2-PLAQUE: every visible title plaque must hold its drawn text and icon and stay clear of the close X.
+local function probePlaques(gui: ScreenGui, problems: { string }): number
+	local image = UiSkins.content("plaque")
+	if image == nil then
+		return 0
+	end
+	local checked = 0
+	for _, skin in ipairs(gui:GetDescendants()) do
+		if
+			not (
+				skin:IsA("ImageLabel")
+				and skin.Name == "Skin"
+				and skin.Image == image
+				and skin.AbsoluteSize.X > 0
+				and skin.AbsoluteSize.Y > 0
+				and not isHidden(skin)
+			)
+		then
+			continue
+		end
+		local host = skin.Parent
+		if not (host and host:IsA("GuiObject")) then
+			continue
+		end
+		local drawer: Instance? = host:FindFirstChild("PlaqueText") or host:FindFirstChild("KitText")
+		if drawer == nil and (host:IsA("TextLabel") or host:IsA("TextButton")) then
+			drawer = host
+		end
+		if not (drawer and (drawer:IsA("TextLabel") or drawer:IsA("TextButton"))) then
+			continue
+		end
+		local label = drawer :: TextLabel
+		if label.Text == "" or label.TextTransparency >= 1 then
+			continue
+		end
+		checked += 1
+		local pad = { left = 0, right = 0, top = 0, bottom = 0 }
+		for _, child in ipairs(label:GetChildren()) do
+			if child:IsA("UIPadding") then
+				pad.left += child.PaddingLeft.Offset
+				pad.right += child.PaddingRight.Offset
+				pad.top += child.PaddingTop.Offset
+				pad.bottom += child.PaddingBottom.Offset
+			end
+		end
+		local text = UiTheme.textExtent(
+			localBox(label, gui),
+			pad,
+			label.TextBounds.X,
+			label.TextBounds.Y,
+			label.TextXAlignment.Name,
+			label.TextYAlignment.Name
+		)
+		local icon: UiTheme.Box? = nil
+		local iconItem = label:FindFirstChild("IconBadge") or label:FindFirstChild("Icon")
+		if iconItem and iconItem:IsA("GuiObject") and not isHidden(iconItem) then
+			icon = localBox(iconItem, gui)
+		end
+		local close: UiTheme.Box? = nil
+		local window = if host:FindFirstChild("Open") then host else findWindow(host)
+		if window then
+			for _, item in ipairs(window:GetDescendants()) do
+				if
+					item:IsA("GuiButton")
+					and item:GetAttribute("KitKind") == "close"
+					and not isHidden(item)
+					and item.AbsoluteSize.X > 0
+					and item.AbsoluteSize.Y > 0
+				then
+					close = localBox(item, gui)
+					break
+				end
+			end
+		end
+		local plaqueBox = localBox(skin, gui)
+		local kind = UiTheme.plaqueProblem(plaqueBox, text, icon, not label.TextFits, close)
+		if kind and #problems < PROBE_MAX_PROBLEMS then
+			table.insert(
+				problems,
+				string.format(
+					"%s plaque %s text %s in %s",
+					probeName(label),
+					kind,
+					probeNumbers(text),
+					probeNumbers(plaqueBox)
+				)
+			)
+		end
+	end
+	return checked
+end
+
 local function probe(path: string): { [string]: any }
 	local playerGui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
 	if not playerGui then
@@ -2387,12 +2489,14 @@ local function probe(path: string): { [string]: any }
 	local problems: { string } = {}
 	local checked = 0
 	local strokeChecked = 0
+	local plaqueChecked = 0
 	local railLeft: number? = nil
 	for _, gui in ipairs(playerGui:GetChildren()) do
 		if gui:IsA("ScreenGui") and gui.Enabled and (path == "" or gui.Name == path) then
 			local guiChecked, guiStrokes = probeGui(gui, problems)
 			checked += guiChecked
 			strokeChecked += guiStrokes
+			plaqueChecked += probePlaques(gui, problems)
 			if gui.Name == "HudRailUI" then
 				railLeft = probeRail(gui, problems)
 			end
@@ -2422,6 +2526,7 @@ local function probe(path: string): { [string]: any }
 		ok = true,
 		checked = checked,
 		strokeChecked = strokeChecked,
+		plaqueChecked = plaqueChecked,
 		problems = problems,
 		railLeft = railLeft,
 		statusTop = statusTop,

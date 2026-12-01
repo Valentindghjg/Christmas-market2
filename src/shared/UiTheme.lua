@@ -267,6 +267,8 @@ UiTheme.Festive = {
 	plaqueHeight = 44,
 	plaqueOverhang = 22,
 	plaqueMaxWidth = 360,
+	-- CM2-PLAQUE: px of rounding room so a measured title never truncates in its plaque.
+	plaqueSlack = 2,
 	closeSize = 44,
 	closeOut = 8,
 	-- Header-row items beside the Title start this many px below the top of the content (clear of the plaque's lower half).
@@ -1514,6 +1516,52 @@ function UiTheme.contains(outer: Box, inner: Box, tolerance: number): boolean
 		and inner.y >= outer.y - tolerance
 		and inner.x + inner.w <= outer.x + outer.w + tolerance
 		and inner.y + inner.h <= outer.y + outer.h + tolerance
+end
+
+-- CM2-PLAQUE: width of a straddling title plaque (text, pads, icon, slack; clear of the close X).
+function UiTheme.plaqueWidth(textWidth: number, iconSpace: number, hostWidth: number): number
+	local F = UiTheme.Festive
+	local w = math.ceil(textWidth) + 2 * F.plaquePad + iconSpace + F.plaqueSlack
+	w = math.min(w, F.plaqueMaxWidth)
+	if hostWidth > 0 then
+		w = math.min(w, hostWidth - 2 * (F.closeSize + 16))
+	end
+	return math.max(w, 0)
+end
+
+-- CM2-PLAQUE: where a label draws its text (TextBounds placed by alignment inside the padded box).
+function UiTheme.textExtent(
+	labelBox: Box,
+	pad: { left: number, right: number, top: number, bottom: number },
+	boundsW: number,
+	boundsH: number,
+	alignX: string,
+	alignY: string
+): Box
+	local cx = labelBox.x + pad.left
+	local cw = labelBox.w - pad.left - pad.right
+	local cy = labelBox.y + pad.top
+	local ch = labelBox.h - pad.top - pad.bottom
+	local x = if alignX == "Left" then cx elseif alignX == "Right" then cx + cw - boundsW else cx + (cw - boundsW) / 2
+	local y = if alignY == "Top" then cy elseif alignY == "Bottom" then cy + ch - boundsH else cy + (ch - boundsH) / 2
+	return { x = x, y = y, w = boundsW, h = boundsH }
+end
+
+-- CM2-PLAQUE: first problem of a title plaque, or nil.
+function UiTheme.plaqueProblem(plaque: Box, text: Box, icon: Box?, truncated: boolean, close: Box?): string?
+	if truncated then
+		return "trunc"
+	end
+	if not UiTheme.contains(plaque, text, 1) then
+		return "text"
+	end
+	if icon and not UiTheme.contains(plaque, icon, 1) then
+		return "icon"
+	end
+	if close and UiTheme.overlaps(plaque, close) then
+		return "close"
+	end
+	return nil
 end
 
 -- True when `inner` lies in the gui box, or in the gui box extended into the free part of the top-bar row.
