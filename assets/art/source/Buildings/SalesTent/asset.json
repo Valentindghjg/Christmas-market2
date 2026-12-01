@@ -2,14 +2,14 @@
 	"schemaVersion": 1,
 	"artPath": "Buildings/SalesTent",
 	"displayName": "Sales Tent",
-	"tier": "A",
-	"version": 3,
-	"maxTriangles": 3200,
-	"maxMeshParts": 10,
-	"requiredAttachments": ["Entrance", "Computer", "Radio"],
+	"tier": "H",
+	"version": 4,
+	"maxTriangles": 5000,
+	"maxMeshParts": 16,
+	"requiredAttachments": ["Entrance", "Computer", "Radio", "WarmLight"],
 	"upload": {
-		"modelAssetId": "99669276531345",
-		"sourceSha256": "45addf33cf4211c05ff672a666fedd57390cd7421423cc1ec25650a35063b929",
-		"uploadedAt": "2026-12-01T14:19:33Z"
+		"modelAssetId": "102288862306292",
+		"sourceSha256": "9535bf7e4ddb751b61753e7080ea59d0de50787ad6cd7ead7c8a1c77be749f1e",
+		"uploadedAt": "2026-12-01T21:45:49Z"
 	}
 }
