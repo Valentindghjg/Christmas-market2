@@ -1,22 +1,27 @@
 --!strict
 -- Save panel of the join from the air (CM2-SPAWN): the saves for the held lot, one tab per save
--- size, with Start, Rename and Delete; a first visit shows one big Start. Without a hold (live:
--- a save of the player runs here, or every lot is taken) Start only names the save. The panel
--- only sends Save.* requests; the server validates and owns every result. Mobile first.
+-- size, with Start, Rename and Delete; a first visit shows one big Start. Without a hold a Start
+-- that needs a lot sends the player to the lot picker; Back always returns to it (CM2-SPAWNc).
+-- The panel only sends Save.* requests; the server validates and owns every result. Mobile first.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local JoinRoute = require(Shared:WaitForChild("JoinRoute"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 local SavePanel = {}
 
+-- Last Save.Start outcome, read by the Studio playtest hook (CM2-SPAWNc A1).
+local lastStart: { code: string?, route: string? } = {}
+
 export type Callbacks = {
 	request: (action: string, payload: { [string]: any }) -> any, -- nil while another is in flight
 	onBack: () -> (),
 	onJoinFriend: () -> (),
 	onLost: () -> (),
+	onNeedLot: (saveId: string?) -> (),
 	teleportTo: (payload: { [string]: any }) -> (),
 }
 export type Options = { live: boolean?, preferSaveId: string? }
@@ -349,10 +354,6 @@ local function idle(): Session?
 	return nil
 end
 
-local function canGoBack(current: Session): boolean
-	return not current.live or current.data.elsewhere == true
-end
-
 local function errorText(code: unknown): string
 	return localized(Localization.saveErrorKey(code))
 end
@@ -584,7 +585,7 @@ render = function()
 	ui.tabs.Visible = not firstVisit
 	ui.cards.Visible = not firstVisit
 	ui.newSave.Visible = not firstVisit
-	ui.back.Visible = canGoBack(current)
+	ui.back.Visible = true
 
 	for size, tab in pairs(ui.tabButtons) do
 		local active = size == current.tab
@@ -645,15 +646,19 @@ startSave = function(saveId: string?)
 	local reheld = false
 	while session == current do
 		if response == nil then
+			lastStart = { route = "NoResponse" }
 			setBusy(current, false)
 			return
 		end
 		if response.ok then
+			lastStart = { route = "Ok" }
 			SavePanel.close()
 			return
 		end
 		local code = response.errorCode
-		if code == "SaveInUseElsewhere" then
+		local route = JoinRoute.afterStartFailure(code, SavePanel.holding(), reheld)
+		lastStart = { code = if type(code) == "string" then code else tostring(code), route = route }
+		if route == "Teleport" then
 			local first = current.data.saves[1]
 			local target = saveId or (first and first.saveId)
 			if target == nil then
@@ -667,11 +672,16 @@ startSave = function(saveId: string?)
 			end
 			return
 		end
-		if code == "PlotTaken" then
+		if route == "Lost" then
 			lost(current)
 			return
 		end
-		if reheld or not SavePanel.holding() then
+		if route == "NeedLot" then
+			SavePanel.close()
+			current.callbacks.onNeedLot(saveId)
+			return
+		end
+		if route == "Error" then
 			break
 		end
 		reheld = true
@@ -845,13 +855,15 @@ local function connect(current: Session)
 		end
 	end)
 	UiKit.onActivated(ui.back, function()
-		if idle() ~= current or not canGoBack(current) then
+		if idle() ~= current then
 			return
 		end
 		current.busy = true
-		current.callbacks.request("Save.Release", {})
-		if session ~= current then
-			return
+		if SavePanel.holding() then
+			current.callbacks.request("Save.Release", {})
+			if session ~= current then
+				return
+			end
 		end
 		SavePanel.close()
 		current.callbacks.onBack()
@@ -968,6 +980,11 @@ end
 function SavePanel.holding(): boolean
 	local current = session
 	return current ~= nil and not current.live and current.data.elsewhere ~= true
+end
+
+-- The last Save.Start outcome (code and route), for the Studio playtest hook.
+function SavePanel.lastStart(): { code: string?, route: string? }
+	return table.clone(lastStart)
 end
 
 return SavePanel

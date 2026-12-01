@@ -61,6 +61,7 @@ Localization.Strings = {
 		saveErrorInUse = "This save is being played. Try again soon.",
 		saveErrorNoFreePlot = "No free lot here. Try another server.",
 		saveErrorPlotTaken = "Someone took this plot. Pick another.",
+		saveErrorNoHold = "Pick a lot first.",
 		teleportNoFreePlot = "No free lot. Moving you to another server.",
 		saveErrorBusy = "Please wait until the last action has finished.",
 		saveErrorSessionBusy = "Still saving here. Try again in a minute.",
@@ -663,6 +664,7 @@ Localization.Strings = {
 		saveErrorInUse = "Dieser Spielstand wird gerade gespielt. Gleich nochmal.",
 		saveErrorNoFreePlot = "Kein Grundstück frei. Versuche einen anderen Server.",
 		saveErrorPlotTaken = "Grundstück vergeben. Wähle ein anderes.",
+		saveErrorNoHold = "Wähle zuerst einen Platz.",
 		teleportNoFreePlot = "Kein Grundstück frei. Du wechselst den Server.",
 		saveErrorBusy = "Bitte warte, bis die letzte Aktion abgeschlossen ist.",
 		saveErrorSessionBusy = "Wird noch gespeichert. Versuche es in einer Minute.",
@@ -1264,6 +1266,8 @@ Localization.SaveErrorKeys = {
 	SwitchSaveFailed = "saveErrorSwitchSaveFailed",
 	-- Plot picker (CM2-PP). InvalidPlotId uses the fallback.
 	PlotTaken = "saveErrorPlotTaken",
+	-- Join from the air without a held lot (CM2-SPAWNc).
+	NoHold = "saveErrorNoHold",
 }
 
 function Localization.saveErrorKey(code: unknown): string

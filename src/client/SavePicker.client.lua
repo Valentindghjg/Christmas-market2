@@ -11,6 +11,7 @@
 -- (SavePanel).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -311,6 +312,7 @@ local function play(entry)
 		return
 	end
 	if type(choices.data) == "table" and choices.data.pick == true then
+		SavePanel.close()
 		close()
 		PlotPicker.open(entry.saveId, choices.data, request, {
 			onBack = open,
@@ -599,6 +601,8 @@ local onHeld: (data: any) -> ()
 local panelCallbacks: SavePanel.Callbacks
 -- True while the lot picker browses for the join.
 local joinPicking = false
+-- the save the player tried to start without a lot; preselected after the next Pick
+local needLotSaveId: string? = nil
 
 local TOAST_SECONDS = 2
 local TOAST_WIDTH = 300
@@ -679,13 +683,14 @@ end
 
 onHeld = function(holdData: any)
 	joinPicking = false
-	-- A player teleported here for a free lot (CM2-PP) gets that save selected.
-	local arrivalSaveId = player:GetAttribute("PlotPickSaveId")
+	-- A save the player tried to start without a lot, or one a player teleported here for a free
+	-- lot (CM2-PP) wants, gets selected.
+	local preferSaveId = needLotSaveId or player:GetAttribute("PlotPickSaveId")
 	if holdData.elsewhere == true then
 		PlotPicker.frame(nil)
-		openListPanel(true, arrivalSaveId)
+		openListPanel(true, preferSaveId)
 	else
-		SavePanel.open(holdData, panelCallbacks, { preferSaveId = arrivalSaveId })
+		SavePanel.open(holdData, panelCallbacks, { preferSaveId = preferSaveId })
 	end
 end
 
@@ -747,7 +752,6 @@ local function joinByCode(code: string)
 		SavePanel.startSave(response.data.saveId)
 		return
 	end
-	SavePanel.close()
 	status.Text = ""
 	play({ saveId = response.data.saveId })
 	refreshList()
@@ -765,6 +769,10 @@ panelCallbacks = {
 	onLost = function()
 		openJoinPicker()
 		showToast(localized("plotPickerTakenToast"))
+	end,
+	onNeedLot = function(saveId: string?)
+		needLotSaveId = saveId
+		openJoinPicker()
 	end,
 	teleportTo = teleportTo,
 }
@@ -844,6 +852,7 @@ player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 	showSavesWhenPlaying()
 	if player:GetAttribute("ActiveSaveId") ~= nil then
 		joinPicking = false
+		needLotSaveId = nil
 		SavePanel.close()
 		PlotPicker.exitToCharacter()
 		JoinPad.close()
@@ -895,3 +904,45 @@ end)
 
 joinFlow()
 showSavesWhenPlaying()
+
+-- Studio only: lets the playtest open the panel without a hold and read the screen state
+-- (CM2-SPAWNc).
+if RunService:IsStudio() then
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "StudioJoinHook"
+	hook.OnInvoke = function(action: string, arg: any): any
+		if action == "listPanel" then
+			if player:GetAttribute("ActiveSaveId") ~= nil then
+				return { ok = false, error = "Playing" }
+			end
+			if picker.Visible then
+				close()
+			end
+			local options = if type(arg) == "table" then arg else {}
+			if SavePanel.holding() then
+				request("Save.Release", {})
+			end
+			endJoinPicking()
+			SavePanel.close()
+			JoinPad.close()
+			PlotPicker.frame(nil)
+			openListPanel(options.elsewhere == true, options.preferSaveId)
+			local opened = SavePanel.isOpen()
+			return { ok = opened, error = if opened then nil else "NotOpened" }
+		elseif action == "state" then
+			local lastStart = SavePanel.lastStart()
+			return {
+				ok = true,
+				startCode = lastStart.code,
+				startRoute = lastStart.route,
+				panelOpen = SavePanel.isOpen(),
+				holding = SavePanel.holding(),
+				lotPicker = PlotPicker.isOpen(),
+				savePicker = picker.Visible,
+				pad = JoinPad.isOpen(),
+			}
+		end
+		return { ok = false, error = "UnknownAction" }
+	end
+	hook.Parent = player
+end
