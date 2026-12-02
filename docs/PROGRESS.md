@@ -82,3 +82,10 @@ Archived 2026-12-02 (entries CM2-PLACEBAR, CM2-STORM, CM2-SLIM run 14, CM2-UICEN
 - Reviewer fix: the headless source check was satisfied by a comment in TabLayout; it now requires `UiTheme.tabFrameLayout(` and `UiTheme.tabRowLayout(` calls in SupplierTab and `UiTheme.tabSummaryLayout(` in TabLayout.
 - Studio: deferred (batch); queue entry CM2-LMSTYLE-0 (desktop 1564x730 buy, sell, "i" screenshots, one order; phones PC-14). Not run.
 - Bookkeeping: ticked; index row 11 removed (74 rows), CM2-LMSTYLE-a now `ready`.
+
+## 2026-12-02 CM2-LMSTYLE-a Pricing tab in the Tree Supplier style (tier M, plan `docs/plans/CM2-LMSTYLE-a.md`; code `ab90e30`)
+- Done: `UiTheme.pricingRowLayout`, `PricingView.requestSetPrice/requestAuto`, 3 Localization keys (en, de), PricingTab rebuilt on TabLayout (action row, banner, one card per species with stepper, summary column, info card). Own decisions (minor): fit test leaves the `well` out of row-1 disjointness (it sits behind the controls), cards start hidden, `render(nil)` clears texts, `shown` resets scroll and closes the info card.
+- Requests: diff vs HEAD shows `Pricing.SetMediumPrice {speciesId, mediumPrice}` and `Pricing.SetAuto {enabled = not (automatic == true)}` unchanged; fake-remote test and source check cover them.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1097/1097 rojo=ok (plan 1097 = 1093 + 4); `lune run tests/tools/ui_scan.luau` 0 hits. No server, Protocol or save file in the diff.
+- Studio: deferred (batch); queue entry CM2-LMSTYLE-a (desktop 1564x730 screenshot, one price step, auto/manual; phones PC-14). Not run.
+- Bookkeeping: ticked; index row 11 removed (73 rows), CM2-LMSTYLE-b now `ready`.
