@@ -251,7 +251,7 @@ end
 -- (CM2-UIREF-HUD D4, A5).
 local function updateChrome()
 	local hide = UiTheme.hudHiddenBy(managerOpen, UiKit.baseLayerOpen(), UiKit.heldModal())
-	hud.Visible = not hide
+	hud.Visible = not hide and not UiKit.isComputerOpen()
 	UiKit.setRailHidden(hide)
 	if hide then
 		setDetailsOpen(false)
@@ -351,7 +351,7 @@ UiKit.onComputerToggled(function(open: boolean)
 	if open then
 		setDetailsOpen(false)
 	end
-	updateGoal()
+	updateChrome()
 	updateMiniCards()
 end)
 questPanel.onGoal(function(text: string?)

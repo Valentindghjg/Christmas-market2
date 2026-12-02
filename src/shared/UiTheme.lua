@@ -66,8 +66,18 @@ export type HudLayout = {
 	manager: Box,
 }
 
--- CM2-KID2: tray is a screen box; the buttons are relative to the tray.
-export type TrayLayout = { tray: Box, buttons: { Box } }
+-- CM2-PCMENU: panel is a screen box; title, close and tiles are relative to the content box (inside the padding).
+export type ComputerMenuLayout = {
+	panel: Box,
+	title: Box,
+	close: Box?,
+	tiles: { Box },
+	tile: number,
+	icon: number,
+	iconTop: number,
+	labelTop: number,
+	text: number,
+}
 
 export type ManagerLayout = {
 	padding: number,
@@ -358,7 +368,6 @@ end
 UiTheme.ComputerPage = {
 	LotManagerButton = "Main",
 	ComputerSettingsButton = "Main",
-	ComputerCloseButton = "Main",
 	SavesButton = "Settings",
 	TeamButton = "Settings",
 	FinderButton = "Settings",
@@ -367,6 +376,19 @@ UiTheme.ComputerPage = {
 } :: { [string]: string }
 -- CM2-KID2 (PROVISIONAL): seconds the sign details stay open after a tap.
 UiTheme.SignDetailsSeconds = 6
+-- CM2-PCMENU (PROVISIONAL): the lot computer menu window. tile / gap / pad / edge / titleH / titleGap / text in px;
+-- iconShare and iconTopShare are shares of the tile; close is the phone corner close; art maps a tile to its
+-- UiAssets piece; tutorialPath is where the tutorial finds the Lot Manager tile.
+UiTheme.ComputerMenu = {
+	regular = { tile = 180, minTile = 140, gap = 20, pad = 12, edge = 12, titleH = 30, titleGap = 16, text = 20 },
+	compact = { tile = 96, minTile = 88, gap = 10, pad = 12, edge = 8, titleH = 44, titleGap = 8, text = 14 },
+	iconShare = 0.6,
+	iconTopShare = 0.08,
+	close = 44,
+	labelPad = 4,
+	art = { LotManagerButton = "tile_lotmanager", ComputerSettingsButton = "tile_settings" } :: { [string]: string },
+	tutorialPath = { "HudRailUI", "ComputerTray", "LotManagerButton" } :: { string },
+}
 
 -- Times in seconds, scales as UIScale values.
 UiTheme.Motion = {
@@ -982,8 +1004,6 @@ local HUD_HEIGHT = 74
 local STATUS_HEIGHT = 30
 local RAIL_SIDE_PADDING = 8
 local THUMB_RESERVE = 96
-local RAIL_OVERFLOW_MIN_WIDTH = 72 -- PROVISIONAL
-local RAIL_SCROLLBAR = 6
 local TOAST_MAX_WIDTH = 460
 local MANAGER_MAX_WIDTH = 1600 -- mockup #s4 (CM2-UIREF-LM)
 local MANAGER_MAX_HEIGHT = 912 -- mockup #s4 (CM2-UIREF-LM)
@@ -1372,51 +1392,78 @@ function UiTheme.panelGarlandBox(panel: Box, compact: boolean): Box?
 	return box(panel.x + garland.side, math.max(0, panel.y - outset), panel.w - 2 * garland.side, h)
 end
 
--- CM2-KID2: the lot computer tray right of the rail. `rail` is the rail's screen box. The tray stays left of
--- the status sign; where its cells would get too narrow there, it goes below the sign. Buttons fill column by
--- column.
-function UiTheme.computerTrayLayout(m: Metrics, rail: Box, count: number): TrayLayout
+-- CM2-PCMENU: the lot computer menu, a centred Lot Manager-style window of square tiles. `panel` is a screen box;
+-- title, close and tiles are relative to the content box (the panel inside its padding). The last row is centred.
+-- Desktop counts the title plaque overhang above the panel into the centring. Tiles reflow, they never shrink below
+-- minTile.
+function UiTheme.computerMenuLayout(m: Metrics, count: number): ComputerMenuLayout
+	local cfg = UiTheme.ComputerMenu
+	local c = if m.compact then cfg.compact else cfg.regular
 	local n = math.max(0, math.floor(count))
-	if n == 0 then
-		return { tray = box(0, 0, 0, 0), buttons = {} }
-	end
-	local inset = UiTheme.RailInset
-	local gap = m.railGap
-	local step = BUTTON_HEIGHT + gap
-	local cell0 = m.railWidth - RAIL_SCROLLBAR
-	local x0 = rail.x + rail.w + GAP
-	local sign = UiTheme.hudLayout(m, 0).sign
+	local k = math.max(n, 1)
+	local over = if m.compact then 0 else UiTheme.Festive.plaqueOverhang
+	local availW = m.width - 2 * m.margin - 2 * c.pad - 2 * c.edge
+	local availH = m.height - 2 * m.margin - over - 2 * c.pad - c.titleH - c.titleGap - c.edge
+	local cols = math.clamp(math.floor((availW + c.gap) / (c.tile + c.gap)), 1, k)
+	local rows = math.ceil(k / cols)
+	local tile = math.max(
+		c.minTile,
+		math.min(
+			c.tile,
+			math.floor((availW - (cols - 1) * c.gap) / cols),
+			math.floor((availH - (rows - 1) * c.gap) / rows)
+		)
+	)
+	local gridW = cols * tile + (cols - 1) * c.gap
+	local contentW = 2 * c.edge + gridW
+	local contentH = c.titleH + c.titleGap + rows * tile + (rows - 1) * c.gap + c.edge
+	local w = contentW + 2 * c.pad
+	local h = contentH + 2 * c.pad
+	local panel = box(math.floor((m.width - w) / 2), over + math.floor((m.height - over - h) / 2), w, h)
 
-	-- Columns, rows, cell width and tray height for a tray below `top` that ends before `right`.
-	local function fit(top: number, right: number): (number, number, number, number)
-		local maxRows = math.max(1, math.floor((m.height - m.margin - top - 2 * inset + gap) / step))
-		local cols = math.ceil(n / maxRows)
-		local rows = math.ceil(n / cols)
-		local cell = math.min(cell0, math.floor((right - x0 - 2 * inset - (cols - 1) * gap) / cols))
-		local h = 2 * inset + rows * BUTTON_HEIGHT + (rows - 1) * gap
-		return cols, rows, cell, h
-	end
-
-	local wanted = rail.y
-	local cols, rows, cell, h = fit(m.margin, sign.x - GAP)
-	local y: number
-	if cell >= RAIL_OVERFLOW_MIN_WIDTH then
-		y = math.clamp(wanted, m.margin, math.max(m.margin, m.height - m.margin - h))
-	else
-		local top = sign.y + sign.h + GAP
-		cols, rows, cell, h = fit(top, m.width - m.margin)
-		cell = math.max(cell, RAIL_OVERFLOW_MIN_WIDTH)
-		y = math.clamp(wanted, top, math.max(top, m.height - m.margin - h))
+	local tiles: { Box } = {}
+	for i = 1, n do
+		local row = (i - 1) // cols
+		local col = (i - 1) % cols
+		local inRow = math.min(cols, n - row * cols)
+		local x0 = c.edge + math.floor((gridW - inRow * tile - (inRow - 1) * c.gap) / 2)
+		tiles[i] = box(x0 + col * (tile + c.gap), c.titleH + c.titleGap + row * (tile + c.gap), tile, tile)
 	end
 
-	local w = 2 * inset + cols * cell + (cols - 1) * gap
-	local buttons: { Box } = {}
-	for k = 1, n do
-		local col = math.floor((k - 1) / rows)
-		local row = (k - 1) % rows
-		buttons[k] = box(inset + col * (cell + gap), inset + row * step, cell, BUTTON_HEIGHT)
+	local icon = math.floor(tile * cfg.iconShare)
+	local iconTop = math.floor(tile * cfg.iconTopShare)
+	return {
+		panel = panel,
+		title = box(0, 0, contentW - (if m.compact then cfg.close + 8 else 0), c.titleH),
+		close = if m.compact then box(contentW - cfg.close, 0, cfg.close, cfg.close) else nil,
+		tiles = tiles,
+		tile = tile,
+		icon = icon,
+		iconTop = iconTop,
+		labelTop = iconTop + icon + cfg.labelPad,
+		text = c.text,
+	}
+end
+
+-- CM2-PCMENU: the art piece of a computer menu tile, or nil where the tile has none or the piece is missing.
+function UiTheme.computerTileArt(name: string, pieces: { [string]: any }): string?
+	local art = UiTheme.ComputerMenu.art[name]
+	if art ~= nil and pieces[art] ~= nil then
+		return art
 	end
-	return { tray = box(x0, y, w, h), buttons = buttons }
+	return nil
+end
+
+-- CM2-PCMENU: walks FindFirstChild along `path`; nil at the first missing step.
+function UiTheme.findByPath(root: any, path: { string }): any
+	local node = root
+	for _, name in ipairs(path) do
+		if node == nil then
+			return nil
+		end
+		node = node:FindFirstChild(name)
+	end
+	return node
 end
 
 -- CM2-UIREF-HUD: the details frame under the pill stack (screen box); the status line is relative to the frame.

@@ -2,6 +2,7 @@
 -- Shared UI kit (CM2-40): locale, element factories, ScreenGui settings, the request envelope,
 -- the left button rail, the modal coordinator and the layout binding for dialogs. Every client
 -- script requires this module, so its state (rail, modals) is shared by all of them.
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -3050,6 +3051,10 @@ local function styleTile(railButton: TextButton, shape: string, compact: boolean
 	if old then
 		old:Destroy()
 	end
+	local menuArt = railButton:FindFirstChild("TileArt")
+	if menuArt then
+		menuArt:Destroy()
+	end
 	local c = tileSpec(compact)
 	local wide = shape == "Wide"
 	local pad = railButton:FindFirstChild("TileInset")
@@ -3094,27 +3099,6 @@ local function styleTile(railButton: TextButton, shape: string, compact: boolean
 	)
 end
 
--- Back to the list style of the computer tray: drops the tile parts and restores icon, text and snow.
-local function dropTileStyle(railButton: TextButton, compact: boolean)
-	if railButton:GetAttribute("TileStyle") == nil then
-		return
-	end
-	railButton:SetAttribute("TileStyle", nil)
-	for _, name in ipairs({ "Badge", "TileInset" }) do
-		local part = railButton:FindFirstChild(name)
-		if part then
-			part:Destroy()
-		end
-	end
-	railButton.TextXAlignment = Enum.TextXAlignment.Center
-	local limit = railButton:FindFirstChild("RailTextLimit")
-	if limit and limit:IsA("UITextSizeConstraint") then
-		limit.MaxTextSize = UiTheme.TextSize.Small
-		limit.MinTextSize = UiTheme.RailTextMin
-	end
-	styleRailButton(railButton, compact)
-end
-
 -- CM2-KID2: the lot computer tray (UiTheme.ComputerPage). computerNav holds the kit's own Settings, Close
 -- and Back buttons.
 local computerTray: Frame? = nil
@@ -3153,63 +3137,114 @@ local function sortRail(list: { TextButton })
 	end)
 end
 
--- CM2-KID2: the LED garland of the computer tray (CM2-UIREF-HUD: the rail has no backing or garland any more).
-type PanelDecor = { trayGarland: ImageLabel }
-local panelDecor: PanelDecor? = nil
+-- CM2-PCMENU: the buttons of the lot computer menu window (UiTheme.computerMenuLayout): a square tile with the
+-- icon badge (or the tile art) over its label.
+local tileArtBound: { [TextButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
-local function newPanelGarland(parent: Instance, name: string): ImageLabel
-	local image = Instance.new("ImageLabel")
-	image.Name = name
-	image.BackgroundTransparency = 1
-	image.BorderSizePixel = 0
-	image.Active = false
-	image.Interactable = false
-	image.ZIndex = zLayer.decor
-	image.ScaleType = Enum.ScaleType.Tile
-	image.Visible = false
-	image.Parent = parent
-	local function setImage()
-		image.Image = UiSkins.content("garland_tile") or ""
-		local height = image.Size.Y.Offset
-		if height > 0 then
-			local tile = tileOf("garland_tile", festiveTheme.tileGarland)
-			image.TileSize = UDim2.fromOffset(tile[1] * height / tile[2], height)
+-- Shows the tile art of `button` where its piece is ready, else the icon badge.
+local function applyTileArt(button: TextButton)
+	local name = UiTheme.computerTileArt(button.Name, UiAssets.Pieces)
+	local content = if name then UiSkins.content(name) else nil
+	local art = button:FindFirstChild("TileArt")
+	if art and art:IsA("ImageLabel") then
+		art.Visible = content ~= nil
+		art.Image = content or ""
+		art.ImageColor3 = colors.ArtTint
+	end
+	local badge = button:FindFirstChild("Badge")
+	if badge and badge:IsA("GuiObject") then
+		badge.Visible = content == nil
+	end
+	if not tileArtBound[button] then
+		tileArtBound[button] = true
+		UiSkins.onReady(function()
+			applyTileArt(button)
+		end)
+	end
+end
+
+-- Idempotent per tile size and compact state (TileStyle "Menu:<tile>:<compact>").
+local function styleMenuTile(button: TextButton, menu: UiTheme.ComputerMenuLayout, compact: boolean)
+	local styleKey = `Menu:{menu.tile}:{compact}`
+	if button:GetAttribute("TileStyle") == styleKey then
+		return
+	end
+	button:SetAttribute("TileStyle", styleKey)
+	UiKit.clearIcon(button)
+	for _, partName in ipairs({ "IconInset", "Badge", "TileArt" }) do
+		local part = button:FindFirstChild(partName)
+		if part then
+			part:Destroy()
 		end
 	end
-	setImage()
-	UiSkins.onReady(setImage)
-	return image
+	button:SetAttribute("IconOwnPad", nil)
+	local pad = button:FindFirstChild("TileInset")
+	if not (pad and pad:IsA("UIPadding")) then
+		pad = Instance.new("UIPadding")
+		pad.Name = "TileInset"
+		pad.Parent = button
+	end
+	pad.PaddingTop = UDim.new(0, menu.labelTop)
+	pad.PaddingBottom = UDim.new(0, UiTheme.ComputerMenu.labelPad)
+	pad.PaddingLeft = UDim.new(0, 4)
+	pad.PaddingRight = UDim.new(0, 4)
+	-- UIPadding moves children too, so the icon and the art step back out of it.
+	local iconPosition = UDim2.new(0.5, 0, 0, menu.iconTop - menu.labelTop)
+	local icon = button:GetAttribute("RailIcon")
+	if type(icon) == "string" then
+		local badge = UiKit.iconBadge(button, icon, menu.icon, "Gold")
+		badge.AnchorPoint = Vector2.new(0.5, 0)
+		badge.Position = iconPosition
+	end
+	local art = Instance.new("ImageLabel")
+	art.Name = "TileArt"
+	art.BackgroundTransparency = 1
+	art.BorderSizePixel = 0
+	art.ScaleType = Enum.ScaleType.Fit
+	art.AnchorPoint = Vector2.new(0.5, 0)
+	art.Position = iconPosition
+	art.Size = UDim2.fromOffset(menu.icon, menu.icon)
+	art.ZIndex = zLayer.icon
+	art.Active = false
+	art.Interactable = false
+	art.Visible = false
+	art.Parent = button
+	button.TextSize = menu.text
+	button.TextColor3 = colors.DarkText
+	button.TextXAlignment = Enum.TextXAlignment.Center
+	button.TextYAlignment = Enum.TextYAlignment.Center
+	local limit = button:FindFirstChild("RailTextLimit")
+	if limit and limit:IsA("UITextSizeConstraint") then
+		limit.MaxTextSize = menu.text
+		limit.MinTextSize = UiTheme.HudTextMin
+	end
+	UiKit.snowCap(
+		button,
+		10 * (if compact then skinTheme.compactDecor else 1),
+		if compact then 0 else festiveTheme.snowOverhang
+	)
+	applyTileArt(button)
 end
 
--- origin is the screen box of the garland's parent (nil for a child of the ScreenGui).
-local function placePanelGarland(image: ImageLabel, garland: UiTheme.Box, origin: UiTheme.Box?)
-	local tile = tileOf("garland_tile", festiveTheme.tileGarland)
-	image.TileSize = UDim2.fromOffset(tile[1] * garland.h / tile[2], garland.h)
-	image.Position =
-		UDim2.fromOffset(garland.x - (if origin then origin.x else 0), garland.y - (if origin then origin.y else 0))
-	image.Size = UDim2.fromOffset(garland.w, garland.h)
+local function placeMenuTiles(list: { TextButton }, menu: UiTheme.ComputerMenuLayout, compact: boolean)
+	for index, button in ipairs(list) do
+		local b = menu.tiles[index]
+		button.Position = UDim2.fromOffset(b.x, b.y)
+		button.Size = UDim2.fromOffset(b.w, b.h)
+		button.TextScaled = true
+		placeTapArea(button, nil)
+		styleMenuTile(button, menu, compact)
+	end
 end
 
--- tiles true: the buttons of the left tile column (CM2-UIREF-HUD); false: the list buttons of the computer tray.
-local function placeRailButtons(list: { TextButton }, boxes: { UiTheme.Box }, compact: boolean, tiles: boolean)
+-- The buttons of the left tile column (CM2-UIREF-HUD).
+local function placeRailButtons(list: { TextButton }, boxes: { UiTheme.Box }, compact: boolean)
 	for index, railButton in ipairs(list) do
 		local b = boxes[index]
 		railButton.Position = UDim2.fromOffset(b.x, b.y)
 		railButton.Size = UDim2.fromOffset(b.w, b.h)
-		if tiles then
-			styleTile(railButton, if railButton:GetAttribute("TileShape") == "Wide" then "Wide" else "Square", compact)
-			railButton.TextScaled = true
-		else
-			dropTileStyle(railButton, compact)
-			railButton.TextSize = UiTheme.railTextSize(b.w)
-			railButton.TextScaled = b.w < UiTheme.RailFullWidth
-			if
-				railButton:GetAttribute("RailIcon") ~= nil
-				and (railButton:GetAttribute("IconCompact") == true) ~= compact
-			then
-				styleRailButton(railButton, compact)
-			end
-		end
+		styleTile(railButton, if railButton:GetAttribute("TileShape") == "Wide" then "Wide" else "Square", compact)
+		railButton.TextScaled = true
 	end
 end
 
@@ -3297,8 +3332,7 @@ end
 local function applyRail()
 	local frame, m = railFrame, railMetrics
 	local tray = computerTray
-	local decor = panelDecor
-	if not (frame and m and tray and decor) then
+	if not (frame and m and tray) then
 		return
 	end
 	if railHidden and computerOpen then
@@ -3343,8 +3377,8 @@ local function applyRail()
 	frame.ScrollingEnabled = false
 	frame.CanvasSize = UDim2.fromOffset(column.column.w + 2 * inset, column.column.h + 2 * inset)
 	frame.CanvasPosition = Vector2.zero
-	frame.Visible = not railHidden
-	placeRailButtons(visible, tiles, m.compact, true)
+	frame.Visible = not railHidden and not computerOpen
+	placeRailButtons(visible, tiles, m.compact)
 	local placed: { [GuiButton]: boolean } = {}
 	for index, railButton in ipairs(visible) do
 		placed[railButton] = true
@@ -3358,20 +3392,31 @@ local function applyRail()
 	for _, railButton in ipairs(computerNav) do
 		placeTapArea(railButton, nil)
 	end
-	local trayLayout = UiTheme.computerTrayLayout(m, column.column, #visibleTray)
-	tray.Position = UDim2.fromOffset(trayLayout.tray.x, trayLayout.tray.y)
-	tray.Size = UDim2.fromOffset(trayLayout.tray.w, trayLayout.tray.h)
-	local trayGarland = UiTheme.panelGarlandBox(trayLayout.tray, m.compact)
-	if trayGarland then
-		placePanelGarland(decor.trayGarland, trayGarland, trayLayout.tray)
+	local menu = UiTheme.computerMenuLayout(m, #visibleTray)
+	tray.Position = UDim2.fromOffset(menu.panel.x, menu.panel.y)
+	tray.Size = UDim2.fromOffset(menu.panel.w, menu.panel.h)
+	local title = tray:FindFirstChild("Title")
+	if title and title:IsA("GuiObject") then
+		title.Position = UDim2.fromOffset(menu.title.x, menu.title.y)
+		title.Size = UDim2.fromOffset(menu.title.w, menu.title.h)
 	end
-	decor.trayGarland.Visible = trayGarland ~= nil
-	placeRailButtons(visibleTray, trayLayout.buttons, m.compact, false)
+	placeMenuTiles(visibleTray, menu, m.compact)
 	tray.Visible = computerOpen and not railHidden
 	applyRailActive()
 	applyActionTiles(m)
 	if computerNotified ~= computerOpen then
 		computerNotified = computerOpen
+		if computerOpen then
+			ContextActionService:BindActionAtPriority("CM2ComputerClose", function(_, state)
+				if state == Enum.UserInputState.Begin then
+					UiKit.setComputerOpen(false)
+					return Enum.ContextActionResult.Sink
+				end
+				return Enum.ContextActionResult.Pass
+			end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+		else
+			ContextActionService:UnbindAction("CM2ComputerClose")
+		end
 		for _, listener in ipairs(table.clone(computerListeners)) do
 			listener(computerOpen)
 		end
@@ -3474,11 +3519,23 @@ local function ensureRail(): ScrollingFrame
 	tray.Name = "ComputerTray"
 	tray.BackgroundColor3 = colors.Panel
 	tray.BorderSizePixel = 0
+	tray.Active = true
 	tray.Visible = false
-	UiKit.corner(tray, UiTheme.CornerRadius.Button)
 	tray.Parent = gui
 	computerTray = tray
-	panelDecor = { trayGarland = newPanelGarland(tray, "Garland") }
+	UiKit.window(tray)
+	UiKit.padding(tray, 12)
+	local trayTitle = UiKit.label(tray, "Title", UiKit.localized("computerMenuTitle"), UiTheme.TextSize.Title)
+	UiKit.headerBand(trayTitle, "lotmanager", "center")
+	local trayClose = UiKit.button(tray, "ComputerCloseButton", UiKit.localized("closeGlyph"), colors.Sand)
+	trayClose.AnchorPoint = Vector2.new(1, 0)
+	trayClose.Position = UDim2.fromScale(1, 0)
+	trayClose.Size = UDim2.fromOffset(UiTheme.ComputerMenu.close, UiTheme.ComputerMenu.close)
+	UiKit.setButtonKind(trayClose, "close")
+	UiKit.cornerClose(trayClose)
+	UiKit.onActivated(trayClose, function()
+		UiKit.setComputerOpen(false)
+	end)
 	local actions = Instance.new("Frame")
 	actions.Name = "ActionTiles"
 	actions.BackgroundTransparency = 1
@@ -3496,10 +3553,7 @@ local function ensureRail(): ScrollingFrame
 	addComputerNav(tray, "ComputerSettingsButton", "computerSettings", 20, "settings", function()
 		showComputerPage("Settings")
 	end)
-	addComputerNav(tray, "ComputerCloseButton", "computerClose", 99, "close", function()
-		UiKit.setComputerOpen(false)
-	end)
-	addComputerNav(tray, "ComputerBackButton", "computerBack", 99, nil, function()
+	addComputerNav(tray, "ComputerBackButton", "computerBack", 99, "chevronleft", function()
 		showComputerPage("Main")
 	end)
 	local localPlayer = Players.LocalPlayer :: Player

@@ -1838,40 +1838,15 @@ return function(t)
 			table.insert(pages, name .. "=" .. page)
 		end
 		table.sort(pages)
+		local joined = table.concat(pages, ",")
 		expect.equal(
-			table.concat(pages, ","),
-			"ComputerBackButton=Settings,ComputerCloseButton=Main,ComputerSettingsButton=Main,"
+			joined,
+			"ComputerBackButton=Settings,ComputerSettingsButton=Main,"
 				.. "FinderButton=Settings,LotManagerButton=Main,MusicButton=Settings,"
 				.. "SavesButton=Settings,TeamButton=Settings"
 		)
-		local none = UiTheme.computerTrayLayout(UiTheme.metrics(667, 317), { x = 8, y = 8, w = 124, h = 140 }, 0)
-		expect.equal(none.tray.w, 0)
-		expect.equal(none.tray.h, 0)
-		expect.equal(#none.buttons, 0)
-		for _, size in ipairs(traySizes()) do
-			local m = UiTheme.metrics(size[1], size[2])
-			local layout = UiTheme.hudLayout(m, 4)
-			for count = 1, 5 do
-				local tray = UiTheme.computerTrayLayout(m, layout.rail, count)
-				local label = string.format("%dx%d count %d", size[1], size[2], count)
-				local function check(ok: boolean, what: string)
-					if not ok then
-						error(label .. " " .. what)
-					end
-				end
-				check(#tray.buttons == count, "button count")
-				check(UiTheme.inside(tray.tray, m.width, m.height), "tray on screen")
-				check(not UiTheme.overlaps(tray.tray, layout.sign), "tray over sign")
-				check(not UiTheme.overlaps(tray.tray, layout.rail), "tray over rail")
-				for index, b in ipairs(tray.buttons) do
-					check(b.h >= 44 and b.w >= 72, "touch size " .. index)
-					check(UiTheme.inside(b, tray.tray.w, tray.tray.h), "button in tray " .. index)
-					for other = index + 1, #tray.buttons do
-						check(not UiTheme.overlaps(b, tray.buttons[other]), "buttons apart " .. index)
-					end
-				end
-			end
-		end
+		expect.falsy(string.find(joined, "ComputerCloseButton=Main", 1, true))
+		expect.equal((UiTheme :: any).computerTrayLayout, nil)
 	end)
 
 	t.test("places the panel garland", function()
@@ -1884,10 +1859,6 @@ return function(t)
 			local panels: { any } = {}
 			for n = 1, 4 do
 				table.insert(panels, UiTheme.hudLayout(m, n).rail)
-			end
-			local rail = UiTheme.hudLayout(m, 4).rail
-			for _, count in { 3, 5 } do
-				table.insert(panels, UiTheme.computerTrayLayout(m, rail, count).tray)
 			end
 			for index, panel in ipairs(panels) do
 				local label = string.format("%dx%d panel %d", size[1], size[2], index)
@@ -1908,6 +1879,98 @@ return function(t)
 			end
 		end
 		expect.equal(UiTheme.panelGarlandBox({ x = 8, y = 8, w = 59, h = 100 }, false), nil)
+	end)
+
+	-- CM2-PCMENU: the lot computer menu is a centred window; the tiles reflow and never shrink.
+	t.test("computer menu is centred and fits (CM2-PCMENU)", function()
+		local sizes: { { number } } = {}
+		for _, size in ipairs(traySizes()) do
+			table.insert(sizes, size)
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, size)
+		end
+		table.insert(sizes, { 1565, 672 })
+		table.insert(sizes, { 1024, 652 })
+		table.insert(sizes, { 720, 520 })
+		table.insert(sizes, { 844, 390 })
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local over = if m.compact then 0 else UiTheme.Festive.plaqueOverhang
+			for count = 0, 5 do
+				local menu = UiTheme.computerMenuLayout(m, count)
+				local label = string.format("%dx%d count %d", size[1], size[2], count)
+				local function check(ok: boolean, what: string)
+					if not ok then
+						error(label .. " " .. what)
+					end
+				end
+				check(#menu.tiles == count, "tile count")
+				local panel = menu.panel
+				local top = panel.y - over
+				local bottom = m.height - (panel.y + panel.h)
+				local left = panel.x
+				local right = m.width - (panel.x + panel.w)
+				check(top >= m.margin and bottom >= m.margin, "vertical gaps " .. top .. "/" .. bottom)
+				check(left >= m.margin and right >= m.margin, "horizontal gaps " .. left .. "/" .. right)
+				check(math.abs(top - bottom) <= 8, "vertical centring " .. top .. "/" .. bottom)
+				check(math.abs(left - right) <= 8, "horizontal centring " .. left .. "/" .. right)
+				local content = { x = 0, y = 0, w = panel.w - 24, h = panel.h - 24 }
+				check(UiTheme.inside(menu.title, content.w, content.h), "title in content")
+				if menu.close then
+					check(m.compact, "close only on phones")
+					check(UiTheme.inside(menu.close, content.w, content.h), "close in content")
+					check(not UiTheme.overlaps(menu.close, menu.title), "close over title")
+				else
+					check(not m.compact, "phones have a close")
+				end
+				check(menu.tile >= (if m.compact then 88 else 140), "tile size " .. menu.tile)
+				check(menu.icon >= 0.55 * menu.tile, "icon size " .. menu.icon)
+				check(menu.tile - menu.labelTop - 4 >= menu.text, "label room")
+				check(menu.text >= UiTheme.HudTextMin, "text size")
+				check(UiTheme.hudTextWidth("Lot Manager", UiTheme.HudTextMin) <= menu.tile - 8, "label width")
+				for index, b in ipairs(menu.tiles) do
+					check(b.w == menu.tile and b.h == menu.tile, "square tile " .. index)
+					check(UiTheme.inside(b, content.w, content.h), "tile in content " .. index)
+					check(not UiTheme.overlaps(b, menu.title), "tile over title " .. index)
+					if menu.close then
+						check(not UiTheme.overlaps(b, menu.close), "tile over close " .. index)
+					end
+					for other = index + 1, #menu.tiles do
+						check(not UiTheme.overlaps(b, menu.tiles[other]), "tiles apart " .. index)
+					end
+				end
+			end
+		end
+		local desktop = UiTheme.computerMenuLayout(UiTheme.metrics(1920, 1022), 2)
+		expect.equal(desktop.tile, 180)
+		expect.equal(desktop.panel.w, 428)
+	end)
+
+	t.test("computer tile art falls back to the glyph (CM2-PCMENU)", function()
+		expect.equal(UiTheme.computerTileArt("LotManagerButton", {}), nil)
+		local pieces = { tile_lotmanager = { id = 1 } }
+		expect.equal(UiTheme.computerTileArt("LotManagerButton", pieces), "tile_lotmanager")
+		expect.equal(UiTheme.computerTileArt("ComputerSettingsButton", pieces), nil)
+		expect.equal(UiTheme.computerTileArt("SavesButton", pieces), nil)
+	end)
+
+	t.test("tutorial finds the Lot Manager tile (CM2-PCMENU)", function()
+		local path = UiTheme.ComputerMenu.tutorialPath
+		expect.equal(table.concat(path, "/"), "HudRailUI/ComputerTray/LotManagerButton")
+		expect.equal(UiTheme.ComputerPage.LotManagerButton, "Main")
+		local function node(children: { [string]: any }): any
+			return {
+				FindFirstChild = function(_self: any, name: string): any
+					return children[name]
+				end,
+			}
+		end
+		local leaf = node({})
+		local root = node({ HudRailUI = node({ ComputerTray = node({ LotManagerButton = leaf }) }) })
+		expect.equal(UiTheme.findByPath(root, path), leaf)
+		local without = node({ HudRailUI = node({}) })
+		expect.equal(UiTheme.findByPath(without, path), nil)
 	end)
 
 	t.test("sign details under the pills", function()

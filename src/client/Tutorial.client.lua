@@ -154,9 +154,7 @@ local function lotManagerButton(): GuiObject?
 	if not UiKit.isComputerOpen() then
 		return nil
 	end
-	local rail = playerGui:FindFirstChild("HudRailUI")
-	local tray = rail and rail:FindFirstChild("ComputerTray")
-	return guiObject(tray and tray:FindFirstChild("LotManagerButton"))
+	return guiObject(UiTheme.findByPath(playerGui, UiTheme.ComputerMenu.tutorialPath))
 end
 
 -- The Layout action tile while it has trees to place (CM2-UIREF-HUD).
