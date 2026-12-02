@@ -90,3 +90,10 @@ Archived 2026-12-02 (entries CM2-LMSTYLE-b, CM2-LMSTYLE-c, CM2-RC8FIX1, CM2-RC8)
 - Warnings seen (no failure): MissingArtAsset `Trees/FrostcrownFir/Small`, asset 203785492 x6, DataStore request queue.
 - Docs: new PC-30 (restart Studio, publish RC8, live checks) in `docs/CLAUDE_BACKLOG.md`; NET1 and RC9 depend on PC-30; `docs/RELEASE_CHECKLIST.md` B6b updated; `docs/BACKLOG_INDEX.md` rebuilt (67 rows = 67 open `[ ] **`; backlog 75 KB).
 - RC8 is not published yet; the publish is the owner's step (PC-30).
+
+## 2026-12-02 CM2-DECO2a Decor models batch a (Gift Pile, Snowy Bench, Firewood Stack) (art lane)
+- Models `Decor/MarketGiftPile` (904 tris), `MarketSnowyBench` (736), `MarketFirewoodStack` (1412), 8 MeshParts each, tier A, budgets 1800/1600/2000; uploaded (74726827112259 / 93514196972275 / 79191410914264). Provenance: original, cm2 kit. Files: `assets/art/source/Decor/<id>/`, `assets/art/rbxm/Decor/<id>.rbxm`, previews `assets/art/previews/Decor/<id>.png` and `_front.png`, `docs/MODEL_INTEGRATION.md` "Decor art (CM2-DECO2a)".
+- Bounds read back from each `.rbxm` inside the envelopes (4x4x3, 6x3x4, 5x3x4); `Collider_Body` and `ArtRoot` present; modeler self-review 7/7 tier A; previews reviewed against `docs/art/quality-reference/`.
+- Deviations (modeler): bow rotation, stripe offset 0.02, posts 3.1/3.42, lantern hook + open frame.
+- Evidence: `art.luau verify` 75 integrated / 0 pending / 0 failed (reviewer re-ran on a fresh Rojo build); `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1147/1147 rojo=ok (no code references the models; count includes the uncommitted NET1 work in the tree).
+- Studio: deferred (batch); look check on a lot runs in DECO3's playtest. Backlog: status line added, dependency relaxed to the DECO1 envelopes, "Studio-Test ausstehend" entry and index updated.
