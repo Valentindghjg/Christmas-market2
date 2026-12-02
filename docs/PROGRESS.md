@@ -68,3 +68,10 @@ Archived 2026-12-02 (entries CM2-PCMENU, CM2-ONB6, CM2-BREAKART part (b), CM2-NO
 - Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1102/1102 rojo=ok (plan 1102 = 1097 + 5); `lune run tests/tools/ui_scan.luau` 0 hits.
 - Studio: deferred (batch); queue entry CM2-LMSTYLE-b (desktop 1564x730 screenshot, hire two-tap, locked and no-funds states, break-area move; phones PC-14). Not run.
 - Bookkeeping: ticked; index row 11 removed (72 rows), CM2-LMSTYLE-c now `ready`.
+
+## 2026-12-02 CM2-LMSTYLE-c Land tab in the Tree Supplier style (tier M, plan `docs/plans/CM2-LMSTYLE-c.md`; code `9bb8bd6`)
+- Done: `LandView.requestBuy`, `BUY_ACTIONS`, `buttonState`; `UiTheme.landListLayout`, `landRowLayout`, `LandIcons`; 4 Localization keys (en, de); LandTab rebuilt on TabLayout (HQ-name pill, cards for lot expansion, parking, HQ and workshop with "You need" and "You get" rows, summary column). Own decisions (minor): local `DETAILS_MAX_TEXT`, type placement, private helpers; the success path now calls `showStatus("")`, so the status line hides when empty (plan step 8).
+- Requests: diff vs HEAD shows `Progression.BuyLotExpansion {level}`, `Progression.BuyParking {tier}`, `Progression.BuyHQ {level}` (now via `LandView.requestBuy`) and the two-tap confirm unchanged; no server, Protocol, save or `Progression.lua` file in the diff.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1107/1107 rojo=ok (plan 1107 = 1102 + 5); `lune run tests/tools/ui_scan.luau` 0 hits.
+- Studio: deferred (batch); queue entry CM2-LMSTYLE-c (desktop 1564x730 screenshot, Parking two-tap, missing-requirement states; phones PC-14). Not run.
+- Bookkeeping: ticked; index row 11 removed (71 rows), CM2-RC8 is next; the LMSTYLE set (0, a, b, c) is complete.
