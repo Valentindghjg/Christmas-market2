@@ -543,15 +543,23 @@ GameConfig.Customers = {
 		CornerRadius = 1, -- intermediate waypoints advance within this radius (Fix round 1)
 		CarArriveSeconds = 2.5,
 		LegTimeoutSeconds = 20,
-		BrowseSeconds = 6,
+		BrowseStopsMin = 2, -- PROVISIONAL (CM2-BROWSE, owner Addendum 2 ruling 4)
+		BrowseStopsMax = 4, -- PROVISIONAL (CM2-BROWSE, owner Addendum 2 ruling 4)
+		BrowsePauseSeconds = 1.5, -- PROVISIONAL (CM2-BROWSE, owner Addendum 2 ruling 4): the look at each tree
+		BrowseLegTimeoutSeconds = 15, -- PROVISIONAL: lot diagonal ~130 studs at WalkSpeed 10
+		BrowseMaxSeconds = 70, -- >= BrowseStopsMax x (BrowseLegTimeoutSeconds + BrowsePauseSeconds) = 66
+		-- PROVISIONAL, lot frame: right of the bays seen from the lot facing them (+z).
+		-- CM2-NET1 places the machine inside this box or moves the box.
+		BrowseNettingZone = { minX = 30, maxX = 40, minZ = 0, maxZ = 10 },
 		PickUpSeconds = 1,
 		QueuePatienceSeconds = 90, -- from entering Queued (CM2-N2); reference walk-out time not measured
 		CashierCheckoutSeconds = 3, -- a hired Cashier serves the counter after this long (CM2-N2)
 		CheckoutMinIntervalSeconds = 0.25, -- per-player checkout prompt interval (CM2-N2)
 		WaitAtCarExtraSeconds = 10,
 		DepartSeconds = 2.5,
-		MaxVisitSeconds = 360,
-		ReservationSeconds = 165, -- >= 20 + 1 + 20 + 117 + 3 = 161 with the HQ 4 patience (CM2-G9a)
+		MaxVisitSeconds = 420, -- >= 2.5 + 4 x 20 + 70 + 1 + 117 + 3 + 120 + 10 = 403.5 (CM2-BROWSE)
+		-- >= 70 + 2 x 20 + 1 + 117 + 3 = 231: held from the browse start, HQ 4 patience (CM2-G9a, CM2-BROWSE)
+		ReservationSeconds = 235,
 		ThanksSeconds = 3, -- the "Thanks so much!" text is OBSERVED
 		LoadSeconds = 60, -- default length of a load-test run (Amendment 1)
 		Path = {

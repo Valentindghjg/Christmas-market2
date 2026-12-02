@@ -6,6 +6,8 @@ return function(t)
 	local LotArt = require(Shared:WaitForChild("LotArt"))
 	local NpcPath = require(Shared:WaitForChild("NpcPath"))
 	local Staff = require(Shared:WaitForChild("Staff"))
+	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
+	local CustomerNpcService = require(Services:WaitForChild("CustomerNpcService"))
 	local expect = t.expect
 
 	local function near(actual: number, expected: number)
@@ -241,5 +243,86 @@ return function(t)
 				expect.truthy(math.max(gapX, gapZ) >= 2)
 			end
 		end
+	end)
+
+	-- CM2-BROWSE: browse spots stay inside the lot and outside every keep-clear box, the netting
+	-- zone and the obstacles, at every lot level and tree size.
+	t.test("browse spots avoid every keep-out at every lot level", function()
+		local placement = GameConfig.Placement
+		local boxes = NpcPath.obstacles()
+		for _, box in ipairs(NpcPath.browseKeepOut()) do
+			table.insert(boxes, box)
+		end
+		local truckMinX = 43 -- MapLayout "Truck" lane offset from the plot centre
+		local checked = 0
+		for level = 0, GameConfig.Progression.LotExpansion.maxLevel do
+			local backDepth = placement.LotHalfDepth + placement.BackDepthPerLevel * level
+			for sizeId in pairs(placement.FootprintRadius) do
+				for x = -placement.LotHalfWidth, placement.LotHalfWidth, 2 do
+					for z = -backDepth, placement.LotHalfDepth, 2 do
+						local spot = NpcPath.browseSpot({ x = x, z = z, sizeId = sizeId }, level)
+						if spot ~= nil then
+							checked += 1
+							expect.truthy(NpcPath.inLot(spot, level))
+							expect.truthy(spot.x < truckMinX)
+							for _, box in ipairs(boxes) do
+								expect.falsy(
+									spot.x > box.minX and spot.x < box.maxX and spot.z > box.minZ and spot.z < box.maxZ
+								)
+							end
+						end
+					end
+				end
+			end
+		end
+		expect.truthy(checked > 0)
+		expect.equal(NpcPath.browseSpot({ sizeId = "Medium" }, 0), nil)
+		local keepOut = NpcPath.browseKeepOut()
+		expect.equal(#keepOut, #placement.KeepClear + 1)
+		expect.equal(keepOut[#keepOut].id, "Netting")
+	end)
+
+	t.test("browseRoute orders stops and caps them", function()
+		local start = { x = -30, z = -20.4 }
+		expect.equal(#CustomerNpcService.browseRoute(start, {}, nil, 3, 0), 0)
+		local trees = {
+			{ placementId = "t_a", x = -10, z = -24, sizeId = "Medium" },
+			{ placementId = "t_b", x = 0, z = -24, sizeId = "Medium" },
+			{ placementId = "t_c", x = 10, z = -24, sizeId = "Medium" },
+		}
+		-- No pick: every tree once, nearest first.
+		local stops = CustomerNpcService.browseRoute(start, trees, nil, 4, 0)
+		expect.equal(#stops, 3)
+		expect.equal(stops[1].placementId, "t_a")
+		expect.equal(stops[2].placementId, "t_b")
+		expect.equal(stops[3].placementId, "t_c")
+		samePoint(stops[1].spot, -10, -20.4)
+		samePoint(stops[1].tree, -10, -24)
+		-- A chosen tree comes last and once; the cap counts it.
+		local picked = CustomerNpcService.browseRoute(start, trees, "t_a", 2, 0)
+		expect.equal(#picked, 2)
+		expect.equal(picked[2].placementId, "t_a")
+		expect.truthy(picked[1].placementId ~= "t_a")
+		local all = CustomerNpcService.browseRoute(start, trees, "t_c", 4, 0)
+		expect.equal(#all, 3)
+		local count = 0
+		for _, stop in ipairs(all) do
+			if stop.placementId == "t_c" then
+				count += 1
+			end
+		end
+		expect.equal(count, 1)
+		expect.equal(all[3].placementId, "t_c")
+		-- Ties go to the lower placementId (t_a and t_b both cost 40 toward t_c from start).
+		expect.equal(all[1].placementId, "t_a")
+		local mirrored = {
+			{ placementId = "t_z", x = -10, z = -24, sizeId = "Medium" },
+			{ placementId = "t_y", x = 10, z = -24, sizeId = "Medium" },
+		}
+		local tie = CustomerNpcService.browseRoute({ x = 0, z = -20.4 }, mirrored, nil, 1, 0)
+		expect.equal(#tie, 1)
+		expect.equal(tie[1].placementId, "t_y")
+		-- A count below 1 counts as 1.
+		expect.equal(#CustomerNpcService.browseRoute(start, trees, nil, 0, 0), 1)
 	end)
 end

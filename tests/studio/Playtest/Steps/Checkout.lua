@@ -18,6 +18,7 @@
 -- counter for screen captures.
 return function(ctx: any)
 	local ACTION_PAUSE = ctx.ACTION_PAUSE
+	local GameConfig = ctx.GameConfig
 	local NpcPath = ctx.NpcPath
 	local R = ctx.R
 	local SIZE = ctx.SIZE
@@ -125,11 +126,12 @@ return function(ctx: any)
 				return true
 			end
 			return false
-		end, 120)
+		end, 120 + GameConfig.Customers.Npc.BrowseMaxSeconds)
 		check(
 			queued,
 			string.format(
-				"no queue of 2 within 120 s (%s %s, %s %s)",
+				"no queue of 2 within %d s (%s %s, %s %s)",
+				120 + GameConfig.Customers.Npc.BrowseMaxSeconds,
 				one,
 				tostring(stateOf(one)),
 				two,

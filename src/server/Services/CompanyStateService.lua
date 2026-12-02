@@ -1286,6 +1286,44 @@ function CompanyStateService:npcDecide(companyId: string, visitId: string, custo
 	return ok, result
 end
 
+-- The trees a browsing customer may look at (CM2-BROWSE): every displayed placement with a
+-- numeric position that is unreserved or reserved by this visit, sorted by placementId.
+-- Read-only: no section, no revision bump; {} without a session.
+type BrowseTree = { placementId: string, x: number, z: number, sizeId: string? }
+
+function CompanyStateService:npcBrowseTrees(companyId: string, visitId: string): { BrowseTree }
+	local session = self._sessions[companyId]
+	if not session or type(session.state) ~= "table" then
+		return {}
+	end
+	local state = session.state
+	local reservations = if type(state.reservations) == "table" then state.reservations else {}
+	local trees: { BrowseTree } = {}
+	for placementId, placement in pairs(state.layout.placements) do
+		local reservation = reservations[placementId]
+		local free = reservation == nil or (type(reservation) == "table" and reservation.customerId == visitId)
+		local transform = if type(placement) == "table" then placement.transform else nil
+		if
+			free
+			and type(placementId) == "string"
+			and type(transform) == "table"
+			and type(transform.x) == "number"
+			and type(transform.z) == "number"
+		then
+			table.insert(trees, {
+				placementId = placementId,
+				x = transform.x,
+				z = transform.z,
+				sizeId = placement.sizeId,
+			})
+		end
+	end
+	table.sort(trees, function(a, b)
+		return a.placementId < b.placementId
+	end)
+	return trees
+end
+
 -- A customer gives up: its reservation is released and the visit counts as abandoned. A
 -- customer whose queue patience ran out (walkedOut, CM2-N2) also counts as walked out.
 function CompanyStateService:npcCancel(

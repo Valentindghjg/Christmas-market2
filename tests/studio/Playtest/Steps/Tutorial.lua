@@ -5,6 +5,7 @@
 -- paths and read it from the snapshot and the player's TutorialStep attribute.
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
+	local GameConfig = ctx.GameConfig
 	local R = ctx.R
 	local act = ctx.act
 	local addStep = ctx.addStep
@@ -88,8 +89,14 @@ return function(ctx: any)
 
 		-- 5. The first manual checkout finishes the tutorial.
 		npcVisit(8)
-		local waiting = poll(checkingOutOnPlot, 120)
-		check(waiting, "no customer CheckingOut on the plot within 120 s")
+		local waiting = poll(checkingOutOnPlot, 120 + GameConfig.Customers.Npc.BrowseMaxSeconds)
+		check(
+			waiting,
+			string.format(
+				"no customer CheckingOut on the plot within %d s",
+				120 + GameConfig.Customers.Npc.BrowseMaxSeconds
+			)
+		)
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
 		local finished = tutorialOf(R.userId)

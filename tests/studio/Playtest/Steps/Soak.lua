@@ -20,10 +20,11 @@
 -- `npcLoadTest {seconds = 60, staff = true}`: PASS when 24 NPCs are spawned and live on plots 1–6,
 -- 12 load staff are spawned (`staffSpawned` 12, `peakStaff` ≥ 12), every 5-s window's server
 -- physics + heartbeat time ≤ 16 ms (FPS reported, not gated: Studio shares one process with the
--- client, CM2-RC5FIX), 0 snaps (customers and staff) and none left; `04 LEAK_CHECK` waits up to 180 s for every walking
+-- client, CM2-RC5FIX), 0 snaps (customers and staff) and none left; `04 LEAK_CHECK` waits up to 180 s + `Npc.BrowseMaxSeconds` (CM2-BROWSE) for every walking
 -- customer to leave, expiring open orders from the server clock while one waits at its car, without
 -- an NPC reset).
 return function(ctx: any)
+	local GameConfig = ctx.GameConfig
 	local R = ctx.R
 	local S = ctx.S
 	local SIZE = ctx.SIZE
@@ -510,13 +511,17 @@ return function(ctx: any)
 		-- step still proves that natural visits end.
 		expireOrders()
 		-- Walking customers finish their visits; a waiting one leaves when its order expires.
-		local deadline = os.clock() + 180
+		local budget = 180 + GameConfig.Customers.Npc.BrowseMaxSeconds
+		local deadline = os.clock() + budget
 		while true do
 			local snapshot = npcSnapshot()
 			if snapshot.count == 0 then
 				break
 			end
-			check(os.clock() < deadline, snapshot.count .. " walking customer(s) still alive after 180 s")
+			check(
+				os.clock() < deadline,
+				string.format("%d walking customer(s) still alive after %d s", snapshot.count, budget)
+			)
 			for _, customer in snapshot.visits do
 				if customer.state == "WaitingAtCar" then
 					expireOrders()

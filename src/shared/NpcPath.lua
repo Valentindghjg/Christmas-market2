@@ -129,6 +129,18 @@ function NpcPath.obstacles(): { Box }
 	return list
 end
 
+-- Where a browsing customer may not stand (CM2-BROWSE): every KeepClear box (in its order) and
+-- the netting zone (id "Netting"), each inflated by Clearance.
+function NpcPath.browseKeepOut(): { Box }
+	local clearance = config().Clearance
+	local list = {}
+	for _, box in ipairs(GameConfig.Placement.KeepClear) do
+		table.insert(list, inflate(box, box.id, clearance))
+	end
+	table.insert(list, inflate(config().BrowseNettingZone, "Netting", clearance))
+	return list
+end
+
 local function strictlyInside(p: Point, box: Box): boolean
 	return p.x > box.minX and p.x < box.maxX and p.z > box.minZ and p.z < box.maxZ
 end
@@ -347,6 +359,40 @@ function NpcPath.approach(tree, level: number): Point?
 		end
 	end
 	return point(tree.x, tree.z)
+end
+
+-- Where a browsing customer looks at a tree (CM2-BROWSE): the candidates of `approach`, the
+-- first inside the lot and outside every obstacle and browse keep-out box; nil when none is
+-- valid (no centre fallback) or the tree has no numeric position.
+function NpcPath.browseSpot(tree, level: number): Point?
+	if type(tree) ~= "table" or not finite(tree.x) or not finite(tree.z) then
+		return nil
+	end
+	local d = Stocking.radius(tree.sizeId) + config().Path.ApproachGap
+	local boxes = NpcPath.obstacles()
+	for _, box in ipairs(NpcPath.browseKeepOut()) do
+		table.insert(boxes, box)
+	end
+	for _, candidate in ipairs({
+		point(tree.x, tree.z + d),
+		point(tree.x, tree.z - d),
+		point(tree.x + d, tree.z),
+		point(tree.x - d, tree.z),
+	}) do
+		if NpcPath.inLot(candidate, level) then
+			local clear = true
+			for _, box in ipairs(boxes) do
+				if strictlyInside(candidate, box) then
+					clear = false
+					break
+				end
+			end
+			if clear then
+				return candidate
+			end
+		end
+	end
+	return nil
 end
 
 -- Lot frame -> world X/Z for a plot centred at c ({x, z}).

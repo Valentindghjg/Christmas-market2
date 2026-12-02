@@ -162,24 +162,37 @@ return function(t)
 		end
 	end)
 
+	-- CM2-BROWSE: the browse cap covers every stop's leg timeout and look.
+	t.test("browse budget covers its stops", function()
+		local Npc = GameConfig.Customers.Npc
+		expect.truthy(
+			Npc.BrowseMaxSeconds >= Npc.BrowseStopsMax * (Npc.BrowseLegTimeoutSeconds + Npc.BrowsePauseSeconds)
+		)
+		expect.truthy(1 <= Npc.BrowseStopsMin and Npc.BrowseStopsMin <= Npc.BrowseStopsMax)
+	end)
+
 	-- CM2-N1: walking customers fill the parking, and a reservation outlasts the longest walk.
 	t.test("NPC budget matches plots and parking", function()
 		local Npc = GameConfig.Customers.Npc
 		expect.equal(Npc.MaxPerPlot, GameConfig.Progression.Parking.maxSpaces)
 		expect.equal(#GameConfig.PersonalPlotIds, 6)
 		expect.equal(Npc.MaxPerServer, 6 * 4)
-		-- CM2-G9a: with the longest queue patience (HQ 4, 117 s).
+		-- CM2-G9a: with the longest queue patience (HQ 4, 117 s); CM2-BROWSE: held from the browse start.
 		local patience = Progression.queuePatienceFor(4)
 		expect.truthy(
 			Npc.ReservationSeconds
-				>= 2 * Npc.LegTimeoutSeconds + Npc.PickUpSeconds + patience + Npc.CashierCheckoutSeconds
+				>= Npc.BrowseMaxSeconds
+					+ 2 * Npc.LegTimeoutSeconds
+					+ Npc.PickUpSeconds
+					+ patience
+					+ Npc.CashierCheckoutSeconds
 		)
-		-- CM2-N2: the visit cap outlasts the longest regular visit (312.5 <= 360).
+		-- CM2-N2, CM2-BROWSE: the visit cap outlasts the longest regular visit (403.5 <= 420).
 		expect.truthy(
 			Npc.MaxVisitSeconds
 				>= Npc.CarArriveSeconds
 					+ 4 * Npc.LegTimeoutSeconds
-					+ Npc.BrowseSeconds
+					+ Npc.BrowseMaxSeconds
 					+ Npc.PickUpSeconds
 					+ patience
 					+ Npc.CashierCheckoutSeconds

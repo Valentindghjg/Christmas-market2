@@ -29,7 +29,8 @@ CustomerNpcService.__index = CustomerNpcService
 CustomerNpcService.Fsm = {
 	Arriving = { timeout = Npc.CarArriveSeconds, onTimeout = "WalkingIn" },
 	WalkingIn = { timeout = Npc.LegTimeoutSeconds, onTimeout = "Browsing" },
-	Browsing = { timeout = Npc.BrowseSeconds, onTimeout = "WalkingToTree" },
+	-- CM2-BROWSE: the overall browse cap; the real exit is visit.browseExit.
+	Browsing = { timeout = Npc.BrowseMaxSeconds, onTimeout = "WalkingToTree" },
 	WalkingToTree = { timeout = Npc.LegTimeoutSeconds, onTimeout = "PickingUp" },
 	PickingUp = { timeout = Npc.PickUpSeconds, onTimeout = "WalkingToQueue" },
 	WalkingToQueue = { timeout = Npc.LegTimeoutSeconds, onTimeout = "Queued" },
@@ -67,6 +68,10 @@ local GIVE_UP_STATES = {
 }
 
 type Point = NpcPath.Point
+
+-- CM2-BROWSE: a displayed tree a customer may look at, and one stop of its browse route.
+export type BrowseTree = { placementId: string, x: number, z: number, sizeId: string? }
+export type BrowseStop = { placementId: string, spot: Point, tree: Point }
 
 local function validPoint(value: any): Point?
 	if type(value) == "table" and type(value.x) == "number" and type(value.z) == "number" then
@@ -332,7 +337,9 @@ function CustomerNpcService:_logDecision(visit)
 	end
 end
 
-function CustomerNpcService:_decide(visit)
+-- The customer's one decision (CM2-BROWSE: made when browsing starts); enters no state.
+-- Returns true when a tree is reserved for this visit.
+function CustomerNpcService:_decide(visit): boolean
 	local ok, result = self._companies:npcDecide(visit.companyId, visit.id, visit.customerNumber :: number, visit.roll)
 	if ok and type(result) == "table" then
 		visit.placementId = result.placementId
@@ -343,13 +350,82 @@ function CustomerNpcService:_decide(visit)
 		visit.treeZ = result.z
 		visit.reserved = true
 		visit.decision = "Reserved"
+		visit.pickSpot = nil
 		self:_logDecision(visit)
-		self:_enter(visit, "WalkingToTree")
-	else
-		visit.decision = tostring(result)
-		self:_logDecision(visit)
-		self:_enter(visit, "WalkingOut")
+		return true
 	end
+	visit.decision = tostring(result)
+	self:_logDecision(visit)
+	return false
+end
+
+-- Browse route (CM2-BROWSE) -------------------------------------------------------------------
+
+local function lowerId(a: string, b: string): boolean
+	return a < b
+end
+
+-- The stops of a browse (pure): up to `count` trees with a browse spot, greedily nearest from
+-- `start`; a chosen tree (when in `trees`) is the last stop and the others are picked by the
+-- least detour toward it. Ties go to the lower placementId; no tree twice.
+function CustomerNpcService.browseRoute(
+	start: Point,
+	trees: { BrowseTree },
+	chosenId: string?,
+	count: number,
+	level: number
+): { BrowseStop }
+	local wanted = if count < 1 then 1 else count
+	local candidates: { BrowseStop } = {}
+	local chosen: BrowseStop? = nil
+	for _, tree in ipairs(trees) do
+		local treePoint = { x = tree.x, z = tree.z }
+		if chosenId ~= nil and tree.placementId == chosenId then
+			if chosen == nil then
+				local spot = NpcPath.browseSpot(tree, level) or NpcPath.approach(tree, level) or treePoint
+				chosen = { placementId = tree.placementId, spot = spot, tree = treePoint }
+			end
+		else
+			local spot = NpcPath.browseSpot(tree, level)
+			if spot ~= nil then
+				table.insert(candidates, { placementId = tree.placementId, spot = spot, tree = treePoint })
+			end
+		end
+	end
+	local stops: { BrowseStop } = {}
+	local taken: { [string]: boolean } = {}
+	local others = if chosen ~= nil then wanted - 1 else wanted
+	local prev = start
+	for _ = 1, math.min(others, #candidates) do
+		local best: BrowseStop? = nil
+		local bestCost = math.huge
+		for _, candidate in ipairs(candidates) do
+			if not taken[candidate.placementId] then
+				local cost = NpcPath.distance(prev, candidate.spot)
+				if chosen ~= nil then
+					cost += NpcPath.distance(candidate.spot, chosen.spot)
+				end
+				if
+					best == nil
+					or cost < bestCost
+					or (cost == bestCost and lowerId(candidate.placementId, best.placementId))
+				then
+					best = candidate
+					bestCost = cost
+				end
+			end
+		end
+		if best == nil then
+			break
+		end
+		taken[best.placementId] = true
+		table.insert(stops, best)
+		prev = best.spot
+	end
+	if chosen ~= nil then
+		table.insert(stops, chosen)
+	end
+	return stops
 end
 
 function CustomerNpcService:_settle(visit): (boolean, any)
@@ -438,8 +514,47 @@ function ENTRY.WalkingIn(self, visit, now: number)
 	self:_startRoute(visit, NpcPath.aisle(visit.space), now)
 end
 
+-- CM2-BROWSE: one decision when browsing starts (same call, same roll), then a route of 2-4
+-- displayed trees; the exit (WalkingToTree on a pick, else WalkingOut) waits for the last look.
+function ENTRY.Browsing(self, visit, now: number)
+	local picked = self:_decide(visit)
+	visit.browseExit = if picked then "WalkingToTree" else "WalkingOut"
+	if picked or visit.decision == "NoEligibleStock" then
+		local trees = self._companies:npcBrowseTrees(visit.companyId, visit.id)
+		if type(trees) ~= "table" then
+			trees = {}
+		end
+		local count = Npc.BrowseStopsMin + (visit.seq % (Npc.BrowseStopsMax - Npc.BrowseStopsMin + 1))
+		visit.browseStops = CustomerNpcService.browseRoute(
+			self:_position(visit) or visit.goal,
+			trees,
+			if picked then visit.placementId else nil,
+			count,
+			visit.level
+		)
+	else
+		visit.browseStops = {}
+	end
+	if picked then
+		for _, stop in ipairs(visit.browseStops) do
+			if stop.placementId == visit.placementId then
+				visit.pickSpot = stop.spot
+			end
+		end
+	end
+	visit.browseIndex = 1
+	visit.browseLooks = {}
+	if #visit.browseStops == 0 then
+		self:_enter(visit, visit.browseExit)
+		return
+	end
+	visit.browsePhase = "walk"
+	self:_startRoute(visit, visit.browseStops[1].spot, now)
+end
+
 function ENTRY.WalkingToTree(self, visit, now: number)
-	local spot = NpcPath.approach({ x = visit.treeX, z = visit.treeZ, sizeId = visit.sizeId }, visit.level)
+	local spot = visit.pickSpot
+		or NpcPath.approach({ x = visit.treeX, z = visit.treeZ, sizeId = visit.sizeId }, visit.level)
 	if spot ~= nil then
 		self:_startRoute(visit, spot, now)
 	else
@@ -554,9 +669,45 @@ for state in pairs(LEG_STATES) do
 	STEP[state] = stepLeg
 end
 
+-- The customer reached (or snapped to) its current browse stop: it faces the tree.
+function CustomerNpcService:_beginLook(visit, now: number, snapped: boolean)
+	local stop = visit.browseStops[visit.browseIndex]
+	local pos = self:_position(visit)
+	table.insert(visit.browseLooks, {
+		placementId = stop.placementId,
+		distance = if pos then NpcPath.distance(pos, stop.spot) else nil,
+		snapped = snapped,
+	})
+	self:_call("face", visit.id, stop.tree)
+	visit.browsePhase = "look"
+	visit.lookAt = now
+end
+
+-- CM2-BROWSE: walk to a stop (a stuck leg snaps after BrowseLegTimeoutSeconds), look for
+-- BrowsePauseSeconds, go on; after the last stop or the overall cap the visit takes its exit.
 function STEP.Browsing(self, visit, now: number)
 	if timedOut(visit, now) then
-		self:_decide(visit)
+		self:_enter(visit, visit.browseExit)
+		return
+	end
+	if visit.browsePhase == "walk" then
+		if self:_advance(visit, now) then
+			self:_beginLook(visit, now, false)
+		elseif elapsed(now, visit.legStartedAt, Npc.BrowseLegTimeoutSeconds) then
+			self:_snap(visit)
+			self:_beginLook(visit, now, true)
+		end
+	elseif visit.browsePhase == "look" then
+		if elapsed(now, visit.lookAt, Npc.BrowsePauseSeconds) then
+			visit.browseIndex += 1
+			local stop = visit.browseStops[visit.browseIndex]
+			if stop ~= nil then
+				visit.browsePhase = "walk"
+				self:_startRoute(visit, stop.spot, now)
+			else
+				self:_enter(visit, visit.browseExit)
+			end
+		end
 	end
 end
 
@@ -702,6 +853,14 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		walkedOut = false,
 		cashierSince = nil :: number?,
 		decision = nil :: string?,
+		-- CM2-BROWSE
+		browseStops = {} :: { BrowseStop },
+		browseIndex = 1,
+		browsePhase = nil :: string?,
+		lookAt = nil :: number?,
+		browseLooks = {},
+		browseExit = nil :: string?,
+		pickSpot = nil :: Point?,
 	}
 end
 
@@ -920,6 +1079,14 @@ function CustomerNpcService:checkout(companyId: string, plotId: string): (boolea
 	return self:_serve(visit)
 end
 
+local function browseStopIds(stops: { BrowseStop }): { string }
+	local ids = {}
+	for _, stop in ipairs(stops) do
+		table.insert(ids, stop.placementId)
+	end
+	return ids
+end
+
 function CustomerNpcService:snapshot()
 	local visits = {}
 	for _, visit in ipairs(self:_ordered()) do
@@ -938,6 +1105,11 @@ function CustomerNpcService:snapshot()
 			loadTest = visit.loadTest,
 			customerNumber = visit.customerNumber,
 			decision = visit.decision,
+			browse = {
+				planned = #visit.browseStops,
+				looks = table.clone(visit.browseLooks),
+				stops = browseStopIds(visit.browseStops),
+			},
 		})
 	end
 	local snapLog = {}

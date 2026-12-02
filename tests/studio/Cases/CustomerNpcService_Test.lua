@@ -456,6 +456,9 @@ return function(t)
 		expect.equal(state.abandonedCustomers, abandoned)
 
 		local reloaded = h.service:loadCompany(A, 42)
+		-- CM2-BROWSE: the first visit reserved its tree on entering Browsing; the arrival pass
+		-- sweeps that orphaned reservation before the next customer arrives.
+		h.npc:arrivalPass(true)
 		local second = spawn(h, A, 8)
 		runUntil(h, second, "Browsing", 10)
 		local before = reloaded.abandonedCustomers
@@ -504,7 +507,8 @@ return function(t)
 		addCompany(h, A, PLOT_1, 1)
 		local visitId = spawn(h, A, 8)
 		run(h, 4.8)
-		expect.equal(stateOf(h, visitId), "Browsing")
+		local state = stateOf(h, visitId)
+		expect.truthy(state ~= nil and state ~= "Departing")
 		run(h, 0.6)
 		expect.equal(stateOf(h, visitId), "Departing")
 	end)
@@ -822,5 +826,229 @@ return function(t)
 		expect.equal(visitOf(h, second).decision, "Reserved")
 		h.npc:resetForTest(A)
 		expect.equal(#h.npc:snapshot().decisionLog, 0)
+	end)
+
+	-- CM2-BROWSE ------------------------------------------------------------------------------
+
+	local Npc = GameConfig.Customers.Npc
+
+	local function internal(h, visitId: string)
+		return (h.npc :: any)._visits[visitId]
+	end
+
+	-- Ticks until the visit is in one of `wanted`; returns its snapshot entry.
+	local function runUntilAny(h, visitId: string, wanted: { string }, maxSeconds: number)
+		for _ = 1, math.floor(maxSeconds * 5) do
+			if table.find(wanted, stateOf(h, visitId) :: string) ~= nil then
+				break
+			end
+			h.ticks += 1
+			h.npc:tick()
+		end
+		local visit = visitOf(h, visitId)
+		expect.truthy(visit ~= nil and table.find(wanted, visit.state) ~= nil)
+		return visit
+	end
+
+	local function expectDistinctLooks(visit)
+		local seen = {}
+		for _, look in ipairs(visit.browse.looks) do
+			expect.falsy(seen[look.placementId])
+			seen[look.placementId] = true
+		end
+	end
+
+	t.test("browse visits 2-4 trees, none twice, chosen last", function()
+		local h = harness()
+		addCompany(h, A, PLOT_1, 6)
+		for _, planned in ipairs({ 3, 4, 2 }) do
+			local visitId = spawn(h, A, 8)
+			local visit = runUntil(h, visitId, "WalkingToTree", 100)
+			expect.equal(visit.browse.planned, planned)
+			expect.equal(#visit.browse.looks, planned)
+			expectDistinctLooks(visit)
+			expect.equal(visit.browse.looks[#visit.browse.looks].placementId, visit.placementId)
+			expect.equal(visit.browse.stops[#visit.browse.stops], visit.placementId)
+			for index, state in ipairs(visit.history) do
+				expect.equal(state, FULL_PATH[index])
+			end
+		end
+	end)
+
+	t.test("decide runs once when browsing starts, same roll", function()
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 1)
+		local calls = {}
+		local original = h.service.npcDecide;
+		(h.service :: any).npcDecide = function(self, ...)
+			table.insert(calls, { tick = h.ticks, args = table.pack(...) })
+			return original(self, ...)
+		end
+		local ok, visitId = (h.npc :: any):_arrive(A, PLOT_1, 8, nil)
+		expect.truthy(ok)
+		local enteredTick = nil
+		for _ = 1, 100 do
+			h.ticks += 1
+			h.npc:tick()
+			if stateOf(h, visitId) == "Browsing" then
+				enteredTick = h.ticks
+				expect.truthy(state.reservations.douglas_1 ~= nil)
+				expect.equal(state.reservations.douglas_1.customerId, visitId)
+				break
+			end
+		end
+		expect.truthy(enteredTick ~= nil)
+		runUntil(h, visitId, "WaitingAtCar", 200)
+		expect.equal(#calls, 1)
+		expect.equal(calls[1].tick, enteredTick)
+		local args = calls[1].args
+		expect.equal(args[1], A)
+		expect.equal(args[2], visitId)
+		expect.equal(args[3], 8)
+		expect.equal(args[4], nil)
+	end)
+
+	t.test("seeded picks and prices match direct decisions", function()
+		-- Random is a Roblox type; the headless runner falls back to a fixed sequence seeded 2026.
+		local rng = if Random ~= nil then Random.new(2026) else nil
+		local fallbackIndex = 0
+		local function nextRoll(): number
+			if rng ~= nil then
+				return rng:NextNumber()
+			end
+			fallbackIndex += 1
+			return (2026 * 0.1 + fallbackIndex * 0.61803398875) % 1
+		end
+		local h = harness()
+		addCompany(h, A, PLOT_1, 4)
+		local h2 = harness()
+		addCompany(h2, A, PLOT_1, 4)
+		local seen, expected = {}, {}
+		for n = 1, 12 do
+			local roll = nextRoll()
+			h.roll = roll
+			local ok, visitId = (h.npc :: any):_arrive(A, PLOT_1, n, nil)
+			expect.truthy(ok)
+			local visit = runUntilAny(h, visitId, { "WalkingToTree", "Departing" }, 100)
+			table.insert(seen, { visit.decision, visit.salePrice })
+			h.npc:resetForTest(A)
+
+			local refId = "ref:" .. n
+			expect.truthy(h2.service:npcArrive(A, refId, n))
+			local picked, result = h2.service:npcDecide(A, refId, n, roll)
+			if picked then
+				table.insert(expected, { "Reserved", result.salePrice })
+				h2.service:npcCancel(A, refId, result.placementId)
+			else
+				table.insert(expected, { tostring(result), nil })
+			end
+			h2.service:npcDepart(A, refId)
+		end
+		for index = 1, 12 do
+			expect.equal(seen[index][1], expected[index][1])
+			expect.equal(seen[index][2], expected[index][2])
+		end
+	end)
+
+	t.test("browse time leaves review and patience clocks alone", function()
+		-- (a) A hired Cashier serves 3 s after the customer reaches the counter.
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 3)
+		local visitId = spawn(h, A, 8)
+		local visit = runUntil(h, visitId, "WaitingAtCar", 200)
+		local order = state.customerOrders[tostring(visit.orderNumber)]
+		expect.truthy(order ~= nil)
+		expect.truthy(order.queueSeconds <= Npc.CashierCheckoutSeconds + 1)
+
+		-- (b) Without a Cashier the walk-out comes exactly at queuedAt + queuePatience.
+		local h2 = harness()
+		local state2 = addCompany(h2, A, PLOT_1, 3)
+		state2.staff.Cashier = 0
+		local second = spawn(h2, A, 8)
+		runUntil(h2, second, "Queued", 200)
+		local record = internal(h2, second)
+		local deadline = record.queuedAt + record.queuePatience
+		local walkedOutAt = nil
+		for _ = 1, 1000 do
+			h2.ticks += 1
+			h2.npc:tick()
+			if stateOf(h2, second) == "WalkingOut" then
+				walkedOutAt = h2.ticks / 5
+				break
+			end
+		end
+		expect.truthy(walkedOutAt ~= nil)
+		expect.truthy(walkedOutAt >= deadline - 1e-6)
+		expect.truthy(walkedOutAt <= deadline + 0.2 + 1e-6)
+	end)
+
+	t.test("no pick browses then walks out", function()
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 3)
+		local visitId = spawn(h, A, 5)
+		local visit = nil
+		for _ = 1, 500 do
+			h.ticks += 1
+			h.npc:tick()
+			expect.equal(next(state.reservations), nil)
+			visit = visitOf(h, visitId)
+			if visit == nil or visit.state == "Departing" then
+				break
+			end
+		end
+		expect.truthy(visit ~= nil and visit.state == "Departing")
+		expect.equal(visit.browse.planned, 3)
+		expect.equal(#visit.browse.looks, 3)
+		local n = #visit.history
+		expect.equal(visit.history[n - 2], "Browsing")
+		expect.equal(visit.history[n - 1], "WalkingOut")
+		expect.equal(visit.history[n], "Departing")
+	end)
+
+	t.test("one tree is one stop, a vanished tree none", function()
+		local h = harness()
+		addCompany(h, A, PLOT_1, 1)
+		local visitId = spawn(h, A, 8)
+		local visit = runUntil(h, visitId, "WalkingToTree", 100)
+		expect.equal(visit.browse.planned, 1)
+		expect.equal(#visit.browse.looks, 1)
+		expect.equal(visit.browse.looks[1].placementId, "douglas_1")
+
+		local h2 = harness()
+		local state2 = addCompany(h2, A, PLOT_1, 1)
+		local second = spawn(h2, A, 8)
+		runUntil(h2, second, "WalkingIn", 10)
+		state2.layout.placements.douglas_1 = nil
+		local gone = runUntilAny(h2, second, { "WalkingOut", "Departing" }, 30)
+		expect.equal(gone.browse.planned, 0)
+		local index = table.find(gone.history, "Browsing") :: number
+		expect.truthy(index ~= nil)
+		expect.equal(gone.history[index + 1], "WalkingOut")
+	end)
+
+	t.test("a stuck browse leg snaps and goes on", function()
+		local h = harness(nil, true)
+		addCompany(h, A, PLOT_1, 3)
+		local visitId = spawn(h, A, 8)
+		local entered = runUntil(h, visitId, "Browsing", 30)
+		local snapsBefore = entered.snaps
+		expect.equal(snapsBefore, 1)
+		expect.equal(#entered.browse.looks, 0)
+		run(h, Npc.BrowseLegTimeoutSeconds + 0.2)
+		local visit = visitOf(h, visitId)
+		expect.equal(visit.state, "Browsing")
+		expect.truthy(#visit.browse.looks >= 1)
+		expect.equal(visit.browse.looks[1].snapped, true)
+		expect.equal(visit.snaps, snapsBefore + 1)
+		local left = false
+		for _ = 1, math.floor((Npc.BrowseMaxSeconds - Npc.BrowseLegTimeoutSeconds - 0.2) * 5) do
+			h.ticks += 1
+			h.npc:tick()
+			if stateOf(h, visitId) ~= "Browsing" then
+				left = true
+				break
+			end
+		end
+		expect.truthy(left)
 	end)
 end

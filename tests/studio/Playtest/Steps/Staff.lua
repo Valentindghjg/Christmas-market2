@@ -190,9 +190,17 @@ return function(ctx: any)
 		local served = poll(function()
 			assertPlayerAway()
 			return snap(S.userId).sales >= before.sales + 2
-		end, 90)
+		end, 90 + GameConfig.Customers.Npc.BrowseMaxSeconds)
 		local after = snap(S.userId)
-		check(served, string.format("S sales %d -> %d within 90 s, expected +2", before.sales, after.sales))
+		check(
+			served,
+			string.format(
+				"S sales %d -> %d within %d s, expected +2",
+				before.sales,
+				after.sales,
+				90 + GameConfig.Customers.Npc.BrowseMaxSeconds
+			)
+		)
 		check(after.sales == before.sales + 2, "S sold more than the two customers")
 		check(
 			after.walkedOutCustomers == before.walkedOutCustomers,
@@ -291,8 +299,14 @@ return function(ctx: any)
 				end
 			end
 			return true
-		end, 90)
-		check(sold, "the Cashier did not sell to the customer within 90 s")
+		end, 90 + GameConfig.Customers.Npc.BrowseMaxSeconds)
+		check(
+			sold,
+			string.format(
+				"the Cashier did not sell to the customer within %d s",
+				90 + GameConfig.Customers.Npc.BrowseMaxSeconds
+			)
+		)
 		noteSold(before, afterSale)
 		local loaded = poll(function()
 			local snapshot = snap(S.userId)

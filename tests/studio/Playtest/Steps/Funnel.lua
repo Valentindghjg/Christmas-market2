@@ -5,6 +5,7 @@
 -- reads the funnel calls from the hook's `funnelLog` (the real AnalyticsService is not readable).
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
+	local GameConfig = ctx.GameConfig
 	local R = ctx.R
 	local addStep = ctx.addStep
 	local advance = ctx.advance
@@ -85,7 +86,13 @@ return function(ctx: any)
 		placeOne(R.userId, data.bay)
 		awaitOnboarding(7, "after stocking")
 		npcVisit(8)
-		check(poll(checkingOutOnPlot, 120), "no customer CheckingOut on the plot within 120 s")
+		check(
+			poll(checkingOutOnPlot, 120 + GameConfig.Customers.Npc.BrowseMaxSeconds),
+			string.format(
+				"no customer CheckingOut on the plot within %d s",
+				120 + GameConfig.Customers.Npc.BrowseMaxSeconds
+			)
+		)
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
 		awaitOnboarding(9, "after the sale")

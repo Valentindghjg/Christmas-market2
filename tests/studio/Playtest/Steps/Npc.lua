@@ -1,5 +1,5 @@
 --!strict
--- Playtest steps 37-40 and 78 (full mode) and their helpers: walking customers (CM2-N1). Since
+-- Playtest steps 37-40, 78, 83 and 84 (full mode) and their helpers: walking customers (CM2-N1). Since
 -- CM2-N2 the player checks out the customer at the counter by prompt (serveCounter).
 -- Installed by RunPlaytest.execute (CM2-RF).
 -- Step details (moved from docs/TEST_PLAN.md, CM2-FAST):
@@ -9,7 +9,8 @@
 -- replaces the `VisitCar_`, the avatar waits within 3 studs of its door; after a player loads the
 -- tree the NPC is gone within 5 s; sales +3 and nothing left), `38 NPC_GIVE_UP` (profile 5 walks
 -- out (every species on R's lot at its maximum price during this part, restored after; CM2-SALE2
--- A1): Browsing, WalkingOut, Departing, visits +1, abandoned +1; profile 8 gives up while carrying:
+-- A1): Browsing, WalkingOut, Departing within 90 s, its browse looks at >= 2 trees (2 Douglas
+-- shown) with no snapped look (CM2-BROWSE), visits +1, abandoned +1; profile 8 gives up while carrying:
 -- the tree is unreserved and visible within 3 s, sales unchanged), `39 NPC_REJOIN_CLEANUP` (a
 -- rejoin removes the reserved customer, its car and the reservation within 5 s; no stray Humanoid),
 -- `40 NPC_REAL_ARRIVAL` (CM2-N1 fix round 1: with 2 Douglas Medium shown, `npcNextArrival {userId,
@@ -18,7 +19,15 @@
 -- `78 NPC_ONE_SPACE` (CM2-PARK: R on parking tier 1 shows Parking_1, CarPark_DriveL (no DriveR),
 -- sign and lamps, lamp heads with NightLight; while customer 8 holds space 1 the live car 20 is held (npcSnapshot
 -- `held`), no second visit; once 8 is loaded, 20 arrives on space 1 within 12 s, the hold ends,
--- drive-pasts unchanged; R back on tier 4, also on failure)
+-- drive-pasts unchanged; R back on tier 4, also on failure), `83 NPC_BROWSE` (CM2-BROWSE: with 4
+-- Douglas shown and NPC/player collision groups non-collidable, customer 8 past Browsing within
+-- 90 s planned 2-4 stops, looked at each once (distinct), the chosen tree last, every look within
+-- ArriveRadius + 0.5 studs of its spot and not snapped, 0 snaps), `84 NPC_BROWSE_PERF`
+-- (CM2-BROWSE: with 12 Douglas shown, 4 real customers on R's plot (8, 20, 32, 8) and
+-- `npcLoadTest {seconds = 20, staff = false}` on plots 2-6 (24 NPCs): serverOk (<= 16 ms), 0 load
+-- snaps, 0 load NPCs left, R's 4 visits still live and no customer snap meanwhile)
+-- Waits that cover a spawned customer passing Browsing add `Npc.BrowseMaxSeconds` (CM2-BROWSE);
+-- step 37's 150-s wave deadline stays.
 -- Step 37 first checks that each plot's `StarterSalesTent` lies within KeepClear `Stand` ± 0.5
 -- (AABB over every part's corners) and is lot-aligned (±1°), with every part in `LotStructure`, and
 -- that the player's character parts are in `PlayerCharacter`; a snap FAIL lists the visit's
@@ -463,20 +472,28 @@ return function(ctx: any)
 		local okA, errA = pcall(function()
 			local first = npcVisit(5)
 			local history: { string } = {}
+			local browse: any = nil
 			local goneFirst = poll(function()
 				local customer = findNpc(npcSnapshot(), first)
 				if customer then
 					history = customer.history
+					browse = customer.browse
 					return false
 				end
 				return true
-			end, 45)
-			check(goneFirst, first .. " still present after 45 s")
+			end, 90)
+			check(goneFirst, first .. " still present after 90 s")
 			local n = #history
 			check(
 				n >= 3 and history[n - 2] == "Browsing" and history[n - 1] == "WalkingOut" and history[n] == "Departing",
 				first .. " history " .. table.concat(history, ">")
 			)
+			-- CM2-BROWSE: the no-pick customer looks at the shown Douglas before walking out.
+			local looks = if type(browse) == "table" and type(browse.looks) == "table" then browse.looks else {}
+			check(#looks >= 2, string.format("%s looked at %d tree(s), expected >= 2", first, #looks))
+			for _, look in looks do
+				check(look.snapped ~= true, first .. " snapped to browse stop " .. tostring(look.placementId))
+			end
 			afterFirst = snap(R.userId)
 			check(
 				afterFirst.customerVisits == startSnap.customerVisits + 1,
@@ -512,7 +529,7 @@ return function(ctx: any)
 				return true
 			end
 			return false
-		end, 60)
+		end, 60 + GameConfig.Customers.Npc.BrowseMaxSeconds)
 		check(carrying, second .. " never reached PickingUp or WalkingToQueue")
 		call("npcGiveUp", second)
 		local released = poll(function()
@@ -544,7 +561,7 @@ return function(ctx: any)
 		local reserved = poll(function()
 			local customer = findNpc(npcSnapshot(), visitId)
 			return customer ~= nil and NPC_RESERVED_STATES[customer.state] == true
-		end, 60)
+		end, 60 + GameConfig.Customers.Npc.BrowseMaxSeconds)
 		check(reserved, visitId .. " never reserved its tree")
 		rejoin(R.userId)
 		local clean = poll(function()
@@ -602,8 +619,11 @@ return function(ctx: any)
 			customer = findNpc(npcSnapshot(), id)
 			check(customer ~= nil, id .. " vanished before WaitingAtCar")
 			return customer.state == "WaitingAtCar"
-		end, 150)
-		check(waiting, id .. " not WaitingAtCar within 150 s")
+		end, 150 + GameConfig.Customers.Npc.BrowseMaxSeconds)
+		check(
+			waiting,
+			string.format("%s not WaitingAtCar within %d s", id, 150 + GameConfig.Customers.Npc.BrowseMaxSeconds)
+		)
 		local history = table.concat(customer.history, ">")
 		check(#customer.history == #NPC_FULL_PATH, id .. " history " .. history)
 		for index, state in NPC_FULL_PATH do
@@ -675,8 +695,11 @@ return function(ctx: any)
 				customer = findNpc(npcSnapshot(), first)
 				check(customer ~= nil, first .. " vanished before WaitingAtCar")
 				return customer.state == "WaitingAtCar"
-			end, 150)
-			check(waiting, first .. " not WaitingAtCar within 150 s")
+			end, 150 + GameConfig.Customers.Npc.BrowseMaxSeconds)
+			check(
+				waiting,
+				string.format("%s not WaitingAtCar within %d s", first, 150 + GameConfig.Customers.Npc.BrowseMaxSeconds)
+			)
 			loadAndAwaitDeparture(first, customer.orderNumber)
 			local arrived = poll(function()
 				for _, visit in npcSnapshot().visits do
@@ -700,6 +723,110 @@ return function(ctx: any)
 		return "one space: car 2 held, entered after car 1 left, no drive-past"
 	end
 	addStep("78", "NPC_ONE_SPACE", { "03" }, withNpcCleanup(npcOneSpaceStep))
+
+	-- CM2-BROWSE: states a visit passes before it browses.
+	local BEFORE_BROWSE = { Arriving = true, WalkingIn = true, Browsing = true }
+
+	-- CM2-BROWSE: a buying customer strolls past 2-4 displayed trees and buys the last one.
+	local function npcBrowseStep(): string?
+		ensureDouglas(4)
+		local groups = Customers.Npc.CollisionGroups
+		check(
+			game:GetService("PhysicsService"):CollisionGroupsAreCollidable(groups.Npc, groups.Player) == false,
+			groups.Npc .. " and " .. groups.Player .. " collide"
+		)
+		local visitId = npcVisit(8)
+		local customer: any = nil
+		local past = poll(function()
+			customer = findNpc(npcSnapshot(), visitId)
+			check(customer ~= nil, visitId .. " vanished while browsing")
+			return not BEFORE_BROWSE[customer.state]
+		end, 90)
+		check(past, string.format("%s still %s after 90 s", visitId, tostring(customer and customer.state)))
+		local browse = customer.browse
+		check(type(browse) == "table" and type(browse.looks) == "table", visitId .. " snapshot has no browse")
+		local planned = browse.planned
+		check(
+			type(planned) == "number" and planned >= 2 and planned <= 4,
+			string.format("%s planned %s stops, expected 2-4", visitId, tostring(planned))
+		)
+		local looks = browse.looks
+		check(#looks == planned, string.format("%s looked at %d of %d stops", visitId, #looks, planned))
+		local seen: { [string]: boolean } = {}
+		local limit = Customers.Npc.ArriveRadius + 0.5
+		for index, look in looks do
+			check(not seen[look.placementId], visitId .. " looked at " .. tostring(look.placementId) .. " twice")
+			seen[look.placementId] = true
+			check(look.snapped ~= true, string.format("%s snapped to stop %d (%s)", visitId, index, look.placementId))
+			check(
+				type(look.distance) == "number" and look.distance <= limit,
+				string.format(
+					"%s stop %d (%s) looked from %s studs, limit %.1f",
+					visitId,
+					index,
+					look.placementId,
+					tostring(look.distance),
+					limit
+				)
+			)
+		end
+		check(
+			looks[#looks].placementId == customer.placementId,
+			string.format(
+				"%s last look %s, chosen %s",
+				visitId,
+				tostring(looks[#looks].placementId),
+				tostring(customer.placementId)
+			)
+		)
+		check(customer.snaps == 0, visitId .. " snapped " .. customer.snaps .. " time(s): " .. snapLogOf(visitId))
+		return string.format("browse buy: %d stops, chosen last", planned)
+	end
+	addStep("83", "NPC_BROWSE", { "03" }, withNpcCleanup(npcBrowseStep))
+
+	-- CM2-BROWSE: 4 browsing customers on R's plot plus load NPCs on the other plots (24 in all)
+	-- keep the server work within budget.
+	local function npcBrowsePerfStep(): string?
+		ensureDouglas(12)
+		local snapsBefore = npcSnapshot().customerSnaps
+		local ids: { string } = {}
+		for _, profile in { 8, 20, 32, 8 } do
+			table.insert(ids, npcVisit(profile))
+		end
+		local result = call("npcLoadTest", { seconds = 20, staff = false })
+		local detail = string.format(
+			"spawned %d, peak %d, snaps %d, left %d, server worst %.1f ms (gate 16)",
+			result.spawned,
+			result.peakLive,
+			result.snaps,
+			result.left,
+			result.serverWorstMs
+		)
+		check(result.serverOk, "server frame work above 16 ms | " .. detail)
+		check(result.snaps == 0, "load NPCs snapped | " .. detail)
+		check(result.left == 0, "load NPCs left over | " .. detail)
+		local after = npcSnapshot()
+		for _, visitId in ids do
+			check(findNpc(after, visitId) ~= nil, visitId .. " gone after the load test | " .. detail)
+		end
+		if after.customerSnaps ~= snapsBefore then
+			local logs: { string } = {}
+			for _, visitId in ids do
+				table.insert(logs, visitId .. ": " .. snapLogOf(visitId))
+			end
+			error(
+				string.format(
+					"customer snaps %d -> %d | %s",
+					snapsBefore,
+					after.customerSnaps,
+					table.concat(logs, "; ")
+				),
+				0
+			)
+		end
+		return string.format("browse perf: worst %.1f ms, peak %d", result.serverWorstMs, result.peakLive)
+	end
+	addStep("84", "NPC_BROWSE_PERF", { "03" }, withNpcCleanup(npcBrowsePerfStep))
 
 	-- CM2-N2: step 41 (Steps/Checkout.lua) uses these.
 	ctx.npcVisit = npcVisit
