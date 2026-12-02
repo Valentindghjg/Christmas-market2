@@ -73,10 +73,33 @@ local ICON_KEYS = {
 	"info",
 }
 
+-- The illustrated icons cut by tools/ui/cut_raw.py (CM2-UIREF-ICONS).
+local ART_NAMES = {
+	"art_arrow_left",
+	"art_arrow_right",
+	"art_emblem_save",
+	"art_icon_cash",
+	"art_icon_reputation",
+	"art_tab_analytics",
+	"art_tab_catalog",
+	"art_tab_employees",
+	"art_tab_land",
+	"art_tab_pricing",
+	"art_tab_supplier",
+	"art_tile_decorate",
+	"art_tile_gamepass",
+	"art_tile_layout",
+	"art_tile_quests",
+	"art_tile_shop",
+}
+
 function Pipeline.requiredNames(): { string }
 	local names = table.clone(FIXED_NAMES)
 	for _, key in ipairs(ICON_KEYS) do
 		table.insert(names, "icon_" .. key)
+	end
+	for _, name in ipairs(ART_NAMES) do
+		table.insert(names, name)
 	end
 	table.sort(names)
 	return names
@@ -258,7 +281,7 @@ function Pipeline.upload(ctx: any, options: any): (any, string?, string?)
 			"UI v2 " .. name,
 			"CM2 UI " .. name,
 			bytes,
-			{ assetType = "Decal", fileName = piece.file, contentType = "image/png" }
+			{ assetType = "Decal", fileName = string.match(piece.file, "[^/]+$"), contentType = "image/png" }
 		)
 		if decalId == nil then
 			return counts, code, string.format("%s: %s", name, tostring(detail))

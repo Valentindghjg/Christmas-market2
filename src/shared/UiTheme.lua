@@ -487,6 +487,39 @@ UiTheme.LotManagerTabs = {
 	{ id = "Land", labelKey = "land", module = "LandTab", icon = "land" },
 } :: { TabDef }
 
+-- CM2-UIREF-ICONS: icon name (as passed to UiKit icons) -> the owner's illustrated piece (UiAssets name).
+UiTheme.ArtIcons = {
+	shop = "art_tile_shop",
+	quests = "art_tile_quests",
+	gift = "art_tile_gamepass",
+	layout = "art_tile_layout",
+	decorate = "art_tile_decorate",
+	supplier = "art_tab_supplier",
+	catalog = "art_tab_catalog",
+	pricing = "art_tab_pricing",
+	employees = "art_tab_employees",
+	land = "art_tab_land",
+	analytics = "art_tab_analytics",
+	emblem = "art_emblem_save",
+	cash = "art_icon_cash",
+	reputation = "art_icon_reputation",
+	arrowleft = "art_arrow_left",
+	arrowright = "art_arrow_right",
+} :: { [string]: string }
+
+-- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
+UiTheme.IconFallback = {
+	layout = "row",
+	decorate = "decor",
+	emblem = "tree",
+	catalog = "tree",
+} :: { [string]: string }
+
+-- The art piece (nil without art) and the tinted piece name for an icon name.
+function UiTheme.iconPieces(name: string): (string?, string)
+	return UiTheme.ArtIcons[name], "icon_" .. (UiTheme.IconFallback[name] or name)
+end
+
 -- CM2-UIOPEN: the tab id a Studio test hook names (case-insensitive); empty or missing means the first
 -- tab (Tree Supplier), an unknown name gives nil.
 function UiTheme.lotManagerTabId(name: any): string?

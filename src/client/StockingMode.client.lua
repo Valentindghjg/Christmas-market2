@@ -905,7 +905,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt,
 end)
 
 -- CM2-UIREF-HUD: the Layout tile (key L) starts stocking mode on the lowest own bay that has trees to place.
-local layoutTile = UiKit.addActionTile("LayoutTile", "layoutTile", 10, "row", Enum.KeyCode.L)
+local layoutTile = UiKit.addActionTile("LayoutTile", "layoutTile", 10, "layout", Enum.KeyCode.L)
 
 local function firstStockPrompt(): ProximityPrompt?
 	local plot = plotModel(player:GetAttribute("PlotId"))

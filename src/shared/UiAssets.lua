@@ -13,6 +13,22 @@ UiAssets.Scale = 4
 UiAssets.Enabled = true
 
 UiAssets.Pieces = {
+	art_arrow_left = { id = 80577464113661, size = { 64, 64 }, tint = false },
+	art_arrow_right = { id = 128809438972834, size = { 64, 64 }, tint = false },
+	art_emblem_save = { id = 103019240233352, size = { 64, 64 }, tint = false },
+	art_icon_cash = { id = 103032518217200, size = { 64, 64 }, tint = false },
+	art_icon_reputation = { id = 73806760789208, size = { 64, 64 }, tint = false },
+	art_tab_analytics = { id = 105231814295481, size = { 64, 64 }, tint = false },
+	art_tab_catalog = { id = 80100142290336, size = { 64, 64 }, tint = false },
+	art_tab_employees = { id = 73849080135632, size = { 64, 64 }, tint = false },
+	art_tab_land = { id = 105780954318550, size = { 64, 64 }, tint = false },
+	art_tab_pricing = { id = 71788609740571, size = { 64, 64 }, tint = false },
+	art_tab_supplier = { id = 135408760101457, size = { 64, 64 }, tint = false },
+	art_tile_decorate = { id = 133560522721341, size = { 64, 64 }, tint = false },
+	art_tile_gamepass = { id = 133828047500434, size = { 64, 64 }, tint = false },
+	art_tile_layout = { id = 116744395340206, size = { 64, 64 }, tint = false },
+	art_tile_quests = { id = 85969775891188, size = { 64, 64 }, tint = false },
+	art_tile_shop = { id = 99811221314539, size = { 64, 64 }, tint = false },
 	badge_round_white = { id = 93530136771580, size = { 40, 40 }, slice = { 80, 80, 80, 80 }, tint = true },
 	badge_white = { id = 129688406640972, size = { 40, 40 }, slice = { 48, 48, 112, 112 }, tint = true },
 	btn_close = { id = 110135403426879, size = { 64, 56 }, slice = { 64, 56, 192, 152 }, tint = false },

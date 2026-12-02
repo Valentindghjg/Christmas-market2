@@ -1318,6 +1318,26 @@ return function(t)
 		end
 	end)
 
+	-- CM2-UIREF-ICONS: art piece and tinted fallback per icon name.
+	t.test("iconPieces", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		local art, tinted = UiTheme.iconPieces("shop")
+		expect.equal(art, "art_tile_shop")
+		expect.equal(tinted, "icon_shop")
+		art, tinted = UiTheme.iconPieces("layout")
+		expect.equal(art, "art_tile_layout")
+		expect.equal(tinted, "icon_row")
+		art, tinted = UiTheme.iconPieces("emblem")
+		expect.equal(art, "art_emblem_save")
+		expect.equal(tinted, "icon_tree")
+		art, tinted = UiTheme.iconPieces("close")
+		expect.equal(art, nil)
+		expect.equal(tinted, "icon_close")
+		for name, key in pairs(UiTheme.IconFallback) do
+			expect.truthy(UiAssets.Pieces["icon_" .. key] ~= nil, name)
+		end
+	end)
+
 	t.test("icon sizes fit a 44 px control", function()
 		local icon = UiTheme.Icon
 		expect.truthy(icon.top + 6 + 16 <= UiTheme.MinTouch)

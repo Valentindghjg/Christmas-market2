@@ -476,6 +476,8 @@ local function buildScreen(withBack: boolean): Parts
 	addStroke(number, math.max(UiTheme.Skin.textOutline, px(TEXT_STROKE)))
 	local prev = cardButton(gui, "Prev", localized("plotPickerPrev"))
 	local nextButton = cardButton(gui, "Next", localized("plotPickerNext"))
+	UiKit.setArtImage(prev, "arrowleft")
+	UiKit.setArtImage(nextButton, "arrowright")
 
 	local card = Instance.new("Frame")
 	card.Name = "Card"

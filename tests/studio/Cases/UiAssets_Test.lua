@@ -83,6 +83,21 @@ return function(t)
 		end
 	end)
 
+	-- CM2-UIREF-ICONS: the owner's illustrated icons.
+	t.test("art pieces", function()
+		local UiTheme = require(Shared:WaitForChild("UiTheme"))
+		local count = 0
+		for name, art in pairs(UiTheme.ArtIcons) do
+			local piece = UiAssets.Pieces[art]
+			expect.truthy(piece, name)
+			expect.equal(piece.tint, false)
+			expect.equal(piece.size[1], 64)
+			expect.equal(piece.size[2], 64)
+			count += 1
+		end
+		expect.equal(count, 16)
+	end)
+
 	t.test("slices fit", function()
 		for name, piece in pairs(UiAssets.Pieces) do
 			local slice = piece.slice

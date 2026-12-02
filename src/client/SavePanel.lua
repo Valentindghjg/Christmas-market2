@@ -160,7 +160,7 @@ local function clearFirstEmblem(ui: Parts)
 end
 
 local function addFirstEmblem(ui: Parts, size: number, anchorY: number, y: number)
-	local badge = UiKit.iconBadge(ui.first, "tree", size, "Red", "Gold")
+	local badge = UiKit.iconBadge(ui.first, "emblem", size, "Red", "Gold")
 	badge.Name = "Emblem"
 	badge.AnchorPoint = Vector2.new(0.5, anchorY)
 	badge.Position = UDim2.new(0.5, 0, 0, y)
@@ -466,7 +466,7 @@ local function buildCard(current: Session, row: any, order: number, selected: bo
 	card.Parent = current.ui.cards
 	UiKit.card(card)
 
-	local emblem = UiKit.iconBadge(card, "tree", sizes.emblem, "Red", "Gold")
+	local emblem = UiKit.iconBadge(card, "emblem", sizes.emblem, "Red", "Gold")
 	emblem.Name = "Emblem"
 	emblem.Position = UDim2.fromOffset(pad, pad)
 

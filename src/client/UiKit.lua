@@ -953,8 +953,17 @@ end
 
 local iconBound: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
-local function iconContent(name: string): string?
-	return UiSkins.content("icon_" .. name)
+-- The content of an icon and whether it is the owner's illustrated art (true; CM2-UIREF-ICONS) or the tinted v2
+-- piece (false). Art wins once it is ready; nil while nothing is ready.
+local function iconContent(name: string): (string?, boolean)
+	local art, tinted = UiTheme.iconPieces(name)
+	if art ~= nil then
+		local artContent = UiSkins.content(art)
+		if artContent ~= nil then
+			return artContent, true
+		end
+	end
+	return UiSkins.content(tinted), false
 end
 
 local function iconImage(parent: GuiObject, size: number, content: string, color: Color3): ImageLabel
@@ -983,7 +992,7 @@ local function iconImage(parent: GuiObject, size: number, content: string, color
 end
 
 -- A round badge fill behind an icon: the tinted white badge image, or a round Frame in the colour until it is ready.
-local function badgeBack(badge: GuiObject, color: Color3)
+local function badgeBack(badge: GuiObject, color: Color3): Frame
 	local found = badge:FindFirstChild("Back")
 	local back: Frame
 	if found and found:IsA("Frame") then
@@ -1003,6 +1012,7 @@ local function badgeBack(badge: GuiObject, color: Color3)
 	end
 	back.BackgroundColor3 = color
 	skinWith(back, "badge_round_white", color, nil)
+	return back
 end
 
 local function removeIconParts(target: GuiObject)
@@ -1019,7 +1029,7 @@ local function layoutIcon(target: GuiObject)
 	if type(name) ~= "string" then
 		return
 	end
-	local content = iconContent(name)
+	local content, isArt = iconContent(name)
 	if not content then
 		-- Not ready: no icon and no extra padding.
 		removeIconParts(target)
@@ -1103,8 +1113,14 @@ local function layoutIcon(target: GuiObject)
 		end
 		badge.BackgroundColor3 = badgeColor
 		badge.Size = UDim2.fromOffset(occupied, occupied)
-		badgeBack(badge, badgeColor)
-		local icon = iconImage(badge, size - 4, content, iconColor)
+		local back = badgeBack(badge, badgeColor)
+		back.Visible = not isArt
+		local icon = iconImage(
+			badge,
+			if isArt then occupied else size - 4,
+			content,
+			if isArt then Color3.new(1, 1, 1) else iconColor
+		)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		holder = badge
@@ -1113,7 +1129,7 @@ local function layoutIcon(target: GuiObject)
 		if strayBadge then
 			strayBadge:Destroy()
 		end
-		holder = iconImage(target, size, content, iconColor)
+		holder = iconImage(target, size, content, if isArt then Color3.new(1, 1, 1) else iconColor)
 	end
 	if centered then
 		holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1172,6 +1188,61 @@ function UiKit.setIconAccent(target: TextLabel | TextButton, on: boolean)
 	layoutIcon(target)
 end
 
+local artBound: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function applyArtImage(target: TextButton)
+	local name = target:GetAttribute("ArtImageName")
+	local art = if type(name) == "string" then UiTheme.ArtIcons[name] else nil
+	local content = if art ~= nil then UiSkins.content(art) else nil
+	local found = target:FindFirstChild("ArtImage")
+	if content == nil then
+		if found then
+			found:Destroy()
+		end
+		setTextShown(target, true)
+		return
+	end
+	local image: ImageLabel
+	if found and found:IsA("ImageLabel") then
+		image = found
+	else
+		if found then
+			found:Destroy()
+		end
+		image = Instance.new("ImageLabel")
+		image.Name = "ArtImage"
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Size = UDim2.new(1, -8, 1, -8)
+		image.AnchorPoint = Vector2.new(0.5, 0.5)
+		image.Position = UDim2.fromScale(0.5, 0.5)
+		image.ZIndex = zLayer.icon
+		image.Active = false
+		image.Interactable = false
+		image.Parent = target
+	end
+	image.Image = content
+	image.ImageColor3 = Color3.new(1, 1, 1)
+	setTextShown(target, false)
+end
+
+-- CM2-UIREF-ICONS: puts the owner's illustrated art (UiTheme.ArtIcons[name]) over a text button once it is ready and
+-- hides the button's text (an arrow glyph); until then the button keeps its text. The button's size never changes.
+-- Idempotent.
+function UiKit.setArtImage(target: TextButton, name: string)
+	target:SetAttribute("ArtImageName", name)
+	if not artBound[target] then
+		artBound[target] = true
+		UiSkins.onReady(function()
+			if target.Parent ~= nil then
+				applyArtImage(target)
+			end
+		end)
+	end
+	applyArtImage(target)
+end
+
 -- Removes an icon and gives the padding back.
 local function clearIcon(target: GuiObject)
 	if target:GetAttribute("IconName") == nil then
@@ -1214,11 +1285,17 @@ function UiKit.iconBadge(parent: GuiObject, name: string, px: number, fill: stri
 	badge.Size = UDim2.fromOffset(px, px)
 	badge.ZIndex = zLayer.icon
 	badge.Parent = parent
-	badgeBack(badge, colors[fill] or colors.Sand)
+	local back = badgeBack(badge, colors[fill] or colors.Sand)
 	local function build()
-		local content = iconContent(name)
+		local content, isArt = iconContent(name)
 		if content and badge.Parent ~= nil then
-			local icon = iconImage(badge, px - 10, content, colors[iconColor or "Cream"] or colors.Cream)
+			back.Visible = not isArt
+			local icon = iconImage(
+				badge,
+				if isArt then px else px - 10,
+				content,
+				if isArt then Color3.new(1, 1, 1) else colors[iconColor or "Cream"] or colors.Cream
+			)
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.5)
 		end

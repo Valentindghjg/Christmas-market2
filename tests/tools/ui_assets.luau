@@ -243,6 +243,35 @@ test("generate is deterministic", function()
 	fs.removeDir(TMP)
 end)
 
+test("art pieces are required", function()
+	local names = Pipeline.requiredNames()
+	eq(#names, 70)
+	local have = {}
+	for _, name in ipairs(names) do
+		have[name] = true
+	end
+	for _, name in ipairs({
+		"art_tile_shop",
+		"art_tile_quests",
+		"art_tile_gamepass",
+		"art_tile_layout",
+		"art_tile_decorate",
+		"art_tab_supplier",
+		"art_tab_catalog",
+		"art_tab_pricing",
+		"art_tab_employees",
+		"art_tab_land",
+		"art_tab_analytics",
+		"art_emblem_save",
+		"art_icon_cash",
+		"art_icon_reputation",
+		"art_arrow_left",
+		"art_arrow_right",
+	}) do
+		truthy(have[name], name)
+	end
+end)
+
 test("the committed manifest passes check", function()
 	local problems = Pipeline.check("assets/ui")
 	eq(#problems, 0, table.concat(problems, "; "))

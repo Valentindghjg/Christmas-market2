@@ -1,0 +1,255 @@
+"""Cuts the owner's illustrated icon sheets (assets/ui/raw, not committed) into assets/ui/png/art/*.png.
+
+Run from the repository root:  python tools/ui/cut_raw.py
+Python 3.12 + Pillow. Deterministic: the same sheets always give the same PNGs and manifest.
+Exit 1 with CUT_RAW_MISSING <file> or CUT_CELL_EMPTY <file> r<r>c<c>.
+"""
+
+import json
+import math
+import os
+import sys
+from collections import deque
+
+from PIL import Image
+
+ROOT = os.getcwd()
+RAW_DIR = os.path.join(ROOT, "assets", "ui", "raw")
+OUT_DIR = os.path.join(ROOT, "assets", "ui", "png", "art")
+MANIFEST = os.path.join(ROOT, "assets", "ui", "manifest.json")
+
+ART_SOURCE = (
+    "Owner's own images, ChatGPT image tool, 2026-12-01, own motifs "
+    "(assets/ui/raw, not committed); cut by tools/ui/cut_raw.py"
+)
+
+CANVAS = 256
+FIT = 240
+MIN_COMPONENT = 5000
+
+# One row per raw sheet; names run row by row. mirrors: extra piece = flipped copy of a stem.
+SOURCES = [
+    {
+        "file": "icon_sheet_1.png",
+        "cols": 5,
+        "rows": 3,
+        "low": 128,
+        "high": 235,
+        "names": [
+            "tile_shop", "tile_quests", "tile_gamepass", "tile_layout", "tile_decorate",
+            "tab_supplier", "tab_catalog", "tab_pricing", "tab_employees", "tab_land",
+            "tab_analytics", "emblem_save", "icon_cash", "icon_reputation", "arrow_left",
+        ],
+        "mirrors": {"arrow_right": "arrow_left"},
+    },
+]
+
+
+def pixels(image):
+    """Flat pixel list (getdata is deprecated from Pillow 13)."""
+    getter = getattr(image, "get_flattened_data", None) or image.getdata
+    return list(getter())
+
+
+def fail(message):
+    sys.stderr.write(message + "\n")
+    sys.exit(1)
+
+
+def remap_alpha(img, low, high):
+    lut = []
+    for a in range(256):
+        if a < low:
+            lut.append(0)
+        elif a >= high:
+            lut.append(255)
+        else:
+            lut.append(round((a - low) * 255 / (high - low)))
+    r, g, b, a = img.split()
+    return Image.merge("RGBA", (r, g, b, a.point(lut)))
+
+
+def components(alpha, width, height):
+    """4-connected components of alpha > 0. Returns (labels, sizes, centroid sums)."""
+    labels = [0] * (width * height)
+    sizes = [0]
+    sums = [(0, 0)]
+    count = 0
+    for start in range(width * height):
+        if alpha[start] == 0 or labels[start] != 0:
+            continue
+        count += 1
+        labels[start] = count
+        queue = deque([start])
+        size = 0
+        sx = 0
+        sy = 0
+        while queue:
+            p = queue.popleft()
+            y, x = divmod(p, width)
+            size += 1
+            sx += x
+            sy += y
+            if x > 0 and alpha[p - 1] != 0 and labels[p - 1] == 0:
+                labels[p - 1] = count
+                queue.append(p - 1)
+            if x < width - 1 and alpha[p + 1] != 0 and labels[p + 1] == 0:
+                labels[p + 1] = count
+                queue.append(p + 1)
+            if y > 0 and alpha[p - width] != 0 and labels[p - width] == 0:
+                labels[p - width] = count
+                queue.append(p - width)
+            if y < height - 1 and alpha[p + width] != 0 and labels[p + width] == 0:
+                labels[p + width] = count
+                queue.append(p + width)
+        sizes.append(size)
+        sums.append((sx, sy))
+    return labels, sizes, sums
+
+
+def bleed(img):
+    """Alpha-0 pixels take the RGB of the nearest alpha >= 128 pixel (multi-source BFS); alpha stays 0."""
+    width, height = img.size
+    px = pixels(img)
+    source = [-1] * (width * height)
+    queue = deque()
+    for p in range(width * height):
+        if px[p][3] >= 128:
+            source[p] = p
+            queue.append(p)
+    while queue:
+        p = queue.popleft()
+        y, x = divmod(p, width)
+        neighbours = []
+        if x > 0:
+            neighbours.append(p - 1)
+        if x < width - 1:
+            neighbours.append(p + 1)
+        if y > 0:
+            neighbours.append(p - width)
+        if y < height - 1:
+            neighbours.append(p + width)
+        for q in neighbours:
+            if source[q] == -1:
+                source[q] = source[p]
+                queue.append(q)
+    out = []
+    for p in range(width * height):
+        r, g, b, a = px[p]
+        if a == 0 and source[p] != -1:
+            sr, sg, sb, _ = px[source[p]]
+            out.append((sr, sg, sb, 0))
+        else:
+            out.append((r, g, b, a))
+    result = Image.new("RGBA", (width, height))
+    result.putdata(out)
+    return result
+
+
+def finish(piece):
+    """Steps (e) to (g) on a cleaned, eroded cell image."""
+    width, height = piece.size
+    bbox = piece.getchannel("A").getbbox()
+    cropped = piece.crop(bbox)
+    w, h = cropped.size
+    scale = FIT / max(w, h)
+    nw = max(1, round(w * scale))
+    nh = max(1, round(h * scale))
+    scaled = cropped.resize((nw, nh), Image.LANCZOS)
+    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    canvas.paste(scaled, ((CANVAS - nw) // 2, (CANVAS - nh) // 2))
+    r, g, b, a = canvas.split()
+    a = a.point([0 if v < 8 else v for v in range(256)])
+    canvas = Image.merge("RGBA", (r, g, b, a))
+    return bleed(canvas)
+
+
+def cut_source(source):
+    path = os.path.join(RAW_DIR, source["file"])
+    if not os.path.isfile(path):
+        fail("CUT_RAW_MISSING " + source["file"])
+    img = remap_alpha(Image.open(path).convert("RGBA"), source["low"], source["high"])
+    width, height = img.size
+    cols, rows = source["cols"], source["rows"]
+    alpha = pixels(img.getchannel("A"))
+    labels, sizes, sums = components(alpha, width, height)
+
+    best = {}
+    for label in range(1, len(sizes)):
+        cx = sums[label][0] / sizes[label]
+        cy = sums[label][1] / sizes[label]
+        cell = (math.floor(cy * rows / height), math.floor(cx * cols / width))
+        if sizes[label] < MIN_COMPONENT:
+            continue
+        if cell not in best or sizes[label] > sizes[best[cell]]:
+            best[cell] = label
+
+    px = pixels(img)
+    pieces = []
+    for index, stem in enumerate(source["names"]):
+        row, col = divmod(index, cols)
+        label = best.get((row, col))
+        if label is None:
+            fail("CUT_CELL_EMPTY %s r%dc%d" % (source["file"], row + 1, col + 1))
+        out = []
+        for p in range(width * height):
+            if labels[p] != label:
+                out.append((px[p][0], px[p][1], px[p][2], 0))
+                continue
+            y, x = divmod(p, width)
+            edge = (
+                x == 0
+                or x == width - 1
+                or y == 0
+                or y == height - 1
+                or labels[p - 1] != label
+                or labels[p + 1] != label
+                or labels[p - width] != label
+                or labels[p + width] != label
+            )
+            r, g, b, a = px[p]
+            out.append((r, g, b, 0 if edge else a))
+        cell_img = Image.new("RGBA", (width, height))
+        cell_img.putdata(out)
+        final = finish(cell_img)
+        pieces.append((stem, final, "%s r%dc%d" % (source["file"], row + 1, col + 1)))
+        for mirror, original in source.get("mirrors", {}).items():
+            if original == stem:
+                flipped = final.transpose(Image.FLIP_LEFT_RIGHT)
+                pieces.append((mirror, flipped, "%s r%dc%d mirrored" % (source["file"], row + 1, col + 1)))
+    return pieces
+
+
+def main():
+    pieces = []
+    for source in SOURCES:
+        pieces.extend(cut_source(source))
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    entries = []
+    for stem, image, origin in pieces:
+        image.save(os.path.join(OUT_DIR, stem + ".png"), optimize=True)
+        entries.append(
+            {
+                "name": "art_" + stem,
+                "file": "art/" + stem + ".png",
+                "logicalSize": [64, 64],
+                "pixelSize": [CANVAS, CANVAS],
+                "tint": False,
+                "source": origin,
+            }
+        )
+    entries.sort(key=lambda e: e["name"])
+
+    with open(MANIFEST, encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    kept = [p for p in manifest["pieces"] if not p["name"].startswith("art_")]
+    manifest["pieces"] = kept + entries
+    manifest["artSource"] = ART_SOURCE
+    with open(MANIFEST, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(manifest, handle, indent=1, ensure_ascii=False)
+        handle.write("\n")
+    print("[CUT] wrote %d pieces" % len(entries))
+
+
+main()
