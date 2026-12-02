@@ -776,8 +776,10 @@ local function isInteractive(button: GuiButton): boolean
 	return UiStyle.interactive(button.Active, button:GetAttribute("KitDisabled") == true)
 end
 
-local function bindInteraction(button: GuiButton)
-	button.InputBegan:Connect(function(input: InputObject)
+-- source (CM2-UIHALF): the object whose input drives the states of button (a tap area over a small tile).
+local function bindInteraction(button: GuiButton, source: GuiObject?)
+	local target = source or button
+	target.InputBegan:Connect(function(input: InputObject)
 		if not isInteractive(button) then
 			return
 		end
@@ -790,7 +792,7 @@ local function bindInteraction(button: GuiButton)
 			applyInteraction(button, "touchPress")
 		end
 	end)
-	button.InputEnded:Connect(function(input: InputObject)
+	target.InputEnded:Connect(function(input: InputObject)
 		if input.UserInputType == Enum.UserInputType.MouseMovement then
 			hovering[button] = false
 			if isInteractive(button) then
@@ -2954,6 +2956,10 @@ local railFrame: ScrollingFrame? = nil
 local railMetrics: UiTheme.Metrics? = nil
 local railButtons: { TextButton } = {}
 local railHidden = false
+-- CM2-UIHALF: the tap area (>= HitMin square, over the tile) of each rail and action tile, and the folders that hold them.
+local tapAreas: { [GuiButton]: TextButton } = {}
+local railTapFolder: Folder? = nil
+local actionTapFolder: Folder? = nil
 -- Non-rendering parent for the computer buttons of the page that is not shown (their own
 -- Visible stays as the owner set it).
 local railStash = Instance.new("Folder")
@@ -2990,6 +2996,42 @@ end
 -- wide one puts the badge left of it (mockup #s3 / #p3). Idempotent per shape and compact state (TileStyle).
 local function tileSpec(compact: boolean)
 	return if compact then UiTheme.HudTiles.compact else UiTheme.HudTiles.regular
+end
+
+-- CM2-UIHALF: a tap area over `button`: it forwards the press to the button's handlers while the button is
+-- visible and drives the button's hover and press states. Selectable = false keeps gamepad focus on the button.
+local function addTapArea(folder: Folder, button: TextButton)
+	local area = UiKit.hitArea(folder, button.Name .. "Tap")
+	area.Size = UDim2.fromOffset(0, 0)
+	area.Selectable = false
+	area.ZIndex = zLayer.icon + 1
+	area.Visible = false
+	tapAreas[button] = area
+	button.Destroying:Once(function()
+		tapAreas[button] = nil
+	end)
+	UiKit.onActivated(area, function(...)
+		if button.Visible then
+			for _, handler in ipairs(table.clone(handlers[button] or {})) do
+				handler(...)
+			end
+		end
+	end)
+	bindInteraction(button, area)
+end
+
+-- Places the tap area of `button` over `b` (a box in the area's parent), or hides it with nil.
+local function placeTapArea(button: GuiButton, b: UiTheme.Box?)
+	local area = tapAreas[button]
+	if not area then
+		return
+	end
+	if b then
+		local hb = UiTheme.hitBox(b)
+		area.Position = UDim2.fromOffset(hb.x, hb.y)
+		area.Size = UDim2.fromOffset(hb.w, hb.h)
+	end
+	area.Visible = b ~= nil
 end
 
 local function styleTile(railButton: TextButton, shape: string, compact: boolean)
@@ -3043,6 +3085,7 @@ local function styleTile(railButton: TextButton, shape: string, compact: boolean
 	local limit = railButton:FindFirstChild("RailTextLimit")
 	if limit and limit:IsA("UITextSizeConstraint") then
 		limit.MaxTextSize = textSize
+		limit.MinTextSize = UiTheme.HudTextMin
 	end
 	UiKit.snowCap(
 		railButton,
@@ -3067,6 +3110,7 @@ local function dropTileStyle(railButton: TextButton, compact: boolean)
 	local limit = railButton:FindFirstChild("RailTextLimit")
 	if limit and limit:IsA("UITextSizeConstraint") then
 		limit.MaxTextSize = UiTheme.TextSize.Small
+		limit.MinTextSize = UiTheme.RailTextMin
 	end
 	styleRailButton(railButton, compact)
 end
@@ -3197,7 +3241,7 @@ local function styleActionTile(tile: ActionTile, compact: boolean)
 	if old then
 		old:Destroy()
 	end
-	local edge = math.floor(c.action * 0.08)
+	local edge = math.floor(c.actionHeight * 0.08)
 	local pad = button:FindFirstChild("TileInset")
 	if not (pad and pad:IsA("UIPadding")) then
 		pad = Instance.new("UIPadding")
@@ -3211,6 +3255,7 @@ local function styleActionTile(tile: ActionTile, compact: boolean)
 	button.TextSize = c.text
 	local cap = tile.keyCap
 	cap.Size = UDim2.fromOffset(c.key, c.key)
+	cap.Position = UDim2.new(1, c.keyOffset, 0, -c.keyOffset)
 	cap.TextSize = math.floor(c.key * 0.55)
 	updateKeyCaps(compact)
 end
@@ -3237,8 +3282,12 @@ local function applyActionTiles(m: UiTheme.Metrics)
 		local b = boxes[index]
 		tile.button.Position = UDim2.fromOffset(b.x, b.y)
 		tile.button.Size = UDim2.fromOffset(b.w, b.h)
+		placeTapArea(tile.button, b)
 	end
 	for _, tile in ipairs(actionTiles) do
+		if not tile.button.Visible then
+			placeTapArea(tile.button, nil)
+		end
 		styleActionTile(tile, m.compact)
 	end
 	updateKeyCaps(m.compact)
@@ -3296,6 +3345,19 @@ local function applyRail()
 	frame.CanvasPosition = Vector2.zero
 	frame.Visible = not railHidden
 	placeRailButtons(visible, tiles, m.compact, true)
+	local placed: { [GuiButton]: boolean } = {}
+	for index, railButton in ipairs(visible) do
+		placed[railButton] = true
+		placeTapArea(railButton, tiles[index])
+	end
+	for _, railButton in ipairs(railButtons) do
+		if not placed[railButton] then
+			placeTapArea(railButton, nil)
+		end
+	end
+	for _, railButton in ipairs(computerNav) do
+		placeTapArea(railButton, nil)
+	end
 	local trayLayout = UiTheme.computerTrayLayout(m, column.column, #visibleTray)
 	tray.Position = UDim2.fromOffset(trayLayout.tray.x, trayLayout.tray.y)
 	tray.Size = UDim2.fromOffset(trayLayout.tray.w, trayLayout.tray.h)
@@ -3362,6 +3424,10 @@ local function makeRailButton(
 		styleRailButton(railButton, m ~= nil and m.compact)
 	end
 	railButton.Visible = false
+	local folder = railTapFolder
+	if folder then
+		addTapArea(folder, railButton)
+	end
 	return railButton
 end
 
@@ -3400,6 +3466,10 @@ local function ensureRail(): ScrollingFrame
 	frame.ScrollingDirection = Enum.ScrollingDirection.Y
 	frame.Parent = gui
 	railFrame = frame
+	local railTaps = Instance.new("Folder")
+	railTaps.Name = "TapAreas"
+	railTaps.Parent = frame
+	railTapFolder = railTaps
 	local tray = Instance.new("Frame")
 	tray.Name = "ComputerTray"
 	tray.BackgroundColor3 = colors.Panel
@@ -3419,6 +3489,10 @@ local function ensureRail(): ScrollingFrame
 	actions.Visible = false
 	actions.Parent = gui
 	actionFrame = actions
+	local actionTaps = Instance.new("Folder")
+	actionTaps.Name = "TapAreas"
+	actionTaps.Parent = actions
+	actionTapFolder = actionTaps
 	addComputerNav(tray, "ComputerSettingsButton", "computerSettings", 20, "settings", function()
 		showComputerPage("Settings")
 	end)
@@ -3498,7 +3572,6 @@ function UiKit.addActionTile(
 	cap.Name = "KeyCap"
 	cap.AutoLocalize = false
 	cap.AnchorPoint = Vector2.new(1, 0)
-	cap.Position = UDim2.new(1, 14, 0, -14)
 	cap.BackgroundColor3 = colors.Pine
 	cap.BorderSizePixel = 0
 	cap.TextColor3 = colors.Snow
@@ -3513,6 +3586,10 @@ function UiKit.addActionTile(
 	end
 	UiKit.corner(cap, 10)
 	cap.Parent = button
+	local folder = actionTapFolder
+	if folder then
+		addTapArea(folder, button)
+	end
 	table.insert(actionTiles, { button = button, keyCap = cap, key = key, iconName = iconName })
 	button:GetPropertyChangedSignal("Visible"):Connect(applyRail)
 	applyRail()

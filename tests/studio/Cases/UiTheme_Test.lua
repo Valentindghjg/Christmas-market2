@@ -727,9 +727,9 @@ return function(t)
 				expect.truthy(frame.h <= maxH)
 			end
 			for _, b in ipairs(UiTheme.hudLayout(m, 8).railButtons) do
-				within(b, 44, 52)
+				within(UiTheme.hitBox(b), 44, 52)
 			end
-			within(UiTheme.actionTileLayout(m, 1)[1], 44, 52)
+			within(UiTheme.hitBox(UiTheme.actionTileLayout(m, 1)[1]), 44, 52)
 			for _, b in pairs(UiTheme.stockingBarLayout(m).controls) do
 				within(b, 44, 52)
 			end
@@ -1596,12 +1596,13 @@ return function(t)
 			expect.truthy(placed.close.h >= UiTheme.MinTouch)
 			expect.equal(placed.showDescription, not m.compact)
 		end
-		-- CM2-UIREF-HUD A6: the pill stack reaches over the toast row at 960x542, so the popup drops below it.
+		-- CM2-UIHALF: the half-size pill stack no longer reaches over the toast row at 960x542, so the popup
+		-- keeps its place under the toast row.
 		local tablet = UiTheme.metrics(960, 542)
-		local tabletSign = UiTheme.hudLayout(tablet, 4).sign
+		local tabletToast = UiTheme.hudLayout(tablet, 4).toast
 		expect.equal(
 			assert(UiTheme.offerPopupLayout(tablet), "offer popup layout").frame.y,
-			tabletSign.y + tabletSign.h + 8 + UiTheme.festiveOutset(tablet)
+			tabletToast.y + tabletToast.h + 8 + UiTheme.festiveOutset(tablet)
 		)
 		expect.equal(UiTheme.offerPopupLayout(UiTheme.metrics(400, 200)), nil)
 	end)
@@ -1693,13 +1694,15 @@ return function(t)
 			for index, panel in ipairs(panels) do
 				local label = string.format("%dx%d panel %d", size[1], size[2], index)
 				local garland = UiTheme.panelGarlandBox(panel, m.compact)
-				if not garland then
-					error(label .. " has no garland")
-				end
 				local function check(ok: boolean, what: string)
 					if not ok then
 						error(label .. " " .. what)
 					end
+				end
+				-- CM2-UIHALF: a half-size phone column of one tile is narrower than the garland's minimum width.
+				if not garland then
+					check(panel.w < UiTheme.PanelGarland.minWidth, "has no garland")
+					continue
 				end
 				check(garland.x >= 0 and garland.y >= 0, "on screen at the top left")
 				check(garland.x + garland.w <= m.width, "on screen at the right")
@@ -1726,36 +1729,164 @@ return function(t)
 	t.test("HUD follows #s3", function()
 		local m = UiTheme.metrics(1920, 1080)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide" })
-		expectBox(columns.column, 24, 432, 270, 266)
-		expectBox(columns.tiles[1], 0, 0, 128, 146)
-		expectBox(columns.tiles[2], 142, 0, 128, 146)
-		expectBox(columns.tiles[3], 0, 162, 270, 104)
+		expectBox(columns.column, 24, 432, 134, 132)
+		expectBox(columns.tiles[1], 0, 0, 64, 72)
+		expectBox(columns.tiles[2], 70, 0, 64, 72)
+		expectBox(columns.tiles[3], 0, 80, 134, 52)
 		local layout = UiTheme.hudLayout(m, 0)
-		expectBox(layout.hud, 1600, 14, 300, 296)
-		expectBox(layout.pills[1].box, 0, 0, 300, 80)
+		expectBox(layout.hud, 1740, 14, 160, 153)
+		expectBox(layout.pills[1].box, 0, 0, 160, 42)
 		expect.equal(layout.pills[1].id, "Cash")
 		expect.equal(#layout.pills, 4)
-		expectBox(UiTheme.actionTileLayout(m, 1)[1], 896, 926, 128, 128)
-		expect.equal(UiTheme.actionTileLayout(m, 2)[1].x, 822)
+		expectBox(UiTheme.actionTileLayout(m, 1)[1], 928, 998, 64, 64)
+		expect.equal(UiTheme.actionTileLayout(m, 2)[1].x, 890)
 	end)
 
 	t.test("phone HUD follows #p3", function()
 		local m = UiTheme.metrics(844, 390)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide", "Square" })
 		expect.equal(columns.column.x, 10)
-		expectBox(columns.column, 10, 116, 126, 170)
-		expectBox(UiTheme.hudLayout(m, 0).hud, 680, 6, 156, 153)
-		expectBox(UiTheme.actionTileLayout(m, 1)[1], 396, 328, 52, 52)
+		expectBox(columns.column, 10, 120, 92, 122)
+		expectBox(UiTheme.hudLayout(m, 0).hud, 708, 6, 128, 95)
+		expectBox(UiTheme.actionTileLayout(m, 1)[1], 400, 347, 44, 33)
 	end)
 
 	t.test("phone HUD stays under 20 %", function()
-		local m = UiTheme.metrics(844, 390)
-		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide", "Square", "Square" })
-		local area = columns.column.w * columns.column.h
-		local layout = UiTheme.hudLayout(m, 0)
-		area += layout.hud.w * layout.hud.h
-		area += UiTheme.actionTileLayout(m, 1)[1].w * UiTheme.actionTileLayout(m, 1)[1].h
-		expect.truthy(area <= 0.2 * 844 * 390)
+		local sizes: { { number } } = { { 844, 390 } }
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { size[1], size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide", "Square", "Square" })
+			local area = columns.column.w * columns.column.h
+			local layout = UiTheme.hudLayout(m, 0)
+			area += layout.hud.w * layout.hud.h
+			area += UiTheme.actionTileLayout(m, 1)[1].w * UiTheme.actionTileLayout(m, 1)[1].h
+			expect.truthy(area <= 0.2 * size[1] * size[2])
+		end
+	end)
+
+	-- CM2-UIHALF: the sizes the half-size HUD tests run on, and the column shapes used there.
+	local HALF_SHAPES = { "Square", "Square", "Wide", "Square", "Square" }
+	local function halfSizes(): { { number } }
+		local sizes: { { number } } = { { 1568, 730 }, { 1024, 710 }, { 1920, 1022 }, { 844, 390 } }
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { size[1], size[2] })
+		end
+		return sizes
+	end
+
+	-- CM2-UIHALF (R1): desktop and tablet at <= 0.55 per dimension, phones at <= 0.55 area and <= 0.85 per dimension.
+	t.test("HUD at half size", function()
+		for _, size in ipairs(halfSizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local label = string.format("%dx%d", size[1], size[2])
+			local column = UiTheme.tileColumnLayout(m, HALF_SHAPES).column
+			local hud = UiTheme.hudLayout(m, 0).hud
+			local actions: { UiTheme.Box } = {}
+			for _, b in ipairs(UiTheme.actionTileLayout(m, 1)) do
+				table.insert(actions, b)
+			end
+			for _, b in ipairs(UiTheme.actionTileLayout(m, 2)) do
+				table.insert(actions, b)
+			end
+			local function check(b: UiTheme.Box, baseW: number, baseH: number, what: string)
+				if m.compact then
+					if b.w * b.h > 0.55 * baseW * baseH then
+						error(string.format("%s %s area %dx%d over 0.55 of %dx%d", label, what, b.w, b.h, baseW, baseH))
+					end
+					if b.w > 0.85 * baseW or b.h > 0.85 * baseH then
+						error(string.format("%s %s %dx%d over 0.85 of %dx%d", label, what, b.w, b.h, baseW, baseH))
+					end
+				elseif b.w > 0.55 * baseW or b.h > 0.55 * baseH then
+					error(string.format("%s %s %dx%d over 0.55 of %dx%d", label, what, b.w, b.h, baseW, baseH))
+				end
+			end
+			if m.compact then
+				check(column, 126, 170, "column")
+				check(hud, 156, 153, "pills")
+				for _, b in ipairs(actions) do
+					check(b, 52, 52, "action")
+				end
+			else
+				check(column, 270, 428, "column")
+				check(hud, 300, 296, "pills")
+				for _, b in ipairs(actions) do
+					check(b, 128, 128, "action")
+				end
+			end
+		end
+	end)
+
+	t.test("HUD text floor", function()
+		expect.equal(UiTheme.HudTextMin, 12)
+		local floor = UiTheme.HudTextMin
+		for _, variant in ipairs({ "regular", "compact" }) do
+			local c = (UiTheme.HudTiles :: any)[variant]
+			local p = (UiTheme.HudPills :: any)[variant]
+			for _, value in ipairs({ c.text, c.wideText, p.cashText, p.labelText, p.valueText }) do
+				expect.truthy(value >= floor)
+			end
+			if c.key > 0 then
+				expect.truthy(math.floor(c.key * 0.55) >= floor)
+			end
+			expect.truthy(c.badgeTop + c.badge + 2 + c.text <= c.tile.h)
+			expect.truthy(c.wideBadge <= c.wide.h)
+			expect.truthy(2 * math.floor(c.actionHeight * 0.08) + c.actionBadge + c.text <= c.actionHeight)
+			expect.truthy(p.badge <= p.cash)
+			expect.truthy(p.rowBadge <= p.row)
+			expect.truthy(p.cashText <= p.cash)
+			expect.truthy(p.valueText <= p.row)
+		end
+	end)
+
+	t.test("HUD hit areas never overlap", function()
+		for _, size in ipairs(halfSizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local column = UiTheme.tileColumnLayout(m, HALF_SHAPES)
+			local hud = UiTheme.hudLayout(m, 0).hud
+			for _, actionCount in ipairs({ 1, 2 }) do
+				local label = string.format("%dx%d with %d action tiles", size[1], size[2], actionCount)
+				local hits: { { name: string, hit: UiTheme.Box } } = {}
+				local lowest = 0
+				for index, tile in ipairs(column.tiles) do
+					local placed =
+						{ x = column.column.x + tile.x, y = column.column.y + tile.y, w = tile.w, h = tile.h }
+					local hit = UiTheme.hitBox(placed)
+					lowest = math.max(lowest, hit.y + hit.h)
+					if
+						placed.x - hit.x > UiTheme.RailInset
+						or placed.y - hit.y > UiTheme.RailInset
+						or hit.x + hit.w - placed.x - placed.w > UiTheme.RailInset
+						or hit.y + hit.h - placed.y - placed.h > UiTheme.RailInset
+					then
+						error(label .. " tile " .. index .. " hit box reaches past RailInset")
+					end
+					table.insert(hits, { name = "tile" .. index, hit = hit })
+				end
+				table.insert(hits, { name = "pills", hit = UiTheme.hitBox(hud) })
+				for index, b in ipairs(UiTheme.actionTileLayout(m, actionCount)) do
+					table.insert(hits, { name = "action" .. index, hit = UiTheme.hitBox(b) })
+				end
+				for first, a in ipairs(hits) do
+					if a.hit.w < 44 or a.hit.h < 44 then
+						error(string.format("%s %s hit box %dx%d under 44", label, a.name, a.hit.w, a.hit.h))
+					end
+					if not UiTheme.inside(a.hit, m.width, m.height) then
+						error(label .. " " .. a.name .. " hit box leaves the screen")
+					end
+					for second = first + 1, #hits do
+						if UiTheme.overlaps(a.hit, hits[second].hit) then
+							error(label .. " " .. a.name .. " overlaps " .. hits[second].name)
+						end
+					end
+				end
+				if m.compact and lowest > m.height - m.margin - 96 then
+					error(label .. " column hit boxes reach the thumbstick reserve")
+				end
+			end
+		end
 	end)
 
 	-- CM2-UIREF-HUD A5: the Lot Manager, the base layer and the dialog panels are shown without the HUD.

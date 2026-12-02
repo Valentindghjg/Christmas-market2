@@ -33,7 +33,7 @@ hud.BackgroundTransparency = 1
 hud.BorderSizePixel = 0
 hud.Parent = gui
 
-local PILL_MIN_TEXT = 8
+local PILL_MIN_TEXT = UiTheme.HudTextMin
 local PILL_ICONS: { [string]: string } = { Cash = "cash", Reputation = "reputation", Lot = "store", Day = "clock" }
 
 type Pill = { frame: Frame, badge: Frame, title: TextLabel? }

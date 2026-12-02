@@ -964,76 +964,83 @@ local function box(x: number, y: number, w: number, h: number): Box
 end
 
 -- CM2-UIREF-HUD (OBSERVED, mockup #s3 / #p3): the left tile column, the action tiles and the top-right pills, in px
--- for a regular and a compact screen. The key cap sits 14 px outside the tile's top-right corner (PROVISIONAL).
+-- for a regular and a compact screen. The key cap sits keyOffset px outside the tile's top-right corner (PROVISIONAL).
 -- The compact tile, badge, text and action sizes follow the phone rule "buttons 44-52 px" (PROVISIONAL, scaled from
 -- #p3).
+-- CM2-UIHALF: about half size on every device (tiles, pills, action tiles); HitMin / HudTextMin are the floors.
+UiTheme.HitMin = 44
+UiTheme.HudTextMin = 12
 UiTheme.HudTiles = {
 	regular = {
-		tile = { w = 128, h = 146 },
-		wide = { w = 270, h = 104 },
-		gap = 14,
-		rowGap = 16,
-		left = 24,
-		topScale = 0.40,
-		badge = 80,
-		wideBadge = 76,
-		badgeTop = 12,
-		widePad = 16,
-		text = 24,
-		wideText = 30,
-		action = 128,
-		actionGap = 20,
-		actionBottom = 26,
-		actionBadge = 72,
-		key = 40,
-	},
-	compact = {
-		tile = { w = 60, h = 52 },
-		wide = { w = 126, h = 50 },
+		tile = { w = 64, h = 72 },
+		wide = { w = 134, h = 52 },
 		gap = 6,
 		rowGap = 8,
+		left = 24,
+		topScale = 0.40,
+		badge = 40,
+		wideBadge = 36,
+		badgeTop = 6,
+		widePad = 8,
+		text = 13,
+		wideText = 15,
+		action = 64,
+		actionHeight = 64,
+		actionGap = 12,
+		actionBottom = 18,
+		actionBadge = 36,
+		key = 22,
+		keyOffset = 7,
+	},
+	compact = {
+		tile = { w = 44, h = 34 },
+		wide = { w = 92, h = 32 },
+		gap = 4,
+		rowGap = 11,
 		left = 10,
 		topScale = 0.31,
-		badge = 28,
-		wideBadge = 36,
-		badgeTop = 4,
-		widePad = 8,
-		text = 14,
-		wideText = 15,
-		action = 52,
-		actionGap = 12,
+		badge = 16,
+		wideBadge = 20,
+		badgeTop = 2,
+		widePad = 4,
+		text = 12,
+		wideText = 12,
+		action = 44,
+		actionHeight = 33,
+		actionGap = 8,
 		actionBottom = 10,
-		actionBadge = 28,
+		actionBadge = 16,
 		key = 0,
+		keyOffset = 0,
 	},
 }
 UiTheme.HudPills = {
 	order = { "Cash", "Reputation", "Lot", "Day" },
 	regular = {
-		width = 300,
-		cash = 80,
-		row = 62,
-		gap = 10,
-		right = 20,
-		top = 14,
-		badge = 56,
-		rowBadge = 44,
-		cashText = 44,
-		labelText = 22,
-		valueText = 30,
-	},
-	compact = {
-		width = 156,
+		width = 160,
 		cash = 42,
 		row = 32,
 		gap = 5,
+		right = 20,
+		top = 14,
+		badge = 28,
+		rowBadge = 24,
+		cashText = 22,
+		labelText = 12,
+		valueText = 15,
+	},
+	compact = {
+		width = 128,
+		cash = 26,
+		row = 20,
+		gap = 3,
 		right = 8,
 		top = 6,
-		badge = 30,
-		rowBadge = 24,
-		cashText = 23,
+		badge = 18,
+		rowBadge = 14,
+		cashText = 16,
 		labelText = 12,
-		valueText = 16,
+		valueText = 12,
 	},
 }
 
@@ -1057,6 +1064,19 @@ end
 -- the join pad and the offer keep it.
 function UiTheme.hudHiddenBy(managerOpen: boolean, baseLayer: boolean, held: string?): boolean
 	return managerOpen or baseLayer or (held ~= nil and UiTheme.Dialogs[held] ~= nil)
+end
+
+-- CM2-UIHALF: the tap area of a HUD element: the box grown to at least HitMin x HitMin around its centre.
+function UiTheme.hitBox(b: Box): Box
+	local hw = math.max(b.w, UiTheme.HitMin)
+	local hh = math.max(b.h, UiTheme.HitMin)
+	return box(b.x - (hw - b.w) // 2, b.y - (hh - b.h) // 2, hw, hh)
+end
+
+-- CM2-UIHALF: px a column tile's tap area reaches above the first and below the last tile (0 regular, 6 compact).
+function UiTheme.hitOverhang(compact: boolean): number
+	local c = if compact then UiTheme.HudTiles.compact else UiTheme.HudTiles.regular
+	return math.max(0, math.ceil((UiTheme.HitMin - math.min(c.tile.h, c.wide.h)) / 2))
 end
 
 -- The left tile column: rows of two squares, a "Wide" fills a row. `column` is a screen box, the tiles are
@@ -1094,7 +1114,11 @@ function UiTheme.tileColumnLayout(m: Metrics, shapes: { string }): { column: Box
 	closeRow()
 	local height = math.max(0, y - c.rowGap)
 	local reserve = if m.compact then THUMB_RESERVE else 0
-	local top = math.max(m.margin, math.min(math.floor(m.height * c.topScale), m.height - m.margin - reserve - height))
+	local over = UiTheme.hitOverhang(m.compact)
+	local top = math.max(
+		m.margin + over,
+		math.min(math.floor(m.height * c.topScale), m.height - m.margin - reserve - height - over)
+	)
 	return { column = box(c.left, top, width, height), tiles = tiles }
 end
 
@@ -1107,8 +1131,12 @@ function UiTheme.actionTileLayout(m: Metrics, count: number): { Box }
 	-- The row never starts under the left tile column.
 	local x0 = math.max(math.floor((m.width - rowWidth) / 2), c.left + c.wide.w + GAP)
 	for index = 1, n do
-		boxes[index] =
-			box(x0 + (index - 1) * (c.action + c.actionGap), m.height - c.actionBottom - c.action, c.action, c.action)
+		boxes[index] = box(
+			x0 + (index - 1) * (c.action + c.actionGap),
+			m.height - c.actionBottom - c.actionHeight,
+			c.action,
+			c.actionHeight
+		)
 	end
 	return boxes
 end
