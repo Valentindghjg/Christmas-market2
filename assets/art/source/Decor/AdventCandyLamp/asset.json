@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/AdventCandyLamp",
+	"displayName": "Candy Cane Lamp",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1400,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "92655091709771",
+		"sourceSha256": "c39bf6c9d37f405d0bf3a61cbb35d6d5cf0b99020a9e17e72275f29c0aa84594",
+		"uploadedAt": "2026-12-02T22:57:24Z"
+	}
+}

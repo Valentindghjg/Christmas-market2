@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/AdventGingerbreadHut",
+	"displayName": "Gingerbread Hut",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2400,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "110907414391137",
+		"sourceSha256": "a1eec9e9d608b278793c9f1315a3a5503660bc96eb3e23fc41b9ebc3b2e13c61",
+		"uploadedAt": "2026-12-02T22:57:53Z"
+	}
+}

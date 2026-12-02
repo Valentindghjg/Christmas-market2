@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/AdventReindeerSleigh",
+	"displayName": "Reindeer Sleigh",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2400,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "86349980755811",
+		"sourceSha256": "1a20b0801fa5f3f7e10880c03e3a767390a58d7357895095c57c8268f4c31bf6",
+		"uploadedAt": "2026-12-02T22:58:14Z"
+	}
+}

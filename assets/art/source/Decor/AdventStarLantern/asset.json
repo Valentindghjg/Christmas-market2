@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/AdventStarLantern",
+	"displayName": "Star Lantern",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "87814880319153",
+		"sourceSha256": "0f978cf492553e39f0a5ec3e6a9d173b8cefa95558a4d5dc339e9e761b64b8ef",
+		"uploadedAt": "2026-12-02T22:57:13Z"
+	}
+}

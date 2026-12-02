@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/AdventSnowman",
+	"displayName": "Little Snowman",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "134228144336427",
+		"sourceSha256": "ad6b0bfbe714ef8ee3f14d7544e70b493caf3e50ef8fa381b6cacdd05b1f5b62",
+		"uploadedAt": "2026-12-02T22:57:40Z"
+	}
+}
