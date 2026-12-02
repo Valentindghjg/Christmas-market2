@@ -17,9 +17,11 @@ return function(t)
 	local COMPANY = "personal:42"
 	local NOV_1 = AdventCalendar.utcTime(2026, 11, 1, 0)
 	local NOV_29_NOON = 1795953600 -- 2026-11-29 12:00 UTC
-	local DEC_6 = 1796515200 -- 2026-12-06 00:00 UTC
+	local DEC_6_NOON = 1796558400 -- 2026-12-06 12:00 UTC
+	local DEC_13 = 1797120000 -- 2026-12-13 00:00 UTC
 	local ADVENT1 = EventConfig.Events[1]
 	local DECOR_IDS = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
+	local FROST_IDS = { "FrostSnowflakeArch", "FrostIceLantern", "FrostIgloo", "FrostPolarBear", "FrostCrystalFir" }
 
 	local function deepCopy(value: any): any
 		if type(value) ~= "table" then
@@ -97,6 +99,12 @@ return function(t)
 		end
 	end
 
+	local function expectFrost(state, count: number)
+		for _, id in ipairs(FROST_IDS) do
+			expect.equal(state.decorInventory[id], count)
+		end
+	end
+
 	t.test("buys the event pack once with server prices", function()
 		local service, state = setup(NOV_29_NOON, 5000)
 		local spent = state.spent
@@ -164,7 +172,7 @@ return function(t)
 	t.test("keeps the items after the event and a reload", function()
 		local service, state, clock = setup(NOV_29_NOON, 5000)
 		expect.truthy(buy(service, 42, pack()).ok)
-		clock.now = DEC_6
+		clock.now = DEC_13
 		expectDecor(state, 3)
 		expect.equal(state.eventPurchases.Advent1.CandlelightPack, 1)
 		expect.equal(summaryEvent(service), nil)
@@ -174,6 +182,46 @@ return function(t)
 		expect.equal(reloaded.cash, 3000)
 		expectDecor(reloaded, 3)
 		expect.equal(reloaded.eventPurchases.Advent1.CandlelightPack, 1)
+	end)
+
+	t.test("sells the 2nd Advent pack and keeps the 1st", function()
+		local service, state, clock = setup(NOV_29_NOON, 7000)
+		expect.truthy(buy(service, 42, pack()).ok)
+		expect.equal(state.cash, 5000)
+		clock.now = DEC_6_NOON
+		local event = summaryEvent(service)
+		expect.equal(event.id, "Advent2")
+		expect.equal(event.endsIn, 561600)
+		expect.equal(#event.items, 1)
+		local row = event.items[1]
+		expect.equal(row.key, "FrostPack")
+		expect.equal(row.kind, "Cash")
+		expect.equal(row.price, 2000)
+		expect.equal(row.limit, 1)
+		expect.equal(row.bought, 0)
+		expect.equal(buy(service, 42, pack()).errorCode, "EventClosed")
+		local frost = { eventId = "Advent2", itemKey = "FrostPack" }
+		local response = buy(service, 42, frost)
+		expect.truthy(response.ok)
+		expect.equal(state.cash, 3000)
+		expect.equal(response.data.decor.FrostIgloo, 3)
+		expectFrost(state, 3)
+		expectDecor(state, 3)
+		expect.equal(state.eventPurchases.Advent2.FrostPack, 1)
+		expect.equal(state.eventPurchases.Advent1.CandlelightPack, 1)
+		expect.equal(buy(service, 42, frost).errorCode, "PurchaseLimit")
+		expect.equal(state.cash, 3000)
+		expect.truthy(service:unloadCompany(COMPANY))
+		local reloaded = service:loadCompany(COMPANY, 42)
+		expect.truthy(reloaded)
+		expect.equal(reloaded.cash, 3000)
+		expectFrost(reloaded, 3)
+		expectDecor(reloaded, 3)
+		expect.equal(reloaded.eventPurchases.Advent2.FrostPack, 1)
+		expect.equal(reloaded.eventPurchases.Advent1.CandlelightPack, 1)
+		clock.now = DEC_13
+		expect.equal(summaryEvent(service), nil)
+		expect.equal(buy(service, 42, frost).errorCode, "EventClosed")
 	end)
 
 	t.test("summarizes the event for the client", function()

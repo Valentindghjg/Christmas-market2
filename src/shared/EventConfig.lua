@@ -1,7 +1,7 @@
 --!strict
 -- Seasonal event shop data (CM2-45, docs/plans/CM2-45.md; PRODUCT_SPEC "Monetization and
 -- events", REFERENCE §7). Pure data plus one lookup; shared/EventCalendar.lua holds the logic.
--- Later events (CM2-45b/45c) only add entries to EventConfig.Events. Times are UTC seconds.
+-- Later events only add entries (Advent2: CM2-45b; Advent3/4: CM2-45c) to EventConfig.Events. Times are UTC seconds.
 local EventConfig = {}
 
 export type Decor = { id: string, count: number }
@@ -41,6 +41,27 @@ EventConfig.Events = { -- sorted by startsAt, never overlapping
 			},
 		},
 		robuxItems = { "EventTreeCandlelight", "EventTreeStarlight", "EventTreeSnowberry" },
+	},
+	{
+		id = "Advent2",
+		startsAt = 1796515200, -- 2026-12-06 00:00 UTC (OWNER DECIDED: 2nd Advent Sunday)
+		endsAt = 1797120000, -- 2026-12-13 00:00 UTC (PROVISIONAL)
+		titleKey = "eventTitleAdvent2",
+		items = {
+			{
+				key = "FrostPack",
+				price = 2000, -- PROVISIONAL price (= Advent1)
+				limit = 1, -- PROVISIONAL limit
+				decor = { -- OBSERVED shape: 5 items x 3 (REFERENCE §7)
+					{ id = "FrostSnowflakeArch", count = 3 },
+					{ id = "FrostIceLantern", count = 3 },
+					{ id = "FrostIgloo", count = 3 },
+					{ id = "FrostPolarBear", count = 3 },
+					{ id = "FrostCrystalFir", count = 3 },
+				},
+			},
+		},
+		robuxItems = {}, -- planner ruling R3 (CM2-45b)
 	},
 } :: { Event }
 
