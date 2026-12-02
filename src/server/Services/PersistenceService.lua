@@ -91,6 +91,7 @@ end
 -- missing record with "SaveNotFound" and writes nothing (members never create a save).
 -- saveName == nil keeps the stored name. tutorial (CM2-49) starts the guided tutorial on a fresh
 -- record only; existing records ignore it.
+-- Every fresh record gets the starter trees in one bay (CM2-ONB3); existing records never do.
 function PersistenceService:load(companyId: string, ownerUserId: number, saveName: string?, options)
 	if type(companyId) ~= "string" or #companyId == 0 or type(ownerUserId) ~= "number" then
 		return nil, "InvalidIdentity"
@@ -113,6 +114,12 @@ function PersistenceService:load(companyId: string, ownerUserId: number, saveNam
 				end
 				loadedState = BusinessState.new(companyId, ownerUserId, saveName)
 				loadedState.saveSize = settings.saveSize or "Solo"
+				-- CM2-ONB3: the grant runs inside the transform for a missing record only, so a
+				-- retry rebuilds the record and never grants twice.
+				local granted, grantError = BusinessState.grantStarter(loadedState)
+				if not granted then
+					warn("[PersistenceService] starter trees not granted: " .. tostring(grantError))
+				end
 				if settings.tutorial == true then
 					loadedState.tutorial = Tutorial.new(true)
 				end

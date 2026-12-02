@@ -3,13 +3,12 @@
 -- Installed by RunPlaytest.execute after Steps/Tutorial (it uses npcVisit from Steps/Npc). The
 -- step drives a never-offered player through a new save, the tutorial and the first sale, and
 -- reads the funnel calls from the hook's `funnelLog` (the real AnalyticsService is not readable).
+-- CM2-ONB3: everything runs on SAVE_T, which starts with the starter trees in bay 1; the order
+-- is Stock -> Checkout -> Order.
 return function(ctx: any)
-	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
 	local R = ctx.R
 	local addStep = ctx.addStep
-	local advance = ctx.advance
-	local awaitDelivery = ctx.awaitDelivery
 	local call = ctx.call
 	local check = ctx.check
 	local deleteLeftover = ctx.deleteLeftover
@@ -64,27 +63,25 @@ return function(ctx: any)
 		call("tutorialOffer", { userId = R.userId, offered = false })
 		call("funnelReset", { userId = R.userId })
 
-		-- 2. A new save: Joined, Save chosen, Plot chosen, At own lot, Tutorial: Order.
+		-- 2. A new save: Joined, Save chosen, Plot chosen, At own lot, Tutorial: Stock.
 		local saveId = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
 		saveActOk("Save.Plots", { saveId = saveId })
 		playSave(saveId)
 		awaitOnboarding(5, "after the first play")
-		-- The first order reaches Tutorial: Stock and the first-session funnel.
-		orderTrees(R.userId, 1)
-		awaitOnboarding(6, "after the first order")
-		check(#entriesOf("FirstSession") == 1, "FirstSession has " .. #entriesOf("FirstSession") .. " entries")
+		-- Placing a starter tree reaches Tutorial: Checkout.
+		placeOne(R.userId, 1)
+		awaitOnboarding(6, "after stocking")
 
-		-- 3. Another save adds nothing; the tutorial runs on it to the first sale.
+		-- 3. Another save and back add nothing.
 		local logged = #entriesOf("Onboarding")
 		playSave(ctx.saveA)
 		local afterSwitch = #entriesOf("Onboarding")
 		check(afterSwitch == logged, string.format("playing a second save logged %d new entries", afterSwitch - logged))
-		call("tutorialSet", { userId = R.userId, step = "Stock" })
-		local data = orderTrees(R.userId, 1)
-		advance(DELIVERY_WAIT)
-		awaitDelivery(R.userId, data.orderId)
-		placeOne(R.userId, data.bay)
-		awaitOnboarding(7, "after stocking")
+		playSave(saveId)
+		local afterBack = #entriesOf("Onboarding")
+		check(afterBack == logged, string.format("playing the save again logged %d new entries", afterBack - logged))
+
+		-- The first sale reaches First sale and Tutorial: Order.
 		npcVisit(8)
 		check(
 			poll(checkingOutOnPlot, 120 + GameConfig.Customers.Npc.BrowseMaxSeconds),
@@ -95,7 +92,10 @@ return function(ctx: any)
 		)
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
-		awaitOnboarding(9, "after the sale")
+		awaitOnboarding(8, "after the sale")
+		-- The first order finishes the tutorial and the first-session funnel.
+		orderTrees(R.userId, 1)
+		awaitOnboarding(9, "after the first order")
 
 		-- 4. Onboarding 1..9 in order with the step names; the first-session funnel logged once.
 		local onboarding = entriesOf("Onboarding")
@@ -114,6 +114,7 @@ return function(ctx: any)
 			)
 		end
 		check(#entriesOf("FirstSession") == 1, "FirstSession has " .. #entriesOf("FirstSession") .. " entries")
+		playSave(ctx.saveA)
 		deleteLeftover(ctx.SAVE_T)
 		return "onboarding 1..9 in order, FirstSession 1"
 	end

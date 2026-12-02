@@ -238,7 +238,7 @@ return function(t)
 			expect.truthy(type(entry.timeout) == "number" and entry.timeout > 0)
 			expect.truthy(entry.onTimeout == "Done" or Fsm[entry.onTimeout] ~= nil)
 		end
-		expect.equal(count, 13)
+		expect.equal(count, 14)
 	end)
 
 	t.test("a customer walks the full path", function()
@@ -798,7 +798,7 @@ return function(t)
 		runUntil(h, first.visitId, "WaitingAtCar", 200)
 		expect.equal(state.sales, 1)
 		expect.equal(state.cash, cash0 + 140)
-		expect.equal(state.tutorial.step, "Done")
+		expect.equal(state.tutorial.step, "Order")
 		local entry = h.npc:snapshot().decisionLog[1]
 		expect.equal(entry.decision, "Reserved")
 		expect.equal(entry.visitId, first.visitId)

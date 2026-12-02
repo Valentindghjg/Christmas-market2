@@ -1,8 +1,9 @@
 --!strict
 -- Playtest steps 54-55 (full mode): the guided tutorial (CM2-49, docs/plans/CM2-49.md).
 -- Installed by RunPlaytest.execute after Steps/Shop (it uses npcVisit from Steps/Npc). The
--- progress is server-owned: the steps drive it through the real order, stocking and checkout
--- paths and read it from the snapshot and the player's TutorialStep attribute.
+-- progress is server-owned: the steps drive it through the real stocking, checkout and order
+-- paths and read it from the snapshot and the player's TutorialStep attribute. CM2-ONB3: the
+-- order is Stock -> Checkout -> Order -> Done, and a new save starts with the starter trees.
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -72,22 +73,22 @@ return function(ctx: any)
 		local cashiers = snap(R.userId).staff.Cashier
 		check(cashiers == 0, "save has " .. tostring(cashiers) .. " Cashier(s), expected 0")
 
-		-- 2. Start at Order.
-		setStep("Order")
-		expectStep("Order", "tutorialSet")
-		expectAttribute("Order", "tutorialSet")
+		-- 2. Start at Stock.
+		setStep("Stock")
+		expectStep("Stock", "tutorialSet")
+		expectAttribute("Stock", "tutorialSet")
 
-		-- 3. Ordering completes Order.
+		-- 3. An early order does not advance it.
 		local data = orderTrees(R.userId, 1)
-		expectStep("Stock", "after the order")
-
-		-- 4. Stocking from the bay completes Stock.
 		advance(DELIVERY_WAIT)
 		awaitDelivery(R.userId, data.orderId)
+		expectStep("Stock", "after an early order")
+
+		-- 4. Stocking from the bay completes Stock.
 		placeOne(R.userId, data.bay)
 		expectStep("Checkout", "after stocking")
 
-		-- 5. The first manual checkout finishes the tutorial.
+		-- 5. The first manual checkout completes Checkout.
 		npcVisit(8)
 		local waiting = poll(checkingOutOnPlot, 120 + GameConfig.Customers.Npc.BrowseMaxSeconds)
 		check(
@@ -99,12 +100,17 @@ return function(ctx: any)
 		)
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
+		expectStep("Order", "after the sale")
+		expectAttribute("Order", "after the sale")
+
+		-- 5b. Ordering finishes the tutorial.
+		orderTrees(R.userId, 1)
 		local finished = tutorialOf(R.userId)
 		check(
 			finished.step == "Done" and finished.skipped == false,
-			string.format("after the sale: %s, skipped %s", tostring(finished.step), tostring(finished.skipped))
+			string.format("after the order: %s, skipped %s", tostring(finished.step), tostring(finished.skipped))
 		)
-		expectAttribute("Done", "after the sale")
+		expectAttribute("Done", "after the order")
 
 		-- 6. Done survives a rejoin.
 		rejoin(R.userId)
@@ -129,7 +135,7 @@ return function(ctx: any)
 		local forged = act(R.userId, "Tutorial.Skip", { step = "Order" })
 		local forgedCode = type(forged) == "table" and forged.errorCode or forged
 		check(forgedCode == "UnexpectedField", "Skip with a payload returned " .. tostring(forgedCode))
-		return "Order>Stock>Checkout>Done, kept after rejoin, skip once"
+		return "Stock>Checkout>Order>Done, early order ignored, kept after rejoin, skip once"
 	end
 	addStep("54", "TUTORIAL_FLOW", { "03" }, withNpcCleanup(tutorialFlow))
 
@@ -144,8 +150,15 @@ return function(ctx: any)
 		-- 3. The first played save starts the tutorial and marks the profile.
 		local first = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
 		playSave(first)
-		expectStep("Order", ctx.SAVE_T)
-		expectAttribute("Order", ctx.SAVE_T)
+		expectStep("Stock", ctx.SAVE_T)
+		expectAttribute("Stock", ctx.SAVE_T)
+		-- CM2-ONB3: every fresh save record holds the starter trees, granted once.
+		local fresh = snap(R.userId)
+		check(fresh.storedTotal == 3, ctx.SAVE_T .. ": storedTotal " .. tostring(fresh.storedTotal) .. ", expected 3")
+		check(
+			type(fresh.onboarding) == "table" and fresh.onboarding.starterGranted == true,
+			ctx.SAVE_T .. ": starterGranted is not true"
+		)
 		local offered = call("tutorialOffer", { userId = R.userId })
 		check(offered == true, "tutorialOffered " .. tostring(offered) .. " after the first play")
 
@@ -153,11 +166,18 @@ return function(ctx: any)
 		local second = saveActOk("Save.Create", { name = ctx.SAVE_T2 }).saveId
 		playSave(second)
 		expectStep("Done", ctx.SAVE_T2)
+		local secondStored = snap(R.userId).storedTotal
+		check(secondStored == 3, ctx.SAVE_T2 .. ": storedTotal " .. tostring(secondStored) .. ", expected 3")
 
-		-- 5. Back to the main save; both test saves go.
+		-- 5. The first save again: no second grant.
+		playSave(first)
+		local again = snap(R.userId).storedTotal
+		check(again == 3, ctx.SAVE_T .. " replayed: storedTotal " .. tostring(again) .. ", expected 3")
+
+		-- 6. Back to the main save; both test saves go.
 		playSave(ctx.saveA)
 		deleteLeftover(ctx.SAVE_T)
 		deleteLeftover(ctx.SAVE_T2)
-		return "first new save Order, flag set; second new save Done"
+		return "first new save Stock with 3 starter trees, flag set; second new save Done with 3; no second grant"
 	end)
 end

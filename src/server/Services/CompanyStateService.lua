@@ -944,7 +944,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 				supplier = SupplierStockService.summary(
 					state,
 					self._clock(),
-					if self:perksOf(companyId).instantDelivery then 0 else GameConfig.DeliverySeconds
+					BusinessState.deliverySecondsFor(state, self:perksOf(companyId).instantDelivery == true)
 				),
 				customers = CustomerOrderService.summary(state, session.npcClaims),
 				pricing = PricingService.summary(state),
@@ -981,7 +981,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 			request.requestId,
 			lines,
 			self._clock(),
-			if self:perksOf(companyId).instantDelivery then 0 else nil
+			BusinessState.deliverySecondsFor(state, self:perksOf(companyId).instantDelivery == true)
 		)
 	elseif action == Protocol.Actions.StockPlace or action == Protocol.Actions.StockStore then
 		-- OBSERVED: stocking needs empty hands.
@@ -1566,6 +1566,15 @@ local function eventPurchasesCopy(purchases): { [string]: { [string]: number } }
 	return copy
 end
 
+-- CM2-ONB3: the first customer waits at the lot (CustomerNpcService). Read-only.
+function CompanyStateService:npcHoldsForStock(companyId: string): boolean
+	local session = self._sessions[companyId]
+	if not session then
+		return false
+	end
+	return BusinessState.holdsFirstCustomer(session.state)
+end
+
 -- Detached copy of the figures a playtest compares; nil without a healthy session.
 function CompanyStateService:snapshotForTest(companyId: string): {}?
 	local session = self._sessions[companyId]
@@ -1575,7 +1584,13 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 	local state = session.state
 	local pending = {}
 	for orderId, order in pairs(state.pendingOrders) do
-		table.insert(pending, { orderId = orderId, status = order.status, quantity = order.quantity })
+		table.insert(pending, {
+			orderId = orderId,
+			status = order.status,
+			quantity = order.quantity,
+			createdAt = order.createdAt, -- CM2-ONB3
+			dueAt = order.dueAt,
+		})
 	end
 	table.sort(pending, function(a, b)
 		return a.orderId < b.orderId
@@ -1633,6 +1648,8 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 		clock = clock, -- Fix round 1 (F7): lets a playtest expire orders from the server's clock
 		purchases = CompanyPurchases.snapshot(state), -- CM2-46a
 		tutorial = table.clone(state.tutorial), -- CM2-49
+		onboarding = table.clone(state.onboarding), -- CM2-ONB3
+		storedTotal = Receiving.storedTotal(state),
 		progression = table.clone(state.progression), -- CM2-G9a
 		dayCycle = table.clone(state.dayCycle), -- CM2-G12a
 		quests = { -- CM2-G11

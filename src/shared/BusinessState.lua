@@ -16,7 +16,7 @@ local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 24
+BusinessState.SCHEMA_VERSION = 25
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -187,6 +187,8 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		dayCycle = DayCycle.new(),
 		decorInventory = {},
 		eventPurchases = {},
+		-- Schema 25 (CM2-ONB3): only PersistenceService grants the starter trees.
+		onboarding = { starterGranted = false, firstDeliveryInstant = false },
 	}
 end
 
@@ -371,6 +373,19 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		-- Schema 24 (CM2-PARK): parking tiers 1 to 4 with 1 to 4 spaces; old tiers keep every space.
 		state.progression = Progression.migrate23(state.progression)
 	end
+	if state.schemaVersion == 24 then
+		state.schemaVersion = 25
+		-- Schema 25 (CM2-ONB3): onboarding record; a save still on the old first step "Order"
+		-- gets the starter trees and starts at "Stock" (hands-on order).
+		state.onboarding = { starterGranted = true, firstDeliveryInstant = false }
+		if type(state.tutorial) == "table" and state.tutorial.step == "Order" and state.tutorial.skipped ~= true then
+			state.onboarding.starterGranted = false
+			if BusinessState.grantStarter(state) then
+				state.tutorial.step = "Stock"
+			end
+			state.onboarding.starterGranted = true
+		end
+	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
@@ -420,6 +435,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.dayCycle = DayCycle.new()
 	state.decorInventory = {}
 	state.eventPurchases = {}
+	state.onboarding = { starterGranted = true, firstDeliveryInstant = false }
 	return validated(state)
 end
 
@@ -794,6 +810,9 @@ function BusinessState.validate(state)
 	if not Tutorial.isValid(state.tutorial) then
 		return false
 	end
+	if not BusinessState.isOnboarding(state.onboarding) then
+		return false
+	end
 	if not DayCycle.isValid(state.dayCycle) then
 		return false
 	end
@@ -816,6 +835,57 @@ function BusinessState.validate(state)
 			or reservation.salePrice < 1
 			or type(state.layout.placements[placementId]) ~= "table"
 		then
+			return false
+		end
+	end
+	return true
+end
+
+-- Schema 25 (CM2-ONB3): `onboarding = { starterGranted, firstDeliveryInstant }`, booleans only.
+function BusinessState.isOnboarding(value: unknown): boolean
+	return type(value) == "table"
+		and type((value :: any).starterGranted) == "boolean"
+		and type((value :: any).firstDeliveryInstant) == "boolean"
+end
+
+-- CM2-ONB3: puts the starter trees into the first free bay, once per save record. No cash,
+-- no `spent`, no history entry; the first supplier order afterwards arrives at once.
+function BusinessState.grantStarter(state): (boolean, string?)
+	if state.onboarding.starterGranted then
+		return false, "AlreadyGranted"
+	end
+	local starter = GameConfig.Onboarding.StarterTrees
+	local bay = Receiving.freeBay(state)
+	if bay == nil then
+		return false, "NoFreeBay"
+	end
+	if BusinessState.storageUsed(state) + starter.count > BusinessState.storageCapacity(state) then
+		return false, "StorageFull"
+	end
+	if not Receiving.add(state, bay, starter.speciesId, starter.sizeId, starter.count) then
+		return false, "InvalidStarter"
+	end
+	state.onboarding.starterGranted = true
+	state.onboarding.firstDeliveryInstant = true
+	return true, nil
+end
+
+-- Delivery seconds for the next supplier order: 0 with Express Sleigh or a new save's first order.
+function BusinessState.deliverySecondsFor(state, perkInstant: boolean): number
+	if perkInstant or state.onboarding.firstDeliveryInstant == true then
+		return 0
+	end
+	return GameConfig.DeliverySeconds
+end
+
+-- CM2-ONB3: the first customer waits while the save has sold nothing, has trees in the bays
+-- and shows no unreserved tree on the lot.
+function BusinessState.holdsFirstCustomer(state): boolean
+	if state.sales ~= 0 or Receiving.storedTotal(state) <= 0 then
+		return false
+	end
+	for placementId in pairs(state.layout.placements) do
+		if state.reservations[placementId] == nil then
 			return false
 		end
 	end
@@ -891,7 +961,10 @@ function BusinessState.placeCart(state, requestId: string, lines: unknown, times
 	end
 	state.cash -= cost
 	state.spent += cost
-	local dueIn = deliverySeconds or GameConfig.DeliverySeconds
+	-- CM2-ONB3: a new save's first supplier order arrives at once.
+	local dueIn = if state.onboarding.firstDeliveryInstant == true
+		then 0
+		else deliverySeconds or GameConfig.DeliverySeconds
 	local orderIds = {}
 	local bays = {}
 	for groupIndex, group in ipairs(groups) do
@@ -915,6 +988,7 @@ function BusinessState.placeCart(state, requestId: string, lines: unknown, times
 		end
 		state.bays[bay].speciesId = group.speciesId
 	end
+	state.onboarding.firstDeliveryInstant = false
 	BusinessState.record(state, "OrderPlaced", -cost)
 	Tutorial.advance(state, "Ordered")
 	QuestBoard.note(state, timestamp, "OrderTrees", total)

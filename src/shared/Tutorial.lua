@@ -3,9 +3,11 @@
 -- record's `tutorial = { step, skipped }`; the server advances it on gameplay events and the
 -- client only reads the `TutorialStep` attribute. PROVISIONAL: the reference tutorial is not
 -- observed.
+-- CM2-ONB3 (owner 2026-11-29): hands-on order Stock -> Checkout -> Order -> Done. A new save
+-- starts with starter trees in a bay, so the player places and sells a tree before ordering.
 local Tutorial = {}
 
-Tutorial.Steps = { "Order", "Stock", "Checkout", "Done" }
+Tutorial.Steps = { "Stock", "Checkout", "Order", "Done" }
 Tutorial.EventStep = { Ordered = "Order", Stocked = "Stock", Sold = "Checkout" }
 
 local function stepIndex(step: any): number?
@@ -18,7 +20,7 @@ local function stepIndex(step: any): number?
 end
 
 function Tutorial.new(active: boolean): { step: string, skipped: boolean }
-	return { step = if active then "Order" else "Done", skipped = false }
+	return { step = if active then Tutorial.Steps[1] else "Done", skipped = false }
 end
 
 -- Valid: a known step, a boolean `skipped`, and `skipped` only on `Done`. Extra keys are ignored.
@@ -36,6 +38,7 @@ function Tutorial.isValid(value: any): boolean
 end
 
 -- An event completes its step and every earlier one; events for finished steps change nothing.
+-- `Ordered` advances only on the "Order" step (CM2-ONB3): an early order changes nothing.
 function Tutorial.advance(state: any, event: string): boolean
 	if type(state) ~= "table" or not Tutorial.isValid(state.tutorial) then
 		return false
@@ -50,6 +53,9 @@ function Tutorial.advance(state: any, event: string): boolean
 	end
 	local current = stepIndex(tutorial.step) :: number
 	local target = stepIndex(eventStep) :: number
+	if eventStep == "Order" and tutorial.step ~= "Order" then
+		return false
+	end
 	if current <= target then
 		tutorial.step = Tutorial.Steps[target + 1]
 		return true

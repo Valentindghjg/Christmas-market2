@@ -3,6 +3,8 @@
 -- arrow and highlight, and a world arrow above the bay or counter. The server owns the progress
 -- and mirrors it into the `TutorialStep` attribute; this script only reads it and asks for
 -- Tutorial.Skip. It never blocks or changes a gameplay action. PROVISIONAL design.
+-- Step order Stock -> Checkout -> Order (CM2-ONB3): a new save starts with starter trees in a
+-- bay, so the player places and sells a tree before the first supplier order.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

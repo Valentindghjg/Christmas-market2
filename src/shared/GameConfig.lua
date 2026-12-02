@@ -24,6 +24,12 @@ GameConfig.MinPriceMultiplier = 0.5
 GameConfig.MaxPriceMultiplier = 2.5
 -- Fallback only; a server ConfigService value will supersede this when configured.
 GameConfig.DeliverySeconds = 30 -- OBSERVED: actual ETA 25–31 s (REFERENCE §3.2); was 60 PROVISIONAL
+-- First-session onboarding (CM2-ONB3): every fresh save record gets the starter trees in one
+-- bay once; its first supplier order arrives at once; one customer waits until a tree is shown.
+GameConfig.Onboarding = {
+	StarterTrees = { speciesId = "DouglasFir", sizeId = "Medium", count = 3 }, -- PROVISIONAL (CM2-ONB3)
+	FirstCustomerWaitSeconds = 240, -- PROVISIONAL: the waiting first customer gives up after this
+}
 -- Persistence cadence. Mutations only mark a session dirty; a flush writes dirty
 -- sessions at most once per SaveFlushSeconds, and every session is re-saved at
 -- least once per AutosaveSeconds to renew its lock. If no save has succeeded for

@@ -29,6 +29,8 @@ CustomerNpcService.__index = CustomerNpcService
 CustomerNpcService.Fsm = {
 	Arriving = { timeout = Npc.CarArriveSeconds, onTimeout = "WalkingIn" },
 	WalkingIn = { timeout = Npc.LegTimeoutSeconds, onTimeout = "Browsing" },
+	-- CM2-ONB3: the first customer of a new save waits at the lot until a tree is displayed.
+	WaitingForStock = { timeout = GameConfig.Onboarding.FirstCustomerWaitSeconds, onTimeout = "Browsing" },
 	-- CM2-BROWSE: the overall browse cap; the real exit is visit.browseExit.
 	Browsing = { timeout = Npc.BrowseMaxSeconds, onTimeout = "WalkingToTree" },
 	WalkingToTree = { timeout = Npc.LegTimeoutSeconds, onTimeout = "PickingUp" },
@@ -59,6 +61,7 @@ local LEG_STATES = {
 -- giveUpForTest works from WalkingIn up to CheckingOut.
 local GIVE_UP_STATES = {
 	WalkingIn = true,
+	WaitingForStock = true,
 	Browsing = true,
 	WalkingToTree = true,
 	PickingUp = true,
@@ -517,6 +520,10 @@ end
 -- CM2-BROWSE: one decision when browsing starts (same call, same roll), then a route of 2-4
 -- displayed trees; the exit (WalkingToTree on a pick, else WalkingOut) waits for the last look.
 function ENTRY.Browsing(self, visit, now: number)
+	if not visit.waited and not visit.loadTest and self:_holds(visit.companyId) then
+		self:_enter(visit, "WaitingForStock")
+		return
+	end
 	local picked = self:_decide(visit)
 	visit.browseExit = if picked then "WalkingToTree" else "WalkingOut"
 	if picked or visit.decision == "NoEligibleStock" then
@@ -643,6 +650,17 @@ function CustomerNpcService:_enter(visit, state: string)
 	end
 end
 
+-- CM2-ONB3: the avatar stands where WalkingIn ended until the hold ends or times out.
+function ENTRY.WaitingForStock(_self, visit, _now: number)
+	visit.waited = true
+end
+
+-- CM2-ONB3: true while the company holds its first customer; fakes without the method never hold.
+function CustomerNpcService:_holds(companyId: string): boolean
+	local fn = self._companies.npcHoldsForStock
+	return type(fn) == "function" and fn(self._companies, companyId) == true
+end
+
 local STEP = {}
 
 local function timedOut(visit, now: number): boolean
@@ -681,6 +699,13 @@ function CustomerNpcService:_beginLook(visit, now: number, snapped: boolean)
 	self:_call("face", visit.id, stop.tree)
 	visit.browsePhase = "look"
 	visit.lookAt = now
+end
+
+function STEP.WaitingForStock(self, visit, now: number)
+	if timedOut(visit, now) or not self:_holds(visit.companyId) then
+		visit.waitedSeconds = now - visit.enteredAt
+		self:_enter(visit, "Browsing")
+	end
 end
 
 -- CM2-BROWSE: walk to a stop (a stuck leg snaps after BrowseLegTimeoutSeconds), look for
@@ -795,7 +820,7 @@ function CustomerNpcService:_step(visit, now: number)
 		end
 		-- 2. A lost avatar or an over-long visit gives up.
 		if visit.state ~= "Arriving" and visit.state ~= "Departing" then
-			if self:_position(visit) == nil or now - visit.startedAt > self._maxVisitSeconds then
+			if self:_position(visit) == nil or now - visit.startedAt - visit.waitedSeconds > self._maxVisitSeconds then
 				self:_releaseIfHeld(visit)
 				self:_enter(visit, "Departing")
 				return
@@ -827,6 +852,8 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		state = "",
 		enteredAt = now,
 		startedAt = now,
+		waited = false, -- CM2-ONB3
+		waitedSeconds = 0,
 		history = {},
 		snaps = 0,
 		waypoints = {},
@@ -937,7 +964,9 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 				end
 			end
 			self._companies:npcSweep(companyId, live)
-			if not paused and self:_hasRoom(plotId) then
+			-- CM2-ONB3: exactly one customer waits; this pass leaves credit and hold as they are.
+			local waitingFirst = self:_holds(companyId) and self:countOnPlot(plotId) >= 1
+			if not waitingFirst and not paused and self:_hasRoom(plotId) then
 				local credit = math.min(1, (self._arrivalCredit[companyId] or 1) + self:_rateOf(companyId))
 				if credit >= 1 - 1e-9 then
 					-- A test override forces the next arrival's profile (roll 0); it is cleared
@@ -1105,6 +1134,7 @@ function CustomerNpcService:snapshot()
 			loadTest = visit.loadTest,
 			customerNumber = visit.customerNumber,
 			decision = visit.decision,
+			waited = visit.waited, -- CM2-ONB3
 			browse = {
 				planned = #visit.browseStops,
 				looks = table.clone(visit.browseLooks),
