@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketSnowyBench",
+	"displayName": "Snowy Bench",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 8,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "93514196972275",
+		"sourceSha256": "9d526b58438c3d6957f391c5356c6b593c63637adde48aa5b529147abcb47232",
+		"uploadedAt": "2026-12-02T22:16:24Z"
+	}
+}

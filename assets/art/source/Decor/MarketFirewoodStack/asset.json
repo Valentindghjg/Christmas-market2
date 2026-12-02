@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketFirewoodStack",
+	"displayName": "Firewood Stack",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2000,
+	"maxMeshParts": 9,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "79191410914264",
+		"sourceSha256": "91257dc6d214ef4ab33e3a3897ad45e6d764c6e0c039c246a55f856ccffb27a9",
+		"uploadedAt": "2026-12-02T22:16:40Z"
+	}
+}

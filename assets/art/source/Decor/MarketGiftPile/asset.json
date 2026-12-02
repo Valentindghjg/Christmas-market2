@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketGiftPile",
+	"displayName": "Gift Pile",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1800,
+	"maxMeshParts": 9,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "74726827112259",
+		"sourceSha256": "9fc632137f5ac207ef1e0c7c63480f4afb2cc62a09873eb30b5ffcfa0114eee1",
+		"uploadedAt": "2026-12-02T22:16:10Z"
+	}
+}
