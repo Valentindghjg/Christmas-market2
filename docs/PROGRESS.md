@@ -98,3 +98,10 @@ Archived 2026-12-02 (entries CM2-UISCAN, CM2-SLIM run 13, CM2-ONB3 (d), CM2-ONB3
 - CM2-BREAKART (b) Studio: step 45 `STAFF_BREAK` PASS: `BreakArt` true, `Embers` with Fire and PointLight, Stool attachment world position equals the `Logs[1]` spot, bench colliders at seats 2 and 3. Open: break-area screenshot (3D world renders black in the capture) and phone look.
 - PC-22 note for the planner: the Play viewport read 1564x730 in this run (above 800x500); desktop screenshot `CM2_PC22_bay_hint_3` shows the bay hint. PC-22 not resolved here.
 - Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (75 rows); queue: NOLAYOUT entry added, UIHALF `LayoutTile` readings, UIREF-HUD (3)/(4) and BREAKART (b) readings removed.
+
+## 2026-12-02 Studio batch, desktop readings (Studio Edit, Rojo synced, viewport 1564x730; docs only)
+- Smoke 13/13 PASS. No code change; no headless check run (docs only).
+- PASS desktop: CM2-UIHALF (Rail 146x224, tiles 64x72, Gamepass 134x52, Hud 160x153, tap areas = tiles, probe 0, ShopButtonTap opens ShopPanel; 1024x710 BLOCKED, viewport fixed); CM2-ONB6 toast text (279x15 in 460x44; capture BLOCKED); CM2-PRICEFIT (AutoPricing 324x44, probe 0); CM2-UIREF-ICONS/ICONSb/2/3 partly (skins 120/120, HUD icons visible; per-plan art list not run).
+- FAIL (entries kept, fix task follows): CM2-PCMENU `TitlePlaque` y 194, 44 px tall, tray top 216, so it overlaps the tray by 22 px (rest PASS); CM2-LMFIX cash pill to close button 28 px, expected 6, first card 120 px below the list top (rest PASS); CM2-UICENTER `ManagerCash` top 28 (expected 20+-4), panel centre Y 347 vs 365 (diff 18 > 8), plaque overlap as PCMENU.
+- BLOCKED (kept): NOLAYOUT 3-4, PLACEBAR, PLAQUE, BREAKART, STORM step 6, HQART1-4, VIBE5 B1-B3, UICLIP, RAILSKIN, SAVESTAT, UIREF-HUD (1), ONB3B, UIREF-LM/LMb/LMc desktop, G18/G18S (PC-24); phone entries untouched (PC-14). Reasons: no hook for "bay with delivered trees" or PlotPicker, no window-size emulation, MCP keys, world captures render black.
+- Owner note: the batch left a test save "Toast Check" in the owner's Studio profile and the ONB6 guard set.
