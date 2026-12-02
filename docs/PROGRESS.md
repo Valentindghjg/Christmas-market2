@@ -81,3 +81,10 @@ Archived 2026-12-02 (entries Studio batch desktop readings, CM2-UIFIX1, CM2-LMST
 - Own decision (implementer): `ipairs` over `{ "GapDown", "GapUp" }` in the stepper loop (minor detail).
 - Studio: deferred (batch); desktop and phone (PC-14) readings queued in "Studio-Test ausstehend", not run.
 - Bookkeeping: ticked, entry archived (`docs/archive/BACKLOG_DONE_2026-12-02_PLACEICONS.md`), index row removed (69 rows).
+
+## 2026-12-02 CM2-ADVTILE Batch 5 art: Advent, Event and menu tiles, snow caps (tier M, plan `docs/plans/CM2-ADVTILE.md`; code `43737cf`)
+- Change: `icon_sheet_5.png` committed and cut (9 pieces, 81 `art_*` in all; thresholds 128/235, `min_part` 100; sha256 matches the plan); 9 decals uploaded (status 135 ok, 0 pending); `UiTheme` entries `tileadvent`/`tileevent`, `snow_cap` skin with `snow_tile` fallback, `TileSnowHeight`, `snowCapSliceScale`, `tileSnowBox`; `UiKit.snowCap` kind "cap" draws `SnowArt` 9-slice on rail, tile and menu tiles (strip stays elsewhere and as fallback); Advent and Event rail icons wired; fixed the CM2-PCMENU `ComputerMenu.art` names to `art_tile_lotmanager`/`art_tile_settings` (the un-prefixed names never matched). Door and wreath pieces cut for CM2-ADVART, not wired.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1121/1121 rojo=ok (plan 1121 = 1119 + 2); `ui_assets.luau status` 135 ok, 0 pending; implementer: `ui_scan` 0, `ui_assets` 8/8, cut rerun byte-identical.
+- Own decisions (implementer): nil guard in `layoutSnow`, test helpers (minor details).
+- Studio: deferred (batch); desktop and phone (PC-14) readings queued in "Studio-Test ausstehend", not run.
+- Bookkeeping: ticked, entry archived (`docs/archive/BACKLOG_DONE_2026-12-02_ADVTILE.md`), index row removed (68 rows), ADVART `ready`. `advent_backdrop.png` and other raw files left uncommitted for CM2-ADVART.
