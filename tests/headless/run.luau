@@ -299,6 +299,28 @@ do
 		warn("[FAIL] main.server > Notify drains client sends | " .. tostring(err))
 	end
 end
+-- CM2-NOLAYOUT: no Layout tile; key L stays an invisible shortcut and Stock points at the bay's prompt.
+total += 1
+do
+	local ok, err = pcall(function()
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		assert(not string.find(stocking, "LayoutTile", 1, true), "StockingMode still names LayoutTile")
+		assert(not string.find(stocking, "addActionTile", 1, true), "StockingMode still adds an action tile")
+		assert(string.find(stocking, "input.KeyCode ~= Enum.KeyCode.L", 1, true), "key L handler missing")
+		assert(string.find(stocking, "startFromKey()", 1, true), "startFromKey missing")
+		assert(string.find(stocking, "firstStockPrompt()", 1, true), "firstStockPrompt missing")
+		local tutorial = fs.readFile("src/client/Tutorial.client.lua")
+		assert(not string.find(tutorial, "LayoutTile", 1, true), "Tutorial still names LayoutTile")
+		assert(string.find(tutorial, '"tutorialStockPrompt"', 1, true), "tutorialStockPrompt missing")
+		assert(string.find(tutorial, "nearStockPrompt(", 1, true), "nearStockPrompt missing")
+	end)
+	if ok then
+		print("[PASS] client > no Layout tile, key L kept (CM2-NOLAYOUT)")
+	else
+		failures += 1
+		warn("[FAIL] client > no Layout tile, key L kept (CM2-NOLAYOUT) | " .. tostring(err))
+	end
+end
 -- CM2-UIPOLISH: stylua once merged two statements into `f(x)(y).Text = ...` (a call on the call result).
 -- No `name(...)(word` may appear in src; comments are stripped first.
 total += 1

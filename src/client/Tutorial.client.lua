@@ -5,6 +5,7 @@
 -- Tutorial.Skip. It never blocks or changes a gameplay action. PROVISIONAL design.
 -- Step order Stock -> Checkout -> Order (CM2-ONB3): a new save starts with starter trees in a
 -- bay, so the player places and sells a tree before the first supplier order.
+-- CM2-NOLAYOUT: Stock points at the bay and its Stock prompt (no HUD tile).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -157,17 +158,6 @@ local function lotManagerButton(): GuiObject?
 	return guiObject(UiTheme.findByPath(playerGui, UiTheme.ComputerMenu.tutorialPath))
 end
 
--- The Layout action tile while it has trees to place (CM2-UIREF-HUD).
-local function layoutTile(): GuiObject?
-	local rail = playerGui:FindFirstChild("HudRailUI")
-	local actions = rail and rail:FindFirstChild("ActionTiles")
-	local tile = guiObject(actions and actions:FindFirstChild("LayoutTile"))
-	if tile ~= nil and shown(tile) and tile:GetAttribute("HasTrees") == true then
-		return tile
-	end
-	return nil
-end
-
 -- The Supplier tab button and the Order button inside the Lot Manager's Supplier page.
 local function supplierTargets(): (GuiObject?, GuiObject?)
 	local main = playerGui:FindFirstChild("ChristmasMarketUI")
@@ -205,6 +195,17 @@ end
 local function promptEnabled(parent: Instance?, name: string): boolean
 	local prompt = parent and parent:FindFirstChild(name)
 	return prompt ~= nil and prompt:IsA("ProximityPrompt") and prompt.Enabled
+end
+
+-- CM2-NOLAYOUT: the character stands within reach of the bay's Stock prompt.
+local function nearStockPrompt(bay: BasePart): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local prompt = bay:FindFirstChild("StockBay")
+	if not (root and root:IsA("BasePart") and prompt and prompt:IsA("ProximityPrompt")) then
+		return false
+	end
+	return (root.Position - bay.Position).Magnitude <= prompt.MaxActivationDistance
 end
 
 -- The lowest bay with trees and the lowest bay with a delivery on the way.
@@ -341,7 +342,7 @@ local function stepHint(step: string, plot: Instance?): (string, BasePart?)
 	elseif step == "Stock" then
 		local withTrees, arriving = bayTargets(plot)
 		if withTrees then
-			return localized("tutorialStock"), withTrees
+			return localized(if nearStockPrompt(withTrees) then "tutorialStockPrompt" else "tutorialStock"), withTrees
 		end
 		return localized("tutorialDelivery"), arriving
 	end
@@ -396,16 +397,9 @@ local function refresh()
 		setGuiTarget(nil, false)
 		setWorldTarget(nil)
 	else
-		local tile = if step == "Stock" then layoutTile() else nil
-		if tile ~= nil then
-			showBar(localized("tutorialLayoutTile"), true)
-			setGuiTarget(tile, true)
-			setWorldTarget(nil)
-		else
-			showBar(text, true)
-			setGuiTarget(if step == "Order" then lotManagerButton() else nil, step == "Order")
-			setWorldTarget(worldTarget)
-		end
+		showBar(text, true)
+		setGuiTarget(if step == "Order" then lotManagerButton() else nil, step == "Order")
+		setWorldTarget(worldTarget)
 	end
 end
 

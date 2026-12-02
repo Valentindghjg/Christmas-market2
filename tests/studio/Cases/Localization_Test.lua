@@ -424,6 +424,7 @@ return function(t)
 			"tutorialOrder",
 			"tutorialDelivery",
 			"tutorialStock",
+			"tutorialStockPrompt",
 			"tutorialPlace",
 			"tutorialCheckoutWait",
 			"tutorialCheckout",
@@ -437,6 +438,16 @@ return function(t)
 			expect.equal(type(Localization.Strings.en[key]), "string")
 			expect.equal(type(Localization.Strings.de[key]), "string")
 		end
+	end)
+
+	-- CM2-NOLAYOUT: the Layout tile and its tutorial hint are gone; Stock points at the bay's prompt.
+	t.test("has no Layout tile keys (CM2-NOLAYOUT)", function()
+		for _, language in ipairs({ "en", "de" }) do
+			expect.equal(Localization.Strings[language].layoutTile, nil)
+			expect.equal(Localization.Strings[language].tutorialLayoutTile, nil)
+		end
+		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Press Stock at the bay")
+		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Drück am Platz auf Einräumen")
 	end)
 
 	-- CM2-G12b: the leaderboard screens.

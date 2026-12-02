@@ -912,9 +912,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt,
 	start(prompt)
 end)
 
--- CM2-UIREF-HUD: the Layout tile (key L) starts stocking mode on the lowest own bay that has trees to place.
-local layoutTile = UiKit.addActionTile("LayoutTile", "layoutTile", 10, "layout", Enum.KeyCode.L)
-
+-- CM2-NOLAYOUT: no visible tile (owner 2026-12-02); key L starts stocking at the lowest own bay with trees.
 local function firstStockPrompt(): ProximityPrompt?
 	local plot = plotModel(player:GetAttribute("PlotId"))
 	local receiving = plot and plot:FindFirstChild("Receiving")
@@ -931,11 +929,11 @@ local function firstStockPrompt(): ProximityPrompt?
 	return nil
 end
 
-local function startFromTile()
-	if session ~= nil or UiKit.heldModal() ~= nil or not layoutTile.Visible then
+local function startFromKey()
+	if session ~= nil or UiKit.heldModal() ~= nil then
 		return
 	end
-	if layoutTile:GetAttribute("HasTrees") ~= true then
+	if player:GetAttribute("CompanyReady") ~= true or type(player:GetAttribute("PlotId")) ~= "string" then
 		return
 	end
 	local prompt = firstStockPrompt()
@@ -944,23 +942,9 @@ local function startFromTile()
 	end
 end
 
-UiKit.onActivated(layoutTile, startFromTile)
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if processed or input.KeyCode ~= Enum.KeyCode.L or UserInputService:GetFocusedTextBox() ~= nil then
 		return
 	end
-	startFromTile()
-end)
-
-task.spawn(function()
-	while true do
-		local shown = player:GetAttribute("CompanyReady") == true and type(player:GetAttribute("PlotId")) == "string"
-		layoutTile.Visible = shown
-		local hasTrees = shown and firstStockPrompt() ~= nil
-		if layoutTile:GetAttribute("HasTrees") ~= hasTrees then
-			layoutTile:SetAttribute("HasTrees", hasTrees)
-			UiKit.setEnabled(layoutTile, hasTrees, UiKit.Colors.Panel)
-		end
-		task.wait(1)
-	end
+	startFromKey()
 end)
