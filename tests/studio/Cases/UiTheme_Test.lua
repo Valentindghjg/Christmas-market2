@@ -1336,8 +1336,52 @@ return function(t)
 		art, tinted = UiTheme.iconPieces("barn")
 		expect.equal(art, "art_barn")
 		expect.equal(tinted, "icon_lotmanager")
+		art, tinted = UiTheme.iconPieces("statusno")
+		expect.equal(art, "art_status_no")
+		expect.equal(tinted, "icon_close")
+		art, tinted = UiTheme.iconPieces("hot")
+		expect.equal(art, "art_icon_hot")
+		expect.equal(tinted, "icon_chevronleft")
+		art, tinted = UiTheme.iconPieces("team3")
+		expect.equal(art, "art_team_3")
+		expect.equal(tinted, "icon_team3")
+		expect.equal(UiAssets.Pieces.icon_team3, nil)
 		for name, key in pairs(UiTheme.IconFallback) do
 			expect.truthy(UiAssets.Pieces["icon_" .. key] ~= nil, name)
+		end
+	end)
+
+	-- CM2-UIREF-ICONS2: the claim icon of a quest row.
+	t.test("questStatusIcon", function()
+		expect.equal(UiTheme.questStatusIcon(true, true, true), "statusdone")
+		expect.equal(UiTheme.questStatusIcon(false, true, true), "statuslocked")
+		expect.equal(UiTheme.questStatusIcon(false, false, true), "place")
+		expect.equal(UiTheme.questStatusIcon(false, false, false), "statusopen")
+	end)
+
+	-- CM2-UIREF-ICONS2: species, team size and close art maps.
+	t.test("batch 2 icon maps", function()
+		local GameConfig = require(Shared:WaitForChild("GameConfig"))
+		local count = 0
+		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+			local icon = UiTheme.SpeciesIcons[speciesId]
+			expect.truthy(icon, speciesId)
+			expect.truthy(UiTheme.ArtIcons[icon], speciesId)
+			count += 1
+		end
+		expect.equal(count, 4)
+		for key in pairs(UiTheme.SpeciesIcons) do
+			expect.truthy(table.find(GameConfig.SpeciesOrder, key), key)
+		end
+		for size, icon in pairs(UiTheme.TeamSizeIcons) do
+			expect.truthy(UiTheme.ArtIcons[icon], size)
+		end
+		local artValues = {}
+		for _, art in pairs(UiTheme.ArtSkins) do
+			artValues[art] = true
+		end
+		for art in pairs(UiTheme.CloseArt) do
+			expect.truthy(artValues[art], art)
 		end
 	end)
 
@@ -1352,6 +1396,15 @@ return function(t)
 		art, v2 = UiTheme.skinPieces("btn_disabled")
 		expect.equal(art, nil)
 		expect.equal(v2, "btn_disabled")
+		art, v2 = UiTheme.skinPieces("btn_close_corner")
+		expect.equal(art, "art_btn_x")
+		expect.equal(v2, "btn_close_square")
+		art, v2 = UiTheme.skinPieces("btn_close_square")
+		expect.equal(art, "art_btn_close")
+		expect.equal(v2, "btn_close")
+		art, v2 = UiTheme.skinPieces("btn_close")
+		expect.equal(art, "art_btn_red")
+		expect.equal(v2, "btn_close")
 	end)
 
 	t.test("icon sizes fit a 44 px control", function()

@@ -502,11 +502,26 @@ UiTheme.ArtSkins = {
 	garland_tile = "art_garland_strip",
 	snow_tile = "art_snow_strip",
 	plaque = "art_title_plaque",
+	-- CM2-UIREF-ICONS2: the desktop corner close shows art_btn_x, then the square art_btn_close, then btn_close.
+	btn_close_corner = "art_btn_x",
+	btn_close_square = "art_btn_close",
 } :: { [string]: string }
 
--- The art piece (nil without art) and the v2 piece name for a skin name.
+-- Skin name -> the next skin name tried when its art is not ready (default: the name's own v2 piece).
+UiTheme.SkinFallback = {
+	btn_close_corner = "btn_close_square",
+	btn_close_square = "btn_close",
+} :: { [string]: string }
+
+-- Art pieces that draw the close X themselves (the control then hides its own X icon and glyph).
+UiTheme.CloseArt = {
+	art_btn_x = true,
+	art_btn_close = true,
+} :: { [string]: boolean }
+
+-- The art piece (nil without art) and the next skin name (the v2 piece name, or the next art skin) for a skin name.
 function UiTheme.skinPieces(name: string): (string?, string)
-	return UiTheme.ArtSkins[name], name
+	return UiTheme.ArtSkins[name], UiTheme.SkinFallback[name] or name
 end
 
 -- CM2-UIREF-ICONS: icon name (as passed to UiKit icons) -> the owner's illustrated piece (UiAssets name).
@@ -528,16 +543,72 @@ UiTheme.ArtIcons = {
 	arrowleft = "art_arrow_left",
 	arrowright = "art_arrow_right",
 	barn = "art_barn",
+	-- CM2-UIREF-ICONS2
+	statusdone = "art_status_done",
+	statusno = "art_status_no",
+	statusopen = "art_status_open",
+	statuslocked = "art_status_locked",
+	trash = "art_btn_trash",
+	rename = "art_btn_rename",
+	treedouglas = "art_tree_douglas",
+	treefraser = "art_tree_fraser",
+	treenoble = "art_tree_noble",
+	treespruce = "art_tree_spruce",
+	timer = "art_icon_timer",
+	hot = "art_icon_hot",
+	order = "art_icon_order",
+	team1 = "art_team_1",
+	team2 = "art_team_2",
+	team3 = "art_team_3",
+	team4 = "art_team_4",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
+-- trash, rename, order and team1..4 have no tinted piece (no entry): text as today.
 UiTheme.IconFallback = {
 	layout = "row",
 	decorate = "decor",
 	emblem = "tree",
 	catalog = "tree",
 	barn = "lotmanager",
+	statusdone = "place",
+	statusopen = "place",
+	statuslocked = "place",
+	statusno = "close",
+	treedouglas = "tree",
+	treefraser = "tree",
+	treenoble = "tree",
+	treespruce = "tree",
+	timer = "clock",
+	hot = "chevronleft",
 } :: { [string]: string }
+
+-- CM2-UIREF-ICONS2: species id -> its illustrated tree icon name; team size -> its icon name.
+UiTheme.SpeciesIcons = {
+	DouglasFir = "treedouglas",
+	FrasierFir = "treefraser",
+	NobleFir = "treenoble",
+	BlueSpruce = "treespruce",
+} :: { [string]: string }
+
+UiTheme.TeamSizeIcons = {
+	Solo = "team1",
+	Duo = "team2",
+	Trio = "team3",
+	Quad = "team4",
+} :: { [string]: string }
+
+-- The quest claim icon: claimed done, locked, complete place (the claim arrow), else open.
+function UiTheme.questStatusIcon(claimed: boolean, locked: boolean, complete: boolean): string
+	if claimed then
+		return "statusdone"
+	elseif locked then
+		return "statuslocked"
+	elseif complete then
+		return "place"
+	end
+	return "statusopen"
+end
 
 -- The art piece (nil without art) and the tinted piece name for an icon name.
 function UiTheme.iconPieces(name: string): (string?, string)

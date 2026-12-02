@@ -547,6 +547,7 @@ local function buildCard(current: Session, row: any, order: number, selected: bo
 	rename.AnchorPoint = Vector2.new(1, 0)
 	rename.Position = UDim2.new(1, -pad, 0, pad)
 	rename.Size = UDim2.fromOffset(renameWidth, sizes.renameHeight)
+	UiKit.setIcon(rename, "rename", "left", true)
 	UiKit.onActivated(rename, function()
 		if idle() == current then
 			SavePanel.showError("")
@@ -559,6 +560,7 @@ local function buildCard(current: Session, row: any, order: number, selected: bo
 	trash.AnchorPoint = Vector2.new(1, 0)
 	trash.Position = UDim2.new(1, -pad, 0, startY)
 	trash.Size = UDim2.fromOffset(trashWidth, startHeight)
+	UiKit.setArtImage(trash, "trash")
 	UiKit.onActivated(trash, function()
 		if idle() == current then
 			SavePanel.showError("")

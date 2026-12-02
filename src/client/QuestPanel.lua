@@ -383,6 +383,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 					view.bonus.Visible = false
 				end
 				setButton(view.claim, localized("questClaim"), false)
+				UiKit.setIcon(view.claim, "place", "left")
 			else
 				view.text.Text = questText(row)
 				view.progress.Text = progressText(row)
@@ -397,6 +398,11 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 				else
 					setButton(view.claim, localized("questClaim"), rowClaimable(row) and not inFlight)
 				end
+				UiKit.setIcon(
+					view.claim,
+					UiTheme.questStatusIcon(row.claimed == true, row.locked == true, row.complete == true),
+					"left"
+				)
 			end
 		end
 		updateTimers()

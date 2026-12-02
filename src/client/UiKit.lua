@@ -728,6 +728,7 @@ local function refreshButtonSkin(button: GuiButton)
 		disabled = button:GetAttribute("KitDisabled") == true,
 		pressed = isPressed,
 		kind = button:GetAttribute("KitKind") :: string?,
+		corner = button:GetAttribute("KitCorner") == true,
 	})
 	textShift[button] = if isPressed then skinTheme.pressShift else 0
 	skinWith(button, piece, if piece == "badge_white" then colors.Valid else nil, nil)
@@ -1029,6 +1030,11 @@ local function layoutIcon(target: GuiObject)
 	if type(name) ~= "string" then
 		return
 	end
+	if target:GetAttribute("IconHidden") == true then
+		-- The control's own art draws the icon (CM2-UIREF-ICONS2 corner close): no icon part, no padding change.
+		removeIconParts(target)
+		return
+	end
 	local content, isArt = iconContent(name)
 	if not content then
 		-- Not ready: no icon and no extra padding.
@@ -1275,7 +1281,15 @@ end
 
 -- A px x px badge in parent: a round fill in colors[fill] with the icon (px - 10, colors[iconColor or "Cream"])
 -- centred on it. The caller positions it.
-function UiKit.iconBadge(parent: GuiObject, name: string, px: number, fill: string, iconColor: string?): Frame
+-- tintedRotation turns the tinted v2 icon only (the owner's art is never rotated).
+function UiKit.iconBadge(
+	parent: GuiObject,
+	name: string,
+	px: number,
+	fill: string,
+	iconColor: string?,
+	tintedRotation: number?
+): Frame
 	local badge = Instance.new("Frame")
 	badge.Name = "Badge"
 	badge.BackgroundTransparency = 1
@@ -1298,6 +1312,7 @@ function UiKit.iconBadge(parent: GuiObject, name: string, px: number, fill: stri
 			)
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Rotation = if isArt then 0 else (tintedRotation or 0)
 		end
 	end
 	build()
@@ -1315,7 +1330,7 @@ function UiKit.setStatusError(label: TextLabel, isError: boolean)
 		if not isError then
 			return
 		end
-		badge = UiKit.iconBadge(label, "close", UiStyle.StatusBadge.size, "Red")
+		badge = UiKit.iconBadge(label, "statusno", UiStyle.StatusBadge.size, "Red")
 		badge.Name = "ErrorBadge"
 		badge.AnchorPoint = Vector2.new(0, 0.5)
 	end
@@ -1855,6 +1870,12 @@ function UiKit.cornerClose(button: TextButton)
 			return
 		end
 		if guiCompact(button) then
+			if button:GetAttribute("KitCorner") ~= nil then
+				button:SetAttribute("KitCorner", nil)
+				refreshButtonSkin(button)
+			end
+			button:SetAttribute("IconHidden", nil)
+			layoutIcon(button)
 			if cornerPosition ~= nil and button.Position == cornerPosition and button.Size == cornerSize then
 				button.AnchorPoint = originalAnchor
 				button.Position = originalPosition
@@ -1892,7 +1913,15 @@ function UiKit.cornerClose(button: TextButton)
 		end
 		button.Text = UiKit.localized("closeGlyph")
 		button:SetAttribute("IconCenter", true)
-		setTextShown(button, iconContent("close") == nil)
+		if button:GetAttribute("KitCorner") ~= true then
+			button:SetAttribute("KitCorner", true)
+			refreshButtonSkin(button)
+		end
+		-- The corner art (art_btn_x, then art_btn_close) draws the X itself: no Icon, no glyph.
+		local drawn = UiTheme.CloseArt[UiSkins.resolve("btn_close_corner")] == true
+		button:SetAttribute("IconHidden", if drawn then true else nil)
+		layoutIcon(button)
+		setTextShown(button, not drawn and iconContent("close") == nil)
 	end
 	local function schedule()
 		if scheduled then

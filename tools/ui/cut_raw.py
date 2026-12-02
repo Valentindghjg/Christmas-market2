@@ -79,6 +79,18 @@ SOURCES = [
         "high": 235,
         "names": ["title_plaque", "barn"],
     },
+    {
+        "file": "icon_sheet_2.png",
+        "cols": 6,
+        "rows": 3,
+        "low": 235,
+        "high": 250,
+        "names": [
+            "status_done", "status_no", "status_open", "status_locked", "btn_close", "btn_trash",
+            "btn_rename", "tree_douglas", "tree_fraser", "tree_noble", "tree_spruce", "icon_timer",
+            "icon_hot", "icon_order", "team_1", "team_2", "team_3", "team_4",
+        ],
+    },
 ]
 
 # Stem -> (mode, pixelSize, sliceCenterPx; tile: tile size in logical units = pixelSize / 4) Stems not listed use the icon mode.

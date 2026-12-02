@@ -142,13 +142,28 @@ function UiSkins.start()
 	end)
 end
 
--- The piece that shows for a skin name: its art when mapped and ready, else the name itself (v2).
+local MAX_CHAIN = 4
+
+-- The piece that shows for a skin name: its art when mapped and ready, else the next name of the fallback
+-- chain (UiTheme.SkinFallback, at most MAX_CHAIN steps), ending at the v2 piece (the name itself).
 local function resolved(name: string): string
-	local art = UiTheme.skinPieces(name)
-	if art ~= nil and SkinPreload.isReady(state, art) then
-		return art
+	local current = name
+	for _ = 1, MAX_CHAIN do
+		local art, nextName = UiTheme.skinPieces(current)
+		if art ~= nil and SkinPreload.isReady(state, art) then
+			return art
+		end
+		if nextName == current then
+			return current
+		end
+		current = nextName
 	end
-	return name
+	return current
+end
+
+-- CM2-UIREF-ICONS2: the piece name that shows for a skin name (an art piece, or the v2 piece it falls back to).
+function UiSkins.resolve(name: string): string
+	return resolved(name)
 end
 
 -- Ready of the art when the name is mapped, else of the name itself.

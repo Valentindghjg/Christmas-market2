@@ -867,6 +867,20 @@
    "source": "title_banner_empty.png r1c2"
   },
   {
+   "name": "art_btn_close",
+   "file": "art/btn_close.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r1c5"
+  },
+  {
    "name": "art_btn_cream",
    "file": "art/btn_cream.png",
    "logicalSize": [
@@ -951,6 +965,34 @@
    "source": "ui_frames_sheet.png r2c3"
   },
   {
+   "name": "art_btn_rename",
+   "file": "art/btn_rename.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r2c1"
+  },
+  {
+   "name": "art_btn_trash",
+   "file": "art/btn_trash.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r1c6"
+  },
+  {
    "name": "art_btn_x",
    "file": "art/btn_x.png",
    "logicalSize": [
@@ -1032,6 +1074,34 @@
    "source": "icon_sheet_1.png r3c3"
   },
   {
+   "name": "art_icon_hot",
+   "file": "art/icon_hot.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r3c1"
+  },
+  {
+   "name": "art_icon_order",
+   "file": "art/icon_order.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r3c2"
+  },
+  {
    "name": "art_icon_reputation",
    "file": "art/icon_reputation.png",
    "logicalSize": [
@@ -1044,6 +1114,20 @@
    ],
    "tint": false,
    "source": "icon_sheet_1.png r3c4"
+  },
+  {
+   "name": "art_icon_timer",
+   "file": "art/icon_timer.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r2c6"
   },
   {
    "name": "art_pill_card",
@@ -1083,6 +1167,62 @@
     19
    ],
    "source": "snow_strip.png r1c1"
+  },
+  {
+   "name": "art_status_done",
+   "file": "art/status_done.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r1c1"
+  },
+  {
+   "name": "art_status_locked",
+   "file": "art/status_locked.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r1c4"
+  },
+  {
+   "name": "art_status_no",
+   "file": "art/status_no.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r1c2"
+  },
+  {
+   "name": "art_status_open",
+   "file": "art/status_open.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r1c3"
   },
   {
    "name": "art_tab_analytics",
@@ -1211,6 +1351,62 @@
    "source": "icon_sheet_1.png r2c1"
   },
   {
+   "name": "art_team_1",
+   "file": "art/team_1.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r3c3"
+  },
+  {
+   "name": "art_team_2",
+   "file": "art/team_2.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r3c4"
+  },
+  {
+   "name": "art_team_3",
+   "file": "art/team_3.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r3c5"
+  },
+  {
+   "name": "art_team_4",
+   "file": "art/team_4.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r3c6"
+  },
+  {
    "name": "art_tile_decorate",
    "file": "art/tile_decorate.png",
    "logicalSize": [
@@ -1300,6 +1496,62 @@
    ],
    "sliceScale": 0.25,
    "source": "title_banner_empty.png r1c1"
+  },
+  {
+   "name": "art_tree_douglas",
+   "file": "art/tree_douglas.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r2c2"
+  },
+  {
+   "name": "art_tree_fraser",
+   "file": "art/tree_fraser.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r2c3"
+  },
+  {
+   "name": "art_tree_noble",
+   "file": "art/tree_noble.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r2c4"
+  },
+  {
+   "name": "art_tree_spruce",
+   "file": "art/tree_spruce.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_2.png r2c5"
   },
   {
    "name": "art_window_frame",

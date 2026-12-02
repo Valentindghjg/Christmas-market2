@@ -269,6 +269,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	UiKit.setCardKind(orderColumn, "cardSand")
 	local orderTitle = UiKit.label(page, "OrderTitle", localized("cartTitle"), 22)
 	orderTitle.FontFace = UiTheme.fontFace("Title")
+	UiKit.setIcon(orderTitle, "order", "left")
 	local cartLines = UiKit.label(page, "CartLines", "", 15)
 	cartLines.TextWrapped = true
 	cartLines.TextTruncate = Enum.TextTruncate.None
@@ -524,7 +525,8 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		if row.picture ~= nil then
 			row.picture:Destroy()
 		end
-		local picture = UiKit.iconBadge(row.frame, "tree", px, "PineTint", "Pine")
+		local picture =
+			UiKit.iconBadge(row.frame, UiTheme.SpeciesIcons[row.speciesId] or "tree", px, "PineTint", "Pine")
 		picture.Name = "Picture"
 		row.picture = picture
 		row.pictureSize = px
@@ -543,10 +545,15 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		if kind == "Normal" then
 			return
 		end
-		local badge =
-			UiKit.iconBadge(row.frame, "chevronleft", px, if kind == "High" then "Valid" else "Brick", "Cream")
+		local badge: Frame
+		if kind == "High" then
+			-- The art "hot" stands upright; only the tinted chevron fallback turns inside the badge.
+			badge = UiKit.iconBadge(row.frame, "hot", px, "Valid", "Cream", 90)
+		else
+			badge = UiKit.iconBadge(row.frame, "chevronleft", px, "Brick", "Cream")
+			badge.Rotation = -90
+		end
 		badge.Name = "Demand"
-		badge.Rotation = if kind == "High" then 90 else -90
 		row.demand = badge
 	end
 
@@ -657,7 +664,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		infoLimit.MaxTextSize = centre.textSize
 		if iconCompact ~= compact then
 			iconCompact = compact
-			UiKit.setIcon(refreshPill, "clock", "left", compact)
+			UiKit.setIcon(refreshPill, "timer", "left", compact)
 			UiKit.setIcon(infoButton, "info", "left", compact)
 		end
 		UiKit.setSelected(infoButton, infoOpen)

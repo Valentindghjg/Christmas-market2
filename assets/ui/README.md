@@ -33,6 +33,12 @@ The game never shows a blank control: pending or rejected images (id 0, or `UiAs
 - Regenerate from the repository root: `python tools/ui/cut_raw.py` (Python 3.12 + Pillow; deterministic). Then `lune run tools/ui/ui_assets.luau check`, `upload`, `status`, `generate`.
 - The game keeps the tinted v2 icon (`UiTheme.IconFallback`) until an art piece is ready.
 
+## Illustrated icons, batch 2 (CM2-UIREF-ICONS2)
+- Owner's own images, made with the ChatGPT image tool from our own motifs in `docs/UI_ICON_BRIEF.md` "Batch 2" (same provenance as batch 1: DECISION_LOG 2026-11-30, "UI structure follows the reference"; no reference-game image was used as input). The raw sheet lives in `assets/ui/raw/` and is not committed.
+- Source sheet: `icon_sheet_2.png` (sha256 `d134e33ed2737a1e26c0f51fad661bdafef00546fc5dcb6a0b7c042ea192e68d`), 6 x 3 icons. `png/art/` gains 18 derived pieces (48 `art_*` in all, 64 x 64 logical, not tinted): `art_status_done`, `art_status_no`, `art_status_open`, `art_status_locked`, `art_btn_close`, `art_btn_trash`, `art_btn_rename`, `art_tree_douglas`, `art_tree_fraser`, `art_tree_noble`, `art_tree_spruce`, `art_icon_timer`, `art_icon_hot`, `art_icon_order`, `art_team_1` to `art_team_4`.
+- Alpha thresholds 235 / 250 (`low` / `high` in `tools/ui/cut_raw.py`): measured on this sheet, its alpha never reaches 255 (maximum 254), so with 255 no icon would become opaque; 235 / 250 gives one component per cell (at least 18.6k px, each gingerbread group is one component).
+- Close order on desktop: `art_btn_x` (corner close skin, stretch), then `art_btn_close` (square close skin), then today's `btn_close` skin with the X icon or glyph (`UiTheme.SkinFallback`, `UiSkins.resolve`). Phones keep the square close skin.
+
 ## Illustrated skins (CM2-UIREF-ICONSb)
 - Owner's own images, made with the ChatGPT image tool on 2026-11-30 and 2026-12-01 from our own motifs; no reference-game image was used as input (DECISION_LOG 2026-11-30, "UI structure follows the reference"). The raw sheets live in `assets/ui/raw/` and are not committed.
 - Source sheets (sha256): `ui_frames_sheet.png` `1324939a0fc443e60ebdf8187a3bd66af1353939334afc603eca4747236fecd2` (4 x 3 cells, two empty), `garland_strip.png` `0cfc60ba7955ce852b6dce19c37dc9799755b66b55a7eedc64ba0cefe061d8cd`, `snow_strip.png` `ac6e5056603604ba759cd9ee431304576098e34568a610ae2bd822b8cd0a44c4`, `title_banner_empty.png` `6c959f1abe322133b1e66b191a45bf998881ff0a8735d027d73f67171d5cbf9f` (2 cells: plaque and barn). `title_banner.png` (with text) is not used.

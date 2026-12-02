@@ -278,7 +278,7 @@ local toastSlot = UiStyle.badgeSlot(8, UiStyle.ToastBadge.size, UiStyle.ToastBad
 local toastBadge = UiKit.iconBadge(toast, "place", UiStyle.ToastBadge.size, "Valid")
 toastBadge.Position = UDim2.fromOffset(toastSlot.x, 8)
 -- CM2-KID3: an error toast shows a red badge instead of the sage one.
-local toastErrorBadge = UiKit.iconBadge(toast, "close", UiStyle.ToastBadge.size, "Red")
+local toastErrorBadge = UiKit.iconBadge(toast, "statusno", UiStyle.ToastBadge.size, "Red")
 toastErrorBadge.Name = "ErrorBadge"
 toastErrorBadge.Position = UDim2.fromOffset(toastSlot.x, 8)
 toastErrorBadge.Visible = false

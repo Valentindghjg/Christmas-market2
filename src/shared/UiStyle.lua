@@ -131,7 +131,7 @@ function UiStyle.hoverFill(fill: string): string?
 	return nil
 end
 
-export type SkinState = { selected: boolean, disabled: boolean, pressed: boolean, kind: string? }
+export type SkinState = { selected: boolean, disabled: boolean, pressed: boolean, kind: string?, corner: boolean? }
 
 local SecondaryFills: { [string]: boolean } = {
 	Sand = true,
@@ -147,7 +147,7 @@ function UiStyle.buttonSkin(fill: string?, state: SkinState): string?
 	if state.disabled then
 		return "btn_disabled"
 	elseif state.kind == "close" then
-		return "btn_close"
+		return if state.corner == true then "btn_close_corner" else "btn_close"
 	elseif state.kind == "card" then
 		return "card_lip"
 	elseif state.selected then

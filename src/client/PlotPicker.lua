@@ -600,6 +600,7 @@ local function redraw()
 	if not row then
 		ui.number.Text = ""
 		ui.status.Text = ""
+		UiKit.setStatusError(ui.status, false)
 		ui.line.Text = ""
 		setPick(ui.pick, localized("plotPickerPick"), false)
 		return
@@ -614,6 +615,7 @@ local function redraw()
 	end
 	ui.status.Text = localized(statusKey)
 	ui.status.TextColor3 = if row.free and not full then PINE else Colors.Red
+	UiKit.setStatusError(ui.status, not (row.free and not full))
 	ui.line.Text = if lineKey then localized(lineKey) else ""
 	local pickKey = if current.busy then "plotPickerMoving" elseif full then "plotPickerElsewhere" else "plotPickerPick"
 	setPick(ui.pick, localized(pickKey), full or row.free)

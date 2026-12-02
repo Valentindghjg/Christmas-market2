@@ -245,7 +245,7 @@ end)
 
 test("art pieces are required", function()
 	local names = Pipeline.requiredNames()
-	eq(#names, 84)
+	eq(#names, 102)
 	local have = {}
 	for _, name in ipairs(names) do
 		have[name] = true
@@ -281,6 +281,24 @@ test("art pieces are required", function()
 		"art_snow_strip",
 		"art_title_plaque",
 		"art_barn",
+		"art_status_done",
+		"art_status_no",
+		"art_status_open",
+		"art_status_locked",
+		"art_btn_close",
+		"art_btn_trash",
+		"art_btn_rename",
+		"art_tree_douglas",
+		"art_tree_fraser",
+		"art_tree_noble",
+		"art_tree_spruce",
+		"art_icon_timer",
+		"art_icon_hot",
+		"art_icon_order",
+		"art_team_1",
+		"art_team_2",
+		"art_team_3",
+		"art_team_4",
 	}) do
 		truthy(have[name], name)
 	end

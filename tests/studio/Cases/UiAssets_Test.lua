@@ -95,7 +95,7 @@ return function(t)
 			expect.equal(piece.size[2], 64)
 			count += 1
 		end
-		expect.equal(count, 17)
+		expect.equal(count, 34)
 	end)
 
 	-- CM2-UIREF-ICONSb: the illustrated UI skins.
@@ -107,12 +107,29 @@ return function(t)
 			expect.truthy(piece, name)
 			expect.equal(piece.tint, false)
 			local v2 = UiAssets.Pieces[name]
-			expect.truthy(v2, name)
-			if v2.slice ~= nil then
-				expect.truthy(piece.slice, name)
-			end
-			if v2.tile ~= nil then
-				expect.truthy(piece.tile, name)
+			if v2 ~= nil then
+				if v2.slice ~= nil then
+					expect.truthy(piece.slice, name)
+				end
+				if v2.tile ~= nil then
+					expect.truthy(piece.tile, name)
+				end
+			else
+				-- CM2-UIREF-ICONS2: a skin name without its own v2 piece falls back along the chain (at most 4 steps).
+				local current = name
+				local reached = false
+				for _ = 1, 4 do
+					local chainArt, nextName = UiTheme.skinPieces(current)
+					if chainArt ~= nil then
+						expect.truthy(UiAssets.Pieces[chainArt], current)
+					end
+					if nextName == current then
+						reached = UiAssets.Pieces[current] ~= nil
+						break
+					end
+					current = nextName
+				end
+				expect.equal(reached, true, name)
 			end
 			count += 1
 		end

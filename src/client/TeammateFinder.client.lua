@@ -109,6 +109,7 @@ for index, size in ipairs(SIZES) do
 	button.AnchorPoint = Vector2.new(0, 1)
 	button.Position = UDim2.new((index - 1) / 3, (index - 1) * 2, 1, -SIZES_BOTTOM)
 	button.Size = UDim2.new(1 / 3, -4, 0, BUTTON_HEIGHT)
+	UiKit.setIcon(button, UiTheme.TeamSizeIcons[size], "left", true)
 	sizeButtons[size] = button
 end
 

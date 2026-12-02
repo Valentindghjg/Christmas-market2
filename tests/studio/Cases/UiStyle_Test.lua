@@ -180,6 +180,10 @@ return function(t)
 			"btn_disabled"
 		)
 		expect.equal(UiStyle.buttonSkin("Sand", state({ kind = "close", selected = true })), "btn_close")
+		expect.equal(
+			UiStyle.buttonSkin("Sand", state({ kind = "close", selected = true, corner = true })),
+			"btn_close_corner"
+		)
 		expect.equal(UiStyle.buttonSkin("Sand", state({ kind = "card", selected = true })), "card_lip")
 		expect.equal(UiStyle.buttonSkin("Sand", state({ selected = true })), "card_lip_active")
 		expect.equal(UiStyle.buttonSkin("Gold", state()), nil)
