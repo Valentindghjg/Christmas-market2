@@ -71,6 +71,23 @@ One sheet `assets/ui/raw/icon_sheet_4.png`, 3×2 grid in table order (row by row
 | `btn_gap_less.png` | Two small fir trees close together with two small arrows pointing inward toward each other |
 | `btn_gap_more.png` | Two small fir trees far apart with two small arrows pointing outward away from each other |
 
+## Batch 5 (owner 2026-12-02): Advent and Event tiles, lot computer menu, Advent calendar
+One sheet `assets/ui/raw/icon_sheet_5.png`, 3×3 grid in table order (row by row), same chat and style prompt, no text, transparent background (PC-26, tasks CM2-ADVTILE and CM2-ADVART). Uses: the snow caps on the HUD tiles (`snow_cap.png`, stretched as a 9-slice strip over each tile top; replaces `snow_strip.png` there),  the Advent and Event HUD tiles (today flat glyphs), the Lot Manager and Settings tiles of the lot computer menu (CM2-PCMENU; Close reuses `btn_close.png`, batch 2), the Advent calendar header and its doors in three states (locked future door = closed, door you can open now = ready, claimed = opened). The Dec 6 / Dec 24 doors keep `advent_special.png` (batch 3) as their badge; `advent_door.png` (batch 3) stays the fallback corner art.
+| File | Item prompt |
+|---|---|
+| `tile_advent.png` | A wooden Advent calendar shaped like a small snowy house, its front full of small closed doors, one door open with a tiny gift inside, a holly sprig on the roof |
+| `tile_event.png` | A festive star burst: one big glowing gold star in the centre with smaller red and green stars and sparkles bursting outwards like a little Christmas firework |
+| `tile_lotmanager.png` | A chunky cream-coloured retro computer with a small fir tree on its screen, standing on a little wooden desk beside an open ledger book and a sprig of holly |
+| `tile_settings.png` | A chunky golden gear with a sprig of holly and red berries tucked against it |
+| `advent_wreath.png` | An Advent wreath of fir branches with four lit red candles, pine cones, red berries and a gold ribbon |
+| `advent_door_closed.png` | A square wooden calendar door seen straight from the front (front view for this one), closed, painted deep green with a thin gold frame, a gold star knob and a little snow on its top edge |
+| `advent_door_ready.png` | The same closed green door, straight front view, glowing warm gold around its edges, with a small red bow on it and sparkles around it |
+| `advent_door_opened.png` | The same door, straight front view, swung open, showing a warm glowing niche with a small wrapped red gift inside |
+| `snow_cap.png` | A wide soft snow cap for the top of a game button: a thick rounded layer of fresh snow with a smooth top and an irregular bottom edge with soft rounded drips of different lengths, seen straight from the front, nothing else |
+
+**Separate file `assets/ui/raw/advent_backdrop.png`** (same chat, after the sheet; not on the sheet), prompt:
+> Next, a separate image in landscape format, 1536×1024, not a square icon: a wide illustrated Advent calendar board for a game window. A sturdy warm wooden frame with carved rounded corners; a fir garland with red berries, pine cones and small warm lights along the top edge; a little snow on the top corners; inside the frame a large plain cream-coloured panel with a soft paper texture, left completely empty (no doors, no pictures, no text, no numbers), so the game can place its own doors on it. Same style as the icons, transparent outside the frame.
+
 ## Later (new features, same chat)
 | File | Item prompt |
 |---|---|
