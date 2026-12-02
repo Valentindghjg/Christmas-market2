@@ -187,10 +187,10 @@ return function(ctx: any)
 		return count
 	end
 
-	-- CM2-ART2 A1: sells back every tree in the shadow's bays so each run starts with 0 bays
-	-- used. Never touches R. Returns the sold-back list or "none".
-	local function drainShadowBays(): string
-		local stock = snap(S.userId).stock
+	-- CM2-ART2 A1: sells back every tree in the given user's bays so each run starts with 0 bays
+	-- used (CM2-ONB3 A1: R only when all its bays are full). Returns the sold-back list or "none".
+	local function drainBays(userId: number): string
+		local stock = snap(userId).stock
 		local keys: { string } = {}
 		for key, count in stock do
 			if count > 0 then
@@ -206,7 +206,7 @@ return function(ctx: any)
 			local left = count
 			while left > 0 do
 				local chunk = math.min(left, GameConfig.MaxOrderQuantity)
-				actOk(S.userId, "Supplier.SellBack", { speciesId = speciesId, sizeId = sizeId, quantity = chunk })
+				actOk(userId, "Supplier.SellBack", { speciesId = speciesId, sizeId = sizeId, quantity = chunk })
 				left -= chunk
 			end
 			table.insert(parts, string.format("%s x%d", key, count))
@@ -225,7 +225,7 @@ return function(ctx: any)
 				type(response) == "table"
 				and (response.errorCode == "NoFreeBay" or response.errorCode == "StorageFull")
 			then
-				drainShadowBays()
+				drainBays(S.userId)
 				actOk(S.userId, "Stock.Store", { placementId = placement.placementId })
 			else
 				check(
@@ -288,7 +288,7 @@ return function(ctx: any)
 		if shadowJoined then
 			settleDeliveries(S.userId)
 			cleared = clearShadowLot()
-			drained = drainShadowBays()
+			drained = drainBays(S.userId)
 			check(snap(S.userId).receiving.baysUsed == 0, "shadow bays not empty after the drain")
 			check(snap(S.userId).placementCount == 0, "shadow lot not empty after the clear")
 		end
@@ -307,26 +307,34 @@ return function(ctx: any)
 		else
 			check(snapshot.cash >= UNIT_PRICE, "cash below " .. UNIT_PRICE)
 		end
+		-- CM2-ONB3 A1: step 54 leaves trees in R's bays each run; drain them only when all are full.
+		local rDrained = "none"
+		if snapshot.receiving.baysUsed >= snapshot.receiving.bayCount then
+			rDrained = drainBays(R.userId)
+			snapshot = snap(R.userId)
+		end
 		check(snapshot.receiving.baysUsed < snapshot.receiving.bayCount, "no free receiving bay")
 		check(snapshot.receiving.storageCapacity - snapshot.receiving.storageUsed >= 3, "storage room below 3")
 		if not shadowJoined then
 			return string.format(
-				"cash %d, bays %d/%d, no shadow, staff reset: %s",
+				"cash %d, bays %d/%d, no shadow, staff reset: %s, R bays drained: %s",
 				snapshot.cash,
 				snapshot.receiving.baysUsed,
 				snapshot.receiving.bayCount,
-				staffReset
+				staffReset,
+				rDrained
 			)
 		end
 		return string.format(
-			"cash %d, bays %d/%d, shadow bays 0/%d, sold back %s, shadow lot cleared %d, staff reset: %s",
+			"cash %d, bays %d/%d, shadow bays 0/%d, sold back %s, shadow lot cleared %d, staff reset: %s, R bays drained: %s",
 			snapshot.cash,
 			snapshot.receiving.baysUsed,
 			snapshot.receiving.bayCount,
 			snapshot.receiving.bayCount,
 			drained,
 			cleared,
-			staffReset
+			staffReset,
+			rDrained
 		)
 	end
 

@@ -111,9 +111,10 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 - Deine Schritte:
   1. Roblox Studio starten und den Place „Weihnachtsbaum verkaufen [1. Advent-Spezial]“ (placeId 92354134900807) öffnen.
   2. Nur EIN `rojo serve default.project.json` laufen lassen (die anderen Rojo-Fenster schließen) und im Rojo-Plugin „Connect“ drücken (Port 34872).
+  2b. Im wieder geöffneten Place muss das Rojo-Plugin wirklich verbunden sein und syncen (am 2026-12-02 tat es das in Instanz `025ac227-...` nicht: 5 geänderte Skripte veraltet, `Onboarding` und `SaveSummary` doppelt, zwei `rojo.exe`). Doppelte Kopien unter `ServerStorage.UnitTest.Playtest.Steps` löschen, dann erneut „Connect“.
   3. Studio maximiert und sichtbar lassen (damit ist gleichzeitig PC-22 erledigt).
   4. Nicht Play drücken. Im Chat schreiben: „PC-23 erledigt“.
-- Prüfen: `list_roblox_studios` zeigt eine Instanz mit Place 92354134900807 im Edit-Modus, und unter `ServerStorage.UnitTest.Playtest.Steps` gibt es genau ein `Onboarding`.
+- Prüfen: `list_roblox_studios` zeigt eine Instanz mit Place 92354134900807 im Edit-Modus, und unter `ServerStorage.UnitTest.Playtest.Steps` gibt es genau ein `Onboarding`. Die Studio-Source von `CompanyStateService` hat dieselbe Größe wie die Datei auf der Platte (Rojo-Plugin verbunden).
 - Blockiert: CM2-ONB3 (d), und darüber CM2-ONB3B, CM2-ONB6, CM2-STORM, CM2-RC8 (Depends-Kette), dazu jeder Studio-Schritt in „Studio-Test ausstehend“
 - Danach: CM2-ONB3 (d) Studio-Volllauf zuerst, dann der Studio-Queue-Batch („Studio-Test ausstehend“)
 - WIP-Branch: none (Code auf `main` 796745a)

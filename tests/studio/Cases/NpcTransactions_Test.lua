@@ -87,6 +87,17 @@ return function(t)
 		expect.equal(snapshot.clock, NOW)
 	end)
 
+	-- CM2-ONB3 Amendment 1 (F1): no tree is displayed, but the held first customer still arrives.
+	t.test("npcArrive admits the held first customer only", function()
+		local service, state = setup(0)
+		BusinessState.grantStarter(state)
+		expect.truthy(service:npcArrive(COMPANY, "visit:1"))
+		state.sales = 1
+		local ok, code = service:npcArrive(COMPANY, "visit:2")
+		expect.falsy(ok)
+		expect.equal(code, "NoStock")
+	end)
+
 	t.test("npcDecide reserves for ReservationSeconds", function()
 		local service, state = setup(1)
 		local synced = 0

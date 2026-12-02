@@ -146,6 +146,7 @@ return function(ctx: any)
 
 	addStep("07", "PLACE", { "06" }, function()
 		for _, userId in { R.userId, S.userId } do
+			check(type(orderBays[userId]) == "number", "no order bay from step 04")
 			local count = snap(userId).placementCount
 			placeOne(userId, orderBays[userId])
 			placeOne(userId, orderBays[userId])
@@ -250,7 +251,9 @@ return function(ctx: any)
 
 	addStep("13", "LOAD", { "12" }, function()
 		local first = snap(R.userId)
-		local soldAt = findOrder(first, orderA).expiresAt - Customers.PickupPatienceSeconds
+		local row = findOrder(first, orderA)
+		check(row ~= nil, "customer order #" .. orderA .. " from step 08 missing")
+		local soldAt = row.expiresAt - Customers.PickupPatienceSeconds
 		local clockNow = call("clock", nil)
 		-- CM2-G15: the review's stars set the gain; a load that crosses a star boundary while
 		-- this step runs may land one bracket lower (+2 s tolerance).

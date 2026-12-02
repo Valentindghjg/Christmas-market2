@@ -59,7 +59,7 @@ return function(ctx: any)
 		playSave(saveId)
 		check(stepOf() == "Stock", "new save tutorial step " .. tostring(stepOf()) .. ", expected Stock")
 
-		-- 2. Within 30 s one customer waits at the lot.
+		-- 2. Within 45 s (pass 5 s + car 2.5 s + WalkingIn leg up to 20 s) one customer waits at the lot.
 		local visitId: string? = nil
 		local waiting = poll(function()
 			for _, entry in visitsOnPlot() do
@@ -69,8 +69,8 @@ return function(ctx: any)
 				end
 			end
 			return false
-		end, 30)
-		check(waiting and visitId ~= nil, "no customer WaitingForStock on the plot within 30 s")
+		end, 45)
+		check(waiting and visitId ~= nil, "no customer WaitingForStock on the plot within 45 s")
 		local id = visitId :: string
 
 		-- 3. 15 s later it is still the only one.

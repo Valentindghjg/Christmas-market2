@@ -1193,7 +1193,8 @@ function CompanyStateService:npcArrive(companyId: string, visitId: string, force
 				break
 			end
 		end
-		if not unreserved then
+		-- CM2-ONB3: the held first customer arrives before a tree is displayed.
+		if not unreserved and not BusinessState.holdsFirstCustomer(state) then
 			return false, "NoStock"
 		end
 		if CustomerOrderService.freeParking(state, session.npcClaims) < 1 then

@@ -129,3 +129,21 @@ Tutorial and runner flow change: run `runPlaytest {mode="full"}` (not smoke). Fi
 
 ## Out of scope
 Ground trail and big first sale (CM2-ONB3B); netting hint (CM2-NET1, which now takes schema 26); ad gift (CM2-ONB6); new strings or HUD changes; phone timing (owner, PC-12).
+
+## Amendment 1 (2026-12-02, Studio full run FAIL on step 85)
+Causes (796745a):
+- **85, no waiting customer (product bug):** `CompanyStateService:npcArrive` returns `NoStock` without an unreserved placement, which is exactly the hold state, so a new save never gets a car. The headless test used a fake `npcArrive`.
+- **03 "no free receiving bay" (runner):** step 54 runs on SAVE_A and now ends with an order that is never placed, so each full run leaves 1 tree in a new SAVE_A bay (4 bays). The starter grant is not involved (SAVE_A is not fresh).
+- **07 `UnexpectedField`, 13 nil `expiresAt` (runner, not product):** `only` adds the smoke steps; 07 needs 06 and 13 needs 12, both unselected, so `needMet` counts them as met and they run after 03 failed: `orderBays[userId]` is nil (no `bay` key, `hasExactKeys` fails) and `orderA` is 0 (`findOrder` nil). ONB3 changed neither the payload nor customer orders.
+
+Fix steps:
+| # | File | Change |
+|---|---|---|
+| F1 | `CompanyStateService.lua` `npcArrive` | `if not unreserved and not BusinessState.holdsFirstCustomer(state) then return false, "NoStock" end`; comment: CM2-ONB3, the held first customer arrives before a tree is displayed. |
+| F2 | `Support/Fixtures.lua` | `drainShadowBays()` becomes `drainBays(userId: number): string` (body uses `userId`; callers pass `S.userId`). In `preflight`, before the bay check: if R's `baysUsed >= bayCount`, `rDrained = drainBays(R.userId)` (else `"none"`) and re-read `snapshot`; append `, R bays drained: <rDrained>` to both result strings. |
+| F3 | `Steps/Core.lua` | 07, per user first: `check(type(orderBays[userId]) == "number", "no order bay from step 04")`. 13: `local row = findOrder(first, orderA)`; `check(row ~= nil, "customer order #" .. orderA .. " from step 08 missing")`; use `row.expiresAt`. |
+| F4 | `Steps/Onboarding.lua` step 85 | wait poll 30 → 45 s (pass 5 s + car 2.5 s + WalkingIn leg up to 20 s); message "within 45 s". |
+
+Headless, `NpcTransactions_Test`, new "npcArrive admits the held first customer only": `setup(0)`, `BusinessState.grantStarter(state)`, `npcArrive(COMPANY, "visit:1")` truthy; `state.sales = 1`, `npcArrive(COMPANY, "visit:2")` → false, `"NoStock"`. Tests: real baseline + 1 (report it).
+
+Re-test (playtester): compare changed Source sizes with disk; stop and start Play first. 1) `runPlaytest {mode="full"}`: all PASS incl. 54, 55, 80, 85 (03 may report a drain). 2) `runPlaytest {mode="smoke", only={"85"}}` twice: 03 and 85 PASS both times. Acceptance (d) needs this re-test.
