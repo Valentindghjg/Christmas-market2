@@ -59,3 +59,12 @@ The **Accept** paragraph in Steps above, unchanged; checks: `stylua --check src 
 
 ## Out of scope
 Fixing anything listed under "File, do not fix"; changing the Due rules (backlog section); behaviour changes of any kind.
+
+## Amendment 1 (planner, run 13, 2026-12-02): backlog over 80 KB with no done material left
+Applies when `docs/CLAUDE_BACKLOG.md` is still over 80 KB after the archive moves above. Only the planner does this (implementers may not edit open-task text); the implementer stops and reports.
+| Step | What |
+|---|---|
+| 1 | Archive verbatim to `docs/archive/BACKLOG_DONE_<date>_SLIM<n>.md`, then shorten in the backlog: header lines that repeat "Next run", PASS text of "Studio-Test ausstehend" entries (keep only what is open and why it is blocked), resolved PC entries (one line each), entry criteria that a plan in `docs/plans/` already holds (pointer to the plan). |
+| 2 | Still over 80 KB: move the full entries of open tasks that start after the next dated release candidate unchanged to `docs/BACKLOG_LATER.md`. In the backlog each keeps one stub line `<n>. [ ] **<ID> <title>** · <tier> · Depends: <index Depends>. Full entry: docs/BACKLOG_LATER.md.` (the file name in backticks in the real line) so `grep -c '\[ \] \*\*' docs/CLAUDE_BACKLOG.md` still equals the index rows and `cm2-task` still finds the tier. |
+| 3 | `docs/BACKLOG_INDEX.md` line 2 names both files for the entry grep (`grep -n "<ID>" docs/CLAUDE_BACKLOG.md docs/BACKLOG_LATER.md`). Whoever ticks a moved task ticks its stub and its entry. When a moved task becomes next in the index, the planner of that run may move its entry back. |
+Accept (b) also holds for `docs/BACKLOG_LATER.md`: every moved ID is found by `grep -rn <ID> docs/`.
