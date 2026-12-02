@@ -82,6 +82,9 @@ export type ManagerLayout = {
 	tabScrolls: boolean,
 }
 
+-- CM2-LMFIX: pill is a screen box inside the header slot; badge and value are relative to the pill.
+export type ManagerCashLayout = { pill: Box, badge: Box, value: Box, textSize: number }
+
 -- CM2-UIREF-LMb: the Supplier centre (mockup #s4/#p4). Boxes are relative to the page content box.
 export type SupplierCentreLayout = {
 	order: Box?,
@@ -247,6 +250,8 @@ UiTheme.Colors = {
 	TextStroke = { 107, 63, 20 },
 	PlaqueStroke = { 78, 46, 21 },
 	Pine = { 63, 107, 78 },
+	-- CM2-LMFIX: mean of art_tab_gold (selected Lot Manager tab), flat fallback and contrast reference
+	TabGold = { 240, 178, 52 },
 	PineTint = { 220, 235, 221 },
 	Snow = { 255, 255, 255 },
 	-- Untinted image colour for art icons (CM2-UISCAN).
@@ -1073,6 +1078,11 @@ UiTheme.HudPills = {
 		valueWidth = 38,
 	},
 }
+-- CM2-LMFIX: Lot Manager cash pill (PROVISIONAL). $999,999,999: 200 <= 220 desktop, 139 <= 140 phone.
+UiTheme.ManagerCash = {
+	regular = { height = 36, padX = 8, badge = 28, gap = 6, text = 22 },
+	compact = { height = 26, padX = 4, badge = 18, gap = 4, text = 16 },
+}
 
 local function hudTiles(m: Metrics)
 	return if m.compact then UiTheme.HudTiles.compact else UiTheme.HudTiles.regular
@@ -1567,7 +1577,7 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 	local cw = math.max(0, manager.w - 2 * padding)
 	local ch = math.max(0, manager.h - 2 * padding)
 	local titleWidth = if m.compact then 190 else UiTheme.Festive.plaqueMaxWidth
-	local cashWidth = if m.compact then 110 else 220
+	local cashWidth = if m.compact then 140 else 220
 	local gap = if m.compact then 6 else GAP
 	local companyGap = if m.compact then 6 else 16
 	local header = box(0, 0, cw, BUTTON_HEIGHT)
@@ -1619,6 +1629,18 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 		body = box(256, 56, cw - 256, ch - 56),
 		tabScrolls = count * tileHeight + (count - 1) * 12 > tabBar.h,
 	}
+end
+
+-- CM2-LMFIX: the cash pill hugs its text, right-aligned and centred in `slot`; badge/value relative to the pill.
+function UiTheme.managerCashLayout(m: Metrics, slot: Box, text: string): ManagerCashLayout
+	local c = if m.compact then UiTheme.ManagerCash.compact else UiTheme.ManagerCash.regular
+	local fixed = 2 * c.padX + c.badge + c.gap
+	local w = math.min(slot.w, fixed + UiTheme.hudTextWidth(text, c.text))
+	local h = math.min(slot.h, c.height)
+	local pill = box(slot.x + slot.w - w, slot.y + (slot.h - h) // 2, w, h)
+	local badge = box(c.padX, (h - c.badge) // 2, c.badge, c.badge)
+	local value = box(c.padX + c.badge + c.gap, 0, math.max(0, w - fixed), h)
+	return { pill = pill, badge = badge, value = value, textSize = c.text }
 end
 
 -- CM2-UIREF-LMb: boxes of the Supplier centre inside the page content box (W x H). Buy view: the order

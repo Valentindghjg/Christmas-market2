@@ -928,8 +928,8 @@ return function(t)
 			expectBox(tab, 0, (index - 1) * 58, 52, 52)
 		end
 		expectBox(phoneInner.body, 58, 50, 758, 312)
-		expectBox(phoneInner.cash, 656, 0, 110, 44)
-		expectBox(phoneInner.company :: UiTheme.Box, 196, 0, 454, 44)
+		expectBox(phoneInner.cash, 626, 0, 140, 44)
+		expectBox(phoneInner.company :: UiTheme.Box, 196, 0, 424, 44)
 		expect.falsy(phoneInner.tabScrolls)
 	end)
 
@@ -1100,6 +1100,108 @@ return function(t)
 		local wide = UiTheme.supplierCentreLayout(bm, bW, bH, false)
 		expect.truthy(wide.order ~= nil)
 		expect.equal(wide.list.w, 390)
+	end)
+
+	-- CM2-LMFIX (a): the Lot Manager cash pill hugs its value and never touches the company name or the close button.
+	t.test("manager cash pill hugs its value (CM2-LMFIX)", function()
+		local screens = { { 1920, 1022 }, { 1565, 730 }, { 844, 390 }, { 667, 317 } }
+		local texts = { "$0", "$4,473", "$999,999,999", "loading…" }
+		for _, size in ipairs(screens) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local inner = UiTheme.managerLayout(m, UiTheme.hudLayout(m, 0).manager)
+			local slot = inner.cash
+			local c = if m.compact then UiTheme.ManagerCash.compact else UiTheme.ManagerCash.regular
+			local fixed = 2 * c.padX + c.badge + c.gap
+			for index, text in ipairs(texts) do
+				local layout = UiTheme.managerCashLayout(m, slot, text)
+				local pill, badge, value = layout.pill, layout.badge, layout.value
+				local width = UiTheme.hudTextWidth(text, layout.textSize)
+				expect.equal(layout.textSize, c.text)
+				expect.equal(pill.x + pill.w, slot.x + slot.w)
+				expect.truthy(pill.x >= slot.x)
+				expect.truthy(pill.y >= slot.y and pill.y + pill.h <= slot.y + slot.h)
+				expect.equal(pill.w, math.min(slot.w, fixed + width))
+				expect.falsy(UiTheme.overlaps(pill, inner.close))
+				if inner.company then
+					expect.falsy(UiTheme.overlaps(pill, inner.company))
+				end
+				if index <= 3 then
+					expect.truthy(value.x + width <= pill.w - c.padX)
+					expect.truthy(layout.textSize >= 0.6 * pill.h)
+					expect.truthy(pill.w - badge.w - width <= 2 * c.padX + c.gap)
+					expect.truthy(c.padX <= 16 and c.gap <= 16)
+					expect.truthy(UiTheme.inside(badge, pill.w, pill.h))
+					expect.falsy(UiTheme.overlaps(badge, value))
+				end
+			end
+		end
+	end)
+
+	-- CM2-LMFIX (b): the selected tab is flat gold with dark text and no outline; the label fits its tile.
+	t.test("lot manager tab labels read (CM2-LMFIX)", function()
+		local function linear(channel: number): number
+			local value = channel / 255
+			return if value <= 0.03928 then value / 12.92 else ((value + 0.055) / 1.055) ^ 2.4
+		end
+		local function luminance(rgb: { number }): number
+			return 0.2126 * linear(rgb[1]) + 0.7152 * linear(rgb[2]) + 0.0722 * linear(rgb[3])
+		end
+		local function ratio(foreground: string, background: string): number
+			local a = luminance(UiTheme.Colors[foreground])
+			local b = luminance(UiTheme.Colors[background])
+			return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+		end
+		expect.truthy(ratio("DarkText", "TabGold") >= 4.5)
+		expect.truthy(ratio("Cream", "Pine") >= 4.5)
+		expect.falsy(UiStyle.outlined("TabGold"))
+		expect.falsy(UiStyle.outlined("Pine"))
+		expect.equal(UiStyle.buttonSkin("Pine", { selected = false, disabled = false, pressed = false }), nil)
+		local weight = UiTheme.Fonts.Title.weight
+		expect.truthy(weight == "Regular" or weight == "Medium" or weight == "SemiBold" or weight == "Bold")
+		expect.truthy(UiTheme.TextSize.Title >= 15)
+		local Localization = require(Shared:WaitForChild("Localization"))
+		local m = UiTheme.metrics(1920, 1022)
+		local inner = UiTheme.managerLayout(m, UiTheme.hudLayout(m, 0).manager)
+		local icon = UiTheme.Icon
+		for index, tab in ipairs(UiTheme.LotManagerTabs) do
+			for _, language in ipairs({ "en", "de" }) do
+				local label = Localization.get(language, tab.labelKey)
+				local used = icon.pad + icon.left + icon.gap + UiTheme.hudTextWidth(label, UiTheme.TextSize.Title)
+				expect.truthy(used + icon.pad <= inner.tabs[index].w)
+			end
+		end
+	end)
+
+	-- CM2-LMFIX (c)/(d): the status line sits between the switch row and the list; the first card starts below it.
+	t.test("supplier status and first card clear the switch row (CM2-LMFIX)", function()
+		for _, size in ipairs(supplierScreens()) do
+			local m, W, H = supplierPage(size)
+			for _, sellView in ipairs({ false, true }) do
+				local centre = UiTheme.supplierCentreLayout(m, W, H, sellView)
+				local row = { centre.modeBuy, centre.modeSell, centre.refresh, centre.info }
+				local rowBottom = 0
+				for _, b in ipairs(row) do
+					rowBottom = math.max(rowBottom, b.y + b.h)
+				end
+				local status, list = centre.status, centre.list
+				expect.truthy(status.y >= rowBottom)
+				expect.truthy(status.y + status.h <= list.y)
+				local sides = UiTheme.clipPadding(6)
+				local LW = list.w - sides.left - sides.right
+				local listLayout = UiTheme.supplierListLayout(m, LW, sellView, 4)
+				local card = {
+					x = list.x + sides.left,
+					y = list.y + sides.top + listLayout.cardsTop,
+					w = LW,
+					h = listLayout.cardHeight,
+				}
+				expect.truthy(card.y >= list.y + sides.top)
+				for _, b in ipairs(row) do
+					expect.falsy(UiTheme.overlaps(card, b))
+				end
+				expect.falsy(UiTheme.overlaps(card, status))
+			end
+		end
 	end)
 
 	t.test("supplier size rows fit both views", function()

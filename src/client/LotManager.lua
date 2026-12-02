@@ -49,6 +49,7 @@ export type Manager = {
 }
 
 local MODAL_ID = "LotManager"
+local CASH_TEXT_MIN = 12 -- CM2-LMFIX: safety-net floor of the cash pill text
 
 function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (open: boolean) -> ()): Manager
 	local colors = UiKit.Colors
@@ -69,9 +70,40 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	UiKit.setButtonKind(closeButton, "close")
 	UiKit.setIcon(closeButton, "close", "left")
 	UiKit.cornerClose(closeButton)
-	local cashLabel = UiKit.label(frame, "ManagerCash", "", UiTheme.TextSize.Chip, true)
-	cashLabel.TextXAlignment = Enum.TextXAlignment.Right
-	UiKit.setCardKind(cashLabel, "tint", "Primary")
+	-- CM2-LMFIX: a compact cash pill (icon + value) that hugs its text; boxes come from UiTheme.managerCashLayout.
+	local cashPill = Instance.new("Frame")
+	cashPill.Name = "ManagerCash"
+	cashPill.BackgroundColor3 = colors.Row
+	cashPill.BorderSizePixel = 0
+	cashPill.Parent = frame
+	UiKit.card(cashPill)
+	local cashBadge = UiKit.iconBadge(cashPill, "cash", UiTheme.ManagerCash.regular.badge, "Gold")
+	cashBadge.AnchorPoint = Vector2.new(0, 0)
+	local cashLabel = UiKit.label(cashPill, "ManagerCashValue", "", UiTheme.ManagerCash.regular.text, true)
+	cashLabel.TextXAlignment = Enum.TextXAlignment.Left
+	cashLabel.TextScaled = true
+	local cashSizeLimit = Instance.new("UITextSizeConstraint")
+	cashSizeLimit.Name = "CashSize"
+	cashSizeLimit.MinTextSize = CASH_TEXT_MIN
+	cashSizeLimit.MaxTextSize = UiTheme.ManagerCash.regular.text
+	cashSizeLimit.Parent = cashLabel
+	local cashSlot: UiTheme.Box? = nil
+	local cashMetrics: UiTheme.Metrics? = nil
+
+	local function layoutCash()
+		if not (cashSlot and cashMetrics) then
+			return
+		end
+		local cashLayout = UiTheme.managerCashLayout(cashMetrics, cashSlot, cashLabel.Text)
+		cashPill.Position = UDim2.fromOffset(cashLayout.pill.x, cashLayout.pill.y)
+		cashPill.Size = UDim2.fromOffset(cashLayout.pill.w, cashLayout.pill.h)
+		cashBadge.Position = UDim2.fromOffset(cashLayout.badge.x, cashLayout.badge.y)
+		cashBadge.Size = UDim2.fromOffset(cashLayout.badge.w, cashLayout.badge.h)
+		cashLabel.Position = UDim2.fromOffset(cashLayout.value.x, cashLayout.value.y)
+		cashLabel.Size = UDim2.fromOffset(cashLayout.value.w, cashLayout.value.h)
+		cashLabel.TextSize = cashLayout.textSize
+		cashSizeLimit.MaxTextSize = cashLayout.textSize
+	end
 
 	local companyLabel = UiKit.label(frame, "ManagerCompany", "", UiTheme.TextSize.Title, true)
 	companyLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -161,7 +193,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local function updateTabs()
 		for tabId, tabButton in pairs(tabButtons) do
 			local selected = tabId == selectedId
-			UiKit.setFill(tabButton, if selected then colors.Primary else colors.Pine)
+			UiKit.setFill(tabButton, if selected then colors.TabGold else colors.Pine)
 			UiKit.setSelected(tabButton, selected)
 			tabButton.TextColor3 = if selected then colors.DarkText else colors.Cream
 			if tabButton:GetAttribute("IconName") ~= nil then
@@ -283,9 +315,13 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 		select = selectTab,
 		render = function(summary: any?)
 			local cash = if type(summary) == "table" and type(summary.cash) == "number" then summary.cash else nil
-			cashLabel.Text = if cash
+			local cashText = if cash
 				then UiKit.localizedFormat("hudCash", UiTheme.formatMoney(cash))
 				else UiKit.localized("loading")
+			if cashLabel.Text ~= cashText then
+				cashLabel.Text = cashText
+				layoutCash()
+			end
 			for tabId in pairs(handles) do
 				callRender(tabId, summary)
 			end
@@ -303,9 +339,10 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 			title.Size = UDim2.fromOffset(layout.title.w, layout.title.h)
 			closeButton.Position = UDim2.fromOffset(layout.close.x, layout.close.y)
 			closeButton.Size = UDim2.fromOffset(layout.close.w, layout.close.h)
-			cashLabel.Position = UDim2.fromOffset(layout.cash.x, layout.cash.y)
-			cashLabel.Size = UDim2.fromOffset(layout.cash.w, layout.cash.h)
-			cashLabel.Visible = true
+			cashSlot = layout.cash
+			cashMetrics = m
+			cashPill.Visible = true
+			layoutCash()
 			local companyBox = layout.company
 			companyFits = companyBox ~= nil
 			if companyBox then

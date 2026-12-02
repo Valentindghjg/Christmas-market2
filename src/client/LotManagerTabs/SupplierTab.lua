@@ -144,7 +144,8 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	UiKit.setCardKind(refreshPill, "tint", "Pine")
 	local infoButton = UiKit.button(page, "InfoButton", "", colors.Sand, 14)
 	infoButton:SetAttribute("IconCenter", true)
-	local status = UiKit.label(page, "SupplierStatus", localized("loading"), 14)
+	local status = UiKit.label(page, "SupplierStatus", "", 14)
+	status.Visible = false
 
 	-- The species list scrolls on its own; it is set up like the Page_* frames of the Lot Manager.
 	local list = Instance.new("ScrollingFrame")
@@ -612,6 +613,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	local function setStatus(text: string)
 		statusText = text
 		status.Text = text
+		status.Visible = text ~= ""
 	end
 
 	-- The recent orders listed in the order column (wide pages); narrow pages show them in the details card.
@@ -838,6 +840,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		if mode ~= nextMode then
 			mode = nextMode
 			setStatus("")
+			list.CanvasPosition = Vector2.zero
 			renderView()
 		end
 	end
@@ -1000,6 +1003,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 			setCartCount()
 			setStatus(localized("loading"))
 			updateRefreshLabel()
+			list.CanvasPosition = Vector2.zero
 			renderView()
 			return
 		end
@@ -1022,6 +1026,8 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		shown = function(visible: boolean)
 			if not visible then
 				setInfoOpen(false)
+			else
+				list.CanvasPosition = Vector2.zero
 			end
 		end,
 	}
