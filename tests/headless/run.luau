@@ -130,6 +130,7 @@ local sourcePaths = {
 	ShopConfig = "src/shared/ShopConfig.lua",
 	SkinPreload = "src/shared/SkinPreload.lua",
 	Staff = "src/shared/Staff.lua",
+	StaffView = "src/shared/StaffView.lua",
 	Stocking = "src/shared/Stocking.lua",
 	Storm = "src/shared/Storm.lua",
 	SupplierCart = "src/shared/SupplierCart.lua",
@@ -364,6 +365,35 @@ do
 		failures += 1
 		warn(
 			"[FAIL] client > PricingTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-a) | "
+				.. tostring(err)
+		)
+	end
+end
+-- CM2-LMSTYLE-b: the Employees tab uses the Tree Supplier layout and keeps its requests.
+total += 1
+do
+	local ok, err = pcall(function()
+		local staff = fs.readFile("src/client/LotManagerTabs/EmployeesTab.lua")
+		for _, needle in ipairs({
+			'WaitForChild("TabLayout")',
+			"UiTheme.tabListLayout(",
+			"UiTheme.staffRowLayout(",
+			"StaffView.requestHire(context.request, role)",
+			"StaffView.buttonState(",
+			"BreakAreaMode.start(plotId, context.request, context.refresh)",
+		}) do
+			assert(string.find(staff, needle, 1, true), "EmployeesTab misses " .. needle)
+		end
+		for _, needle in ipairs({ "context.request(", "CARD_TOP", "BAR_WIDTH", "ERROR_KEYS" }) do
+			assert(not string.find(staff, needle, 1, true), "EmployeesTab still has " .. needle)
+		end
+	end)
+	if ok then
+		print("[PASS] client > EmployeesTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-b)")
+	else
+		failures += 1
+		warn(
+			"[FAIL] client > EmployeesTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-b) | "
 				.. tostring(err)
 		)
 	end

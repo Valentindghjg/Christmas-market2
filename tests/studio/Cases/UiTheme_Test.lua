@@ -1517,6 +1517,79 @@ return function(t)
 		expect.equal(pf.list.w - 22, 506)
 	end)
 
+	t.test("staff row layout pins (CM2-LMSTYLE-b)", function()
+		local wide = UiTheme.staffRowLayout(797, true)
+		expectBox(wide.hire, 569, 12, 220, 60)
+		expectBox(wide.picture, 8, 14, 56, 56)
+		expectBox(wide.roleLine, 72, 4, 489, 26)
+		expectBox(wide.infoLine, 72, 32, 489, 26)
+		expectBox(wide.bar :: UiTheme.Box, 72, 64, 200, 10)
+		expectBox(wide.text, 72, 4, 489, 76)
+		expect.equal(wide.height, 84)
+		local narrow = UiTheme.staffRowLayout(494, false)
+		expectBox(narrow.hire, 350, 4, 140, 44)
+		expectBox(narrow.picture, 4, 8, 36, 36)
+		expectBox(narrow.roleLine, 44, 4, 302, 22)
+		expectBox(narrow.infoLine, 44, 26, 302, 22)
+		expect.equal(narrow.bar, nil)
+		expectBox(narrow.text, 44, 4, 302, 44)
+		expect.equal(narrow.height, 52)
+	end)
+
+	t.test("employees tab fits every screen (CM2-LMSTYLE-b)", function()
+		for _, size in ipairs(supplierScreens()) do
+			local m, W, H = supplierPage(size)
+			local frame = UiTheme.tabFrameLayout(m, W, H, true, 1)
+			if frame.summary == nil then
+				frame = UiTheme.tabFrameLayout(m, W, H, false, 1)
+			end
+			local LW = frame.list.w - 22
+			local l = UiTheme.tabListLayout(m, LW, true, 1, 4)
+			local RW = LW - 2 * l.pad
+			local rl = UiTheme.staffRowLayout(RW, l.wide)
+			expect.equal(rl.height, l.rowHeight)
+			for _, b in ipairs({ rl.picture, rl.roleLine, rl.infoLine, rl.hire, rl.text }) do
+				expect.truthy(UiTheme.inside(b, RW, rl.height))
+			end
+			expect.equal(rl.bar ~= nil, l.wide)
+			if rl.bar ~= nil then
+				expect.truthy(UiTheme.inside(rl.bar, RW, rl.height))
+			end
+			expect.falsy(UiTheme.overlaps(rl.picture, rl.roleLine))
+			expect.falsy(UiTheme.overlaps(rl.picture, rl.hire))
+			expect.falsy(UiTheme.overlaps(rl.roleLine, rl.hire))
+			local beside = { rl.infoLine, rl.text }
+			if rl.bar ~= nil then
+				table.insert(beside, rl.bar)
+			end
+			for _, b in ipairs(beside) do
+				expect.falsy(UiTheme.overlaps(b, rl.picture))
+				expect.falsy(UiTheme.overlaps(b, rl.hire))
+			end
+			expect.falsy(UiTheme.overlaps(rl.roleLine, rl.infoLine))
+			if rl.bar ~= nil then
+				expect.falsy(UiTheme.overlaps(rl.infoLine, rl.bar))
+				expect.falsy(UiTheme.overlaps(rl.roleLine, rl.bar))
+			end
+			expect.truthy(rl.hire.w >= UiTheme.MinTouch)
+			expect.truthy(rl.hire.h >= UiTheme.MinTouch)
+			expect.truthy(rl.roleLine.w >= 160)
+			expect.truthy(frame.textSize >= 14)
+			expect.truthy(l.nameSize >= frame.textSize)
+			if frame.summary ~= nil then
+				expect.truthy(frame.summary.x - frame.list.w <= 16)
+				expect.equal(frame.summary.x + frame.summary.w, W)
+			end
+		end
+		local m, W, H = supplierPage({ 1565, 730 })
+		local frame = UiTheme.tabFrameLayout(m, W, H, true, 1)
+		expect.equal(frame.list.w - 22, 821)
+		expect.truthy(frame.summary ~= nil)
+		expectBox(frame.summary :: UiTheme.Box, 859, 0, 380, 610)
+		local l = UiTheme.tabListLayout(m, 821, true, 1, 4)
+		expect.truthy(l.wide)
+	end)
+
 	t.test("supplier size rows fit both views", function()
 		for _, size in ipairs(supplierScreens()) do
 			local m, W, H = supplierPage(size)

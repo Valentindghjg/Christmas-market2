@@ -399,6 +399,9 @@ return function(t)
 			"breakAreaCancel",
 			"breakAreaMoved",
 			"breakAreaTrees",
+			"breakAreaCardHint",
+			"staffSummaryLine",
+			"staffSummaryCost",
 		}
 		for _, key in ipairs(keys) do
 			expect.equal(type(Localization.Strings.en[key]), "string")

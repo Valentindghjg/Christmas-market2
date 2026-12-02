@@ -225,6 +225,16 @@ export type PricingRowLayout = {
 	height: number,
 }
 
+export type StaffRowLayout = {
+	hire: Box,
+	picture: Box,
+	roleLine: Box,
+	infoLine: Box,
+	text: Box,
+	bar: Box?,
+	height: number,
+}
+
 export type TabSummaryLayout = {
 	title: Box,
 	lines: Box,
@@ -2019,6 +2029,38 @@ function UiTheme.pricingRowLayout(RW: number, wide: boolean): PricingRowLayout
 		wholesale = box(p2, 4, RW - 2 * p2, math.floor(h / 2) - 4),
 		margin = box(p2, math.floor(h / 2), RW - 2 * p2, math.floor(h / 2) - 4),
 		sizes = box(p2, 4, RW - 2 * p2, h - 8),
+		height = h,
+	}
+end
+
+-- CM2-LMSTYLE-b: the row of an Employees card (RW wide): picture, role and info lines (a text box for the
+-- break-area hint), the energy bar on wide cards and the Hire button at the right.
+function UiTheme.staffRowLayout(RW: number, wide: boolean): StaffRowLayout
+	local h, bh, hw, ps, p2, g
+	if wide then
+		h, bh, hw, ps, p2, g = 84, 60, 220, 56, 8, 8
+	else
+		h, bh, hw, ps, p2, g = 52, 44, 140, 36, 4, 4
+	end
+	local hire = box(RW - p2 - hw, math.floor((h - bh) / 2), hw, bh)
+	local tx = p2 + ps + g
+	local tw = math.max(0, hire.x - g - tx)
+	local roleLine, infoLine, bar
+	if wide then
+		roleLine = box(tx, 4, tw, 26)
+		infoLine = box(tx, 32, tw, 26)
+		bar = box(tx, 64, math.min(200, tw), 10)
+	else
+		roleLine = box(tx, 4, tw, 22)
+		infoLine = box(tx, 26, tw, 22)
+	end
+	return {
+		hire = hire,
+		picture = box(p2, math.floor((h - ps) / 2), ps, ps),
+		roleLine = roleLine,
+		infoLine = infoLine,
+		text = box(tx, 4, tw, h - 8),
+		bar = bar,
 		height = h,
 	}
 end
