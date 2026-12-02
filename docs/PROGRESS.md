@@ -89,3 +89,10 @@ Archived 2026-12-02 (entries CM2-PLACEBAR, CM2-STORM, CM2-SLIM run 14, CM2-UICEN
 - Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1097/1097 rojo=ok (plan 1097 = 1093 + 4); `lune run tests/tools/ui_scan.luau` 0 hits. No server, Protocol or save file in the diff.
 - Studio: deferred (batch); queue entry CM2-LMSTYLE-a (desktop 1564x730 screenshot, one price step, auto/manual; phones PC-14). Not run.
 - Bookkeeping: ticked; index row 11 removed (73 rows), CM2-LMSTYLE-b now `ready`.
+
+## 2026-12-02 CM2-LMSTYLE-b Employees tab in the Tree Supplier style (tier M, plan `docs/plans/CM2-LMSTYLE-b.md`; code `9c5ce71`)
+- Done: new `StaffView.lua` (`requestHire`, `hireable`, `buttonState`, `errorKey`), `UiTheme.staffRowLayout`, 3 Localization keys (en, de; hint shortened to 7/6 words for CM2-KID3), EmployeesTab rebuilt on TabLayout (pill, banner, role cards, break-area card, summary column). Own decisions (minor): private helpers `ensurePicture`, `transparentRow`, `showStatus`, `placeRow`; icon fallback `"employees"`.
+- Requests: diff vs HEAD shows `Employee.Hire {employeeId = role}` (now via `StaffView.requestHire`) and `BreakAreaMode.start(plotId, context.request, context.refresh)` unchanged; no server, Protocol, save or `BreakAreaMode.lua` file in the diff.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1102/1102 rojo=ok (plan 1102 = 1097 + 5); `lune run tests/tools/ui_scan.luau` 0 hits.
+- Studio: deferred (batch); queue entry CM2-LMSTYLE-b (desktop 1564x730 screenshot, hire two-tap, locked and no-funds states, break-area move; phones PC-14). Not run.
+- Bookkeeping: ticked; index row 11 removed (72 rows), CM2-LMSTYLE-c now `ready`.
