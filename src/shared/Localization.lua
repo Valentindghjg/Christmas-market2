@@ -190,6 +190,11 @@ Localization.Strings = {
 		computerMenuTitle = "Lot computer",
 		promptComputer = "Use computer",
 		promptComputerObject = "Lot computer",
+		-- CM2-NET1: the netting machine
+		promptNet = "Net tree!",
+		netHint = "Net tree!",
+		notNetted = "Net it first!",
+		machineBusy = "Machine busy",
 		tutorialComputer = "Walk to your computer",
 		hudGoalLine = "%s · %s",
 		hudGoalClaim = "Reward ready!",
@@ -827,6 +832,11 @@ Localization.Strings = {
 		computerMenuTitle = "Lot-Computer",
 		promptComputer = "Computer öffnen",
 		promptComputerObject = "Lot-Computer",
+		-- CM2-NET1: die Einnetzmaschine
+		promptNet = "Baum einnetzen!",
+		netHint = "Baum einnetzen!",
+		notNetted = "Erst einnetzen!",
+		machineBusy = "Maschine belegt",
 		tutorialComputer = "Geh zu deinem Computer",
 		hudGoalLine = "%s · %s",
 		hudGoalClaim = "Belohnung bereit!",

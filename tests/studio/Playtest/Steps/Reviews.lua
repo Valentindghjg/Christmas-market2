@@ -36,6 +36,7 @@ return function(ctx: any)
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local prompt = ctx.prompt
+	local net = ctx.net
 	local realPlayer = ctx.realPlayer
 	local snap = ctx.snap
 	local teleport = ctx.teleport
@@ -172,7 +173,9 @@ return function(ctx: any)
 		return number
 	end
 
+	-- CM2-NET1: every load nets the tree first (the allowance comes off the review time).
 	local function loadAt(number: number)
+		net(number)
 		teleport(orderPart(R.plotId, "CustomerCar_" .. number))
 		prompt("load", number)
 	end
@@ -288,8 +291,9 @@ return function(ctx: any)
 		check(signShowsRating(afterFast), "sign rating not updated within 2 s after the fast load")
 
 		-- 4. Slow: 80 s at the car -> 2 stars and less reputation; the window ends in 5, 2.
+		-- CM2-NET1: netting takes ReviewAllowanceSeconds off the review time, so the wait grows by it.
 		local slowOrder = soldAndCarried()
-		advance(80)
+		advance(80 + GameConfig.Netting.ReviewAllowanceSeconds)
 		local beforeSlow = snap(R.userId)
 		loadAt(slowOrder)
 		local afterSlow = snap(R.userId)

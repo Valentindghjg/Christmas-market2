@@ -236,11 +236,16 @@ function StudioTestService.install(context)
 		if not player then
 			return failure("NoPlayer")
 		end
-		if arg.kind ~= "carry" and arg.kind ~= "load" and arg.kind ~= "checkout" then
+		if arg.kind ~= "carry" and arg.kind ~= "load" and arg.kind ~= "checkout" and arg.kind ~= "net" then
 			return failure("BadKind")
 		end
 		-- The same call the ProximityPrompt Triggered handlers make.
-		if arg.kind == "checkout" then
+		if arg.kind == "net" then
+			-- CM2-NET1: the machine's hold (began, held ManualPushSeconds, triggered).
+			context.orderCallbacks.netBegin(player)
+			task.wait(GameConfig.Netting.ManualPushSeconds + 0.1)
+			context.orderCallbacks.net(player)
+		elseif arg.kind == "checkout" then
 			-- CM2-N2: the counter prompt of the player's plot.
 			-- CM2-47: an optional plotId targets another plot's counter (cross-plot exploit probe).
 			local plotId = player:GetAttribute("PlotId")
@@ -330,6 +335,21 @@ function StudioTestService.install(context)
 		companies:forgetUser(shadow2UserId)
 		if not unloaded then
 			return failure("UnloadFailed:" .. tostring(unloadError))
+		end
+		return success()
+	end
+
+	-- CM2-NET1: {userId, on}: a foreign holder takes (on) or frees the netting machine of that user's save.
+	function commands.netBusy(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.on) ~= "boolean" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		if not companies:netLockForTest(companyId, arg.on) then
+			return failure("NoSession")
 		end
 		return success()
 	end

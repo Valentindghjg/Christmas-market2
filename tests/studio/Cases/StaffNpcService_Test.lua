@@ -100,6 +100,11 @@ return function(t)
 		end, function()
 			return 0
 		end)
+		-- CM2-NET1: the machine hold runs on the staff tick clock, so the Lot Worker really nets.
+		local service: any = h.service
+		service._holdClock = function()
+			return h.ticks / TICKS_PER_SECOND
+		end
 		h.service:setReviewsHandler(function(_companyId, reviews)
 			for _, review in ipairs(reviews) do
 				table.insert(h.reviews, review)
@@ -194,8 +199,8 @@ return function(t)
 		)
 	end
 
-	-- An open customer order waiting at parking space `space`.
-	local function addOrder(h, state, space: number)
+	-- An open customer order waiting at parking space `space`; netted unless `netted` is false (CM2-NET1).
+	local function addOrder(h, state, space: number, netted: boolean?)
 		local created, order = CustomerOrderService.createFromSale(state, {
 			placementId = "sold_" .. state.nextOrderNumber,
 			speciesId = "DouglasFir",
@@ -203,7 +208,20 @@ return function(t)
 			salePrice = 140,
 		}, h.clock, space)
 		expect.truthy(created)
+		if netted ~= false then
+			order.netStage = "netted"
+			order.netMethod = "manual"
+		end
 		return order
+	end
+
+	-- CM2-NET1: marks an open order of the live session netted (restock tests).
+	local function markNetted(h, orderNumber: number)
+		local session = (h.service :: any)._sessions[A]
+		local order = session.state.customerOrders[tostring(orderNumber)]
+		expect.truthy(order ~= nil)
+		order.netStage = "netted"
+		order.netMethod = "manual"
 	end
 
 	-- A walking customer buys the only displayed tree (-28, -6), so its spot is sold; bay 1
@@ -221,6 +239,7 @@ return function(t)
 		expect.truthy(decided)
 		expect.equal(decision.placementId, "sold")
 		expect.truthy(h.service:npcSettle(A, "visit:1", "sold", nil, 0))
+		markNetted(h, state.nextOrderNumber - 1)
 		expect.equal(state.layout.placements.sold, nil)
 	end
 
@@ -445,6 +464,7 @@ return function(t)
 			local placement = state.layout.placements[decision.placementId]
 			table.insert(soldOrder, { x = placement.transform.x, z = placement.transform.z })
 			expect.truthy(h.service:npcSettle(A, visitId, decision.placementId, nil, 0))
+			markNetted(h, state.nextOrderNumber - 1)
 		end
 		expect.equal(vacated(h), 3)
 		hire(h, "LotWorker")
@@ -623,7 +643,7 @@ return function(t)
 				expect.truthy(entry.timeout ~= nil and entry.timeout > 0)
 			end
 		end
-		expect.equal(legs, 6)
+		expect.equal(legs, 7) -- CM2-NET1: CarryingToMachine
 		expect.truthy((StaffNpcService.Fsm.Resting.timeout :: number) > 0)
 		expect.truthy((StaffNpcService.Fsm.LoadLoop.timeout :: number) > 0)
 		local h = harness()
@@ -725,5 +745,66 @@ return function(t)
 		tick(h)
 		expect.equal(entryOf(h, CASHIER), nil)
 		expect.equal(cashierRow().status, "Arriving")
+	end)
+
+	-- CM2-NET1: an un-netted order goes through the netting machine first.
+	t.test("Lot Worker nets on the way to the car", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		local service: any = h.service
+		local finishes = 0
+		local finish = service.staffNetFinish
+		service.staffNetFinish = function(self, ...)
+			finishes += 1
+			return finish(self, ...)
+		end
+		hire(h, "LotWorker")
+		local seen: { string } = {}
+		for _ = 1, 120 * TICKS_PER_SECOND do
+			tick(h)
+			local current = stateOf(h, WORKER)
+			if current ~= nil and seen[#seen] ~= current then
+				table.insert(seen, current)
+			end
+			if state.loadedOrders >= 1 then
+				break
+			end
+		end
+		local path = table.concat(seen, ",")
+		expect.truthy(string.find(path, "WalkingToPickup,CarryingToMachine,Netting,CarryingToCar", 1, true) ~= nil)
+		expect.equal(finishes, 1)
+		expect.equal(state.loadedOrders, 1)
+		expect.equal(state.customerOrders[tostring(order.orderNumber)], nil)
+	end)
+
+	t.test("Lot Worker releases when the machine stays busy", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		local service: any = h.service
+		local releases = 0
+		local release = service.staffReleaseOrder
+		service.staffReleaseOrder = function(self, ...)
+			releases += 1
+			return release(self, ...)
+		end
+		expect.truthy(h.service:netLockForTest(A, true))
+		hire(h, "LotWorker")
+		runUntil(h, WORKER, "Netting", 60)
+		for _ = 1, (GameConfig.Customers.Npc.LegTimeoutSeconds + 2) * TICKS_PER_SECOND do
+			-- The foreign holder keeps the machine (a fresh lock never goes stale).
+			expect.truthy(h.service:netLockForTest(A, true))
+			tick(h)
+			if stateOf(h, WORKER) ~= "Netting" then
+				break
+			end
+		end
+		expect.truthy(stateOf(h, WORKER) ~= "Netting")
+		expect.equal(releases, 1)
+		local open = state.customerOrders[tostring(order.orderNumber)]
+		expect.truthy(open ~= nil)
+		expect.equal(open.netStage, nil)
+		expect.equal(state.loadedOrders, 0)
 	end)
 end

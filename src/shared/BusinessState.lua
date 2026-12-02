@@ -12,11 +12,12 @@ local Reviews = require(script.Parent.Reviews)
 local SaveProfile = require(script.Parent.SaveProfile)
 local SaveSummary = require(script.Parent.SaveSummary)
 local Staff = require(script.Parent.Staff)
+local Stocking = require(script.Parent.Stocking)
 local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 25
+BusinessState.SCHEMA_VERSION = 26
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -188,7 +189,8 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		decorInventory = {},
 		eventPurchases = {},
 		-- Schema 25 (CM2-ONB3): only PersistenceService grants the starter trees.
-		onboarding = { starterGranted = false, firstDeliveryInstant = false },
+		-- Schema 26 (CM2-NET1): netHintDone until the first tree is netted.
+		onboarding = { starterGranted = false, firstDeliveryInstant = false, netHintDone = false },
 	}
 end
 
@@ -247,6 +249,57 @@ local function applyStockMigration(state)
 end
 
 -- Migrates the original scaffold record without changing balances or stock.
+local function boxesOverlap(a: Stocking.Box, b: Stocking.Box): boolean
+	return a.minX < b.maxX and a.maxX > b.minX and a.minZ < b.maxZ and a.maxZ > b.minZ
+end
+
+-- Schema 26 (CM2-NET1): every displayed tree whose circle reaches into the KeepClear box
+-- "Netting" goes back to its bay, or is refunded at wholesale when no bay or storage is left;
+-- a break area on the box moves to the default. Returns the number of trees moved.
+function BusinessState.clearNettingBox(state): number
+	local box = Stocking.keepClearBox("Netting")
+	local layout = state.layout
+	local placements = if type(layout) == "table" and type(layout.placements) == "table" then layout.placements else {}
+	local ids: { string } = {}
+	for placementId, placement in pairs(placements) do
+		local transform = if type(placement) == "table" then placement.transform else nil
+		if
+			type(placementId) == "string"
+			and type(transform) == "table"
+			and type(transform.x) == "number"
+			and type(transform.z) == "number"
+			and Stocking.hitsBox(transform.x, transform.z, Stocking.radius(placement.sizeId), box)
+		then
+			table.insert(ids, placementId)
+		end
+	end
+	table.sort(ids)
+	for _, placementId in ipairs(ids) do
+		local placement = placements[placementId]
+		placements[placementId] = nil
+		if type(state.reservations) == "table" then
+			state.reservations[placementId] = nil
+		end
+		local speciesId, sizeId = placement.speciesId, placement.sizeId
+		local bay = Receiving.storeBay(state, speciesId)
+		local stored = bay ~= nil
+			and BusinessState.storageUsed(state) + 1 <= BusinessState.storageCapacity(state)
+			and Receiving.add(state, bay, speciesId, sizeId, 1)
+		if not stored then
+			local refund = GameConfig.wholesaleFor(speciesId, sizeId) or 0
+			state.cash += refund
+			if refund > 0 then
+				BusinessState.record(state, "MigrationRefund", refund)
+			end
+		end
+	end
+	local breakBox = Stocking.breakAreaBox(state.breakArea)
+	if breakBox ~= nil and boxesOverlap(breakBox, box) then
+		state.breakArea = Staff.defaultBreakArea(state)
+	end
+	return #ids
+end
+
 function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	if type(state) ~= "table" then
 		return nil, "InvalidState"
@@ -386,6 +439,23 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 			state.onboarding.starterGranted = true
 		end
 	end
+	if state.schemaVersion == 25 then
+		state.schemaVersion = 26
+		-- Schema 26 (CM2-NET1): open orders count as netted by hand (expiresAt unchanged), the net
+		-- hint starts unseen and the netting machine's KeepClear box is cleared.
+		if type(state.customerOrders) == "table" then
+			for _, order in pairs(state.customerOrders) do
+				if type(order) == "table" then
+					order.netStage = "netted"
+					order.netMethod = "manual"
+				end
+			end
+		end
+		if type(state.onboarding) == "table" then
+			state.onboarding.netHintDone = false
+		end
+		BusinessState.clearNettingBox(state)
+	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
@@ -435,11 +505,14 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.dayCycle = DayCycle.new()
 	state.decorInventory = {}
 	state.eventPurchases = {}
-	state.onboarding = { starterGranted = true, firstDeliveryInstant = false }
+	state.onboarding = { starterGranted = true, firstDeliveryInstant = false, netHintDone = false }
 	return validated(state)
 end
 
 local DEMAND_TAGS = { High = true, Low = true }
+-- Schema 26 (CM2-NET1): CM2-NET1 writes only "netted" / "manual"; the rest is reserved for NET3/NET4.
+local NET_STAGES = { queued = true, netting = true, netted = true }
+local NET_METHODS = { manual = true, electric = true }
 local BREAK_AREA_ROTATIONS = { [0] = true, [90] = true, [180] = true, [270] = true }
 
 -- Schema 16 (CM2-25/26): hired counts 0..maxCount and whole-number energy 0..Max per role.
@@ -528,6 +601,9 @@ local function validCustomerOrders(state): boolean
 			or not isFiniteInteger(order.parkingSpace)
 			or order.parkingSpace < 1
 			or (order.carriedBy ~= nil and not isFiniteInteger(order.carriedBy))
+			-- Schema 26 (CM2-NET1): optional net stage and method
+			or (order.netStage ~= nil and not NET_STAGES[order.netStage])
+			or (order.netMethod ~= nil and not NET_METHODS[order.netMethod])
 			or not isFiniteInteger(order.queueSeconds)
 			or order.queueSeconds < 0
 			or order.queueSeconds > GameConfig.Reviews.MaxQueueSeconds
@@ -850,11 +926,13 @@ function BusinessState.validate(state)
 	return true
 end
 
--- Schema 25 (CM2-ONB3): `onboarding = { starterGranted, firstDeliveryInstant }`, booleans only.
+-- Schema 25 (CM2-ONB3): `onboarding = { starterGranted, firstDeliveryInstant }`, booleans only;
+-- schema 26 (CM2-NET1) adds `netHintDone`.
 function BusinessState.isOnboarding(value: unknown): boolean
 	return type(value) == "table"
 		and type((value :: any).starterGranted) == "boolean"
 		and type((value :: any).firstDeliveryInstant) == "boolean"
+		and type((value :: any).netHintDone) == "boolean"
 end
 
 -- CM2-ONB3: puts the starter trees into the first free bay, once per save record. No cash,

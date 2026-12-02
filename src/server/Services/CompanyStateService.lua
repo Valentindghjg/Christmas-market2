@@ -29,6 +29,7 @@ local CompanyPurchases = require(script.Parent:WaitForChild("CompanyPurchases"))
 local CompanyQuests = require(script.Parent:WaitForChild("CompanyQuests"))
 local CompanyStaff = require(script.Parent:WaitForChild("CompanyStaff"))
 local CompanyMilestones = require(script.Parent:WaitForChild("CompanyMilestones"))
+local CompanyNetting = require(script.Parent:WaitForChild("CompanyNetting"))
 local CompanyTutorial = require(script.Parent:WaitForChild("CompanyTutorial"))
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 local CustomerService = require(script.Parent:WaitForChild("CustomerService"))
@@ -41,8 +42,9 @@ local PricingService = require(script.Parent:WaitForChild("PricingService"))
 local CompanyStateService = {}
 CompanyStateService.__index = CompanyStateService
 -- Mixins: staff (CM2-25/26), Robux purchases (CM2-46a), tutorial (CM2-49), ladder (CM2-G9a), day (CM2-G12a),
--- quests and reward grants (CM2-G11), event shop (CM2-45).
+-- quests and reward grants (CM2-G11), event shop (CM2-45), netting machine (CM2-NET1).
 CompanyStaff.install(CompanyStateService)
+CompanyNetting.install(CompanyStateService)
 CompanyPurchases.install(CompanyStateService)
 CompanyTutorial.install(CompanyStateService)
 CompanyMilestones.install(CompanyStateService)
@@ -66,6 +68,8 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	local self = setmetatable({}, CompanyStateService)
 	self._persistence = persistence
 	self._clock = clock or now
+	-- CM2-NET1: the netting machine's hold clock (seconds, fractional); tests replace it.
+	self._holdClock = os.clock
 	self._randomRoll = randomRoll or math.random
 	self._wait = wait or function(seconds: number)
 		task.wait(seconds)
@@ -799,6 +803,7 @@ function CompanyStateService:releaseCarried(companyId: string, userId: number): 
 	end
 	local ok, released = self:_withSession(companyId, session, function(state)
 		local count = CustomerOrderService.releaseCarriedBy(state, userId)
+		CompanyNetting.clearLockFor(session, userId)
 		if count > 0 then
 			state.revision += 1
 			session.dirty = true
@@ -865,6 +870,7 @@ local MEMBER_ACTIONS = {
 	[Protocol.Actions.OrderCarry] = true,
 	[Protocol.Actions.OrderLoad] = true,
 	[Protocol.Actions.OrderRelease] = true,
+	[Protocol.Actions.OrderNet] = true,
 	[Protocol.Actions.SupplierSellBack] = true,
 	[Protocol.Actions.SupplierRequestQuote] = true,
 	[Protocol.Actions.CompanyGetSummary] = true,
@@ -946,6 +952,7 @@ local ORDER_ACTIONS = {
 	[Protocol.Actions.OrderCarry] = true,
 	[Protocol.Actions.OrderLoad] = true,
 	[Protocol.Actions.OrderRelease] = true,
+	[Protocol.Actions.OrderNet] = true,
 }
 
 -- Applies one validated request to the live record. Must not yield.
@@ -1055,6 +1062,11 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 			CustomerOrderService.load(state, userId, payload.orderNumber, payload.carNumber, self._clock(), perks)
 	elseif action == Protocol.Actions.OrderRelease then
 		succeeded, result = CustomerOrderService.release(state, userId, payload.orderNumber)
+		if succeeded then
+			CompanyNetting.clearLockFor(session, userId)
+		end
+	elseif action == Protocol.Actions.OrderNet then
+		succeeded, result = self:_netOrder(session, state, userId, payload.orderNumber)
 	elseif action == Protocol.Actions.SupplierSellBack then
 		succeeded, result = SupplierStockService.sellBack(state, payload.speciesId, payload.sizeId, payload.quantity)
 	elseif action == Protocol.Actions.StaffMoveBreakArea then

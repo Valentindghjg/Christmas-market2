@@ -325,4 +325,35 @@ return function(t)
 		-- A count below 1 counts as 1.
 		expect.equal(#CustomerNpcService.browseRoute(start, trees, nil, 0, 0), 1)
 	end)
+
+	-- CM2-NET1: the Lot Worker's points stay outside every obstacle, the netting machine included.
+	t.test("staff points stay outside the netting obstacle", function()
+		local obstacles = NpcPath.obstacles()
+		local ids = {}
+		for _, box in ipairs(obstacles) do
+			table.insert(ids, box.id)
+		end
+		expect.equal(table.concat(ids, ","), "Stand,Counter,Bays,Netting,FenceLeft,FenceRight")
+		local points = {}
+		for index = 1, 4 do
+			table.insert(points, Staff.pickupApproach(index))
+			table.insert(points, Staff.bayApproach(index))
+		end
+		local post = GameConfig.Staff.LotWorkerPost
+		local approach = GameConfig.Staff.NettingApproach
+		table.insert(points, post)
+		table.insert(points, approach)
+		for _, p in ipairs(points) do
+			for _, box in ipairs(obstacles) do
+				local inside = p.x > box.minX and p.x < box.maxX and p.z > box.minZ and p.z < box.maxZ
+				expect.falsy(inside)
+			end
+		end
+		local from = { x = post.x, z = post.z }
+		for _, waypoint in ipairs(NpcPath.route(from, { x = approach.x, z = approach.z }, 0)) do
+			expect.truthy(NpcPath.segmentClear(from, waypoint, obstacles))
+			from = waypoint
+		end
+		samePoint(from, approach.x, approach.z)
+	end)
 end

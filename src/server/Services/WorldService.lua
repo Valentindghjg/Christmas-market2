@@ -19,6 +19,7 @@ local LotArtWorld = require(script.Parent:WaitForChild("LotArtWorld"))
 local LotFenceWorld = require(script.Parent:WaitForChild("LotFenceWorld"))
 local LotGateWorld = require(script.Parent:WaitForChild("LotGateWorld"))
 local MapWorld = require(script.Parent:WaitForChild("MapWorld"))
+local NettingWorld = require(script.Parent:WaitForChild("NettingWorld"))
 local ParkingWorld = require(script.Parent:WaitForChild("ParkingWorld"))
 local VehicleWorld = require(script.Parent:WaitForChild("VehicleWorld"))
 
@@ -36,6 +37,8 @@ local STRUCTURE_GROUP = GameConfig.Customers.Npc.CollisionGroups.Structure
 -- The counter prompt's handler (CM2-N2): main.server validates the player and serves the
 -- customer at the counter.
 local checkoutHandler: ((Player, string) -> ())? = nil
+-- The netting machine prompt's handlers (CM2-NET1): main.server validates plot and reach.
+local nettingHandlers: { [string]: (Player, string) -> () } = {}
 
 local CAR_DRIVE_SECONDS = 2
 
@@ -486,6 +489,30 @@ local function buildReceiving(plot: Model)
 	setCollisionGroup(folder, STRUCTURE_GROUP)
 end
 
+-- The manual netting machine right of the bays (CM2-NET1); its prompt's hold events go to the
+-- handlers main.server sets with setNettingHandlers.
+local function buildNetting(plot: Model)
+	local model = NettingWorld.machine(plot, ART_CTX)
+	local base = NettingWorld.base(plot)
+	local netPrompt = base and base:FindFirstChild("NetTree")
+	local plotId = plot:GetAttribute("PlotId")
+	if not (netPrompt and netPrompt:IsA("ProximityPrompt")) or type(plotId) ~= "string" then
+		warn(string.format("[ChristmasMarket2] netting machine without prompt on %s", model:GetFullName()))
+		return
+	end
+	local function relay(kind: string)
+		return function(player: Player)
+			local handler = nettingHandlers[kind]
+			if handler then
+				handler(player, plotId)
+			end
+		end
+	end
+	netPrompt.PromptButtonHoldBegan:Connect(relay("holdBegan"))
+	netPrompt.PromptButtonHoldEnded:Connect(relay("holdEnded"))
+	netPrompt.Triggered:Connect(relay("triggered"))
+end
+
 local paletteColor = MapWorld.paletteColor
 
 local function uiColor(key: string): Color3
@@ -796,6 +823,7 @@ function WorldService.build()
 			end
 		end
 		buildReceiving(plot)
+		buildNetting(plot)
 		LotGateWorld.build(plot, ART_CTX)
 		LotArtWorld.greenery(plot, ART_CTX)
 		lotSign(plot)
@@ -1353,6 +1381,11 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 
 		local treeName = "PickupTree_" .. orderNumber
 		local pickup = folder:FindFirstChild(treeName)
+		-- CM2-NET1: a pickup tree whose net look no longer matches the order is rebuilt.
+		if pickup and not order.carried and pickup:GetAttribute("Netted") ~= (order.netted == true) then
+			pickup:Destroy()
+			pickup = nil
+		end
 		if order.carried then
 			if pickup then
 				pickup:Destroy()
@@ -1370,6 +1403,7 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 				local pickupTree =
 					buildTree(artRoot, folder, treeName, "Pickup", order.speciesId, order.sizeId, base, 0)
 				pickupTree:SetAttribute("OrderNumber", orderNumber)
+				NettingWorld.applyNetLook(pickupTree, order.netted == true)
 				setCollisionGroup(pickupTree, GameConfig.Customers.Npc.CollisionGroups.Tree)
 				local trunk = pickupTree.PrimaryPart :: BasePart
 				local pickupLayout = UiTheme.WorldLabels.PickupOrder
@@ -1419,8 +1453,15 @@ function WorldService.findOrderTarget(plotId: string, kind: string, orderNumber:
 	return nil
 end
 
--- A carried tree rides on the character until it is loaded, released or expires.
-function WorldService.attachCarriedTree(character: Model, orderNumber: number, speciesId: string?, sizeId: string?)
+-- A carried tree rides on the character until it is loaded, released or expires; `netted`
+-- (CM2-NET1) gives it the net look before it is welded.
+function WorldService.attachCarriedTree(
+	character: Model,
+	orderNumber: number,
+	speciesId: string?,
+	sizeId: string?,
+	netted: boolean?
+)
 	WorldService.detachCarriedTree(character)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
@@ -1444,6 +1485,7 @@ function WorldService.attachCarriedTree(character: Model, orderNumber: number, s
 			descendant.Massless = true
 		end
 	end
+	NettingWorld.applyNetLook(carried, netted == true)
 	local pose = root.CFrame * CFrame.new(1.5, 0, -1.2) * CFrame.Angles(0, 0, math.rad(-20))
 	if carried:GetAttribute("TreeArtMode") == "Art" then
 		pose = pose * CFrame.new(0, -TreeArt.pivotDrop("Carried", sizeId), 0)
@@ -1464,6 +1506,27 @@ function WorldService.detachCarriedTree(character: Model?)
 	if existing then
 		existing:Destroy()
 	end
+end
+
+-- Netting machine (CM2-NET1) ----------------------------------------------------------------
+
+-- The part a player must stand near to use the netting machine (server reach check).
+function WorldService.nettingTarget(plotId: string): BasePart?
+	local plot = findPlot(plotId)
+	return if plot then NettingWorld.base(plot) else nil
+end
+
+-- Shows or hides the machine's "Net tree!" arrow on a plot.
+function WorldService.setNetHint(plotId: string, visible: boolean)
+	local plot = findPlot(plotId)
+	if plot then
+		NettingWorld.setHint(plot, visible)
+	end
+end
+
+-- holdBegan, holdEnded and triggered get (player, plotId) from the machine prompt's server events.
+function WorldService.setNettingHandlers(handlers: { [string]: (Player, string) -> () }?)
+	nettingHandlers = handlers or {}
 end
 
 -- Walking customers (CM2-N1) ----------------------------------------------------------------
@@ -1700,8 +1763,9 @@ function WorldService.destroyVisitCar(visitCar: Model)
 	visitCar:Destroy()
 end
 
--- The tree a walking customer carries: welded to the root, massless and non-colliding.
-function WorldService.attachNpcTree(model: Model, sizeId: string?, speciesId: string?)
+-- The tree a walking customer carries: welded to the root, massless and non-colliding; `netted`
+-- (CM2-NET1, the Lot Worker after the machine) gives it the net look before it is welded.
+function WorldService.attachNpcTree(model: Model, sizeId: string?, speciesId: string?, netted: boolean?)
 	WorldService.detachNpcTree(model)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
@@ -1727,6 +1791,7 @@ function WorldService.attachNpcTree(model: Model, sizeId: string?, speciesId: st
 			descendant.CollisionGroup = GameConfig.Customers.Npc.CollisionGroups.Tree
 		end
 	end
+	NettingWorld.applyNetLook(carried, netted == true)
 	local pose = root.CFrame * CFrame.new(0, 0.2, -1.4) * CFrame.Angles(0, 0, math.rad(-15))
 	if carried:GetAttribute("TreeArtMode") == "Art" then
 		pose = pose * CFrame.new(0, -TreeArt.pivotDrop("NpcCarried", sizeId), 0)

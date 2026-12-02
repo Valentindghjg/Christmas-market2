@@ -47,6 +47,7 @@ for name, path in pairs({
 	CompanyDayCycle = "src/server/Services/CompanyDayCycle.lua",
 	CompanyEvents = "src/server/Services/CompanyEvents.lua",
 	CompanyMilestones = "src/server/Services/CompanyMilestones.lua",
+	CompanyNetting = "src/server/Services/CompanyNetting.lua",
 	CompanyProgression = "src/server/Services/CompanyProgression.lua",
 	CompanyQuests = "src/server/Services/CompanyQuests.lua",
 	CompanyPurchases = "src/server/Services/CompanyPurchases.lua",

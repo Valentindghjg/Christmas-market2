@@ -196,6 +196,25 @@ function CustomerOrderService.release(state, userId: number, orderNumber: number
 	return true, order.orderNumber
 end
 
+-- Nets the order this player carries (CM2-NET1). Netting an already netted order is a no-op
+-- success; the first netting adds ReviewAllowanceSeconds to the customer's patience.
+function CustomerOrderService.net(state, userId: number, orderNumber: number, method: string): (boolean, any)
+	local order = find(state, orderNumber)
+	if not order then
+		return false, "UnknownOrder"
+	end
+	if order.carriedBy ~= userId then
+		return false, "NotCarrying"
+	end
+	if order.netStage == "netted" then
+		return true, order.orderNumber
+	end
+	order.netStage = "netted"
+	order.netMethod = method
+	order.expiresAt += GameConfig.Netting.ReviewAllowanceSeconds
+	return true, order.orderNumber
+end
+
 -- Drops whatever this player carries (respawn, leaving the plot).
 function CustomerOrderService.releaseCarriedBy(state, userId: number): number
 	local released = 0
@@ -208,10 +227,12 @@ function CustomerOrderService.releaseCarriedBy(state, userId: number): number
 	return released
 end
 
--- The customer reviews the service (CM2-G15): queue time plus the wait at the car. perks
+-- The customer reviews the service (CM2-G15): queue time plus the wait at the car, minus the
+-- netting allowance for a netted tree (CM2-NET1). perks
 -- (CM2-46a): Evergreen VIP lifts the stars, Shining Star doubles the reputation gain.
 local function complete(state, order, timestamp: number, perks)
-	local pickup = math.max(0, timestamp - order.soldAt)
+	local allowance = if order.netStage == "netted" then GameConfig.Netting.ReviewAllowanceSeconds else 0
+	local pickup = math.max(0, timestamp - order.soldAt - allowance)
 	local stars = Reviews.starsFor(order.queueSeconds + pickup)
 	if type(perks) == "table" and perks.vip == true then
 		stars = math.min(5, stars + ShopConfig.VipStarBonus)
@@ -252,6 +273,9 @@ function CustomerOrderService.load(
 	if carNumber ~= orderNumber then
 		return false, "WrongCar"
 	end
+	if order.netStage ~= "netted" then
+		return false, "NotNetted"
+	end
 	return true, complete(state, order, timestamp, perks)
 end
 
@@ -284,6 +308,7 @@ end
 -- Client-safe projection for HUD and world visuals.
 function CustomerOrderService.summary(state, claims)
 	local orders = {}
+	local unnetted = false
 	for _, order in ipairs(sortedOrders(state)) do
 		table.insert(orders, {
 			orderNumber = order.orderNumber,
@@ -295,8 +320,13 @@ function CustomerOrderService.summary(state, claims)
 			carried = order.carriedBy ~= nil,
 			salePrice = order.salePrice,
 			stormMultiplier = order.stormMultiplier or 1,
+			netted = order.netStage == "netted",
 		})
+		if order.netStage ~= "netted" then
+			unnetted = true
+		end
 	end
+	local onboarding = state.onboarding
 	return {
 		orders = orders,
 		parkingSpaces = CustomerOrderService.parkingSpaces(state),
@@ -304,6 +334,8 @@ function CustomerOrderService.summary(state, claims)
 		loadedOrders = state.loadedOrders,
 		missedPickups = state.missedPickups,
 		drivePastCustomers = state.drivePastCustomers,
+		-- CM2-NET1: the machine's arrow shows until the first tree is netted
+		netHint = type(onboarding) == "table" and onboarding.netHintDone == false and unnetted,
 	}
 end
 

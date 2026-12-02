@@ -622,4 +622,24 @@ return function(t)
 		expect.falsy(extraOk)
 		expect.equal(extra, "UnexpectedField")
 	end)
+
+	-- CM2-NET1: Order.Net carries only the order number.
+	t.test("Order.Net payload is validated", function()
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "net_request",
+				action = Protocol.Actions.OrderNet,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.Actions.OrderNet, "Order.Net")
+		expect.truthy(check({ orderNumber = 3 }))
+		local _, extra = check({ orderNumber = 3, seconds = 2 })
+		expect.equal(extra, "UnexpectedField")
+		local _, fractional = check({ orderNumber = 1.5 })
+		expect.equal(fractional, "InvalidOrderNumber")
+		local missingOk = check({})
+		expect.falsy(missingOk)
+	end)
 end

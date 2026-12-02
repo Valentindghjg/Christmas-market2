@@ -71,14 +71,15 @@ return function(t)
 		local reputation = state.reputation
 		local gain = GameConfig.Reviews.ReputationByStars[5]
 		expect.truthy(Orders.carry(state, 42, order.orderNumber))
-		local loaded, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 10)
+		expect.truthy(Orders.net(state, 42, order.orderNumber, "manual"))
+		local loaded, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 10 + 15)
 		expect.truthy(loaded)
 		expect.equal(result.stars, 5)
 		expect.equal(result.reputationGain, gain)
 		expect.equal(state.reputation, reputation + gain)
 		expect.equal(state.reviews.count, 1)
 		expect.equal(state.loadedOrders, 1)
-		local again, reason = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 11)
+		local again, reason = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 11 + 15)
 		expect.falsy(again)
 		expect.equal(reason, "UnknownOrder")
 		expect.equal(state.loadedOrders, 1)
@@ -90,7 +91,8 @@ return function(t)
 		local reputation = state.reputation
 		local stars = GameConfig.Reviews.ReputationByStars
 		expect.truthy(Orders.carry(state, 42, order.orderNumber))
-		local _, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 90)
+		expect.truthy(Orders.net(state, 42, order.orderNumber, "manual"))
+		local _, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 90 + 15)
 		expect.equal(result.stars, 2)
 		expect.equal(result.reputationGain, stars[2])
 		expect.truthy(stars[2] < stars[5])
@@ -106,7 +108,8 @@ return function(t)
 		expect.equal(order.queueSeconds, 40)
 		expect.truthy(BusinessState.validate(state))
 		expect.truthy(Orders.carry(state, 42, order.orderNumber))
-		local _, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 15)
+		expect.truthy(Orders.net(state, 42, order.orderNumber, "manual"))
+		local _, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, order.soldAt + 15 + 15)
 		expect.equal(result.stars, 3)
 		expect.equal(result.textKey, "reviewSlowService")
 		expect.equal(result.reputationGain, GameConfig.Reviews.ReputationByStars[3])
@@ -136,10 +139,11 @@ return function(t)
 		local taken, reason = Orders.carry(state, 42, order.orderNumber)
 		expect.falsy(taken)
 		expect.equal(reason, "AlreadyCarried")
-		local timestamp = order.soldAt + 20
+		expect.truthy(Orders.net(state, carrier, order.orderNumber, "manual"))
+		local timestamp = order.soldAt + 20 + 15
 		local loaded, review = Orders.load(state, carrier, order.orderNumber, order.orderNumber, timestamp)
 		expect.truthy(loaded)
-		local stars = Reviews.starsFor(timestamp - order.soldAt)
+		local stars = Reviews.starsFor(timestamp - order.soldAt - 15)
 		expect.equal(review.orderNumber, order.orderNumber)
 		expect.equal(review.stars, stars)
 		expect.equal(state.reputation, reputation + GameConfig.Reviews.ReputationByStars[stars])
@@ -272,6 +276,7 @@ return function(t)
 		local wrong =
 			service:handle("personal:42", 42, request("wrong_0001", "Order.Load", { orderNumber = 1, carNumber = 2 }))
 		expect.equal(wrong.errorCode, "WrongCar")
+		expect.truthy(Orders.net(state, 42, 1, "manual"))
 		local load =
 			service:handle("personal:42", 42, request("load_00001", "Order.Load", { orderNumber = 1, carNumber = 1 }))
 		expect.truthy(load.ok)
@@ -372,12 +377,13 @@ return function(t)
 		local state, order = stateWithSale()
 		local reputation = state.reputation
 		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		expect.truthy(Orders.net(state, 42, order.orderNumber, "manual"))
 		local _, fast = Orders.load(
 			state,
 			42,
 			order.orderNumber,
 			order.orderNumber,
-			order.soldAt + 10,
+			order.soldAt + 10 + 15,
 			{ reputationX2 = true, vip = true }
 		)
 		expect.equal(fast.stars, 5)
@@ -385,12 +391,13 @@ return function(t)
 		expect.equal(state.reputation, reputation + stars[5] * 2)
 		local slowState, slowOrder = stateWithSale()
 		expect.truthy(Orders.carry(slowState, 42, slowOrder.orderNumber))
+		expect.truthy(Orders.net(slowState, 42, slowOrder.orderNumber, "manual"))
 		local _, slow = Orders.load(
 			slowState,
 			42,
 			slowOrder.orderNumber,
 			slowOrder.orderNumber,
-			slowOrder.soldAt + 90,
+			slowOrder.soldAt + 90 + 15,
 			{ vip = true }
 		)
 		expect.equal(slow.stars, 3)
@@ -398,9 +405,91 @@ return function(t)
 		expect.equal(slowState.reviews.recent[1], 3)
 		local plainState, plainOrder = stateWithSale()
 		expect.truthy(Orders.carry(plainState, 42, plainOrder.orderNumber))
+		expect.truthy(Orders.net(plainState, 42, plainOrder.orderNumber, "manual"))
 		local _, plain =
-			Orders.load(plainState, 42, plainOrder.orderNumber, plainOrder.orderNumber, plainOrder.soldAt + 90)
+			Orders.load(plainState, 42, plainOrder.orderNumber, plainOrder.orderNumber, plainOrder.soldAt + 90 + 15)
 		expect.equal(plain.stars, 2)
 		expect.equal(plain.reputationGain, stars[2])
+	end)
+
+	-- CM2-NET1: the net-before-car flow.
+	t.test("load refuses an un-netted order", function()
+		local state, order = stateWithSale()
+		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		local stranger, strangerReason = Orders.load(state, 7, order.orderNumber, order.orderNumber, 110)
+		expect.falsy(stranger)
+		expect.equal(strangerReason, "NotCarrying")
+		local wrong, wrongReason = Orders.load(state, 42, order.orderNumber, order.orderNumber + 1, 110)
+		expect.falsy(wrong)
+		expect.equal(wrongReason, "WrongCar")
+		local bare, bareReason = Orders.load(state, 42, order.orderNumber, order.orderNumber, 110)
+		expect.falsy(bare)
+		expect.equal(bareReason, "NotNetted")
+		expect.truthy(state.customerOrders[tostring(order.orderNumber)] ~= nil)
+		expect.equal(state.loadedOrders, 0)
+	end)
+
+	t.test("net is idempotent and extends expiry once", function()
+		local state, order = stateWithSale()
+		local expires = order.expiresAt
+		local unknown, unknownReason = Orders.net(state, 42, 99, "manual")
+		expect.falsy(unknown)
+		expect.equal(unknownReason, "UnknownOrder")
+		local loose, looseReason = Orders.net(state, 42, order.orderNumber, "manual")
+		expect.falsy(loose)
+		expect.equal(looseReason, "NotCarrying")
+		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		local first, firstNumber = Orders.net(state, 42, order.orderNumber, "manual")
+		expect.truthy(first)
+		expect.equal(firstNumber, order.orderNumber)
+		local second, secondNumber = Orders.net(state, 42, order.orderNumber, "manual")
+		expect.truthy(second)
+		expect.equal(secondNumber, order.orderNumber)
+		expect.equal(order.netStage, "netted")
+		expect.equal(order.netMethod, "manual")
+		expect.equal(order.expiresAt, expires + GameConfig.Netting.ReviewAllowanceSeconds)
+		expect.truthy(BusinessState.validate(state))
+	end)
+
+	t.test("fast netted load gets 5 stars", function()
+		local state, order = stateWithSale()
+		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		expect.truthy(Orders.net(state, 42, order.orderNumber, "manual"))
+		local timestamp = order.soldAt
+			+ GameConfig.Netting.ReviewAllowanceSeconds
+			+ GameConfig.Reviews.StarMaxSeconds[1]
+		local loaded, review = Orders.load(state, 42, order.orderNumber, order.orderNumber, timestamp)
+		expect.truthy(loaded)
+		expect.equal(review.stars, 5)
+	end)
+
+	t.test("netting alone never expires an order", function()
+		local state, order = stateWithSale()
+		local patience = GameConfig.Customers.PickupPatienceSeconds
+		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		-- Netted at patience - 1 (net takes no time from the caller).
+		expect.equal(Orders.expire(state, order.soldAt + patience - 1), 0)
+		expect.truthy(Orders.net(state, 42, order.orderNumber, "manual"))
+		expect.equal(Orders.expire(state, order.soldAt + patience + 1), 0)
+		expect.truthy(state.customerOrders[tostring(order.orderNumber)] ~= nil)
+	end)
+
+	t.test("summary shows netted and the hint", function()
+		local state, order = stateWithSale()
+		local summary = Orders.summary(state)
+		expect.equal(summary.orders[1].netted, false)
+		expect.equal(summary.netHint, true)
+		state.onboarding.netHintDone = true
+		expect.equal(Orders.summary(state).netHint, false)
+		state.onboarding.netHintDone = false
+		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		expect.truthy(Orders.net(state, 42, order.orderNumber, "manual"))
+		local netted = Orders.summary(state)
+		expect.equal(netted.orders[1].netted, true)
+		expect.equal(netted.netHint, false)
+		addOrder(state, "placement:second", 120)
+		expect.equal(Orders.summary(state).netHint, true)
+		state.onboarding = nil
+		expect.equal(Orders.summary(state).netHint, false)
 	end)
 end

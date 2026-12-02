@@ -184,10 +184,11 @@ function StaffNpcWorld:face(staffId: string, p: Point)
 	root.CFrame = CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z))
 end
 
-function StaffNpcWorld:holdTree(staffId: string, sizeId: string?, speciesId: string?)
+-- `netted` (CM2-NET1): the Lot Worker's tree after the netting machine.
+function StaffNpcWorld:holdTree(staffId: string, sizeId: string?, speciesId: string?, netted: boolean?)
 	local model = self:_avatar(staffId)
 	if model then
-		WorldService.attachNpcTree(model, sizeId, speciesId)
+		WorldService.attachNpcTree(model, sizeId, speciesId, netted)
 	end
 end
 

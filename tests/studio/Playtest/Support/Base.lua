@@ -481,6 +481,22 @@ return function(ctx: any)
 		task.wait(ACTION_PAUSE)
 	end
 
+	-- Netting machine (CM2-NET1) -----------------------------------------------------------------
+	local function machineBase(plotId: string?): BasePart
+		local id = plotId or R.plotId
+		local plot = plotFolder(id)
+		local machine = plot and plot:FindFirstChild("NettingMachine")
+		local base = machine and machine:FindFirstChild("MachineBase", true)
+		check(base ~= nil and base:IsA("BasePart"), "NettingMachine.MachineBase missing on " .. tostring(id))
+		return base :: BasePart
+	end
+
+	-- Nets the carried order n at R's machine like a player: teleport, then the 2 s hold.
+	local function net(number: number)
+		teleport(machineBase())
+		prompt("net", number)
+	end
+
 	-- Manual checkout (CM2-N2) -------------------------------------------------------------------
 	local function counterPart(plotId: string?): BasePart
 		local id = plotId or R.plotId
@@ -767,6 +783,8 @@ return function(ctx: any)
 	ctx.teleport = teleport
 	ctx.assertOutOfOwnReach = assertOutOfOwnReach
 	ctx.prompt = prompt
+	ctx.machineBase = machineBase
+	ctx.net = net
 	ctx.counterPart = counterPart
 	ctx.checkoutPrompt = checkoutPrompt
 	ctx.serveCounter = serveCounter

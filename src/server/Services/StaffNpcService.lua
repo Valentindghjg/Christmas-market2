@@ -41,6 +41,9 @@ StaffNpcService.Fsm = {
 	Idle = { timeout = nil, leg = false },
 	WalkingToPickup = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	CarryingToCar = { timeout = Npc.LegTimeoutSeconds, leg = true },
+	-- CM2-NET1: an un-netted order goes through the netting machine first.
+	CarryingToMachine = { timeout = Npc.LegTimeoutSeconds, leg = true },
+	Netting = { timeout = Npc.LegTimeoutSeconds, leg = false },
 	WalkingToBay = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	CarryingToSpot = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	WalkingToBreak = { timeout = Npc.LegTimeoutSeconds, leg = true },
@@ -55,6 +58,8 @@ local UI_STATUS: { [string]: string } = {
 	Idle = "Working",
 	WalkingToPickup = "Working",
 	CarryingToCar = "Working",
+	CarryingToMachine = "Working",
+	Netting = "Working",
 	WalkingToBay = "Working",
 	CarryingToSpot = "Working",
 	WalkingToPost = "OnTheWay",
@@ -71,6 +76,10 @@ end
 
 local function elapsed(now: number, since: number, seconds: number): boolean
 	return now - since >= seconds - EPSILON
+end
+
+local function nettingApproach(): Point
+	return { x = Config.NettingApproach.x, z = Config.NettingApproach.z }
 end
 
 local function postOf(role: string): Point
@@ -282,7 +291,9 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 			space = order.parkingSpace,
 			sizeId = order.sizeId,
 			speciesId = order.speciesId,
+			netted = order.netted == true, -- CM2-NET1
 			claimed = false,
+			netSince = nil :: number?,
 		}
 		self:_walk(record, "WalkingToPickup", Staff.pickupApproach(order.parkingSpace), now)
 		return true
@@ -340,10 +351,53 @@ function STEP.WalkingToPickup(self, record, now: number)
 	local ok = self._companies:staffClaimOrder(record.companyId, job.orderNumber)
 	if ok then
 		job.claimed = true
-		self:_call("holdTree", record.id, job.sizeId, job.speciesId)
-		self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
+		self:_call("holdTree", record.id, job.sizeId, job.speciesId, job.netted)
+		if job.netted then
+			self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
+		else
+			self:_walk(record, "CarryingToMachine", nettingApproach(), now)
+		end
 	else
 		self:_afterJob(record, now)
+	end
+end
+
+-- CM2-NET1: the Lot Worker stands at the machine to net the claimed tree.
+function STEP.CarryingToMachine(self, record, now: number)
+	if self:_legDone(record, now) then
+		local machine = GameConfig.Netting.Machine
+		self:_stand(record, "Netting", nettingApproach(), { x = machine.x, z = machine.z }, now)
+	end
+end
+
+-- Takes the machine (retried each step while busy), holds ManualPushSeconds, then nets. A refused
+-- finish or the state timeout releases the order (it waits at its pickup spot again).
+function STEP.Netting(self, record, now: number)
+	local job = record.job
+	local function giveUp()
+		self._companies:staffReleaseOrder(record.companyId, job.orderNumber)
+		job.claimed = false
+		self:_afterJob(record, now)
+	end
+	if elapsed(now, record.enteredAt, Fsm.Netting.timeout :: number) then
+		giveUp()
+		return
+	end
+	if job.netSince == nil then
+		if self._companies:staffNetBegin(record.companyId, job.orderNumber) then
+			job.netSince = now
+		end
+		return
+	end
+	if not elapsed(now, job.netSince, GameConfig.Netting.ManualPushSeconds) then
+		return
+	end
+	if self._companies:staffNetFinish(record.companyId, job.orderNumber) then
+		job.netted = true
+		self:_call("holdTree", record.id, job.sizeId, job.speciesId, true)
+		self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
+	else
+		giveUp()
 	end
 end
 

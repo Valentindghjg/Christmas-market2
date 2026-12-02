@@ -131,6 +131,11 @@ local function localizePrompt(prompt: ProximityPrompt)
 		prompt.ActionText = UiKit.localized("promptComputer")
 		prompt.ObjectText = UiKit.localized("promptComputerObject")
 		return
+	elseif kind == "NetTree" then
+		-- CM2-NET1: the netting machine.
+		prompt.ActionText = UiKit.localized("promptNet")
+		prompt.ObjectText = ""
+		return
 	else
 		return
 	end
@@ -149,6 +154,19 @@ end
 
 -- CM2-UVF2: every world billboard is registered here and shown or hidden by the declutter pass. Strong keys: a weak Instance key is dropped once no Luau reference remains (CM2-UVF2-D1); the pass prunes guis that left workspace.
 local labelGuis: { [BillboardGui]: boolean } = {}
+
+-- CM2-NET1: each netting machine prompt is enabled locally only while this player carries an
+-- un-netted tree (own CarriedTree with Netted == false).
+local netPrompts: { [ProximityPrompt]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function refreshNetPrompts()
+	local character = Players.LocalPlayer.Character
+	local carried = character and character:FindFirstChild("CarriedTree")
+	local enabled = carried ~= nil and carried:GetAttribute("Netted") == false
+	for prompt in pairs(netPrompts) do
+		prompt.Enabled = enabled
+	end
+end
 
 local function visit(instance: Instance)
 	if instance:IsA("TextLabel") and instance:GetAttribute("LabelKind") ~= nil then
@@ -180,9 +198,16 @@ local function visit(instance: Instance)
 				localizeLabel(instance)
 			end)
 		end
+	elseif instance:IsA("TextLabel") and type(instance:GetAttribute("HintKey")) == "string" then
+		-- CM2-NET1: hint billboards (not decluttered) carry only a string key.
+		instance.Text = UiKit.localized(instance:GetAttribute("HintKey") :: string)
 	elseif instance:IsA("ProximityPrompt") and instance:GetAttribute("PromptKind") ~= nil then
 		localizePrompt(instance)
 		local kind = instance:GetAttribute("PromptKind")
+		if kind == "NetTree" then
+			netPrompts[instance] = true
+			refreshNetPrompts()
+		end
 		if (kind == "StockBay" or kind == "Checkout") and not watched[instance] then
 			watched[instance] = true
 			instance.AttributeChanged:Connect(function()
@@ -197,6 +222,23 @@ for _, descendant in workspace:GetDescendants() do
 	visit(descendant)
 end
 workspace.DescendantAdded:Connect(visit)
+
+-- CM2-NET1: the machine prompts follow the own carried tree.
+local function watchCharacter(character: Model)
+	local function onChild(child: Instance)
+		if child.Name == "CarriedTree" then
+			child:GetAttributeChangedSignal("Netted"):Connect(refreshNetPrompts)
+		end
+		refreshNetPrompts()
+	end
+	character.ChildAdded:Connect(onChild)
+	character.ChildRemoved:Connect(refreshNetPrompts)
+	refreshNetPrompts()
+end
+Players.LocalPlayer.CharacterAdded:Connect(watchCharacter)
+if Players.LocalPlayer.Character then
+	watchCharacter(Players.LocalPlayer.Character)
+end
 
 -- Declutter pass at 10 Hz (CM2-UVF2, CM2-UVF7): hides labels beyond their LabelRange (camera distance) or behind the camera, then hides a label whose screen box overlaps a better one. No Instances are created.
 local passClock = 0

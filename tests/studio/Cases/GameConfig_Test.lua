@@ -152,6 +152,10 @@ return function(t)
 		}
 		expect.equal(#frozen, 7)
 		for _, box in ipairs(GameConfig.Placement.KeepClear) do
+			-- CM2-NET1: schema 26 clears the new Netting box (BusinessState.clearNettingBox).
+			if box.id == "Netting" then
+				continue
+			end
 			local inside = false
 			for _, old in ipairs(frozen) do
 				if box.minX >= old.minX and box.maxX <= old.maxX and box.minZ >= old.minZ and box.maxZ <= old.maxZ then
@@ -400,5 +404,63 @@ return function(t)
 		expect.equal(GameConfig.stormSnowRate(2), 25)
 		expect.equal(GameConfig.stormSnowRate(5), 120)
 		expect.truthy(GameConfig.Storm.SnowRate * GameConfig.Snow.LifetimeMax <= GameConfig.Storm.MaxParticles)
+	end)
+
+	-- CM2-NET1: the netting machine's KeepClear box at every lot level.
+	t.test("netting machine keeps the lot clear at every level", function()
+		local NpcPath = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("NpcPath"))
+		local placement = GameConfig.Placement
+		local machine = GameConfig.Netting.Machine
+		local npc = GameConfig.Customers.Npc
+		local box = nil
+		for _, entry in ipairs(placement.KeepClear) do
+			if entry.id == "Netting" then
+				box = entry
+			end
+		end
+		expect.truthy(box ~= nil)
+		local function overlaps(a, b): boolean
+			return a.minX < b.maxX and a.maxX > b.minX and a.minZ < b.maxZ and a.maxZ > b.minZ
+		end
+		for level = 0, GameConfig.Progression.LotExpansion.maxLevel do
+			local back = placement.LotHalfDepth + placement.BackDepthPerLevel * level
+			expect.truthy(box.minX >= -placement.LotHalfWidth and box.maxX <= placement.LotHalfWidth)
+			expect.truthy(box.minZ >= -back and box.maxZ <= placement.LotHalfDepth)
+		end
+		for _, entry in ipairs(placement.KeepClear) do
+			if entry.id ~= "Netting" then
+				expect.falsy(overlaps(box, entry))
+			end
+		end
+		for _, tier in ipairs(GameConfig.Progression.HQ.tiers) do
+			expect.falsy(overlaps(box, tier.footprint))
+		end
+		expect.falsy(overlaps(box, npc.Path.Counter))
+		for _, slot in ipairs(npc.Path.QueueSlots) do
+			local around = {
+				minX = slot.x - npc.Clearance,
+				maxX = slot.x + npc.Clearance,
+				minZ = slot.z - npc.Clearance,
+				maxZ = slot.z + npc.Clearance,
+			}
+			expect.falsy(overlaps(box, around))
+		end
+		for _, fence in ipairs(NpcPath.gateFences()) do
+			expect.falsy(overlaps(box, fence))
+		end
+		expect.truthy(box.maxX < 43) -- the delivery truck drives at x >= 43
+		expect.truthy(box.maxZ < placement.CarPark.Apron.minDepth)
+		local half = { x = machine.sizeX / 2, z = machine.sizeZ / 2 }
+		expect.truthy(machine.x - half.x >= box.minX and machine.x + half.x <= box.maxX)
+		expect.truthy(machine.z - half.z >= box.minZ and machine.z + half.z <= box.maxZ)
+		local zone = npc.BrowseNettingZone
+		expect.truthy(
+			box.minX >= zone.minX and box.maxX <= zone.maxX and box.minZ >= zone.minZ and box.maxZ <= zone.maxZ
+		)
+		for _, centre in ipairs({ { x = 110, z = -75 }, { x = -110, z = 75 } }) do
+			local world = NpcPath.toWorld(centre, { x = machine.x, z = machine.z })
+			local back = NpcPath.fromWorld(centre, world.x, world.z)
+			expect.truthy(math.abs(back.x - machine.x) < 1e-9 and math.abs(back.z - machine.z) < 1e-9)
+		end
 	end)
 end

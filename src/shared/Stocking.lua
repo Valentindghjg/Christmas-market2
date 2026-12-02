@@ -104,11 +104,23 @@ local function level(input: LayoutInput): number
 	return math.clamp(value, 0, GameConfig.Progression.LotExpansion.maxLevel)
 end
 
-local function hitsBox(x: number, z: number, r: number, box): boolean
+-- True when the circle (x, z, r) reaches into the box.
+function Stocking.hitsBox(x: number, z: number, r: number, box): boolean
 	local closestX = math.clamp(x, box.minX, box.maxX)
 	local closestZ = math.clamp(z, box.minZ, box.maxZ)
 	local dx, dz = x - closestX, z - closestZ
 	return math.sqrt(dx * dx + dz * dz) < r
+end
+local hitsBox = Stocking.hitsBox
+
+-- The Placement.KeepClear box with this id; errors on an unknown id (CM2-NET1).
+function Stocking.keepClearBox(id: string): Box
+	for _, box in ipairs(GameConfig.Placement.KeepClear) do
+		if box.id == id then
+			return { minX = box.minX, maxX = box.maxX, minZ = box.minZ, maxZ = box.maxZ }
+		end
+	end
+	error("Stocking.keepClearBox: unknown id " .. tostring(id))
 end
 
 local function tooClose(x: number, z: number, r: number, otherX: number, otherZ: number, otherR: number): boolean

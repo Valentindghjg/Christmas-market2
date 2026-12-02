@@ -438,4 +438,21 @@ return function(t)
 			expect.equal(bulb.color, config.Colors[(index - 1) % 4 + 1])
 		end
 	end)
+
+	-- CM2-NET1: the CM2-NET2 art slots and the net look numbers.
+	t.test("netting art slots are declared", function()
+		expect.truthy(ArtLibrary.isValidPath(LotArt.PATHS.NettingMachine))
+		expect.truthy(ArtLibrary.isValidPath(LotArt.PATHS.TreeNet))
+		expect.equal(LotArt.PATHS.NettingMachine, "Props/NettingMachineManual")
+		expect.equal(LotArt.PATHS.TreeNet, "Props/TreeNet")
+		expect.equal(LotArt.NETTING.x, GameConfig.Netting.Machine.x)
+		expect.equal(LotArt.NETTING.z, GameConfig.Netting.Machine.z)
+	end)
+
+	t.test("net look constants", function()
+		expect.equal(LotArt.NET_SQUEEZE, 0.5)
+		expect.equal(LotArt.netScale(10), 1)
+		expect.equal(LotArt.netScale(5), 0.5)
+		expect.falsy(pcall(LotArt.netScale, 0))
+	end)
 end

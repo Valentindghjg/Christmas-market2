@@ -369,7 +369,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 25)
+		expect.equal(migrated.schemaVersion, 26)
 		expect.equal(migrated.cash, 777)
 		expect.equal(#migrated.purchases.receipts, 0)
 		expect.equal(next(migrated.purchases.owned), nil)
@@ -388,7 +388,7 @@ return function(t)
 		}
 		local fromV1 = BusinessState.migrate(v1, "personal:42", 42)
 		expect.truthy(fromV1)
-		expect.equal(fromV1.schemaVersion, 25)
+		expect.equal(fromV1.schemaVersion, 26)
 		expect.equal(fromV1.purchases.boosts.CashX2, 0)
 		expect.truthy(BusinessState.validate(fromV1))
 		local broken = BusinessState.new("save:" .. SAVE_ID, 42)
@@ -396,5 +396,108 @@ return function(t)
 		expect.falsy(BusinessState.validate(broken))
 		broken.purchases = "none"
 		expect.falsy(BusinessState.validate(broken))
+	end)
+
+	-- CM2-NET1: schema 26 nets open orders by hand and clears the netting machine's KeepClear box.
+	local function schema25()
+		local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+		local Staff = require(Shared:WaitForChild("Staff"))
+		local record = BusinessState.new("save:" .. SAVE_ID, 42)
+		record.schemaVersion = 25
+		record.onboarding.netHintDone = nil
+		return record, Staff
+	end
+
+	t.test("schema 25 save migrates to 26 with netted orders", function()
+		local Orders = require(
+			game:GetService("ServerScriptService")
+				:WaitForChild("Server")
+				:WaitForChild("Services")
+				:WaitForChild("CustomerOrderService")
+		)
+		local record = schema25()
+		local expires = {}
+		for index = 1, 2 do
+			local created, order = Orders.createFromSale(record, {
+				placementId = "sold_" .. index,
+				speciesId = "DouglasFir",
+				sizeId = "Medium",
+				salePrice = 140,
+			}, 100 + index)
+			expect.truthy(created)
+			expires[index] = order.expiresAt
+		end
+		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
+		expect.equal(reason, nil)
+		expect.truthy(migrated)
+		expect.equal(migrated.schemaVersion, 26)
+		for index = 1, 2 do
+			local order = migrated.customerOrders[tostring(index)]
+			expect.equal(order.netStage, "netted")
+			expect.equal(order.netMethod, "manual")
+			expect.equal(order.expiresAt, expires[index])
+		end
+		expect.equal(migrated.onboarding.netHintDone, false)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
+
+	t.test("schema 26 stores netting-box trees back", function()
+		local record = schema25()
+		record.breakArea = { x = -32, z = 4, rotation = 0 }
+		record.layout.placements.boxed = {
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			transform = { x = 36, y = 0, z = 3, rotation = 0 },
+		}
+		record.layout.placements.kept = {
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			transform = { x = -30, y = 0, z = -20, rotation = 0 },
+		}
+		record.bays[1] = { speciesId = "DouglasFir", counts = { Medium = 1 } }
+		local cash = record.cash
+		local migrated = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
+		expect.truthy(migrated)
+		expect.equal(migrated.layout.placements.boxed, nil)
+		expect.truthy(migrated.layout.placements.kept ~= nil)
+		expect.equal(migrated.bays[1].counts.Medium, 2)
+		expect.equal(migrated.cash, cash)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
+
+	t.test("schema 26 refunds a netting-box tree without room", function()
+		local GameConfig =
+			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GameConfig"))
+		local record = schema25()
+		record.layout.placements.boxed = {
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			transform = { x = 36, y = 0, z = 3, rotation = 0 },
+		}
+		for index = 1, 4 do
+			record.bays[index] = { speciesId = "FrasierFir", counts = { Medium = if index < 4 then 9 else 3 } }
+		end
+		local cash = record.cash
+		local refund = GameConfig.wholesaleFor("DouglasFir", "Medium") :: number
+		local migrated = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
+		expect.truthy(migrated)
+		expect.equal(migrated.layout.placements.boxed, nil)
+		expect.equal(migrated.cash, cash + refund)
+		local last = migrated.history[#migrated.history]
+		expect.equal(last.kind, "MigrationRefund")
+		expect.equal(last.amount, refund)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
+
+	t.test("schema 26 moves a break area off the machine", function()
+		local record, Staff = schema25()
+		record.breakArea = { x = 36, z = 3, rotation = 0 }
+		local migrated = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
+		expect.truthy(migrated)
+		local expected = Staff.defaultBreakArea(migrated)
+		expect.equal(migrated.breakArea.x, expected.x)
+		expect.equal(migrated.breakArea.z, expected.z)
+		expect.truthy(migrated.breakArea.x ~= 36 or migrated.breakArea.z ~= 3)
+		expect.truthy(BusinessState.validate(migrated))
 	end)
 end

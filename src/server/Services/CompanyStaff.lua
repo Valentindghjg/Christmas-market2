@@ -11,6 +11,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Receiving = require(Shared:WaitForChild("Receiving"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
+local CompanyNetting = require(script.Parent:WaitForChild("CompanyNetting"))
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 local EmployeeService = require(script.Parent:WaitForChild("EmployeeService"))
 local PlacementService = require(script.Parent:WaitForChild("PlacementService"))
@@ -212,6 +213,7 @@ function CompanyStaff.install(CompanyStateService)
 				parkingSpace = best.parkingSpace,
 				sizeId = best.sizeId,
 				speciesId = best.speciesId,
+				netted = best.netStage == "netted", -- CM2-NET1
 			}
 		end)
 		return peeked
@@ -269,6 +271,7 @@ function CompanyStaff.install(CompanyStateService)
 	function CompanyStateService:staffReleaseOrder(companyId: string, orderNumber: number): boolean
 		local entered, ok = withLive(self, companyId, function(state, session)
 			local released = CustomerOrderService.release(state, StaffConfig.CarrierUserId, orderNumber)
+			CompanyNetting.clearLockFor(session, StaffConfig.CarrierUserId)
 			if released then
 				state.revision += 1
 				session.dirty = true

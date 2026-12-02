@@ -13,7 +13,7 @@
 -- `FireRing`, `Embers`, `Seat_1..3` at the save's `breakArea`; `setStaffEnergy Cashier 21` brings
 -- the Cashier to `Resting` within 2 studs of rest point 1 within 30 s and back `OnDuty` with energy
 -- ≥ 99 within 90 s), `46 STAFF_LOT_WORKER` (`setStaff LotWorker 1`; one customer (profile 8) on S:
--- its order is loaded within 60 s of the sale (`loadedOrders` +1 or more, `missedPickups`
+-- its order is loaded within 70 s of the sale (60 + 10 for the CM2-NET1 netting detour) (`loadedOrders` +1 or more, `missedPickups`
 -- unchanged); within 90 s at least one new `staff:` placement appears; every new `staff:` placement
 -- stands at a sold spot (step 44, 46 or an earlier run's `vacatedSpots`), no two share a spot, and
 -- bay Medium drops by their count), `47 STAFF_SAVE_CLEAN` (S's `staffEnergy` whole numbers 0..100,
@@ -319,12 +319,12 @@ return function(ctx: any)
 			local snapshot = snap(S.userId)
 			return (orderNumber == nil or findOrder(snapshot, orderNumber :: number) == nil)
 				and snapshot.loadedOrders >= before.loadedOrders + 1
-		end, 60)
+		end, 70) -- CM2-NET1: +10 s for the netting detour
 		local afterLoad = snap(S.userId)
 		check(
 			loaded,
 			string.format(
-				"order %s not loaded within 60 s (loadedOrders %d -> %d)",
+				"order %s not loaded within 70 s (loadedOrders %d -> %d)",
 				tostring(orderNumber),
 				before.loadedOrders,
 				afterLoad.loadedOrders

@@ -343,10 +343,13 @@ return function(t)
 
 	t.test("the customer leaves when the order is loaded", function()
 		local h = harness()
-		addCompany(h, A, PLOT_1, 1)
+		local state = addCompany(h, A, PLOT_1, 1)
 		local visitId = spawn(h, A, 8)
 		local visit = runUntil(h, visitId, "WaitingAtCar", 200)
 		local number = visit.orderNumber
+		-- CM2-NET1: loading needs a netted tree.
+		state.customerOrders[tostring(number)].netStage = "netted"
+		state.customerOrders[tostring(number)].netMethod = "manual"
 		local carried = h.service:handle(A, 42, {
 			version = 1,
 			requestId = "npc_carry_1",
@@ -766,6 +769,9 @@ return function(t)
 			expect.equal(claimCount(h, A), 1)
 			local waiting = runUntil(h, visit.visitId, "WaitingAtCar", 200)
 			local number = waiting.orderNumber
+			-- CM2-NET1: loading needs a netted tree.
+			state.customerOrders[tostring(number)].netStage = "netted"
+			state.customerOrders[tostring(number)].netMethod = "manual"
 			expect.truthy(h.service:handle(A, 42, {
 				version = 1,
 				requestId = "one_space_carry_" .. n,

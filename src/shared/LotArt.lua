@@ -44,6 +44,8 @@ LotArt.PATHS = {
 	Rail = "Environment/FenceRail8",
 	Post = "Environment/FencePost",
 	Gate = "Props/LotGate",
+	NettingMachine = "Props/NettingMachineManual", -- CM2-NET2 art slot
+	TreeNet = "Props/TreeNet", -- CM2-NET2 art slot
 }
 
 LotArt.RAIL_LENGTH = 8 -- FenceRail8 post spacing
@@ -107,6 +109,20 @@ LotArt.COUNTER = {
 	x = (counterBox.minX + counterBox.maxX) / 2,
 	z = (counterBox.minZ + counterBox.maxZ) / 2,
 }
+
+-- The netting machine centre in the lot frame (CM2-NET1).
+LotArt.NETTING = { x = GameConfig.Netting.Machine.x, z = GameConfig.Netting.Machine.z }
+-- A netted tree is squeezed to this share of its width; the TreeNet art is this tall at scale 1 (CM2-NET1 A1).
+LotArt.NET_SQUEEZE = 0.5
+LotArt.TREE_NET_HEIGHT = 10
+
+-- The ScaleTo factor that makes the TreeNet art as tall as the tree.
+function LotArt.netScale(treeHeight: number): number
+	if type(treeHeight) ~= "number" or not (treeHeight > 0) then
+		error("LotArt.netScale needs a positive tree height")
+	end
+	return treeHeight / LotArt.TREE_NET_HEIGHT
+end
 
 local function isNumber(value: any): boolean
 	return type(value) == "number" and value == value

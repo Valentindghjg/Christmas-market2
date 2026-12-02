@@ -49,6 +49,7 @@ return function(ctx: any)
 	local poll = ctx.poll
 	local preflight = ctx.preflight
 	local prompt = ctx.prompt
+	local net = ctx.net
 	local realPlayer = ctx.realPlayer
 	local sameTable = ctx.sameTable
 	local shadowJoin = ctx.shadowJoin
@@ -250,15 +251,19 @@ return function(ctx: any)
 	end)
 
 	addStep("13", "LOAD", { "12" }, function()
+		-- CM2-NET1: the tree is netted first; netting adds the allowance to expiresAt and takes it off the review.
+		local allowance = ctx.GameConfig.Netting.ReviewAllowanceSeconds
+		net(orderA)
 		local first = snap(R.userId)
 		local row = findOrder(first, orderA)
 		check(row ~= nil, "customer order #" .. orderA .. " from step 08 missing")
-		local soldAt = row.expiresAt - Customers.PickupPatienceSeconds
+		check(row.netted == true, "order #" .. orderA .. " not netted")
+		local soldAt = row.expiresAt - Customers.PickupPatienceSeconds - allowance
 		local clockNow = call("clock", nil)
 		-- CM2-G15: the review's stars set the gain; a load that crosses a star boundary while
 		-- this step runs may land one bracket lower (+2 s tolerance).
-		local gain = ReputationByStars[Reviews.starsFor(clockNow - soldAt)]
-		local lateGain = ReputationByStars[Reviews.starsFor(clockNow - soldAt + 2)]
+		local gain = ReputationByStars[Reviews.starsFor(math.max(0, clockNow - soldAt - allowance))]
+		local lateGain = ReputationByStars[Reviews.starsFor(math.max(0, clockNow - soldAt - allowance + 2))]
 		teleport(orderPart(R.plotId, "CustomerCar_" .. orderA))
 		prompt("load", orderA)
 		local after = snap(R.userId)

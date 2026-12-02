@@ -1088,8 +1088,9 @@ return function(t)
 	end)
 
 	t.test("loading notifies one review", function()
+		local clock = 100
 		local service = Service.new(fakePersistence(), function()
-			return 100
+			return clock
 		end, function()
 			return 0
 		end)
@@ -1105,6 +1106,10 @@ return function(t)
 		end
 		expect.truthy(service:handle("personal:42", 42, request("carry_0001", "Order.Carry", { orderNumber = 1 })).ok)
 		expect.equal(#notified, 0)
+		-- CM2-NET1: loading needs a netted tree; the netting allowance keeps the stars.
+		state.customerOrders["1"].netStage = "netted"
+		state.customerOrders["1"].netMethod = "manual"
+		clock = 115
 		local load =
 			service:handle("personal:42", 42, request("load_00001", "Order.Load", { orderNumber = 1, carNumber = 1 }))
 		expect.truthy(load.ok)
@@ -1378,5 +1383,148 @@ return function(t)
 		local delta, revenue, price = stormSaleDelta(nil)
 		expect.equal(delta, price)
 		expect.equal(revenue, price)
+	end)
+
+	-- CM2-NET1: the manual netting machine (Order.Net, the runtime machine lock).
+	local Orders = require(
+		game:GetService("ServerScriptService")
+			:WaitForChild("Server")
+			:WaitForChild("Services")
+			:WaitForChild("CustomerOrderService")
+	)
+	local NET_COMPANY = "personal:42"
+
+	local function nettingService()
+		local h = { clock = 100, hold = 0 }
+		local service: any = Service.new(fakePersistence(), function()
+			return h.clock
+		end, function()
+			return 0
+		end)
+		service._holdClock = function()
+			return h.hold
+		end
+		local state = service:loadCompany(NET_COMPANY, 42)
+		state.saveSize = "Quad"
+		state.members["43"] = "Member"
+		for index = 1, 2 do
+			local created = Orders.createFromSale(state, {
+				placementId = "net_sale_" .. index,
+				speciesId = "DouglasFir",
+				sizeId = "Medium",
+				salePrice = 140,
+			}, h.clock)
+			expect.truthy(created)
+		end
+		h.service, h.state = service, state
+		return h
+	end
+
+	local function netAct(h, userId: number, requestId: string, action: string, orderNumber: number)
+		return h.service:handle(NET_COMPANY, userId, {
+			version = 1,
+			requestId = requestId,
+			action = action,
+			payload = { orderNumber = orderNumber },
+		})
+	end
+
+	local function netLock(h)
+		return h.service._sessions[NET_COMPANY].netLock
+	end
+
+	t.test("Order.Net needs a completed hold", function()
+		local h = nettingService()
+		expect.truthy(netAct(h, 42, "net_carry_1", "Order.Carry", 1).ok)
+		local bare = netAct(h, 42, "net_try_1", "Order.Net", 1)
+		expect.equal(bare.errorCode, "HoldRequired")
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+		h.hold = 1
+		local short = netAct(h, 42, "net_try_2", "Order.Net", 1)
+		expect.equal(short.errorCode, "HoldRequired")
+		h.hold = GameConfig.Netting.ManualPushSeconds
+		local revision = h.state.revision
+		local full = netAct(h, 42, "net_try_3", "Order.Net", 1)
+		expect.truthy(full.ok)
+		expect.equal(full.revision, revision + 1)
+		expect.equal(h.state.customerOrders["1"].netStage, "netted")
+		expect.equal(h.state.onboarding.netHintDone, true)
+		expect.equal(netLock(h), nil)
+	end)
+
+	t.test("a second holder gets MachineBusy", function()
+		local h = nettingService()
+		expect.truthy(netAct(h, 42, "busy_carry_a", "Order.Carry", 1).ok)
+		expect.truthy(netAct(h, 43, "busy_carry_b", "Order.Carry", 2).ok)
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+		local began, code = h.service:netHoldBegin(NET_COMPANY, 43)
+		expect.falsy(began)
+		expect.equal(code, "MachineBusy")
+		h.hold = GameConfig.Netting.ManualPushSeconds
+		local busy = netAct(h, 43, "busy_net_b", "Order.Net", 2)
+		expect.equal(busy.errorCode, "MachineBusy")
+		expect.equal(h.state.customerOrders["2"].netStage, nil)
+	end)
+
+	t.test("Order.Net replay is idempotent", function()
+		local h = nettingService()
+		expect.truthy(netAct(h, 42, "replay_carry", "Order.Carry", 1).ok)
+		local expires = h.state.customerOrders["1"].expiresAt
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+		h.hold = GameConfig.Netting.ManualPushSeconds
+		expect.truthy(netAct(h, 42, "replay_net_1", "Order.Net", 1).ok)
+		local replay = netAct(h, 42, "replay_net_1", "Order.Net", 1)
+		expect.equal(replay.errorCode, "DuplicateRequest")
+		expect.equal(replay.previousResult, "Success")
+		local again = netAct(h, 42, "replay_net_2", "Order.Net", 1)
+		expect.truthy(again.ok)
+		expect.equal(h.state.customerOrders["1"].expiresAt, expires + GameConfig.Netting.ReviewAllowanceSeconds)
+	end)
+
+	t.test("the machine lock clears and goes stale", function()
+		local h = nettingService()
+		local netting = GameConfig.Netting
+		expect.truthy(netAct(h, 42, "lock_carry_1", "Order.Carry", 1).ok)
+		-- An early hold end frees the machine.
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+		h.hold = 1
+		h.service:netHoldEnd(NET_COMPANY, 42)
+		expect.equal(netLock(h), nil)
+		-- A completed hold stays for Triggered; Order.Release clears it.
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+		h.hold = 1 + netting.ManualPushSeconds
+		h.service:netHoldEnd(NET_COMPANY, 42)
+		expect.truthy(netLock(h) ~= nil)
+		expect.truthy(netAct(h, 42, "lock_release_1", "Order.Release", 1).ok)
+		expect.equal(netLock(h), nil)
+		-- releaseCarried (respawn, leaving) clears it.
+		expect.truthy(netAct(h, 42, "lock_carry_2", "Order.Carry", 1).ok)
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+		expect.equal(h.service:releaseCarried(NET_COMPANY, 42), 1)
+		expect.equal(netLock(h), nil)
+		-- A stale lock is taken over.
+		expect.truthy(netAct(h, 42, "lock_carry_3", "Order.Carry", 1).ok)
+		expect.truthy(netAct(h, 43, "lock_carry_4", "Order.Carry", 2).ok)
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+		h.hold += netting.ManualPushSeconds + netting.LockGraceSeconds + 0.1
+		expect.truthy(h.service:netHoldBegin(NET_COMPANY, 43))
+		expect.equal(netLock(h).userId, 43)
+	end)
+
+	t.test("staff nets then loads", function()
+		local h = nettingService()
+		expect.truthy(h.service:staffClaimOrder(NET_COMPANY, 1))
+		local early = h.service:staffLoadOrder(NET_COMPANY, 1)
+		expect.falsy(early)
+		expect.truthy(h.service:staffNetBegin(NET_COMPANY, 1))
+		h.hold = GameConfig.Netting.ManualPushSeconds
+		local revision = h.state.revision
+		expect.truthy(h.service:staffNetFinish(NET_COMPANY, 1))
+		expect.equal(h.state.revision, revision + 1)
+		expect.equal(h.state.customerOrders["1"].netMethod, "manual")
+		local loaded, review = h.service:staffLoadOrder(NET_COMPANY, 1)
+		expect.truthy(loaded)
+		expect.equal(review.orderNumber, 1)
+		expect.equal(h.state.customerOrders["1"], nil)
 	end)
 end

@@ -591,6 +591,16 @@ local function syncCarriedVisual(player: Player, summary)
 	end
 	for _, order in ipairs(if type(summary) == "table" then summary.orders else {}) do
 		if order.orderNumber == carriedNumber and order.carried then
+			-- CM2-NET1: the net look follows the order (rejoin, netting by any channel).
+			if carried:GetAttribute("Netted") ~= (order.netted == true) then
+				WorldService.attachCarriedTree(
+					character,
+					order.orderNumber,
+					order.speciesId,
+					order.sizeId,
+					order.netted == true
+				)
+			end
 			return
 		end
 	end
@@ -601,6 +611,8 @@ companies:setCustomerOrdersChangedHandler(function(companyId: string, summary)
 	local plotId = plots:getPlot(companyId)
 	if plotId then
 		WorldService.syncCustomerOrders(plotId, summary, orderCallbacks)
+		-- CM2-NET1: the machine's arrow until the save nets its first tree.
+		WorldService.setNetHint(plotId, type(summary) == "table" and summary.netHint == true)
 	end
 	-- Customers waiting for a loaded or expired order leave (CM2-N1).
 	npc:onOrdersChanged(companyId, summary)
@@ -648,6 +660,9 @@ local function orderReachAllowed(player: Player, action: string, payload): boole
 		return type(payload.carNumber) == "number"
 			and withinReach(player, WorldService.findOrderTarget(plotId, "Car", payload.carNumber))
 	end
+	if action == Protocol.Actions.OrderNet then
+		return withinReach(player, WorldService.nettingTarget(plotId))
+	end
 	return true
 end
 
@@ -655,19 +670,21 @@ local ORDER_ERROR_KEYS = {
 	HandsFull = "handsFull",
 	AlreadyCarried = "alreadyCarried",
 	OutOfReach = "outOfReach",
+	NotNetted = "notNetted",
+	MachineBusy = "machineBusy",
 }
 
--- The species and size of one of the player's open orders (CM2-12W), or nil, nil.
-local function orderLook(player: Player, orderNumber: number): (string?, string?)
+-- The species, size and net state (CM2-NET1) of one of the player's open orders (CM2-12W), or nil, nil, false.
+local function orderLook(player: Player, orderNumber: number): (string?, string?, boolean)
 	local companyId = companyIdFor(player.UserId)
 	local summary = if companyId then companies:getCustomerOrders(companyId) else nil
 	local orders = if type(summary) == "table" and type(summary.orders) == "table" then summary.orders else {}
 	for _, order in ipairs(orders) do
 		if order.orderNumber == orderNumber then
-			return order.speciesId, order.sizeId
+			return order.speciesId, order.sizeId, order.netted == true
 		end
 	end
-	return nil, nil
+	return nil, nil, false
 end
 
 local function afterOrderAction(player: Player, action: string, response, payload)
@@ -688,9 +705,14 @@ local function afterOrderAction(player: Player, action: string, response, payloa
 		end
 	end
 	local character = player.Character
-	if action == Protocol.Actions.OrderCarry and character and type(response.data) == "number" then
-		local speciesId, sizeId = orderLook(player, response.data)
-		WorldService.attachCarriedTree(character, response.data, speciesId, sizeId)
+	if
+		(action == Protocol.Actions.OrderCarry or action == Protocol.Actions.OrderNet)
+		and character
+		and type(response.data) == "number"
+	then
+		-- CM2-NET1: Order.Net re-attaches the carried tree with the net look.
+		local speciesId, sizeId, netted = orderLook(player, response.data)
+		WorldService.attachCarriedTree(character, response.data, speciesId, sizeId, netted)
 	elseif action == Protocol.Actions.OrderLoad or action == Protocol.Actions.OrderRelease then
 		-- The review toast (CM2-G15, reviews handler) replaces the old orderComplete toast.
 		WorldService.detachCarriedTree(character)
@@ -736,6 +758,72 @@ orderCallbacks = {
 		performOrderAction(player, Protocol.Actions.OrderLoad, { orderNumber = orderNumber, carNumber = carNumber })
 	end,
 }
+
+-- The netting machine (CM2-NET1): the prompt's hold events, validated like the counter (ready, plays
+-- this plot, reach). Hold events only set the runtime machine lock; Triggered sends Order.Net.
+local function nettingPlayer(player: Player, plotId: string): string?
+	if player:GetAttribute("CompanyReady") ~= true then
+		return nil
+	end
+	local companyId = companyIdFor(player.UserId)
+	if
+		companyId == nil
+		or type(plotId) ~= "string"
+		or plots:getPlot(companyId) ~= plotId
+		or player:GetAttribute("PlotId") ~= plotId
+	then
+		return nil
+	end
+	if not withinReach(player, WorldService.nettingTarget(plotId)) then
+		return nil
+	end
+	return companyId
+end
+
+local function netHoldBegan(player: Player, plotId: string)
+	local companyId = nettingPlayer(player, plotId)
+	if companyId == nil then
+		return
+	end
+	local ok, code = companies:netHoldBegin(companyId, player.UserId)
+	if not ok and code == "MachineBusy" then
+		tell(player, "machineBusy")
+	end
+end
+
+local function netHoldEnded(player: Player, plotId: string)
+	local companyId = nettingPlayer(player, plotId)
+	if companyId ~= nil then
+		companies:netHoldEnd(companyId, player.UserId)
+	end
+end
+
+local function netTriggered(player: Player, plotId: string)
+	local companyId = nettingPlayer(player, plotId)
+	if companyId == nil then
+		return
+	end
+	local orderNumber = companies:getCarriedOrderNumber(companyId, player.UserId)
+	if orderNumber ~= nil then
+		performOrderAction(player, Protocol.Actions.OrderNet, { orderNumber = orderNumber })
+	end
+end
+
+WorldService.setNettingHandlers({ holdBegan = netHoldBegan, holdEnded = netHoldEnded, triggered = netTriggered })
+
+-- StudioTestService drives the machine like the prompt does (`prompt net`).
+orderCallbacks.netBegin = function(player: Player)
+	local plotId = player:GetAttribute("PlotId")
+	if type(plotId) == "string" then
+		netHoldBegan(player, plotId)
+	end
+end
+orderCallbacks.net = function(player: Player)
+	local plotId = player:GetAttribute("PlotId")
+	if type(plotId) == "string" then
+		netTriggered(player, plotId)
+	end
+end
 
 -- Manual checkout (CM2-N2): the counter prompt serves the customer at the counter. The
 -- player is validated here (ready, plays this plot, interval, reach, empty hands); the price
@@ -1032,7 +1120,9 @@ local function syncPlotWorld(plotId: string, companyId: string, state)
 	WorldService.applyLotExpansionVisual(plotId, Progression.lotLevel(state))
 	WorldService.applyParkingVisual(plotId, Progression.parkingSpaces(state))
 	WorldService.syncDisplayedTrees(plotId, state.layout.placements, state.mediumPrices)
-	WorldService.syncCustomerOrders(plotId, companies:getCustomerOrders(companyId), orderCallbacks)
+	local orders = companies:getCustomerOrders(companyId)
+	WorldService.syncCustomerOrders(plotId, orders, orderCallbacks)
+	WorldService.setNetHint(plotId, type(orders) == "table" and orders.netHint == true) -- CM2-NET1
 	WorldService.syncReceiving(plotId, companies:getReceivingView(companyId))
 	StaffNpcWorld.syncBreakArea(plotId, state.breakArea)
 end
@@ -1043,6 +1133,7 @@ local function clearPlotVisuals(plotId: string)
 	WorldService.applyParkingVisual(plotId, 0)
 	WorldService.syncDisplayedTrees(plotId, {})
 	WorldService.syncCustomerOrders(plotId, nil, nil)
+	WorldService.setNetHint(plotId, false) -- CM2-NET1
 	WorldService.syncReceiving(plotId, nil)
 	WorldService.setLotSign(plotId, nil)
 	StaffNpcWorld.syncBreakArea(plotId, nil)
@@ -1341,6 +1432,7 @@ end)
 local ORDER_REACH_ACTIONS = {
 	[Protocol.Actions.OrderCarry] = true,
 	[Protocol.Actions.OrderLoad] = true,
+	[Protocol.Actions.OrderNet] = true,
 }
 
 -- Lot.Like (CM2-G15): validated, rate-limited, within reach of the target's sign; the liked

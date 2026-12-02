@@ -52,6 +52,7 @@ return function(ctx: any)
 	local plotFolder = ctx.plotFolder
 	local preflight = ctx.preflight
 	local prompt = ctx.prompt
+	local net = ctx.net
 	local resetCustomers = ctx.resetCustomers
 	local serveCounter = ctx.serveCounter
 	local shadowJoin = ctx.shadowJoin
@@ -163,6 +164,7 @@ return function(ctx: any)
 					if tree and car then
 						teleport(tree)
 						prompt("carry", number)
+						net(number) -- CM2-NET1
 						teleport(car)
 						prompt("load", number)
 					end

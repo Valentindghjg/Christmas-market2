@@ -109,9 +109,9 @@ function NpcPath.gateFences(): { Box }
 	}
 end
 
--- The sales stand and the receiving bays inflated by Clearance, the counter by
+-- The sales stand, the receiving bays and the netting machine inflated by Clearance, the counter by
 -- CounterClearance (Fix round 1), then the two gate fences by Clearance, in the order Stand,
--- Counter, Bays, FenceLeft, FenceRight.
+-- Counter, Bays, Netting (CM2-NET1), FenceLeft, FenceRight.
 function NpcPath.obstacles(): { Box }
 	local clearance = config().Clearance
 	local byId = {}
@@ -122,6 +122,7 @@ function NpcPath.obstacles(): { Box }
 		inflate(byId.Stand, "Stand", clearance),
 		inflate(config().Path.Counter, "Counter", config().CounterClearance),
 		inflate(byId.Bays, "Bays", clearance),
+		inflate(byId.Netting, "Netting", clearance),
 	}
 	for _, fence in ipairs(NpcPath.gateFences()) do
 		table.insert(list, inflate(fence, fence.id :: string, clearance))

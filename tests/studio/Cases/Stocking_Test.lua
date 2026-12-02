@@ -82,4 +82,15 @@ return function(t)
 		expect.equal((fromState.breakArea :: any).x, 25.5)
 		expect.equal((fromState.breakArea :: any).z, -22)
 	end)
+
+	-- CM2-NET1: the netting machine's KeepClear box.
+	t.test("no tree on the netting machine", function()
+		local ok, code = Stocking.check(input(), 36, 3, "Medium")
+		expect.falsy(ok)
+		expect.equal(code, "KeepClear")
+		local box = Stocking.keepClearBox("Netting")
+		expect.equal(box.minX, 32)
+		expect.equal(box.maxZ, 6)
+		expect.falsy(pcall(Stocking.keepClearBox, "Nowhere"))
+	end)
 end

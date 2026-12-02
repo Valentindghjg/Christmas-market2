@@ -24,6 +24,7 @@ Protocol.Actions = {
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
 	OrderRelease = "Order.Release",
+	OrderNet = "Order.Net", -- CM2-NET1: net the carried tree after a completed machine hold
 	SupplierSellBack = "Supplier.SellBack",
 	-- CM2-G15: like another save's lot at its sign (main.server.lua, never companies:handle).
 	LotLike = "Lot.Like",
@@ -47,6 +48,7 @@ local actionSet = {
 	[Protocol.Actions.OrderCarry] = true,
 	[Protocol.Actions.OrderLoad] = true,
 	[Protocol.Actions.OrderRelease] = true,
+	[Protocol.Actions.OrderNet] = true,
 	[Protocol.Actions.SupplierSellBack] = true,
 	[Protocol.Actions.SupplierPlaceOrder] = true,
 	[Protocol.Actions.SupplierRequestQuote] = true,
@@ -384,7 +386,11 @@ function Protocol.validateRequest(request)
 		end
 		return true, nil
 	end
-	if request.action == Protocol.Actions.OrderCarry or request.action == Protocol.Actions.OrderRelease then
+	if
+		request.action == Protocol.Actions.OrderCarry
+		or request.action == Protocol.Actions.OrderRelease
+		or request.action == Protocol.Actions.OrderNet
+	then
 		if not hasOnlyKeys(request.payload, { orderNumber = true }) then
 			return false, "UnexpectedField"
 		end

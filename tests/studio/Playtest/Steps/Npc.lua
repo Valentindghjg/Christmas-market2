@@ -70,6 +70,7 @@ return function(ctx: any)
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local prompt = ctx.prompt
+	local net = ctx.net
 	local realPlayer = ctx.realPlayer
 	local serveCounter = ctx.serveCounter
 	local snap = ctx.snap
@@ -147,6 +148,7 @@ return function(ctx: any)
 		)
 		teleport(orderPart(R.plotId, "PickupTree_" .. number))
 		prompt("carry", number)
+		net(number) -- CM2-NET1
 		teleport(orderPart(R.plotId, "CustomerCar_" .. number))
 		prompt("load", number)
 		check(findOrder(snap(R.userId), number) == nil, "order " .. number .. " still open after loading")
