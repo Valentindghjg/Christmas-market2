@@ -381,37 +381,34 @@ local function layoutPill(id: string, placed: UiTheme.Box, m: UiTheme.Metrics)
 	pill.frame.Size = UDim2.fromOffset(placed.w, placed.h)
 	pill.badge.Size = UDim2.fromOffset(size, size)
 	pill.badge.Position = UDim2.new(0, pad, 0.5, 0)
-	local textLeft = 2 * pad + size
-	local function put(label: TextLabel, x: number, w: number, maxText: number)
-		label.Position = UDim2.fromOffset(x, 0)
-		label.Size = UDim2.fromOffset(math.max(0, w), placed.h)
+	local titleLabel = pill.title :: TextLabel?
+	local t = UiTheme.pillTextLayout(m, id, placed, if titleLabel then titleLabel.Text else nil)
+	local function put(label: TextLabel, b: UiTheme.Box, maxText: number)
+		label.Position = UDim2.fromOffset(b.x, b.y)
+		label.Size = UDim2.fromOffset(b.w, b.h)
 		local constraint = label:FindFirstChild("PillSize")
 		if constraint and constraint:IsA("UITextSizeConstraint") then
 			constraint.MaxTextSize = maxText
 		end
 	end
 	if id == "Cash" then
-		put(cashLabel, textLeft, placed.w - textLeft - pad, p.cashText)
+		put(cashLabel, t.value, t.valueMax)
 	elseif id == "Day" then
-		put(dayLabel, textLeft, placed.w - textLeft - pad, p.valueText)
+		put(dayLabel, t.value, t.valueMax)
 	elseif id == "Reputation" then
-		local valueWidth = math.floor(placed.w * 0.28)
-		put(reputationLabel, placed.w - pad - valueWidth, valueWidth, p.valueText)
-		put(pill.title :: TextLabel, textLeft, placed.w - textLeft - pad - valueWidth, p.labelText)
+		put(reputationLabel, t.value, t.valueMax)
 	else
-		local tagWidth = math.floor(placed.w * 0.38)
-		local tagHeight = placed.h - 2 * pad
-		lotStatusLabel.AnchorPoint = Vector2.new(1, 0.5)
-		lotStatusLabel.Position = UDim2.new(1, -pad, 0.5, 0)
-		lotStatusLabel.Size = UDim2.fromOffset(tagWidth, tagHeight)
-		local constraint = lotStatusLabel:FindFirstChild("PillSize")
-		if constraint and constraint:IsA("UITextSizeConstraint") then
-			constraint.MaxTextSize = p.labelText
-		end
+		lotStatusLabel.AnchorPoint = Vector2.new(0, 0)
+		put(lotStatusLabel, t.value, t.valueMax)
 		local dot = if m.compact then 6 else 8
 		openDot.Size = UDim2.fromOffset(dot, dot)
 		openDot.Position = UDim2.new(0, if m.compact then 5 else 10, 0.5, 0)
-		put(pill.title :: TextLabel, textLeft, placed.w - textLeft - 2 * pad - tagWidth, p.labelText)
+	end
+	if titleLabel then
+		titleLabel.Visible = t.title ~= nil
+		if t.title then
+			put(titleLabel, t.title, p.labelText)
+		end
 	end
 end
 
@@ -553,7 +550,7 @@ local function renderChips(summary: any)
 	if not FirstSaleBurst.isRolling() then
 		cashLabel.Text = localizedFormat("hudCash", UiTheme.formatMoney(summary.cash))
 	end
-	reputationLabel.Text = tostring(math.floor(summary.reputation))
+	reputationLabel.Text = UiTheme.shortCount(summary.reputation)
 	currentDay = if type(summary.day) == "number" then math.floor(summary.day) else nil
 	updateDayChip()
 end

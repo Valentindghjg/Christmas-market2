@@ -907,7 +907,7 @@ return function(t)
 
 		local pcMetrics = UiTheme.metrics(1920, 1022)
 		local manager = UiTheme.hudLayout(pcMetrics, 0).manager
-		expectBox(manager, 238, 94, 1600, 912)
+		expectBox(manager, 160, 55, 1600, 912)
 		local inner = UiTheme.managerLayout(pcMetrics, manager)
 		expectBox(inner.tabBar, 0, 56, 240, 832)
 		expectBox(inner.body, 256, 56, 1320, 832)
@@ -918,7 +918,7 @@ return function(t)
 			expectBox(tab, 0, (index - 1) * 132, 240, 120)
 		end
 		expect.falsy(inner.tabScrolls)
-		expectBox(UiTheme.hudLayout(UiTheme.metrics(960, 542), 0).manager, 168, 94, 780, 436)
+		expectBox(UiTheme.hudLayout(UiTheme.metrics(960, 542), 0).manager, 12, 12, 936, 518)
 
 		local phone = UiTheme.metrics(844, 390)
 		local phoneManager = UiTheme.hudLayout(phone, 0).manager
@@ -1063,7 +1063,7 @@ return function(t)
 				if sellView then
 					expect.equal(centre.order, nil)
 					expect.equal(centre.bar, nil)
-				elseif W < 600 then
+				elseif W < (if m.compact then 600 else 786) then
 					expect.equal(centre.order, nil)
 					local bar = centre.bar :: UiTheme.Box
 					local parts = {
@@ -1092,6 +1092,14 @@ return function(t)
 		local m, W, H = supplierPage({ 667, 317 })
 		expect.truthy(W < 600)
 		expect.truthy(UiTheme.supplierCentreLayout(m, W, H, false).bar ~= nil)
+		-- CM2-UICENTER: the centred manager keeps the 1024 x 710 tablet stacked; 1112 x 768 is the first width with the column.
+		local tm, tW, tH = supplierPage({ 1024, 710 })
+		expect.truthy(UiTheme.supplierCentreLayout(tm, tW, tH, false).bar ~= nil)
+		local bm, bW, bH = supplierPage({ 1112, 768 })
+		expect.equal(bW, 786)
+		local wide = UiTheme.supplierCentreLayout(bm, bW, bH, false)
+		expect.truthy(wide.order ~= nil)
+		expect.equal(wide.list.w, 390)
 	end)
 
 	t.test("supplier size rows fit both views", function()
@@ -1817,12 +1825,12 @@ return function(t)
 	t.test("HUD follows #s3", function()
 		local m = UiTheme.metrics(1920, 1080)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide" })
-		expectBox(columns.column, 24, 432, 134, 132)
+		expectBox(columns.column, 24, 474, 134, 132)
 		expectBox(columns.tiles[1], 0, 0, 64, 72)
 		expectBox(columns.tiles[2], 70, 0, 64, 72)
 		expectBox(columns.tiles[3], 0, 80, 134, 52)
 		local layout = UiTheme.hudLayout(m, 0)
-		expectBox(layout.hud, 1740, 14, 160, 153)
+		expectBox(layout.hud, 1740, 20, 160, 153)
 		expectBox(layout.pills[1].box, 0, 0, 160, 42)
 		expect.equal(layout.pills[1].id, "Cash")
 		expect.equal(#layout.pills, 4)
@@ -1834,8 +1842,8 @@ return function(t)
 		local m = UiTheme.metrics(844, 390)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide", "Square" })
 		expect.equal(columns.column.x, 10)
-		expectBox(columns.column, 10, 120, 92, 122)
-		expectBox(UiTheme.hudLayout(m, 0).hud, 708, 6, 128, 95)
+		expectBox(columns.column, 10, 134, 92, 122)
+		expectBox(UiTheme.hudLayout(m, 0).hud, 708, 8, 128, 95)
 		expectBox(UiTheme.actionTileLayout(m, 1)[1], 400, 347, 44, 33)
 	end)
 
@@ -1927,6 +1935,176 @@ return function(t)
 			expect.truthy(p.cashText <= p.cash)
 			expect.truthy(p.valueText <= p.row)
 		end
+	end)
+
+	-- CM2-UICENTER: the sizes and topbar cases of the centring tests: desktop D, phones P, each without and with a topbar.
+	local function centreCases(): { { label: string, w: number, h: number, topbar: UiTheme.Topbar? } }
+		local sizes: { { number } } = { { 1565, 672 }, { 1024, 652 }, { 1920, 1022 }, { 844, 390 } }
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { size[1], size[2] })
+		end
+		local cases = {}
+		for _, size in ipairs(sizes) do
+			local label = string.format("%dx%d", size[1], size[2])
+			table.insert(cases, { label = label, w = size[1], h = size[2], topbar = nil })
+			local rise = if UiTheme.metrics(size[1], size[2]).compact then 44 else 58
+			table.insert(cases, {
+				label = label .. " topbar",
+				w = size[1],
+				h = size[2],
+				topbar = { rise = rise, left = 160, right = size[1] },
+			})
+		end
+		return cases
+	end
+
+	t.test("windows are centred (CM2-UICENTER)", function()
+		for id, spec in pairs(UiTheme.Dialogs) do
+			expect.equal(spec.plaque == true, id ~= "DeleteConfirm")
+		end
+		for _, case in ipairs(centreCases()) do
+			local m = UiTheme.metrics(case.w, case.h, case.topbar)
+			local windows: { { name: string, b: UiTheme.Box } } = {
+				{ name = "manager", b = UiTheme.hudLayout(m, 0).manager },
+			}
+			for id, spec in pairs(UiTheme.Dialogs) do
+				local frame = UiTheme.dialogLayout(m, spec).frame
+				local over = if not m.compact and spec.plaque then UiTheme.Festive.plaqueOverhang else 0
+				table.insert(
+					windows,
+					{ name = id, b = { x = frame.x, y = frame.y - over, w = frame.w, h = frame.h + over } }
+				)
+			end
+			for _, window in ipairs(windows) do
+				local b = window.b
+				local left, right = b.x, m.width - b.x - b.w
+				local top, bottom = b.y, m.height - b.y - b.h
+				local what = case.label .. " " .. window.name
+				expect.truthy(math.abs(top - bottom) <= 8, what .. " vertical")
+				expect.truthy(math.abs(left - right) <= 8, what .. " horizontal")
+				expect.truthy(math.min(left, right, top, bottom) >= m.margin, what .. " margin")
+			end
+		end
+	end)
+
+	t.test("tile column centred (CM2-UICENTER)", function()
+		local shapeSets = {
+			{ "Square", "Square", "Wide", "Square", "Square" },
+			{ "Square", "Square", "Wide", "Square" },
+			{ "Square", "Square", "Wide" },
+		}
+		for _, case in ipairs(centreCases()) do
+			local m = UiTheme.metrics(case.w, case.h, case.topbar)
+			local rise = m.topbar.rise
+			for _, shapes in ipairs(shapeSets) do
+				local layout = UiTheme.tileColumnLayout(m, shapes)
+				local column = layout.column
+				local what = case.label .. " " .. #shapes .. " tiles"
+				expect.equal(column.x, UiTheme.HudTiles[if m.compact then "compact" else "regular"].left, what)
+				local off = column.y + rise + column.h / 2 - (m.height + rise) / 2
+				if m.compact then
+					local over = UiTheme.hitOverhang(true)
+					local limit = m.height - m.margin - 96 - column.h - over
+					expect.truthy(math.abs(off) <= 8 or (column.y == limit and off < 0), what .. " centre")
+					for _, tile in ipairs(layout.tiles) do
+						local hit =
+							UiTheme.hitBox({ x = column.x + tile.x, y = column.y + tile.y, w = tile.w, h = tile.h })
+						expect.truthy(hit.y + hit.h <= m.height - m.margin - 96, what .. " thumbstick reserve")
+					end
+				else
+					expect.truthy(math.abs(off) <= 8, what .. " centre")
+				end
+			end
+		end
+	end)
+
+	t.test("pills in the top-right corner (CM2-UICENTER)", function()
+		for _, case in ipairs(centreCases()) do
+			local m = UiTheme.metrics(case.w, case.h, case.topbar)
+			local p = UiTheme.HudPills[if m.compact then "compact" else "regular"]
+			local hud = UiTheme.hudLayout(m, 0).hud
+			expect.equal(hud.x + hud.w, case.w - p.right, case.label)
+			if case.topbar then
+				expect.equal(hud.y + case.topbar.rise, p.right, case.label)
+				expect.truthy(UiTheme.onScreen({ x = 0, y = 0, w = case.w, h = case.h }, m.topbar, hud, 0), case.label)
+			else
+				expect.equal(hud.y, p.right, case.label)
+			end
+		end
+		-- The pills stay inside the gui where the free topbar span does not cover them.
+		local plain = UiTheme.hudLayout(UiTheme.metrics(1565, 672), 0).hud
+		for _, bar in ipairs({
+			{ rise = 58, left = 160, right = 1565 - 40 },
+			{ rise = 58, left = plain.x, right = 1565 },
+		}) do
+			local m = UiTheme.metrics(1565, 672, bar)
+			expect.equal(UiTheme.hudLayout(m, 0).hud.y, UiTheme.HudPills.regular.right)
+		end
+	end)
+
+	t.test("pill texts fit (CM2-UICENTER)", function()
+		local floor = UiTheme.HudTextMin
+		for _, case in ipairs(centreCases()) do
+			local m = UiTheme.metrics(case.w, case.h, case.topbar)
+			local p = UiTheme.HudPills[if m.compact then "compact" else "regular"]
+			local titles: { [string]: string? } = { Reputation = "Reputation", Lot = "Your lot" }
+			local values: { [string]: { string } } = {
+				Cash = { "$99,999,999" },
+				Reputation = { UiTheme.shortCount(9999999), "99999" },
+				Day = { "Day 999 \u{B7} 23:59" },
+				Lot = { "Closed", "Paused", "Open" },
+			}
+			for _, placed in ipairs(UiTheme.hudLayout(m, 0).pills) do
+				local text = UiTheme.pillTextLayout(m, placed.id, placed.box, titles[placed.id])
+				local what = case.label .. " " .. placed.id
+				for _, sample in ipairs(values[placed.id]) do
+					expect.truthy(UiTheme.hudTextWidth(sample, floor) <= text.value.w, what .. " value " .. sample)
+				end
+				local pad = (placed.box.h - (if placed.id == "Cash" then p.badge else p.rowBadge)) // 2
+				local limit = if placed.id == "Lot" then placed.box.w - pad else placed.box.w - p.textRight
+				expect.truthy(text.value.x >= 0 and text.value.x + text.value.w <= limit, what .. " value inside")
+				if text.title then
+					expect.truthy(
+						UiTheme.hudTextWidth(titles[placed.id] :: string, floor) <= text.title.w,
+						what .. " title fits"
+					)
+					expect.truthy(
+						text.title.x >= 0 and text.title.x + text.title.w <= text.value.x,
+						what .. " title clears value"
+					)
+				end
+				if placed.id == "Reputation" and not m.compact then
+					expect.truthy(text.title ~= nil, what .. " title shows")
+				end
+			end
+		end
+	end)
+
+	t.test("shortCount (CM2-UICENTER)", function()
+		local expected: { { number | string } } = {
+			{ 0, "0" },
+			{ 25549, "25549" },
+			{ 99999, "99999" },
+			{ 100000, "100K" },
+			{ 999999, "999K" },
+			{ 1e6, "1.0M" },
+			{ 9999999, "9.9M" },
+			{ 1e7, "10M" },
+			{ 999999999, "999M" },
+			{ 1e9, "1B" },
+			{ -5, "0" },
+			{ 0 / 0, "0" },
+		}
+		for _, pair in ipairs(expected) do
+			expect.equal(UiTheme.shortCount(pair[1] :: number), pair[2])
+		end
+	end)
+
+	t.test("hudTextWidth (CM2-UICENTER)", function()
+		expect.equal(UiTheme.hudTextWidth("", 12), 0)
+		expect.equal(UiTheme.hudTextWidth("99999", 12), 38)
+		expect.equal(UiTheme.hudTextWidth("Day 999 \u{B7} 23:59", 12), 93)
+		expect.equal(UiTheme.hudTextWidth(" ", 10), 3)
 	end)
 
 	t.test("HUD hit areas never overlap", function()

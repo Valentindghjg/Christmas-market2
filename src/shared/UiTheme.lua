@@ -47,6 +47,8 @@ export type DialogSpec = {
 	compactContentHeight: number?,
 	compactHeaderInFooter: boolean?,
 	compactTop: number?,
+	-- CM2-UICENTER: the window straddles a title plaque that reaches plaqueOverhang px above the frame.
+	plaque: boolean?,
 }
 
 export type TabDef = { id: string, labelKey: string, module: string, icon: string? }
@@ -682,6 +684,7 @@ end
 -- 22 px plaque overhang of CM2-VIBE4d, which starts the frame lower).
 UiTheme.Dialogs = {
 	Picker = {
+		plaque = true,
 		listTop = 60,
 		footerHeight = 200,
 		minList = 120,
@@ -703,6 +706,7 @@ UiTheme.Dialogs = {
 		compactContentHeight = 194,
 	},
 	Team = {
+		plaque = true,
 		listTop = 120,
 		footerHeight = 96,
 		minList = 56,
@@ -714,6 +718,7 @@ UiTheme.Dialogs = {
 	},
 	-- Shop and Event minList 100 (22a3b, PROVISIONAL): one 96 px product row fits on the 780x281 phone.
 	Shop = {
+		plaque = true,
 		listTop = 92,
 		footerHeight = 0,
 		compactFooterHeight = 52,
@@ -725,6 +730,7 @@ UiTheme.Dialogs = {
 		compactTop = 82,
 	},
 	Finder = {
+		plaque = true,
 		listTop = 72,
 		footerHeight = 148,
 		minList = 64,
@@ -737,6 +743,7 @@ UiTheme.Dialogs = {
 	},
 	-- Daily rewards and quests panel (CM2-G11).
 	Quests = {
+		plaque = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 120,
@@ -747,6 +754,7 @@ UiTheme.Dialogs = {
 	},
 	-- Advent calendar panel (CM2-A1): the Quests dialog with room for title and hint.
 	Advent = {
+		plaque = true,
 		listTop = 64,
 		footerHeight = 52,
 		minList = 120,
@@ -757,6 +765,7 @@ UiTheme.Dialogs = {
 	},
 	-- Event shop panel (CM2-45): title, countdown and hint above the item list.
 	Event = {
+		plaque = true,
 		listTop = 92,
 		footerHeight = 52,
 		minList = 100,
@@ -767,6 +776,7 @@ UiTheme.Dialogs = {
 	},
 	-- Sound panel (CM2-MUSIC, CM2-G18): title, a Music row and an Effects row (value line plus buttons each).
 	Music = {
+		plaque = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 158,
@@ -994,7 +1004,6 @@ UiTheme.HudTiles = {
 		gap = 6,
 		rowGap = 8,
 		left = 24,
-		topScale = 0.40,
 		badge = 40,
 		wideBadge = 36,
 		badgeTop = 6,
@@ -1015,7 +1024,6 @@ UiTheme.HudTiles = {
 		gap = 4,
 		rowGap = 11,
 		left = 10,
-		topScale = 0.31,
 		badge = 16,
 		wideBadge = 20,
 		badgeTop = 2,
@@ -1033,18 +1041,22 @@ UiTheme.HudTiles = {
 }
 UiTheme.HudPills = {
 	order = { "Cash", "Reputation", "Lot", "Day" },
+	titleGap = 4,
+	-- Em factors of FredokaOne (PROVISIONAL); narrow = space . , : ' and U+00B7.
+	glyph = { wide = 0.62, narrow = 0.3 },
 	regular = {
 		width = 160,
 		cash = 42,
 		row = 32,
 		gap = 5,
 		right = 20,
-		top = 14,
 		badge = 28,
 		rowBadge = 24,
 		cashText = 22,
 		labelText = 12,
 		valueText = 15,
+		textRight = 10,
+		valueWidth = 38,
 	},
 	compact = {
 		width = 128,
@@ -1052,12 +1064,13 @@ UiTheme.HudPills = {
 		row = 20,
 		gap = 3,
 		right = 8,
-		top = 6,
 		badge = 18,
 		rowBadge = 14,
 		cashText = 16,
 		labelText = 12,
 		valueText = 12,
+		textRight = 6,
+		valueWidth = 38,
 	},
 }
 
@@ -1132,10 +1145,9 @@ function UiTheme.tileColumnLayout(m: Metrics, shapes: { string }): { column: Box
 	local height = math.max(0, y - c.rowGap)
 	local reserve = if m.compact then THUMB_RESERVE else 0
 	local over = UiTheme.hitOverhang(m.compact)
-	local top = math.max(
-		m.margin + over,
-		math.min(math.floor(m.height * c.topScale), m.height - m.margin - reserve - height - over)
-	)
+	-- CM2-UICENTER: centred on the screen below the topbar rise.
+	local centred = math.floor((m.height - m.topbar.rise - height) / 2)
+	local top = math.max(m.margin + over, math.min(centred, m.height - m.margin - reserve - height - over))
 	return { column = box(c.left, top, width, height), tiles = tiles }
 end
 
@@ -1217,7 +1229,10 @@ end
 function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 	-- CM2-UIREF-HUD: the pill stack top-right; the sign box is the same stack.
 	local p = hudPills(m)
-	local hud = box(m.width - p.right - p.width, p.top, p.width, p.cash + 3 * p.row + 3 * p.gap)
+	-- CM2-UICENTER: top margin = right margin; raised into the topbar only inside its free span.
+	local hudX = m.width - p.right - p.width
+	local raised = m.topbar.rise > 0 and hudX >= m.topbar.left + GAP and hudX + p.width <= m.topbar.right
+	local hud = box(hudX, if raised then p.right - m.topbar.rise else p.right, p.width, p.cash + 3 * p.row + 3 * p.gap)
 	local pills: { { id: string, box: Box } } = {}
 	for index, id in ipairs(UiTheme.HudPills.order) do
 		pills[index] = if index == 1
@@ -1242,13 +1257,15 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		-- Phones: the whole safe area (owner 98 % exception, DECISION_LOG 2026-12-01 "UI v3 HTML mockup approved").
 		manager = box(m.margin, m.margin, math.max(0, m.width - 2 * m.margin), math.max(0, m.height - 2 * m.margin))
 	else
-		local left = m.margin + m.railWidth + GAP
-		-- The header plaque sits inside the frame, so no plaqueOverhang is needed above it.
-		local top = m.margin + HUD_HEIGHT + GAP
-		local availableWidth = math.max(0, m.width - left - m.margin)
-		local managerWidth = math.min(availableWidth, MANAGER_MAX_WIDTH)
-		local managerHeight = math.min(m.height - top - m.margin, MANAGER_MAX_HEIGHT)
-		manager = box(left + math.floor((availableWidth - managerWidth) / 2), top, managerWidth, managerHeight)
+		-- CM2-UICENTER: centred on both axes. The header plaque sits inside the frame.
+		local managerWidth = math.max(0, math.min(m.width - 2 * m.margin, MANAGER_MAX_WIDTH))
+		local managerHeight = math.max(0, math.min(m.height - 2 * m.margin, MANAGER_MAX_HEIGHT))
+		manager = box(
+			math.floor((m.width - managerWidth) / 2),
+			math.floor((m.height - managerHeight) / 2),
+			managerWidth,
+			managerHeight
+		)
 	end
 
 	return {
@@ -1263,6 +1280,71 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		actionBar = actionBar,
 		manager = manager,
 	}
+end
+
+-- CM2-UICENTER: width in px of `text` at `size`, estimated from the FredokaOne em factors in HudPills.glyph.
+function UiTheme.hudTextWidth(text: string, size: number): number
+	local glyph = UiTheme.HudPills.glyph
+	local sum = 0
+	for _, code in utf8.codes(text) do
+		local narrow = code == 32 or code == 46 or code == 44 or code == 58 or code == 39 or code == 0xB7
+		sum += size * (if narrow then glyph.narrow else glyph.wide)
+	end
+	return math.ceil(sum)
+end
+
+-- CM2-UICENTER: the reputation line as a short count: 99999, 100K, 1.0M, 10M, 1B (number formatting, not text).
+function UiTheme.shortCount(n: number): string
+	local value = n
+	if value ~= value or value == math.huge or value == -math.huge or value < 0 then
+		value = 0
+	end
+	local v = math.floor(value)
+	if v < 1e5 then
+		return string.format("%d", v)
+	elseif v < 1e6 then
+		return string.format("%dK", math.floor(v / 1e3))
+	elseif v < 1e7 then
+		return string.format("%.1fM", math.floor(v / 1e5) / 10)
+	elseif v < 1e9 then
+		return string.format("%dM", math.floor(v / 1e6))
+	end
+	return string.format("%dB", math.floor(v / 1e9))
+end
+
+-- CM2-UICENTER: the text boxes of one pill, relative to the pill. `title` is nil when the title does not fit at
+-- HudTextMin (then the Reputation value takes the whole width).
+export type PillText = { title: Box?, value: Box, valueMax: number }
+
+function UiTheme.pillTextLayout(m: Metrics, id: string, pill: Box, titleText: string?): PillText
+	local p = hudPills(m)
+	local badge = if id == "Cash" then p.badge else p.rowBadge
+	local pad = (pill.h - badge) // 2
+	local left = 2 * pad + badge
+	local right = pill.w - p.textRight
+	local value = box(left, 0, right - left, pill.h)
+	local valueMax = p.valueText
+	local titleBox: Box? = nil
+	if id == "Cash" then
+		valueMax = p.cashText
+	elseif id == "Reputation" then
+		local valueBox = box(right - p.valueWidth, 0, p.valueWidth, pill.h)
+		titleBox = box(left, 0, valueBox.x - UiTheme.HudPills.titleGap - left, pill.h)
+		value = valueBox
+	elseif id == "Lot" then
+		local tagW = math.floor(pill.w * 0.38)
+		value = box(pill.w - pad - tagW, pad, tagW, pill.h - 2 * pad)
+		titleBox = box(left, 0, value.x - pad - left, pill.h)
+		valueMax = p.labelText
+	end
+	local title: Box? = nil
+	if titleBox ~= nil and titleText ~= nil and UiTheme.hudTextWidth(titleText, UiTheme.HudTextMin) <= titleBox.w then
+		title = titleBox
+	end
+	if id == "Reputation" and title == nil then
+		value = box(left, 0, right - left, pill.h)
+	end
+	return { title = title, value = value, valueMax = valueMax }
 end
 
 -- CM2-KID2: px of the LED garland on the top edge of the rail backing and the computer tray. Panels narrower
@@ -1540,10 +1622,10 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 end
 
 -- CM2-UIREF-LMb: boxes of the Supplier centre inside the page content box (W x H). Buy view: the order
--- column sits right of the list; below 600 px it becomes a bottom bar. Sell view: the list takes the width.
+-- column sits right of the list; below 600 px (phones) or 786 px (big screens) it becomes a bottom bar. Sell view: the list takes the width.
 function UiTheme.supplierCentreLayout(m: Metrics, W: number, H: number, sellView: boolean): SupplierCentreLayout
 	local big = not m.compact
-	local stacked = W < 600
+	local stacked = W < (if big then 786 else 600)
 	local order: Box? = nil
 	local bar: Box? = nil
 	local barPlace: Box? = nil
@@ -1767,12 +1849,11 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 		local h = math.min(m.height - 2 * m.margin, math.floor(0.8 * m.height))
 		frame = box(math.floor((m.width - math.max(0, w)) / 2), math.floor((m.height - math.max(0, h)) / 2), w, h)
 	else
-		local w = math.min(spec.maxWidth, math.floor(m.width * spec.widthScale))
-		local h = math.min(spec.maxHeight, math.floor(m.height * spec.heightScale))
-		-- The title plaque straddles the top edge: the frame starts at least plaqueOverhang px below the HUD row.
-		local x = math.floor((m.width - w) / 2)
-		local y = math.max(math.floor((m.height - h) / 2), m.margin + HUD_HEIGHT + GAP + UiTheme.Festive.plaqueOverhang)
-		frame = box(x, y, w, math.min(h, m.height - m.margin - y))
+		-- CM2-UICENTER: centred on both axes; a plaque that straddles the top edge counts into the window.
+		local over = if spec.plaque then UiTheme.Festive.plaqueOverhang else 0
+		local w = math.min(spec.maxWidth, math.floor(m.width * spec.widthScale), m.width - 2 * m.margin)
+		local h = math.min(spec.maxHeight, math.floor(m.height * spec.heightScale), m.height - 2 * m.margin - over)
+		frame = box(math.floor((m.width - w) / 2), over + math.floor((m.height - over - h) / 2), w, h)
 	end
 	local iw = math.max(0, frame.w - 24)
 	local ih = math.max(0, frame.h - 24)
