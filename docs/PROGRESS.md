@@ -69,3 +69,10 @@ Archived 2026-12-02 (entries CM2-UISCAN, CM2-SLIM run 13, CM2-ONB3 (d), CM2-ONB3
 - Note: criterion (b)'s 12 px phone tab text does not apply, phone tabs stay icon-only (22a3c).
 - Studio: deferred (batch). Not run; L1 (desktop, PC-22) and L2 (phone, PC-14) queued in "Studio-Test ausstehend". Nothing is claimed.
 - Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (74 rows), CM2-PCMENU now `ready`.
+
+## 2026-12-02 CM2-PCMENU Lot computer menu as a centred Lot Manager-style panel (tier M, plan `docs/plans/CM2-PCMENU.md`; code `4f8c6a5`)
+- Done: `UiTheme` `ComputerMenu`, `computerMenuLayout` (centred, reflowing grid), `computerTileArt`, `findByPath`; `UiKit` tray becomes a window (title band, corner close, ButtonB at High priority only while open, menu tiles with a `TileArt` slot over the glyph fallback; rail and HUD hide while open); `Tutorial` lookup via `findByPath`; `computerMenuTitle` (en, de). `computerTrayLayout`, tray garland and the list-style Close nav are gone.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1063/1063 rojo=ok (1060 + 3 new); `lune run tests/tools/ui_scan.luau` 0 hits. Backlog (a)-(c) proven headless; no save, money or remote change.
+- Rulings: Settings tile opens the Settings page (Saves, Team, Finder, Music, Back); Escape stays Roblox's menu. `tile_lotmanager`/`tile_settings` art not in `UiAssets.Pieces` yet, so glyphs show until CM2-ADVTILE. `computerClose` key is now unused (left).
+- Studio: deferred (batch). Not run; P1 (desktop, PC-22) and P2 (phones, PC-14) queued in "Studio-Test ausstehend". Nothing is claimed.
+- Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (73 rows), CM2-ONB6 now `ready`.
