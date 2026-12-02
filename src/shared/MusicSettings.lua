@@ -9,6 +9,8 @@ local STEP = Config.VolumeStep
 
 local MusicSettings = {}
 MusicSettings.DEFAULT = Config.DefaultVolume
+-- CM2-G18: the optional profile field `effectsVolume` follows the same rules.
+MusicSettings.EFFECTS_DEFAULT = GameConfig.SoundEffects.DefaultVolume
 
 local function isFiniteNumber(value: unknown): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -36,6 +38,14 @@ function MusicSettings.volumeOf(profile): number
 		return profile.musicVolume
 	end
 	return MusicSettings.DEFAULT
+end
+
+-- CM2-G18: the effects volume of a profile (nil = EFFECTS_DEFAULT).
+function MusicSettings.effectsVolumeOf(profile): number
+	if type(profile) == "table" and type(profile.effectsVolume) == "number" then
+		return profile.effectsVolume
+	end
+	return MusicSettings.EFFECTS_DEFAULT
 end
 
 -- One VolumeStep up (direction 1) or down (direction -1), clamped and rounded.

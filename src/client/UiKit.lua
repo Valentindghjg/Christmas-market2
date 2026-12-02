@@ -7,7 +7,6 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -19,6 +18,8 @@ local UiAssets = require(Shared:WaitForChild("UiAssets"))
 local UiStyle = require(Shared:WaitForChild("UiStyle"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiSkins = require(script.Parent:WaitForChild("UiSkins"))
+-- CM2-G18: click and error effects play through the "Effects" sound group.
+local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local UiKit = {}
 
@@ -210,20 +211,6 @@ end
 local handlers: { [GuiButton]: { (...any) -> () } } = {}
 -- Hover state per button, so a release returns to hover or idle.
 local hovering: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-
-local function ensureClickSound(): Sound
-	local existing = SoundService:FindFirstChild("UiClick")
-	if existing and existing:IsA("Sound") then
-		return existing
-	end
-	local sound = Instance.new("Sound")
-	sound.Name = "UiClick"
-	sound.SoundId = UiTheme.ClickSound.id
-	sound.Volume = UiTheme.ClickSound.volume
-	sound.Parent = SoundService
-	return sound
-end
-local clickSound = ensureClickSound()
 
 -- CM2-VIBE4a: the fill a hovered or pressed button swaps from (weak keys); restored on idle and release.
 local hoverBase: { [GuiButton]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
@@ -832,7 +819,7 @@ function UiKit.onActivated(button: GuiButton, handler: (...any) -> ()): RBXScrip
 	end
 	table.insert(list, handler)
 	return button.Activated:Connect(function(...)
-		clickSound:Play()
+		Effects.play("Click")
 		handler(...)
 	end)
 end
@@ -1379,6 +1366,7 @@ end
 -- with false before any error does nothing.
 function UiKit.setStatusError(label: TextLabel, isError: boolean)
 	local badge = label:FindFirstChild("ErrorBadge") :: GuiObject?
+	local wasShown = badge ~= nil and badge.Visible
 	if badge == nil then
 		if not isError then
 			return
@@ -1407,6 +1395,9 @@ function UiKit.setStatusError(label: TextLabel, isError: boolean)
 		badge.Position = UDim2.new(0, slot.x, 0.5, 0)
 	end
 	padding.PaddingLeft = UDim.new(padding.PaddingLeft.Scale, if isError then slot.padLeft else base)
+	if isError and not wasShown then
+		Effects.play("Error")
+	end
 end
 
 -- Snow ----------------------------------------------------------------------------------------

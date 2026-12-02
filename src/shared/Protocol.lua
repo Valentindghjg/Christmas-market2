@@ -37,6 +37,8 @@ Protocol.Actions = {
 	AdventOpen = "Advent.Open",
 	-- CM2-MUSIC: set the player's music volume (main.server.lua -> PlayerSettingsService, never companies:handle).
 	SettingsSetMusicVolume = "Settings.SetMusicVolume",
+	-- CM2-G18: set the player's effects volume (main.server.lua -> PlayerSettingsService, never companies:handle).
+	SettingsSetEffectsVolume = "Settings.SetEffectsVolume",
 	-- CM2-45: buy an event shop item (companies:handle)
 	EventBuy = "Event.Buy",
 }
@@ -64,6 +66,7 @@ local actionSet = {
 	[Protocol.Actions.DailyClaim] = true,
 	[Protocol.Actions.AdventOpen] = true,
 	[Protocol.Actions.SettingsSetMusicVolume] = true,
+	[Protocol.Actions.SettingsSetEffectsVolume] = true,
 	[Protocol.Actions.EventBuy] = true,
 }
 
@@ -470,8 +473,11 @@ function Protocol.validateRequest(request)
 		end
 		return true, nil
 	end
-	if request.action == Protocol.Actions.SettingsSetMusicVolume then
-		-- CM2-MUSIC: exactly { volume }; the server clamps and rounds (MusicSettings.normalize).
+	if
+		request.action == Protocol.Actions.SettingsSetMusicVolume
+		or request.action == Protocol.Actions.SettingsSetEffectsVolume
+	then
+		-- CM2-MUSIC, CM2-G18: exactly { volume }; the server clamps and rounds (MusicSettings.normalize).
 		if not hasOnlyKeys(request.payload, { volume = true }) then
 			return false, "UnexpectedField"
 		end

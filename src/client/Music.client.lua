@@ -1,10 +1,11 @@
 --!strict
--- Background music and the Music panel (CM2-MUSIC, docs/plans/CM2-MUSIC.md, docs/AUDIO.md).
--- Plays GameConfig.Music.TrackIds in a loop through the SoundGroup "Music" under SoundService;
--- the group's volume is the player's saved music volume (attribute MusicVolume, set by the
--- server). The panel only sends Settings.SetMusicVolume {volume}; the server validates, clamps,
--- stores and answers with the stored value. Only the local volume is optimistic.
--- An empty TrackIds list means no music and a hidden Music button.
+-- Background music and the Sound panel (CM2-MUSIC, CM2-G18; docs/plans/CM2-MUSIC.md,
+-- docs/plans/CM2-G18.md, docs/AUDIO.md). Plays GameConfig.Music.TrackIds in a loop through the
+-- SoundGroup "Music" under SoundService; the group's volume is the player's saved music volume
+-- (attribute MusicVolume, set by the server). The Effects row drives the "Effects" group of
+-- Effects.lua (attribute EffectsVolume). The panel only sends Settings.SetMusicVolume or
+-- Settings.SetEffectsVolume {volume}; the server validates, clamps, stores and answers with the
+-- stored value. Only the local volume is optimistic. An empty TrackIds list means no music.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,13 +18,15 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MusicSettings = require(Shared:WaitForChild("MusicSettings"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local businessAction = remotes:WaitForChild("BusinessAction") :: RemoteFunction
 
 local Config = GameConfig.Music
 local TRACK_IDS = Config.TrackIds
 local MODAL_ID = "Music"
-local ACTION = "Settings.SetMusicVolume"
+local MUSIC_ACTION = "Settings.SetMusicVolume"
+local EFFECTS_ACTION = "Settings.SetEffectsVolume"
 local BUTTON_HEIGHT = UiTheme.MinTouch
 local CLOSE_WIDTH = 120
 local POLL_SECONDS = 0.5
@@ -92,21 +95,28 @@ controls.BackgroundTransparency = 1
 controls.BorderSizePixel = 0
 controls.Parent = panel
 
-local valueLabel = textLabel(controls, "Value", "", UiTheme.TextSize.Body)
-valueLabel.Position = UDim2.fromOffset(INSET, INSET)
-valueLabel.Size = UDim2.new(1, -2 * INSET, 0, 30)
+-- One row: the value line at `top`, the buttons 24 px below it (bottom of the second row = minList).
+local function makeRow(prefix: string, top: number): (TextLabel, TextButton, TextButton, TextButton)
+	local value = textLabel(controls, prefix .. "Value", "", UiTheme.TextSize.Body)
+	value.Position = UDim2.fromOffset(INSET, top)
+	value.Size = UDim2.new(1, -2 * INSET, 0, 22)
 
-local downButton = textButton(controls, "Down", localized("musicDown"), SAND)
-downButton.Position = UDim2.fromOffset(INSET, INSET + 36)
-downButton.Size = UDim2.fromOffset(48, BUTTON_HEIGHT)
+	local down = textButton(controls, prefix .. "Down", localized("musicDown"), SAND)
+	down.Position = UDim2.fromOffset(INSET, top + 24)
+	down.Size = UDim2.fromOffset(48, BUTTON_HEIGHT)
 
-local upButton = textButton(controls, "Up", localized("musicUp"), SAND)
-upButton.Position = UDim2.fromOffset(INSET + 54, INSET + 36)
-upButton.Size = UDim2.fromOffset(48, BUTTON_HEIGHT)
+	local up = textButton(controls, prefix .. "Up", localized("musicUp"), SAND)
+	up.Position = UDim2.fromOffset(INSET + 54, top + 24)
+	up.Size = UDim2.fromOffset(48, BUTTON_HEIGHT)
 
-local muteButton = textButton(controls, "Mute", localized("musicMute"), SAND)
-muteButton.Position = UDim2.fromOffset(INSET + 108, INSET + 36)
-muteButton.Size = UDim2.new(1, -(2 * INSET + 108), 0, BUTTON_HEIGHT)
+	local mute = textButton(controls, prefix .. "Mute", localized("musicMute"), SAND)
+	mute.Position = UDim2.fromOffset(INSET + 108, top + 24)
+	mute.Size = UDim2.new(1, -(2 * INSET + 108), 0, BUTTON_HEIGHT)
+	return value, down, up, mute
+end
+
+local valueLabel, downButton, upButton, muteButton = makeRow("", INSET)
+local fxValueLabel, fxDownButton, fxUpButton, fxMuteButton = makeRow("Fx", INSET + 74)
 
 local footer = Instance.new("Frame")
 footer.Name = "Footer"
@@ -134,101 +144,177 @@ end)
 
 -- Volume state -------------------------------------------------------------------------------
 
-local volume = MusicSettings.DEFAULT -- shown and heard
-local confirmed = MusicSettings.DEFAULT -- last server value
-local lastAudible = MusicSettings.DEFAULT -- last non-zero value, for Unmute
-local inFlight = false
-local token = 0
+type ChannelSpec = {
+	action: string,
+	attribute: string,
+	field: string,
+	default: number,
+	onKey: string,
+	offKey: string,
+	value: TextLabel,
+	down: TextButton,
+	up: TextButton,
+	mute: TextButton,
+	apply: (number) -> (),
+}
 
-local function render()
-	if volume <= 0 then
-		valueLabel.Text = localized("musicMuted")
-		muteButton.Text = localized("musicUnmute")
-	else
-		valueLabel.Text = localizedFormat("musicVolume", MusicSettings.percent(volume))
-		muteButton.Text = localized("musicMute")
+type Channel = {
+	render: () -> (),
+	setVolume: (number) -> (),
+	applyServer: (number) -> (),
+	attributeVolume: () -> number?,
+	current: () -> number,
+}
+
+-- One volume channel (CM2-G18): the shown/heard value, the server round trip, the attribute
+-- handler and the row's buttons. The status label is shared.
+local function makeChannel(spec: ChannelSpec): Channel
+	local volume = spec.default -- shown and heard
+	local confirmed = spec.default -- last server value
+	local lastAudible = spec.default -- last non-zero value, for Unmute
+	local inFlight = false
+	local token = 0
+
+	local function render()
+		if volume <= 0 then
+			spec.value.Text = localized(spec.offKey)
+			spec.mute.Text = localized("musicUnmute")
+		else
+			spec.value.Text = localizedFormat(spec.onKey, MusicSettings.percent(volume))
+			spec.mute.Text = localized("musicMute")
+		end
+		UiKit.setEnabled(spec.down, volume > 0, SAND)
+		UiKit.setEnabled(spec.up, volume < 1, SAND)
 	end
-	UiKit.setEnabled(downButton, volume > 0, SAND)
-	UiKit.setEnabled(upButton, volume < 1, SAND)
-end
 
-local function setVolume(value: number)
-	volume = value
-	tween(group, Config.GroupTweenSeconds, { Volume = value })
-	render()
-	if value > 0 then
-		lastAudible = value
+	local function setVolume(value: number)
+		volume = value
+		spec.apply(value)
+		render()
+		if value > 0 then
+			lastAudible = value
+		end
 	end
-end
 
-local flush: () -> ()
+	local flush: () -> ()
 
-local function schedule()
-	token += 1
-	local mine = token
-	task.delay(Config.SendDebounceSeconds, function()
-		if token == mine then
-			flush()
+	local function schedule()
+		token += 1
+		local mine = token
+		task.delay(Config.SendDebounceSeconds, function()
+			if token == mine then
+				flush()
+			end
+		end)
+	end
+
+	flush = function()
+		if inFlight or volume == confirmed then
+			return
+		end
+		inFlight = true
+		local sent = volume
+		local response = UiKit.request(businessAction, spec.action, { volume = sent })
+		inFlight = false
+		local data = response.data
+		local stored = if type(data) == "table" then data[spec.field] else nil
+		if response.ok == true and type(stored) == "number" and MusicSettings.isValid(stored) then
+			confirmed = stored
+			status.Text = ""
+			if volume ~= confirmed then
+				schedule()
+			end
+			return
+		end
+		local code = response.errorCode
+		status.Text =
+			localized(if type(code) == "string" and BUSY_CODES[code] then "shopErrorBusy" else "rewardErrorFailed")
+		if volume == sent then
+			setVolume(confirmed)
+		end
+	end
+
+	local function change(value: number)
+		if value == volume then
+			return
+		end
+		setVolume(value)
+		schedule()
+	end
+
+	local function attributeVolume(): number?
+		local value = player:GetAttribute(spec.attribute)
+		if type(value) == "number" and MusicSettings.isValid(value) then
+			return value
+		end
+		return nil
+	end
+
+	-- A server value moves the slider only while the player has no unsent or in-flight change.
+	local function applyServer(value: number)
+		if not inFlight and volume == confirmed then
+			setVolume(value)
+		end
+		confirmed = value
+	end
+
+	player:GetAttributeChangedSignal(spec.attribute):Connect(function()
+		local value = attributeVolume()
+		if value ~= nil then
+			applyServer(value)
 		end
 	end)
+
+	UiKit.onActivated(spec.down, function()
+		change(MusicSettings.step(volume, -1))
+	end)
+	UiKit.onActivated(spec.up, function()
+		change(MusicSettings.step(volume, 1))
+	end)
+	UiKit.onActivated(spec.mute, function()
+		change(if volume <= 0 then lastAudible else 0)
+	end)
+
+	return {
+		render = render,
+		setVolume = setVolume,
+		applyServer = applyServer,
+		attributeVolume = attributeVolume,
+		current = function(): number
+			return volume
+		end,
+	}
 end
 
-flush = function()
-	if inFlight or volume == confirmed then
-		return
-	end
-	inFlight = true
-	local sent = volume
-	local response = UiKit.request(businessAction, ACTION, { volume = sent })
-	inFlight = false
-	local data = response.data
-	local stored = if type(data) == "table" then data.musicVolume else nil
-	if response.ok == true and type(stored) == "number" and MusicSettings.isValid(stored) then
-		confirmed = stored
-		status.Text = ""
-		if volume ~= confirmed then
-			schedule()
-		end
-		return
-	end
-	local code = response.errorCode
-	status.Text =
-		localized(if type(code) == "string" and BUSY_CODES[code] then "shopErrorBusy" else "rewardErrorFailed")
-	if volume == sent then
-		setVolume(confirmed)
-	end
-end
+local music = makeChannel({
+	action = MUSIC_ACTION,
+	attribute = "MusicVolume",
+	field = "musicVolume",
+	default = MusicSettings.DEFAULT,
+	onKey = "musicVolume",
+	offKey = "musicMuted",
+	value = valueLabel,
+	down = downButton,
+	up = upButton,
+	mute = muteButton,
+	apply = function(value: number)
+		tween(group, Config.GroupTweenSeconds, { Volume = value })
+	end,
+})
 
-local function change(value: number)
-	if value == volume then
-		return
-	end
-	setVolume(value)
-	schedule()
-end
-
-local function attributeVolume(): number?
-	local value = player:GetAttribute("MusicVolume")
-	if type(value) == "number" and MusicSettings.isValid(value) then
-		return value
-	end
-	return nil
-end
-
--- A server value moves the slider only while the player has no unsent or in-flight change.
-local function applyServerVolume(value: number)
-	if not inFlight and volume == confirmed then
-		setVolume(value)
-	end
-	confirmed = value
-end
-
-player:GetAttributeChangedSignal("MusicVolume"):Connect(function()
-	local value = attributeVolume()
-	if value ~= nil then
-		applyServerVolume(value)
-	end
-end)
+local effects = makeChannel({
+	action = EFFECTS_ACTION,
+	attribute = "EffectsVolume",
+	field = "effectsVolume",
+	default = MusicSettings.EFFECTS_DEFAULT,
+	onKey = "effectsVolume",
+	offKey = "effectsMuted",
+	value = fxValueLabel,
+	down = fxDownButton,
+	up = fxUpButton,
+	mute = fxMuteButton,
+	apply = Effects.setVolume,
+})
 
 -- Panel --------------------------------------------------------------------------------------
 
@@ -238,7 +324,8 @@ local function open()
 	UiKit.claimModal(MODAL_ID, close)
 	panel.Visible = true
 	status.Text = ""
-	render()
+	music.render()
+	effects.render()
 end
 
 close = function()
@@ -246,15 +333,6 @@ close = function()
 	panel.Visible = false
 end
 
-UiKit.onActivated(downButton, function()
-	change(MusicSettings.step(volume, -1))
-end)
-UiKit.onActivated(upButton, function()
-	change(MusicSettings.step(volume, 1))
-end)
-UiKit.onActivated(muteButton, function()
-	change(if volume <= 0 then lastAudible else 0)
-end)
 UiKit.onActivated(closeButton, close)
 UiKit.onActivated(railButton, function()
 	if panel.Visible then
@@ -266,14 +344,15 @@ end)
 
 local function updateReady()
 	local ready = player:GetAttribute("CompanyReady") == true
-	railButton.Visible = ready and #TRACK_IDS > 0
+	railButton.Visible = ready
 	if not ready and panel.Visible then
 		close()
 	end
 end
 player:GetAttributeChangedSignal("CompanyReady"):Connect(updateReady)
 updateReady()
-render()
+music.render()
+effects.render()
 
 -- Playback -----------------------------------------------------------------------------------
 
@@ -298,15 +377,21 @@ end
 
 task.spawn(function()
 	local deadline = os.clock() + Config.SettingWaitSeconds
-	local initial = attributeVolume()
+	local initial = music.attributeVolume()
 	while initial == nil and os.clock() < deadline do
 		task.wait(POLL_SECONDS)
-		initial = attributeVolume()
+		initial = music.attributeVolume()
 	end
 	if initial ~= nil then
-		applyServerVolume(initial)
+		music.applyServer(initial)
 	else
-		setVolume(volume)
+		music.setVolume(music.current())
+	end
+	local initialEffects = effects.attributeVolume()
+	if initialEffects ~= nil then
+		effects.applyServer(initialEffects)
+	else
+		effects.setVolume(MusicSettings.EFFECTS_DEFAULT)
 	end
 	if #sounds == 0 then
 		return

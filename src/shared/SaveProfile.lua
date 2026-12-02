@@ -221,6 +221,10 @@ function SaveProfile.validate(profile): boolean
 	if not MusicSettings.isValid(profile.musicVolume) then
 		return false
 	end
+	-- CM2-G18: nil = default
+	if not MusicSettings.isValid(profile.effectsVolume) then
+		return false
+	end
 	-- CM2-SAVESTAT (v2): nil = backfill done.
 	if profile.summaryBackfill ~= nil and profile.summaryBackfill ~= "Pending" then
 		return false

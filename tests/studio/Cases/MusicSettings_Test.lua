@@ -44,4 +44,11 @@ return function(t)
 		expect.equal(MusicSettings.percent(0.3), 30)
 		expect.equal(MusicSettings.soundId(140169923347660), "rbxassetid://140169923347660")
 	end)
+
+	-- CM2-G18: the optional effectsVolume field.
+	t.test("reads the effects default", function()
+		expect.equal(MusicSettings.effectsVolumeOf({}), 1)
+		expect.equal(MusicSettings.effectsVolumeOf({ effectsVolume = 0 }), 0)
+		expect.equal(MusicSettings.effectsVolumeOf({ musicVolume = 0.2 }), 1)
+	end)
 end

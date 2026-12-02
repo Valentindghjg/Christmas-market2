@@ -756,13 +756,13 @@ UiTheme.Dialogs = {
 		widthScale = 0.94,
 		heightScale = 0.86,
 	},
-	-- Music volume panel (CM2-MUSIC): title, the value line and one row of buttons.
+	-- Sound panel (CM2-MUSIC, CM2-G18): title, a Music row and an Effects row (value line plus buttons each).
 	Music = {
 		listTop = 40,
 		footerHeight = 52,
-		minList = 80,
+		minList = 158,
 		maxWidth = 380,
-		maxHeight = 230,
+		maxHeight = 290,
 		widthScale = 0.92,
 		heightScale = 0.6,
 	},

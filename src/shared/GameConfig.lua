@@ -156,6 +156,16 @@ GameConfig.Music = {
 	SendDebounceSeconds = 0.75,
 	SetLimit = { limit = 6, window = 30 },
 }
+-- Sound effects (CM2-G18, docs/plans/CM2-G18.md, docs/AUDIO.md, client/Effects.lua): short effects from
+-- Roblox's licensed audio library on the player's own client and a saved per-player effects volume
+-- (profile field `effectsVolume`, rate limit Music.SetLimit in its own bucket). All PROVISIONAL.
+GameConfig.SoundEffects = {
+	-- step 0 2026-12-02; docs/AUDIO.md (BLOCKED: only Notice passed, fewer than 2 keys; pending owner pick)
+	SoundIds = {} :: { [string]: number },
+	Volumes = { Cash = 0.6, Notice = 0.5, Error = 0.5 } :: { [string]: number },
+	DefaultVolume = 1, -- today's click loudness
+	MinGapSeconds = 0.08, -- per key
+}
 -- Falling snow around the camera (CM2-V2-SNOW, client/Snow.client.lua). All PROVISIONAL.
 GameConfig.Snow = {
 	Enabled = true,

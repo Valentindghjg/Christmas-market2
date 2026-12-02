@@ -1,6 +1,6 @@
 # Audio — sources and provenance
 
-Every sound the game loads is listed here (CM2-MUSIC, `docs/plans/CM2-MUSIC.md`, Amendment 1). Rule: no other audio IDs in the code; a track is added or swapped only through `GameConfig.Music.TrackIds` plus a row in this table, with its Studio evidence. An audio ID is allowed only if `GetProductInfo` shows `AssetTypeId == 3` and a creator from Roblox's licensed music library: Roblox (1), APMOfficial (7462718749) or DistrokidOfficial (7135127272), and it loads (`PreloadAsync`, `TimeLength > 0`).
+Every sound the game loads is listed here (CM2-MUSIC, `docs/plans/CM2-MUSIC.md`, Amendment 1; CM2-G18, `docs/plans/CM2-G18.md`). Rule: no other audio IDs in the code; a track is added or swapped only through `GameConfig.Music.TrackIds` plus a row in this table, with its Studio evidence; effects only through `GameConfig.SoundEffects.SoundIds`, same creator rule, 0.1–3 s. An audio ID is allowed only if `GetProductInfo` shows `AssetTypeId == 3` and a creator from Roblox's licensed music library: Roblox (1), APMOfficial (7462718749) or DistrokidOfficial (7135127272), and it loads (`PreloadAsync`, `TimeLength > 0`).
 
 | Key | Asset ID | Title | Creator (name, ID) | Type | Seconds | Licence | Verified |
 |---|---|---|---|---|---|---|---|
@@ -8,6 +8,19 @@ Every sound the game loads is listed here (CM2-MUSIC, `docs/plans/CM2-MUSIC.md`,
 | Track_2 | 140169923347660 | Festive Calm | DistrokidOfficial, 7135127272 | Audio (3) | 106.0 | Roblox licensed music library (partner upload), usable in any experience | 2026-11-28, playtester, Studio Edit, GetProductInfo + PreloadAsync; owner approved by preview link, owner listening done via store preview |
 | Track_3 | 119871365837884 | Silent Night (Dreamy Christmas Ambient) | DistrokidOfficial, 7135127272 | Audio (3) | 174.0 | Roblox licensed music library (partner upload), usable in any experience | 2026-11-28, playtester, Studio Edit, GetProductInfo + PreloadAsync; owner approved by preview link, owner listening done via store preview |
 | Track_4 | 1838667168 | We Wish You A Merry Christmas (Instrumental) | APMOfficial, 7462718749 | Audio (3) | 133.0 | Roblox licensed music library (partner upload), usable in any experience | 2026-11-28, playtester, Studio Edit, GetProductInfo + PreloadAsync; owner approved by preview link, owner listening done via store preview |
-| `UiClick` | `rbxasset://sounds/volume_slider.ogg` | volume_slider (engine content) | Roblox client, built-in | built-in sound file | short click | ships with the Roblox client; no upload, no asset ID | `UiTheme.ClickSound`; built-in, no Creator Store check needed |
+| `Click` | `rbxasset://sounds/volume_slider.ogg` | volume_slider (engine content) | Roblox client, built-in | built-in sound file | short click | ships with the Roblox client; no upload, no asset ID | `UiTheme.ClickSound`; built-in, no Creator Store check needed; plays in `SoundService.Effects` (CM2-G18) |
 
 Track_n is the `Sound` name under `SoundService.Music`, in `TrackIds` order (owner decision 2026-11-28, "ja nimm die 4"). Playback starts at a random track and wraps in this order.
+
+## Sound effects (CM2-G18): pending owner pick
+
+`GameConfig.SoundEffects.SoundIds` is empty: step 0 of `docs/plans/CM2-G18.md` was BLOCKED (fewer than 2 of the 3 keys passed, step 0d), so only `Click` plays in `SoundService.Effects`. Cash, Notice and Error wait for the owner's pick from Roblox's licensed audio library; the follow-up fills `SoundIds` and adds one row per key to the table above.
+
+Step 0 evidence (2026-12-02, playtester, Studio Edit, `search_asset` + GetProductInfo + PreloadAsync; PASS = `AssetTypeId == 3`, allowed creator, loaded, 0.1–3 s):
+
+| Key | Result | First PASS row or closest candidate |
+|---|---|---|
+| Cash | FAIL | 6 candidates, none by an allowed creator |
+| Notice | PASS | 17208361335 "Roblox GUI - Notification High", Roblox (1), 1.5 s; not shipped (step 0d needs at least 2 keys) |
+| Error | FAIL | closest 140009716850576 "ERROR 264", DistrokidOfficial (7135127272), 94.8 s (over the 3 s maximum) |
+| Click | built-in | `rbxasset://sounds/volume_slider.ogg` (row above) |

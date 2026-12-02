@@ -1350,7 +1350,13 @@ local function handleBusinessAction(player: Player, request)
 	if type(request) == "table" and request.action == Protocol.Actions.AdventOpen then
 		return advent:handle(player.UserId, request)
 	end
-	if type(request) == "table" and request.action == Protocol.Actions.SettingsSetMusicVolume then
+	if
+		type(request) == "table"
+		and (
+			request.action == Protocol.Actions.SettingsSetMusicVolume
+			or request.action == Protocol.Actions.SettingsSetEffectsVolume
+		)
+	then
 		return playerSettings:handle(player.UserId, request)
 	end
 	-- Order interactions need the player next to the tree or car, whichever channel is used.

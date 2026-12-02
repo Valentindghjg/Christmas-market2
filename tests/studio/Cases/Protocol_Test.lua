@@ -597,4 +597,29 @@ return function(t)
 		expect.falsy(extraOk)
 		expect.equal(extra, "UnexpectedField")
 	end)
+
+	-- CM2-G18
+	t.test("validates Settings.SetEffectsVolume", function()
+		local function set(payload: any)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "effects_1234",
+				action = Protocol.Actions.SettingsSetEffectsVolume,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.Actions.SettingsSetEffectsVolume, "Settings.SetEffectsVolume")
+		expect.truthy(set({ volume = 0.4 }))
+		for _, bad in { "0.4", 0 / 0, math.huge, -math.huge } :: { any } do
+			local ok, reason = set({ volume = bad })
+			expect.falsy(ok)
+			expect.equal(reason, "InvalidVolume")
+		end
+		local missingOk, missing = set({})
+		expect.falsy(missingOk)
+		expect.equal(missing, "InvalidVolume")
+		local extraOk, extra = set({ volume = 0.4, x = 1 })
+		expect.falsy(extraOk)
+		expect.equal(extra, "UnexpectedField")
+	end)
 end

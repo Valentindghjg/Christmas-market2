@@ -1,5 +1,6 @@
 --!strict
--- CM2-MUSIC: the Settings.SetMusicVolume action and the MusicVolume attribute with the real
+-- CM2-MUSIC, CM2-G18: the Settings.SetMusicVolume / Settings.SetEffectsVolume actions and the
+-- MusicVolume / EffectsVolume attributes with the real
 -- SaveSlotService over a fake profile store and a mutable clock. No test touches a real
 -- DataStore; no test plays a save.
 return function(t)
@@ -218,5 +219,137 @@ return function(t)
 		expect.equal(volume, 0.5)
 		env.settings:onPlayerJoined(USER)
 		expect.equal(attribute(env), nil)
+	end)
+
+	-- CM2-G18: the effects volume ---------------------------------------------------------------
+
+	local function effectsRequest(payload: any)
+		requestNumber += 1
+		return {
+			version = 1,
+			requestId = string.format("effects_req_%06d", requestNumber),
+			action = "Settings.SetEffectsVolume",
+			payload = payload,
+		}
+	end
+
+	local function setEffects(env, value: any, userId: number?)
+		return env.settings:handle(userId or USER, effectsRequest({ volume = value }))
+	end
+
+	local function effectsAttribute(env, userId: number?)
+		local attributes = env.attributes[userId or USER]
+		return if attributes then attributes.EffectsVolume else nil
+	end
+
+	t.test("defaults effects on join", function()
+		local env = setup(true)
+		env.settings:onPlayerJoined(USER)
+		expect.equal(effectsAttribute(env), 1)
+		expect.equal(attribute(env), 0.5)
+		expect.equal(stored(env).effectsVolume, nil)
+	end)
+
+	t.test("migrates a v1 profile to the effects default", function()
+		local env = setup(false)
+		local old: any = SaveProfile.new(USER, START)
+		old.legacyState = "None"
+		old.profileVersion = 1
+		expect.equal(#old.saves, 0)
+		expect.equal(old.effectsVolume, nil)
+		env.store.records[SaveSlotService.profileKey(USER)] = deepCopy(old)
+		expect.truthy(env.saveSlots:openProfile(USER))
+		local open, volume = env.saveSlots:effectsVolumeOf(USER)
+		expect.truthy(open)
+		expect.equal(volume, 1)
+		local response = setEffects(env, 0.4)
+		expect.truthy(response.ok)
+		expect.equal(response.data.effectsVolume, 0.4)
+		expect.equal(stored(env).effectsVolume, 0.4)
+		expect.equal(stored(env).profileVersion, 2)
+		expect.equal(stored(env).musicVolume, nil)
+	end)
+
+	t.test("keeps music and effects separate", function()
+		local env = setup(true)
+		local musicResponse = setVolume(env, 0.3)
+		local effectsResponse = setEffects(env, 0.7)
+		expect.truthy(musicResponse.ok)
+		expect.truthy(effectsResponse.ok)
+		expect.equal(musicResponse.data.musicVolume, 0.3)
+		expect.equal(musicResponse.data.effectsVolume, nil)
+		expect.equal(effectsResponse.data.effectsVolume, 0.7)
+		expect.equal(effectsResponse.data.musicVolume, nil)
+		expect.equal(stored(env).musicVolume, 0.3)
+		expect.equal(stored(env).effectsVolume, 0.7)
+		expect.equal(attribute(env), 0.3)
+		expect.equal(effectsAttribute(env), 0.7)
+	end)
+
+	t.test("clamps and rejects effects volumes", function()
+		local env = setup(true)
+		for _, case in { { 1.7, 1 }, { -0.2, 0 }, { 0.333, 0.33 } } do
+			local response = setEffects(env, case[1])
+			expect.truthy(response.ok)
+			expect.equal(response.data.effectsVolume, case[2])
+			expect.equal(stored(env).effectsVolume, case[2])
+			expect.equal(effectsAttribute(env), case[2])
+		end
+		local writes = env.store.writes
+		for _, bad in { "loud", NAN, math.huge } :: { any } do
+			local response = setEffects(env, bad)
+			expect.falsy(response.ok)
+			expect.equal(response.errorCode, "InvalidVolume")
+		end
+		local extra = env.settings:handle(USER, effectsRequest({ volume = 0.5, x = 1 }))
+		expect.falsy(extra.ok)
+		expect.equal(extra.errorCode, "UnexpectedField")
+		expect.equal(env.store.writes, writes)
+	end)
+
+	t.test("rate limits effects in its own bucket", function()
+		local env = setup(true)
+		for index = 1, 6 do
+			local response = setEffects(env, if index % 2 == 1 then 0.1 else 0.2)
+			expect.truthy(response.ok)
+		end
+		local limited = setEffects(env, 0.3)
+		expect.falsy(limited.ok)
+		expect.equal(limited.errorCode, "RateLimited")
+		expect.truthy(setVolume(env, 0.4).ok)
+		env.now += 31
+		expect.truthy(setEffects(env, 0.3).ok)
+	end)
+
+	t.test("round trips the effects volume", function()
+		local env = setup(true)
+		expect.truthy(setEffects(env, 0.2).ok)
+		env.saveSlots:closeProfile(USER)
+		local second = newSaveSlots(env, env.store)
+		expect.truthy(second:openProfile(USER))
+		local secondEnv: any = { now = env.now, attributes = {} }
+		local secondSettings = PlayerSettingsService.new({
+			saveSlots = second,
+			clock = function(): number
+				return secondEnv.now
+			end,
+			setAttribute = function(userId: number, name: string, value: any)
+				secondEnv.attributes[userId] = secondEnv.attributes[userId] or {}
+				secondEnv.attributes[userId][name] = value
+			end,
+		})
+		secondSettings:onPlayerJoined(USER)
+		expect.equal(effectsAttribute(secondEnv), 0.2)
+		local writes = env.store.writes
+		local again = secondSettings:handle(USER, effectsRequest({ volume = 0.2 }))
+		expect.truthy(again.ok)
+		expect.equal(again.data.effectsVolume, 0.2)
+		expect.equal(env.store.writes, writes)
+
+		local closed = setup(false)
+		local response = setEffects(closed, 0.4)
+		expect.falsy(response.ok)
+		expect.equal(response.errorCode, "ProfileUnavailable")
+		expect.equal(closed.store.writes, 0)
 	end)
 end

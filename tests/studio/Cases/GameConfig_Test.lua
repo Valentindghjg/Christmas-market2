@@ -354,6 +354,34 @@ return function(t)
 		expect.truthy(music.SetLimit.limit >= 1 and music.SetLimit.window > 0)
 	end)
 
+	-- CM2-G18: step 0 (2026-12-02) was BLOCKED (only Notice passed), so no library effect is approved.
+	t.test("effects config", function()
+		local effects = GameConfig.SoundEffects
+		local allowed = { Cash = true, Notice = true, Error = true }
+		local approved: { [string]: number } = {}
+		local tracks = {}
+		for _, id in ipairs(GameConfig.Music.TrackIds) do
+			tracks[id] = true
+		end
+		local seen = {}
+		for key, id in pairs(effects.SoundIds) do
+			expect.truthy(allowed[key])
+			expect.truthy(type(id) == "number" and id > 0 and id < 2 ^ 53 and id == math.floor(id))
+			expect.falsy(seen[id])
+			expect.falsy(tracks[id])
+			seen[id] = true
+			expect.equal(approved[key], id)
+		end
+		for key, id in pairs(approved) do
+			expect.equal(effects.SoundIds[key], id)
+		end
+		for _, volume in pairs(effects.Volumes) do
+			expect.truthy(volume > 0 and volume <= 1)
+		end
+		expect.truthy(effects.DefaultVolume >= 0 and effects.DefaultVolume <= 1)
+		expect.truthy(effects.MinGapSeconds > 0)
+	end)
+
 	-- CM2-V2-SNOW: the particle budget and the quality gate.
 	t.test("snow config and rate by quality level", function()
 		local snow = GameConfig.Snow

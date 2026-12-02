@@ -210,4 +210,20 @@ return function(t)
 		end
 		expect.equal(SaveProfile.VERSION, 2)
 	end)
+
+	-- CM2-G18: nil = default, no version bump.
+	t.test("validates the effectsVolume field", function()
+		local profile = profileWith(1)
+		for _, good in { 0, 0.5, 1 } do
+			profile.effectsVolume = good :: any
+			expect.truthy(SaveProfile.validate(profile))
+		end
+		profile.effectsVolume = nil
+		expect.truthy(SaveProfile.validate(profile))
+		for _, bad in { -0.01, 1.01, 0 / 0, math.huge, "x", {} } :: { any } do
+			profile.effectsVolume = bad
+			expect.falsy(SaveProfile.validate(profile))
+		end
+		expect.equal(SaveProfile.VERSION, 2)
+	end)
 end

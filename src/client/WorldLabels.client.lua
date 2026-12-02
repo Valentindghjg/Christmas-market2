@@ -14,6 +14,7 @@ local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
 
 -- The locale rule lives in UiKit (one place for CM2-43).
 
@@ -295,6 +296,7 @@ end)
 
 local shownAt = 0
 local function showToast(text: string, isError: boolean?)
+	Effects.play(if isError == true then "Error" else "Notice")
 	toast.Text = text
 	toastErrorBadge.Visible = isError == true
 	toastBadge.Visible = not toastErrorBadge.Visible

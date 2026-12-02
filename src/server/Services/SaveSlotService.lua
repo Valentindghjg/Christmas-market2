@@ -709,7 +709,7 @@ function SaveSlotService:setAdventForTest(userId: number, advent: any?): boolean
 	return updated ~= nil
 end
 
--- Player settings (CM2-MUSIC) ------------------------------------------------------------------
+-- Player settings (CM2-MUSIC, CM2-G18) ---------------------------------------------------------
 
 -- The open profile's music volume: (true, volume) with a cached profile, else (false, DEFAULT).
 function SaveSlotService:musicVolumeOf(userId: number): (boolean, number)
@@ -720,9 +720,10 @@ function SaveSlotService:musicVolumeOf(userId: number): (boolean, number)
 	return true, MusicSettings.volumeOf(cached)
 end
 
--- Stores an already normalized volume in the open profile (lock-free, like claimDaily); no
--- write when the stored value is unchanged. Returns (storedVolume, nil) or (nil, errorCode).
-function SaveSlotService:setMusicVolume(userId: number, volume: number): (number?, string?)
+-- Stores an already normalized volume in `field` of the open profile (lock-free, like
+-- claimDaily); no write when the stored value is unchanged. Returns (updatedProfile, nil) or
+-- (nil, errorCode).
+local function setVolumeField(self, userId: number, field: string, volume: number): (any?, string?)
 	if self._profiles[userId] == nil then
 		return nil, "ProfileUnavailable"
 	end
@@ -731,16 +732,44 @@ function SaveSlotService:setMusicVolume(userId: number, volume: number): (number
 		if not current then
 			return nil, false, storedError
 		end
-		if current.musicVolume == volume then
+		if current[field] == volume then
 			return current, false
 		end
-		current.musicVolume = volume
+		current[field] = volume
 		return current, true
 	end)
 	if updated == nil then
 		return nil, updateError
 	end
+	return updated, nil
+end
+
+-- Returns (storedVolume, nil) or (nil, errorCode).
+function SaveSlotService:setMusicVolume(userId: number, volume: number): (number?, string?)
+	local updated, updateError = setVolumeField(self, userId, "musicVolume", volume)
+	if updated == nil then
+		return nil, updateError
+	end
 	return MusicSettings.volumeOf(updated), nil
+end
+
+-- CM2-G18: the open profile's effects volume: (true, volume) with a cached profile, else
+-- (false, EFFECTS_DEFAULT).
+function SaveSlotService:effectsVolumeOf(userId: number): (boolean, number)
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return false, MusicSettings.EFFECTS_DEFAULT
+	end
+	return true, MusicSettings.effectsVolumeOf(cached)
+end
+
+-- CM2-G18: returns (storedVolume, nil) or (nil, errorCode).
+function SaveSlotService:setEffectsVolume(userId: number, volume: number): (number?, string?)
+	local updated, updateError = setVolumeField(self, userId, "effectsVolume", volume)
+	if updated == nil then
+		return nil, updateError
+	end
+	return MusicSettings.effectsVolumeOf(updated), nil
 end
 
 -- Save summaries (CM2-SAVESTAT) ---------------------------------------------------------------

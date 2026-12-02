@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 local QuestPanel = require(script.Parent:WaitForChild("QuestPanel") :: ModuleScript)
 local AdventPanel = require(script.Parent:WaitForChild("AdventPanel") :: ModuleScript)
@@ -526,13 +527,23 @@ local function updateDayChip()
 end
 Lighting:GetPropertyChangedSignal("ClockTime"):Connect(updateDayChip)
 
+-- CM2-G18: the last shown cash, so a rise plays the Cash effect (nil after a reset).
+local lastCash: number? = nil
+
 local function renderChips(summary: any)
 	if type(summary) ~= "table" then
+		lastCash = nil
 		cashLabel.Text = localized("loading")
 		reputationLabel.Text = localized("loading")
 		currentDay = nil
 		updateDayChip()
 		return
+	end
+	if type(summary.cash) == "number" then
+		if lastCash ~= nil and summary.cash > lastCash then
+			Effects.play("Cash")
+		end
+		lastCash = summary.cash
 	end
 	cashLabel.Text = localizedFormat("hudCash", UiTheme.formatMoney(summary.cash))
 	reputationLabel.Text = tostring(math.floor(summary.reputation))
