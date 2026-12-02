@@ -75,3 +75,9 @@ Archived 2026-12-02 (entries CM2-PCMENU, CM2-ONB6, CM2-BREAKART part (b), CM2-NO
 - Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1107/1107 rojo=ok (plan 1107 = 1102 + 5); `lune run tests/tools/ui_scan.luau` 0 hits.
 - Studio: deferred (batch); queue entry CM2-LMSTYLE-c (desktop 1564x730 screenshot, Parking two-tap, missing-requirement states; phones PC-14). Not run.
 - Bookkeeping: ticked; index row 11 removed (71 rows), CM2-RC8 is next; the LMSTYLE set (0, a, b, c) is complete.
+
+## 2026-12-02 CM2-RC8FIX1 ComputerSpot follows the HQ rotation (tier S, plan `docs/plans/CM2-RC8FIX1.md`; code `55e2dab`)
+- Cause: `WorldService.addComputer` (CM2-KID2, febb886) built `ComputerSpot` through `part(...)`, which sets only the position, so the spot stayed world-axis-aligned while the north HQ is turned 180°; soak 03b compares orientation per HQ part (the message prints only the offset, hence "0.000 studs"). Fix: `spot.CFrame = model:GetPivot().Rotation + at`; one source-text headless check.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1108/1108 rojo=ok (plan 1108 = 1107 + 1).
+- Studio (playtester, Edit mode, Rojo synced, WorldService 62092 B = disk): soak `steps=8 pass=8 fail=0 seconds=681 result=PASS` incl. `03b HQ2_MIRROR | north Plot_04 south Plot_03 parts 26 worst 0.000`; smoke 13/13 PASS (ComputerSpot steps 02a, 04-09, 13, 19, 41 PASS); no [ChristmasMarket2] errors. Full run was PASS (88/88) on `1439440`; no full rerun on the fix SHA.
+- Bookkeeping: ticked; index row 11 removed (72 rows), CM2-RC8 now `ready`.
