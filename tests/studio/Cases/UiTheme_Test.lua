@@ -1434,6 +1434,89 @@ return function(t)
 		expect.equal(ps.buttonSize, 15)
 	end)
 
+	t.test("pricing row layout pins (CM2-LMSTYLE-a)", function()
+		local wide = UiTheme.pricingRowLayout(797, true)
+		expectBox(wide.minus5, 421, 12, 60, 60)
+		expectBox(wide.minus1, 489, 12, 60, 60)
+		expectBox(wide.price, 557, 12, 96, 60)
+		expectBox(wide.plus1, 661, 12, 60, 60)
+		expectBox(wide.plus5, 729, 12, 60, 60)
+		expectBox(wide.well, 487, 10, 236, 64)
+		expectBox(wide.picture, 8, 14, 56, 56)
+		expectBox(wide.sentiment, 72, 4, 341, 76)
+		expectBox(wide.wholesale, 8, 4, 781, 38)
+		expectBox(wide.margin, 8, 42, 781, 38)
+		expectBox(wide.sizes, 8, 4, 781, 76)
+		expect.equal(wide.height, 84)
+		local narrow = UiTheme.pricingRowLayout(494, false)
+		expectBox(narrow.minus5, 242, 4, 44, 44)
+		expectBox(narrow.minus1, 290, 4, 44, 44)
+		expectBox(narrow.price, 338, 4, 56, 44)
+		expectBox(narrow.plus1, 398, 4, 44, 44)
+		expectBox(narrow.plus5, 446, 4, 44, 44)
+		expectBox(narrow.well, 288, 2, 156, 48)
+		expectBox(narrow.picture, 4, 8, 36, 36)
+		expectBox(narrow.sentiment, 44, 4, 194, 44)
+		expectBox(narrow.wholesale, 4, 4, 486, 22)
+		expectBox(narrow.margin, 4, 26, 486, 22)
+		expectBox(narrow.sizes, 4, 4, 486, 44)
+		expect.equal(narrow.height, 52)
+	end)
+
+	t.test("pricing tab fits every screen (CM2-LMSTYLE-a)", function()
+		for _, size in ipairs(supplierScreens()) do
+			local m, W, H = supplierPage(size)
+			local frame = UiTheme.tabFrameLayout(m, W, H, true, 2)
+			if frame.summary == nil then
+				frame = UiTheme.tabFrameLayout(m, W, H, false, 2)
+			end
+			local LW = frame.list.w - 22
+			local l = UiTheme.tabListLayout(m, LW, true, 3, 4)
+			local RW = LW - 2 * l.pad
+			local rl = UiTheme.pricingRowLayout(RW, l.wide)
+			expect.equal(rl.height, l.rowHeight)
+			local row1 = { rl.picture, rl.sentiment, rl.well, rl.minus5, rl.minus1, rl.price, rl.plus1, rl.plus5 }
+			for index, b in ipairs(row1) do
+				expect.truthy(UiTheme.inside(b, RW, rl.height))
+				-- The well sits behind the minus/plus buttons and the price, so only the others must be disjoint.
+				if b ~= rl.well then
+					for other = index + 1, #row1 do
+						if row1[other] ~= rl.well then
+							expect.falsy(UiTheme.overlaps(b, row1[other]))
+						end
+					end
+				end
+			end
+			expect.truthy(UiTheme.overlaps(rl.picture, rl.well) == false)
+			expect.truthy(UiTheme.overlaps(rl.sentiment, rl.well) == false)
+			for _, b in ipairs({ rl.wholesale, rl.margin, rl.sizes }) do
+				expect.truthy(UiTheme.inside(b, RW, rl.height))
+			end
+			expect.falsy(UiTheme.overlaps(rl.wholesale, rl.margin))
+			for _, b in ipairs({ rl.minus5, rl.minus1, rl.price, rl.plus1, rl.plus5 }) do
+				expect.truthy(b.w >= UiTheme.MinTouch)
+				expect.truthy(b.h >= UiTheme.MinTouch)
+			end
+			expect.truthy(rl.sentiment.w >= 56)
+			expect.truthy(frame.textSize >= 14)
+			expect.truthy(l.stepSize >= frame.textSize)
+			expect.truthy(l.qtySize >= frame.textSize)
+			expect.truthy(l.nameSize >= frame.textSize)
+			if frame.summary ~= nil then
+				expect.truthy(frame.summary.x - frame.list.w <= 16)
+				expect.equal(frame.summary.x + frame.summary.w, W)
+			end
+		end
+		local m, W, H = supplierPage({ 1565, 730 })
+		local frame = UiTheme.tabFrameLayout(m, W, H, true, 2)
+		expect.equal(frame.list.w - 22, 821)
+		expectBox(frame.summary :: UiTheme.Box, 859, 0, 380, 610)
+		local pm, pW, pH = supplierPage({ 844, 390 })
+		local pf = UiTheme.tabFrameLayout(pm, pW, pH, true, 2)
+		expect.truthy(pf.summary ~= nil)
+		expect.equal(pf.list.w - 22, 506)
+	end)
+
 	t.test("supplier size rows fit both views", function()
 		for _, size in ipairs(supplierScreens()) do
 			local m, W, H = supplierPage(size)

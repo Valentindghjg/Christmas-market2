@@ -7,6 +7,7 @@ local GameConfig = require(script.Parent.GameConfig)
 local PricingView = {}
 
 export type Format = (key: string, ...any) -> string
+export type Request = (string, { [string]: any }) -> any
 
 PricingView.SENTIMENT_KEYS = {
 	Bargain = "pricingSentimentBargain",
@@ -87,6 +88,16 @@ end
 
 function PricingView.stepTarget(current: number, delta: number, minPrice: number, maxPrice: number): number
 	return math.clamp(current + delta, minPrice, maxPrice)
+end
+
+-- CM2-LMSTYLE-a: the two pricing requests, as pure helpers over a request function so a fake remote can
+-- check the actions and payloads headless.
+function PricingView.requestSetPrice(request: Request, speciesId: string, mediumPrice: number): any
+	return request("Pricing.SetMediumPrice", { speciesId = speciesId, mediumPrice = mediumPrice })
+end
+
+function PricingView.requestAuto(request: Request, automatic: any): any
+	return request("Pricing.SetAuto", { enabled = not (automatic == true) })
 end
 
 function PricingView.errorText(errorCode: unknown, format: Format): string

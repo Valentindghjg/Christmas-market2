@@ -210,6 +210,21 @@ export type TabRowLayout = {
 	height: number,
 }
 
+export type PricingRowLayout = {
+	minus5: Box,
+	minus1: Box,
+	price: Box,
+	plus1: Box,
+	plus5: Box,
+	well: Box,
+	picture: Box,
+	sentiment: Box,
+	wholesale: Box,
+	margin: Box,
+	sizes: Box,
+	height: number,
+}
+
 export type TabSummaryLayout = {
 	title: Box,
 	lines: Box,
@@ -1967,6 +1982,43 @@ function UiTheme.tabRowLayout(RW: number, wide: boolean, withExtra: boolean, wit
 		picture = box(p2, math.floor((h - ps) / 2), ps, ps),
 		nameLine = box(tx, 4, math.max(0, x - tx), math.floor(h / 2) - 4),
 		infoLine = box(tx, math.floor(h / 2), math.max(0, x - tx), math.floor(h / 2) - 4),
+		height = h,
+	}
+end
+
+-- CM2-LMSTYLE-a: the three rows of a Pricing card (RW wide). Row 1: species picture, sentiment text and the
+-- -5/-1/price/+1/+5 stepper; row 2: wholesale/typical and margin; row 3: the Small/Medium/Large prices.
+function UiTheme.pricingRowLayout(RW: number, wide: boolean): PricingRowLayout
+	local b, q, h, cy, ps, p2, g
+	if wide then
+		b, q, h, cy, ps, p2, g = 60, 96, 84, 12, 56, 8, 8
+	else
+		b, q, h, cy, ps, p2, g = 44, 56, 52, 4, 36, 4, 4
+	end
+	local x = RW - p2
+	local function take(w: number): Box
+		local placed = box(x - w, cy, w, b)
+		x -= w + g
+		return placed
+	end
+	local plus5 = take(b)
+	local plus1 = take(b)
+	local price = take(q)
+	local minus1 = take(b)
+	local minus5 = take(b)
+	local tx = p2 + ps + g
+	return {
+		minus5 = minus5,
+		minus1 = minus1,
+		price = price,
+		plus1 = plus1,
+		plus5 = plus5,
+		well = box(minus1.x - 2, cy - 2, plus1.x + plus1.w - minus1.x + 4, b + 4),
+		picture = box(p2, math.floor((h - ps) / 2), ps, ps),
+		sentiment = box(tx, 4, math.max(0, x - tx), h - 8),
+		wholesale = box(p2, 4, RW - 2 * p2, math.floor(h / 2) - 4),
+		margin = box(p2, math.floor(h / 2), RW - 2 * p2, math.floor(h / 2) - 4),
+		sizes = box(p2, 4, RW - 2 * p2, h - 8),
 		height = h,
 	}
 end

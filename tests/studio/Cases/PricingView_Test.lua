@@ -44,4 +44,34 @@ return function(t)
 		expect.equal(PricingView.errorText("InvalidPrice", en), "That price is outside the allowed range.")
 		expect.equal(PricingView.errorText("RateLimited", en), "Too many requests. Please wait.")
 	end)
+
+	t.test("sends today's pricing requests through a fake remote (CM2-LMSTYLE-a)", function()
+		local calls = {}
+		local function fake(action: string, payload: { [string]: any }): any
+			table.insert(calls, { action = action, payload = payload })
+			return { ok = true }
+		end
+		local response = PricingView.requestSetPrice(fake, "DouglasFir", 45)
+		expect.equal(response.ok, true)
+		expect.equal(calls[1].action, "Pricing.SetMediumPrice")
+		expect.equal(calls[1].payload.speciesId, "DouglasFir")
+		expect.equal(calls[1].payload.mediumPrice, 45)
+		local fields = 0
+		for _ in pairs(calls[1].payload) do
+			fields += 1
+		end
+		expect.equal(fields, 2)
+		for index, automatic in ipairs({ false, "nil", true }) do
+			PricingView.requestAuto(fake, if automatic == "nil" then nil else automatic)
+			local call = calls[1 + index]
+			expect.equal(call.action, "Pricing.SetAuto")
+			expect.equal(call.payload.enabled, automatic ~= true)
+			local count = 0
+			for _ in pairs(call.payload) do
+				count += 1
+			end
+			expect.equal(count, 1)
+		end
+		expect.equal(#calls, 4)
+	end)
 end

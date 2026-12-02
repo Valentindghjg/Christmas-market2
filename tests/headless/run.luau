@@ -340,6 +340,34 @@ do
 		warn("[FAIL] client > SupplierTab builds through TabLayout (CM2-LMSTYLE-0) | " .. tostring(err))
 	end
 end
+-- CM2-LMSTYLE-a: the Pricing tab uses the Tree Supplier layout and keeps its two requests.
+total += 1
+do
+	local ok, err = pcall(function()
+		local pricing = fs.readFile("src/client/LotManagerTabs/PricingTab.lua")
+		for _, needle in ipairs({
+			'WaitForChild("TabLayout")',
+			"UiTheme.tabListLayout(",
+			"UiTheme.pricingRowLayout(",
+			"PricingView.requestSetPrice(context.request, speciesId, sent)",
+			"PricingView.requestAuto(context.request, pricing.automatic)",
+		}) do
+			assert(string.find(pricing, needle, 1, true), "PricingTab misses " .. needle)
+		end
+		for _, needle in ipairs({ "context.request(", "COLUMN_WIDTH", "pricingCardLayout" }) do
+			assert(not string.find(pricing, needle, 1, true), "PricingTab still has " .. needle)
+		end
+	end)
+	if ok then
+		print("[PASS] client > PricingTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-a)")
+	else
+		failures += 1
+		warn(
+			"[FAIL] client > PricingTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-a) | "
+				.. tostring(err)
+		)
+	end
+end
 -- CM2-UIPOLISH: stylua once merged two statements into `f(x)(y).Text = ...` (a call on the call result).
 -- No `name(...)(word` may appear in src; comments are stripped first.
 total += 1
