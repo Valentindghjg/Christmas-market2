@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketCarouselHorse",
+	"displayName": "Carousel Horse",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "116476502981440",
+		"sourceSha256": "62fa65fbd3dd330e0d2f07f2d3476a20c396cdb4940c377bcede4163fe26a3c1",
+		"uploadedAt": "2026-12-02T22:39:42Z"
+	}
+}

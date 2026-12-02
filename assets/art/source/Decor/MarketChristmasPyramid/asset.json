@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketChristmasPyramid",
+	"displayName": "Christmas Pyramid",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 3200,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "96264278192194",
+		"sourceSha256": "7a5cb066599e9e5593311cd20f2cd5ed881c7df03ea0853f9981c7ae3b6a298c",
+		"uploadedAt": "2026-12-02T22:39:54Z"
+	}
+}

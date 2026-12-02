@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketLightArch",
+	"displayName": "String-Light Arch",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2800,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "135611573989757",
+		"sourceSha256": "70d167e790ac29a8f7c7ee1d8cb3e434aa5e5e71d7089e293e7aef07fda067ea",
+		"uploadedAt": "2026-12-02T22:39:29Z"
+	}
+}
