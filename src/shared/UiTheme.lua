@@ -1000,6 +1000,8 @@ end
 -- Layout constants.
 local GAP = 8
 local BUTTON_HEIGHT = 44
+-- CM2-UIFIX1: px from the desktop cash pill to the corner close (LMFIX L1)
+local MANAGER_CLOSE_GAP = 6
 local HUD_HEIGHT = 74
 local STATUS_HEIGHT = 30
 local RAIL_SIDE_PADDING = 8
@@ -1629,8 +1631,11 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 	local companyGap = if m.compact then 6 else 16
 	local header = box(0, 0, cw, BUTTON_HEIGHT)
 	local title = box(0, 0, titleWidth, BUTTON_HEIGHT)
-	local close = box(cw - BUTTON_HEIGHT, 0, BUTTON_HEIGHT, BUTTON_HEIGHT)
-	local cash = box(cw - BUTTON_HEIGHT - gap - cashWidth, 0, cashWidth, BUTTON_HEIGHT)
+	local close = if m.compact
+		then box(cw - BUTTON_HEIGHT, 0, BUTTON_HEIGHT, BUTTON_HEIGHT)
+		else UiTheme.cornerCloseBox(manager.w, padding, padding)
+	local cashRight = if m.compact then close.x - gap else close.x - MANAGER_CLOSE_GAP
+	local cash = box(cashRight - cashWidth, 0, cashWidth, BUTTON_HEIGHT)
 	local companyX = titleWidth + companyGap
 	local companyWidth = cash.x - gap - companyX
 	local company: Box? = if companyWidth < 120 then nil else box(companyX, 0, companyWidth, BUTTON_HEIGHT)
@@ -1688,6 +1693,12 @@ function UiTheme.managerCashLayout(m: Metrics, slot: Box, text: string): Manager
 	local badge = box(c.padX, (h - c.badge) // 2, c.badge, c.badge)
 	local value = box(c.padX + c.badge + c.gap, 0, math.max(0, w - fixed), h)
 	return { pill = pill, badge = badge, value = value, textSize = c.text }
+end
+
+-- CM2-UIFIX1: the desktop corner close box in the content box of a window `windowW` wide (as UiKit.cornerClose).
+function UiTheme.cornerCloseBox(windowW: number, padL: number, padT: number): Box
+	local F = UiTheme.Festive
+	return box(windowW - padL - F.closeSize + F.closeOut, -padT - F.closeOut, F.closeSize, F.closeSize)
 end
 
 -- CM2-UIREF-LMb: boxes of the Supplier centre inside the page content box (W x H). Buy view: the order

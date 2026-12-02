@@ -911,9 +911,9 @@ return function(t)
 		local inner = UiTheme.managerLayout(pcMetrics, manager)
 		expectBox(inner.tabBar, 0, 56, 240, 832)
 		expectBox(inner.body, 256, 56, 1320, 832)
-		expectBox(inner.close, 1532, 0, 44, 44)
-		expectBox(inner.cash, 1304, 0, 220, 44)
-		expectBox(inner.company :: UiTheme.Box, 376, 0, 920, 44)
+		expectBox(inner.close, 1552, -20, 44, 44)
+		expectBox(inner.cash, 1326, 0, 220, 44)
+		expectBox(inner.company :: UiTheme.Box, 376, 0, 942, 44)
 		for index, tab in ipairs(inner.tabs) do
 			expectBox(tab, 0, (index - 1) * 132, 240, 120)
 		end
@@ -1202,6 +1202,84 @@ return function(t)
 				expect.falsy(UiTheme.overlaps(card, status))
 			end
 		end
+	end)
+
+	-- CM2-UIFIX1: the 1564x730 batch viewport (gui 1564x672 under CoreUISafeInsets, top bar rise 58).
+	t.test("studio batch 1564x730 windows (CM2-UIFIX1)", function()
+		local m = UiTheme.metrics(1564, 672, { rise = 58, left = 200, right = 1564 })
+		local menu = UiTheme.computerMenuLayout(m, 2)
+		expectBox(menu.panel, 568, 216, 428, 262)
+		local plaqueTop = menu.panel.y - UiTheme.Festive.plaqueOverhang
+		expect.equal(plaqueTop, 194)
+		expect.equal(plaqueTop, 672 - (menu.panel.y + menu.panel.h))
+		expect.equal(672 - (menu.panel.y + menu.panel.h), 194)
+		local quests = UiTheme.dialogLayout(m, UiTheme.Dialogs.Quests).frame
+		expectBox(quests, 522, 58, 520, 577)
+		expect.equal(quests.y - 22, 36)
+		expect.equal(672 - (quests.y + quests.h), 37)
+		local advent = UiTheme.dialogLayout(m, UiTheme.Dialogs.Advent).frame
+		expectBox(advent, 502, 67, 560, 560)
+		expect.equal(advent.y - 22, 45)
+		expect.equal(672 - (advent.y + advent.h), 45)
+		local hud = UiTheme.hudLayout(m, 0)
+		expectBox(hud.manager, 12, 12, 1540, 648)
+		expect.equal(hud.hud.y + 58, 20)
+	end)
+
+	-- CM2-UIFIX1: the desktop cash pill sits 6 px left of the corner close; phones keep today's boxes.
+	t.test("manager cash pill clears the corner close (CM2-UIFIX1)", function()
+		local screens = {
+			UiTheme.metrics(1564, 672, { rise = 58, left = 200, right = 1564 }),
+			UiTheme.metrics(1920, 1022),
+			UiTheme.metrics(1280, 720),
+		}
+		for index, m in ipairs(screens) do
+			local manager = UiTheme.hudLayout(m, 0).manager
+			local inner = UiTheme.managerLayout(m, manager)
+			expect.falsy(m.compact)
+			expectBox(
+				inner.close,
+				UiTheme.cornerCloseBox(manager.w, 12, 12).x,
+				UiTheme.cornerCloseBox(manager.w, 12, 12).y,
+				44,
+				44
+			)
+			for _, text in ipairs({ "$0", "$4,473", "$999,999,999" }) do
+				local pill = UiTheme.managerCashLayout(m, inner.cash, text).pill
+				expect.equal(pill.x + pill.w, inner.close.x - 6)
+				expect.falsy(UiTheme.overlaps(pill, inner.close))
+				expect.falsy(UiTheme.overlaps(pill, inner.title))
+				if inner.company then
+					expect.falsy(UiTheme.overlaps(pill, inner.company))
+				end
+				if index == 1 then
+					expect.equal(12 + 12 + pill.x + pill.w, 1510)
+					expect.equal(12 + 12 + inner.close.x, 1516)
+					expect.equal(12 + 12 + pill.y, 28)
+				end
+			end
+		end
+		for _, size in ipairs(PHONES) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local manager = UiTheme.hudLayout(m, 0).manager
+			local inner = UiTheme.managerLayout(m, manager)
+			local cw = manager.w - 2 * inner.padding
+			expectBox(inner.close, cw - 44, 0, 44, 44)
+			expect.equal(inner.cash.x, inner.close.x - 6 - 140)
+			expect.equal(inner.cash.w, 140)
+		end
+	end)
+
+	-- CM2-UIFIX1 (R2): the first Supplier card sits 120 px below the list top in the buy view (ClipInset 8 + band 112).
+	t.test("supplier first card offset at 1564x730 (CM2-UIFIX1)", function()
+		local m, W, H = supplierPage({ 1564, 672 })
+		local buy = UiTheme.supplierCentreLayout(m, W, H, false)
+		local LW = buy.list.w - 16
+		expect.truthy(LW >= 640)
+		expect.equal(UiTheme.ClipInset + UiTheme.supplierListLayout(m, LW, false, 4).cardsTop, 120)
+		local sell = UiTheme.supplierCentreLayout(m, W, H, true)
+		local sellLW = sell.list.w - 16
+		expect.equal(UiTheme.ClipInset + UiTheme.supplierListLayout(m, sellLW, true, 4).cardsTop, 8)
 	end)
 
 	t.test("supplier size rows fit both views", function()

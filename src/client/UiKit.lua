@@ -1931,8 +1931,8 @@ function UiKit.cornerClose(button: TextButton)
 			return
 		end
 		local padL, _, padT = paddingOf(window)
-		local x = logicalWidth(window) - padL - festiveTheme.closeSize + festiveTheme.closeOut
-		local y = -padT - festiveTheme.closeOut
+		local corner = UiTheme.cornerCloseBox(logicalWidth(window), padL, padT)
+		local x, y = corner.x, corner.y
 		-- Position is relative to the button's parent: take the offsets of the ancestors up to the window away.
 		local current = button.Parent
 		while current and current ~= window do
@@ -1944,7 +1944,7 @@ function UiKit.cornerClose(button: TextButton)
 			current = current.Parent
 		end
 		cornerPosition = UDim2.fromOffset(math.round(x), math.round(y))
-		cornerSize = UDim2.fromOffset(festiveTheme.closeSize, festiveTheme.closeSize)
+		cornerSize = UDim2.fromOffset(corner.w, corner.h)
 		if button.AnchorPoint ~= Vector2.new(0, 0) then
 			button.AnchorPoint = Vector2.new(0, 0)
 		end
