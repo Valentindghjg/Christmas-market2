@@ -1249,6 +1249,59 @@ function UiKit.setArtImage(target: TextButton, name: string)
 	applyArtImage(target)
 end
 
+local cornerBound: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function applyCornerArt(target: GuiObject)
+	local name = target:GetAttribute("CornerArtName")
+	local art = if type(name) == "string" then UiTheme.ArtIcons[name] else nil
+	local content = if art ~= nil then UiSkins.content(art) else nil
+	local found = target:FindFirstChild("CornerArt")
+	if content == nil then
+		if found then
+			found:Destroy()
+		end
+		return
+	end
+	local image: ImageLabel
+	if found and found:IsA("ImageLabel") then
+		image = found
+	else
+		if found then
+			found:Destroy()
+		end
+		image = Instance.new("ImageLabel")
+		image.Name = "CornerArt"
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Size = UDim2.fromOffset(iconTheme.corner, iconTheme.corner)
+		image.Position = UDim2.fromOffset(iconTheme.cornerInset, iconTheme.cornerInset)
+		image.AnchorPoint = Vector2.new(0, 0)
+		image.ZIndex = zLayer.icon
+		image.Active = false
+		image.Interactable = false
+		image.Parent = target
+	end
+	image.ImageColor3 = Color3.new(1, 1, 1)
+	image.Image = content
+end
+
+-- CM2-UIREF-ICONS3: puts the owner's illustrated art (UiTheme.ArtIcons[name]) in the top-left corner of a control once
+-- it is ready; until then (or without art) nothing is added. Never touches the control's text, padding or size.
+-- Idempotent.
+function UiKit.setCornerArt(target: GuiObject, name: string)
+	target:SetAttribute("CornerArtName", name)
+	if not cornerBound[target] then
+		cornerBound[target] = true
+		UiSkins.onReady(function()
+			if target.Parent ~= nil then
+				applyCornerArt(target)
+			end
+		end)
+	end
+	applyCornerArt(target)
+end
+
 -- Removes an icon and gives the padding back.
 local function clearIcon(target: GuiObject)
 	if target:GetAttribute("IconName") == nil then

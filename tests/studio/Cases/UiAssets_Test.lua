@@ -95,7 +95,28 @@ return function(t)
 			expect.equal(piece.size[2], 64)
 			count += 1
 		end
-		expect.equal(count, 34)
+		expect.equal(count, 43)
+	end)
+
+	-- CM2-UIREF-ICONS3: the nine later-feature icons are uploaded but not wired (no ArtIcons entry).
+	t.test("later feature art", function()
+		for _, stem in ipairs({
+			"icon_storm",
+			"icon_netting",
+			"icon_cocoa",
+			"icon_radio",
+			"icon_track_jolly",
+			"icon_track_calm",
+			"icon_track_dreamy",
+			"icon_track_merry",
+			"icon_decor_shop",
+		}) do
+			local piece = UiAssets.Pieces["art_" .. stem]
+			expect.truthy(piece, stem)
+			expect.equal(piece.tint, false)
+			expect.equal(piece.size[1], 64)
+			expect.equal(piece.size[2], 64)
+		end
 	end)
 
 	-- CM2-UIREF-ICONSb: the illustrated UI skins.

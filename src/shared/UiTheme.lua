@@ -311,6 +311,9 @@ UiTheme.Icon = {
 	gap = 8,
 	gapCompact = 6,
 	badgePad = 6,
+	-- CM2-UIREF-ICONS3: the corner art (Advent doors) in px and its inset from the control corner (PROVISIONAL).
+	corner = 16,
+	cornerInset = 2,
 }
 
 -- CM2-UI1 kit tokens (PROVISIONAL): strokes in px, transparencies 0..1.
@@ -561,6 +564,16 @@ UiTheme.ArtIcons = {
 	team2 = "art_team_2",
 	team3 = "art_team_3",
 	team4 = "art_team_4",
+	-- CM2-UIREF-ICONS3
+	staffcashier = "art_staff_cashier",
+	staffworker = "art_staff_worker",
+	staffmanager = "art_staff_manager",
+	moodbargain = "art_mood_bargain",
+	moodfair = "art_mood_fair",
+	moodpricey = "art_mood_pricey",
+	moodtoohigh = "art_mood_toohigh",
+	adventdoor = "art_advent_door",
+	adventspecial = "art_advent_special",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -581,6 +594,10 @@ UiTheme.IconFallback = {
 	treespruce = "tree",
 	timer = "clock",
 	hot = "chevronleft",
+	-- CM2-UIREF-ICONS3: mood faces and Advent art have no tinted piece (no entry): text as today.
+	staffcashier = "employees",
+	staffworker = "employees",
+	staffmanager = "employees",
 } :: { [string]: string }
 
 -- CM2-UIREF-ICONS2: species id -> its illustrated tree icon name; team size -> its icon name.
@@ -596,6 +613,25 @@ UiTheme.TeamSizeIcons = {
 	Duo = "team2",
 	Trio = "team3",
 	Quad = "team4",
+} :: { [string]: string }
+
+-- CM2-UIREF-ICONS3: staff role -> its icon name; Pricing sentiment key -> its mood face; Advent door kind -> corner art.
+UiTheme.StaffIcons = {
+	Cashier = "staffcashier",
+	LotWorker = "staffworker",
+	LotManager = "staffmanager",
+} :: { [string]: string }
+
+UiTheme.SentimentIcons = {
+	Bargain = "moodbargain",
+	Fair = "moodfair",
+	Pricey = "moodpricey",
+	TooHigh = "moodtoohigh",
+} :: { [string]: string }
+
+UiTheme.AdventIcons = {
+	door = "adventdoor",
+	special = "adventspecial",
 } :: { [string]: string }
 
 -- The quest claim icon: claimed done, locked, complete place (the claim arrow), else open.

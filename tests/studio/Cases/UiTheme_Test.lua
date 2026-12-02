@@ -1385,6 +1385,46 @@ return function(t)
 		end
 	end)
 
+	-- CM2-UIREF-ICONS3: staff role, pricing sentiment and Advent door icon maps.
+	t.test("batch 3 icon maps", function()
+		local GameConfig = require(Shared:WaitForChild("GameConfig"))
+		local PricingView = require(Shared:WaitForChild("PricingView"))
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		local staffCount = 0
+		for _, role in ipairs(GameConfig.Staff.Roles) do
+			expect.truthy(UiTheme.StaffIcons[role], role)
+			expect.truthy(UiTheme.ArtIcons[UiTheme.StaffIcons[role]], role)
+			staffCount += 1
+		end
+		expect.equal(staffCount, 3)
+		for key in pairs(UiTheme.StaffIcons) do
+			expect.truthy(table.find(GameConfig.Staff.Roles, key), key)
+		end
+		local moodCount = 0
+		for key in pairs(PricingView.SENTIMENT_KEYS) do
+			expect.truthy(UiTheme.SentimentIcons[key], key)
+			expect.truthy(UiTheme.ArtIcons[UiTheme.SentimentIcons[key]], key)
+			moodCount += 1
+		end
+		expect.equal(moodCount, 4)
+		for key in pairs(UiTheme.SentimentIcons) do
+			expect.truthy(PricingView.SENTIMENT_KEYS[key], key)
+		end
+		expect.equal(UiTheme.AdventIcons.door, "adventdoor")
+		expect.equal(UiTheme.AdventIcons.special, "adventspecial")
+		expect.truthy(UiTheme.ArtIcons[UiTheme.AdventIcons.door])
+		expect.truthy(UiTheme.ArtIcons[UiTheme.AdventIcons.special])
+		local art, tinted = UiTheme.iconPieces("staffcashier")
+		expect.equal(art, "art_staff_cashier")
+		expect.equal(tinted, "icon_employees")
+		art, tinted = UiTheme.iconPieces("moodfair")
+		expect.equal(art, "art_mood_fair")
+		expect.equal(tinted, "icon_moodfair")
+		expect.equal(UiAssets.Pieces.icon_moodfair, nil)
+		expect.equal(UiTheme.Icon.corner, 16)
+		expect.equal(UiTheme.Icon.cornerInset, 2)
+	end)
+
 	-- CM2-UIREF-ICONSb: art skin piece and v2 piece per skin name.
 	t.test("skinPieces", function()
 		local art, v2 = UiTheme.skinPieces("btn_primary")

@@ -253,6 +253,7 @@ function PricingTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 				card.frame.Visible = true
 				card.name.Text = view.name
 				card.sentiment.Text = view.sentiment
+				UiKit.setIcon(card.sentiment, UiTheme.SentimentIcons[entry.sentiment], "left", true)
 				card.wholesaleTypical.Text = view.wholesaleTypical
 				card.margin.Text = view.margin
 				card.sizes.Text = view.sizes

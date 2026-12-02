@@ -161,6 +161,10 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		if SPECIAL_DOORS[door] then
 			UiKit.setOutlineColor(button, GOLD)
 		end
+		UiKit.setCornerArt(
+			button,
+			if SPECIAL_DOORS[door] then UiTheme.AdventIcons.special else UiTheme.AdventIcons.door
+		)
 		doors[door] = button
 	end
 

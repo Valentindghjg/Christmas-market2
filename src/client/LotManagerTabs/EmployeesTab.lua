@@ -105,6 +105,7 @@ function EmployeesTab.create(page: ScrollingFrame, context: TabContext): TabHand
 
 		local name = UiKit.label(frame, "Name", localized("staff" .. role), UiTheme.TextSize.Body)
 		placeWide(name, 10, 8, textInset, LINE_HEIGHT)
+		UiKit.setIcon(name, UiTheme.StaffIcons[role], "left")
 		local roleLine = UiKit.label(frame, "Role", localized("staff" .. role .. "Role"), UiTheme.TextSize.Small)
 		placeWide(roleLine, 10, 30, textInset, 18)
 		wrap(roleLine)

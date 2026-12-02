@@ -91,6 +91,19 @@ SOURCES = [
             "icon_hot", "icon_order", "team_1", "team_2", "team_3", "team_4",
         ],
     },
+    {
+        "file": "icon_sheet_3.png",
+        "cols": 6,
+        "rows": 3,
+        "low": 128,
+        "high": 235,
+        "min_part": 150,
+        "names": [
+            "icon_storm", "icon_netting", "icon_cocoa", "icon_radio", "icon_track_jolly", "icon_track_calm",
+            "icon_track_dreamy", "icon_track_merry", "icon_decor_shop", "staff_cashier", "staff_worker", "staff_manager",
+            "mood_bargain", "mood_fair", "mood_pricey", "mood_toohigh", "advent_door", "advent_special",
+        ],
+    },
 ]
 
 # Stem -> (mode, pixelSize, sliceCenterPx; tile: tile size in logical units = pixelSize / 4) Stems not listed use the icon mode.
@@ -269,9 +282,19 @@ def cut_source(source):
         label = best.get((row, col))
         if label is None:
             fail("CUT_CELL_EMPTY %s r%dc%d" % (source["file"], row + 1, col + 1))
+        keep = {label}
+        min_part = source.get("min_part")
+        if min_part:
+            for other in range(1, len(sizes)):
+                if sizes[other] < min_part:
+                    continue
+                ox = sums[other][0] / sizes[other]
+                oy = sums[other][1] / sizes[other]
+                if (math.floor(oy * rows / height), math.floor(ox * cols / width)) == (row, col):
+                    keep.add(other)
         out = []
         for p in range(width * height):
-            if labels[p] != label:
+            if labels[p] not in keep:
                 out.append((px[p][0], px[p][1], px[p][2], 0))
                 continue
             y, x = divmod(p, width)
@@ -280,10 +303,10 @@ def cut_source(source):
                 or x == width - 1
                 or y == 0
                 or y == height - 1
-                or labels[p - 1] != label
-                or labels[p + 1] != label
-                or labels[p - width] != label
-                or labels[p + width] != label
+                or labels[p - 1] not in keep
+                or labels[p + 1] not in keep
+                or labels[p - width] not in keep
+                or labels[p + width] not in keep
             )
             r, g, b, a = px[p]
             out.append((r, g, b, 0 if edge else a))
