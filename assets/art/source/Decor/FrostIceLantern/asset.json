@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/FrostIceLantern",
+	"displayName": "Ice Lantern",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1400,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "132053597604817",
+		"sourceSha256": "a7f51be0673a7221847c1a99daff59454dc9835071bbd77a5cbace7ef25e89e0",
+		"uploadedAt": "2026-12-02T23:22:44Z"
+	}
+}

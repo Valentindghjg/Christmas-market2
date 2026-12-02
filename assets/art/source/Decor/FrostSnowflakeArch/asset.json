@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/FrostSnowflakeArch",
+	"displayName": "Snowflake Arch",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "120009037173091",
+		"sourceSha256": "a2a634b1234ef667ed774ff42f0394e1eaaa95438643cef4dd542727ddbec77e",
+		"uploadedAt": "2026-12-02T23:22:33Z"
+	}
+}

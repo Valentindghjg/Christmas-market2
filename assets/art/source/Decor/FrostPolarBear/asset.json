@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/FrostPolarBear",
+	"displayName": "Polar Bear",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1800,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "75758427700187",
+		"sourceSha256": "d390dbf42217e738229bed60c3dbccf23e125de914b610aab5ef5d77d5df6cdd",
+		"uploadedAt": "2026-12-02T23:23:09Z"
+	}
+}

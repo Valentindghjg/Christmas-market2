@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/FrostIgloo",
+	"displayName": "Little Igloo",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "105685426518491",
+		"sourceSha256": "298ede11e3fb65ef29ec61b403f89ca5d1b91d1b30a6df71d364b7b79f8df8a1",
+		"uploadedAt": "2026-12-02T23:22:58Z"
+	}
+}
