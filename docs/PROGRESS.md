@@ -84,3 +84,9 @@ Archived 2026-12-02 (entries CM2-SKINRETRY, CM2-45b, CM2-PLACEICONS, CM2-ADVTILE
 - Deviations (modeler): mailbox snow as three slabs (top 5.25), lantern row 7 balls r 0.22 per span, string-light bulbs merged into `Glow`.
 - Evidence: `art.luau verify release.rbxlx` 78 integrated / 0 pending / 0 failed (re-run by reviewer); `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1147/1147 rojo=ok; no `src/` or `tests/` file references the models.
 - Studio: not run (art only; look check on a lot in DECO3's playtest, queued in "Studio-Test ausstehend"). Backlog: DECO2 stays open for 2c, status line added, index updated.
+
+## 2026-12-02 CM2-ONB6WIN Welcome-gift window follows the moved ad (tier L, plan `docs/plans/CM2-ONB6WIN.md`; code `a7360d3`)
+- Change: `GameConfig.WelcomeGift.StartUtc` 1796587200 (2026-12-06 20:00 UTC, inclusive) and `EndUtc` 1796889600 (2026-12-10 08:00 UTC, exclusive); the diff of `GameConfig.lua` is only these two lines. Tests (`WelcomeGift_Test`, `SaveProfile_Test`), Playtest step 87 constants and a dated note in the ONB6 plan follow; `grep -rn "1796414400\|1796414399" src tests` is empty.
+- Evidence: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1147/1147 rojo=ok (plan: delta 0, 1147); `ui_scan` 0 (implementer).
+- Studio (playtester, Rojo synced, 38705 B): smoke `steps=14 pass=14 fail=0`; step 87 PASS (start +1 AdventSnowman at activation, cash and reputation unchanged, AlreadyGranted, kept once across rejoin, end and start - 1 NotEligible).
+- Queue: the CM2-ONB6 trigger in "Studio-Test ausstehend" is now `welcomeGiftFirstJoin {at=1796587200}`. Backlog ticked, index row removed and renumbered (66 rows).
