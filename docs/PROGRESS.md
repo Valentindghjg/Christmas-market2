@@ -76,3 +76,11 @@ Archived 2026-12-02 (entries CM2-UISCAN, CM2-SLIM run 13, CM2-ONB3 (d), CM2-ONB3
 - Rulings: Settings tile opens the Settings page (Saves, Team, Finder, Music, Back); Escape stays Roblox's menu. `tile_lotmanager`/`tile_settings` art not in `UiAssets.Pieces` yet, so glyphs show until CM2-ADVTILE. `computerClose` key is now unused (left).
 - Studio: deferred (batch). Not run; P1 (desktop, PC-22) and P2 (phones, PC-14) queued in "Studio-Test ausstehend". Nothing is claimed.
 - Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (73 rows), CM2-ONB6 now `ready`.
+
+## 2026-12-02 CM2-ONB6 Welcome gift for first joins in the ad window (tier L, plan `docs/plans/CM2-ONB6.md` incl. Amendment 1, PC-27 = A; code `73daba2`)
+- Done: `shared/WelcomeGift` (window [1796414400, 1796587200), guard, eligibility), `GameConfig.WelcomeGift`, `welcomeGiftAt` validated in `SaveProfile` (no version bump), `SaveSlotService` mark/revert/read, `WelcomeGiftService` (server-only, per save activation, no remote, once guard written before the grant, reverted only on a refused grant), `Notify` toast `welcomeGiftToast` (en, de), `AdventSnowman` into the active save, Studio-only overrides inert live.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1085/1085 rojo=ok (1063 + 22 new; the plan's 1073 was based on baseline 1051).
+- Studio (playtester, Edit mode, Rojo synced, byte counts equal): `runPlaytest {mode="full"}` 88/88 PASS (1095 s), incl. step 87 WELCOME_GIFT (+1 snowman at activation, cash and reputation unchanged, `AlreadyGranted`, kept once across rejoin, end and start-1 `NotEligible`) and step 86 STORM_SALE (calm x1, storm x2, after end x1). Studio unit runner 1081/1081 against headless 1085: the 4 case difference was not investigated. Console: known warnings only.
+- Open (BLOCKED, queued): ONB6 step 3 toast text reading (desktop PC-22, phone PC-14); CM2-STORM step 6 visual readings (PC-22, PC-14).
+- CM2-STORM Studio batch PASS: step 3 (banner), 4 (density 0.25 to 0.45, rate 60 to 120, Acceleration.X 14; no StormWind, `WindSoundId` nil), 5 (end and auto restored), runner step 86.
+- Bookkeeping: ONB6 ticked, row removed from `docs/BACKLOG_INDEX.md` (72 rows), CM2-RC8 deps updated; STORM queue entry reduced to step 6.
