@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Props/NettingMachineManual",
+	"displayName": "Netting Machine",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2500,
+	"maxMeshParts": 6,
+	"requiredAttachments": ["Mouth", "Exit"],
+	"upload": {
+		"modelAssetId": "94758131894902",
+		"sourceSha256": "9034e44ffde3c6125e00f6098e9fc70b09bc0fa00e3ab7785cb685ffbbf86201",
+		"uploadedAt": "2026-12-02T20:55:45Z"
+	}
+}

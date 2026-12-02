@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Props/NettingMachineElectric",
+	"displayName": "Electric Netting Machine",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 3600,
+	"maxMeshParts": 10,
+	"requiredAttachments": ["InputRack", "OutputRack", "PathIn", "PathOut", "Lamp"],
+	"upload": {
+		"modelAssetId": "118412016009725",
+		"sourceSha256": "83476b0a03f18dceab8afd92ced181f665ebfe8927096e38e71468d025d6f792",
+		"uploadedAt": "2026-12-02T20:56:02Z"
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Props/TreeNet",
+	"displayName": "Tree Net",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2000,
+	"maxMeshParts": 2,
+	"requiredAttachments": ["NetBase"],
+	"upload": {
+		"modelAssetId": "102134226824400",
+		"sourceSha256": "4241ebd9573b8030a9a7ba800a541ea70f27c955c0fb4f5fb8ea5d2520698a95",
+		"uploadedAt": "2026-12-02T20:56:25Z"
+	}
+}

@@ -104,3 +104,15 @@ Studio now (save, core loop) and the **full run** (runner/core-loop change), on 
 
 ## Out of scope
 Netter (NET3), electric machine, racks, bonus (NET4), final models (NET2), tutorial steps, stages `queued`/`netting` in play.
+
+## Amendment 1 (2026-12-02, from CM2-NET2 wiring contract)
+Ticket: a netted tree is squeezed narrower. Replaces step 7 `applyNetLook` and the art part of step 7 `machine`; HOLD above unchanged. NET2 art may not exist yet: the fallbacks below are the tested path.
+- **LotArt** (pure): `LotArt.NET_SQUEEZE = 0.5`; `LotArt.TREE_NET_HEIGHT = 10`; `LotArt.netScale(treeHeight: number): number` = `treeHeight / TREE_NET_HEIGHT` (errors on non-positive).
+- **`applyNetLook(model, netted)`**: always sets attribute `Netted`. Not netted, or attribute `NetSqueezed` already true: nothing more (idempotent; a netted look is never undone, rebuilds use fresh models). Netted:
+  1. Read before changing: `pivot = model:GetPivot()`, `cf, size = model:GetBoundingBox()`; `treeHeight = size.Y`; foot = `pivot:PointToWorldSpace(Vector3.new(ax, minY, az))` where `(ax, az)` = PrimaryPart position in pivot space (trunk axis) and `minY` = bbox bottom in pivot space.
+  2. Squeeze: every BasePart descendant (excluding `NetOverlay`/net clone): in pivot space, `offset.X`, `offset.Z` from the trunk axis × `NET_SQUEEZE` (Y kept, rotation kept); `Size = Vector3.new(Size.X * NET_SQUEEZE, Size.Y, Size.Z * NET_SQUEEZE)`. Set `NetSqueezed = true`.
+  3. Net: `LotArt.choose(..., PATHS.TreeNet)` art → clone, `ScaleTo(LotArt.netScale(treeHeight))`, `PivotTo` so attachment `NetBase` world position = foot (yaw = model pivot yaw); name `TreeNet`, parent `model`. Else the procedural `NetOverlay` (step 7 values, diameter from the squeezed bbox: 0.75·min(x, z) after step 2).
+  4. All net parts: CanCollide/CanQuery/CanTouch false, Massless, Anchored like the PrimaryPart; welded to the PrimaryPart (`WeldConstraint`) when it is unanchored.
+  `attachCarriedTree`/`attachNpcTree`/pickup trees call it before welding (step 8 unchanged).
+- **Machine art** (step 7 `machine`): art `Props/NettingMachineManual` found → pivot at `lotPosition(Machine.x, Machine.z)` on `lotTop`, yaw `roadYaw`; its collider part `Body` (4 × 3 × 4 art, matches sizeX 4 × height 4 × sizeZ 3) is renamed `MachineBase`, Transparency 1, Anchored, CanCollide true, and carries prompt and billboard; no separate anchor is built. Attachments `Mouth` (funnel top, bay side) and `Exit` (barrel end, road side) stay unused by NET1 (NET3/NET4 use them). Fallback primitive: as step 7, plus attachments `Mouth` and `Exit` on `MachineBase` at its top back centre / bottom front centre, so both paths expose the same names. Step 88(a) reads `MachineBase` either way.
+- **Tests**: LotArt_Test adds `net look constants` (`NET_SQUEEZE` 0.5; `netScale(10)` 1, `netScale(5)` 0.5; `netScale(0)` errors). Acceptance count **1147/1147** (1124 + 23). Playtest 88(f) adds: `CarriedTree` bbox width ≤ 0.6 × the un-netted width read in 88(b), and it has a `TreeNet` or `NetOverlay` child.

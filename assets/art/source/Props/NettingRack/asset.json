@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Props/NettingRack",
+	"displayName": "Tree Rack",
+	"tier": "B",
+	"version": 2,
+	"maxTriangles": 1000,
+	"maxMeshParts": 4,
+	"requiredAttachments": ["Slot1", "Slot2", "Slot3", "Slot4", "Slot5"],
+	"upload": {
+		"modelAssetId": "86116436693725",
+		"sourceSha256": "252ac5b714dbe3ecd45dad06fa30d3d5ebd901809f37cc64f2de35b39f5d0940",
+		"uploadedAt": "2026-12-02T20:56:13Z"
+	}
+}
