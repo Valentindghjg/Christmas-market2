@@ -321,6 +321,25 @@ do
 		warn("[FAIL] client > no Layout tile, key L kept (CM2-NOLAYOUT) | " .. tostring(err))
 	end
 end
+-- CM2-LMSTYLE-0: the Supplier tab builds and lays out through the shared TabLayout module.
+total += 1
+do
+	local ok, err = pcall(function()
+		local supplier = fs.readFile("src/client/LotManagerTabs/SupplierTab.lua")
+		assert(string.find(supplier, 'WaitForChild("TabLayout")', 1, true), "SupplierTab does not require TabLayout")
+		assert(not string.find(supplier, "UiTheme.supplier", 1, true), "SupplierTab still calls UiTheme.supplier*")
+		assert(string.find(supplier, "UiTheme.tabFrameLayout(", 1, true), "SupplierTab misses UiTheme.tabFrameLayout")
+		assert(string.find(supplier, "UiTheme.tabRowLayout(", 1, true), "SupplierTab misses UiTheme.tabRowLayout")
+		local layout = fs.readFile("src/client/LotManagerTabs/TabLayout.lua")
+		assert(string.find(layout, "UiTheme.tabSummaryLayout(", 1, true), "TabLayout misses UiTheme.tabSummaryLayout")
+	end)
+	if ok then
+		print("[PASS] client > SupplierTab builds through TabLayout (CM2-LMSTYLE-0)")
+	else
+		failures += 1
+		warn("[FAIL] client > SupplierTab builds through TabLayout (CM2-LMSTYLE-0) | " .. tostring(err))
+	end
+end
 -- CM2-UIPOLISH: stylua once merged two statements into `f(x)(y).Text = ...` (a call on the call result).
 -- No `name(...)(word` may appear in src; comments are stripped first.
 total += 1

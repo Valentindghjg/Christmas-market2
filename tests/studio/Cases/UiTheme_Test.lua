@@ -1282,6 +1282,158 @@ return function(t)
 		expect.equal(UiTheme.ClipInset + UiTheme.supplierListLayout(m, sellLW, true, 4).cardsTop, 8)
 	end)
 
+	-- CM2-LMSTYLE-0: the generic tab layout is the Supplier layout under new names.
+	local function sameBox(a, b)
+		expect.equal(a == nil, b == nil)
+		if a ~= nil and b ~= nil then
+			expectBox(a, b.x, b.y, b.w, b.h)
+		end
+	end
+
+	t.test("tab layout equals the supplier layout (CM2-LMSTYLE-0)", function()
+		for _, size in ipairs(supplierScreens()) do
+			local m, W, H = supplierPage(size)
+			for _, sellView in ipairs({ false, true }) do
+				local old = UiTheme.supplierCentreLayout(m, W, H, sellView)
+				local f = UiTheme.tabFrameLayout(m, W, H, not sellView, 2)
+				sameBox(f.summary, old.order)
+				sameBox(f.bar, old.bar)
+				sameBox(f.barPrimary, old.barPlace)
+				sameBox(f.barSecondary, old.barClear)
+				sameBox(f.barTotal, old.barTotal)
+				sameBox(f.info, old.info)
+				sameBox(f.pill, old.refresh)
+				sameBox(f.actions[1], old.modeBuy)
+				sameBox(f.actions[2], old.modeSell)
+				sameBox(f.status, old.status)
+				sameBox(f.list, old.list)
+				sameBox(f.infoCard, old.infoCard)
+				expect.equal(f.textSize, old.textSize)
+				expect.equal(#f.actions, 2)
+				local LW = old.list.w - 22
+				local oldList = UiTheme.supplierListLayout(m, LW, sellView, 4)
+				local l = UiTheme.tabListLayout(m, LW, not sellView, 3, 4)
+				sameBox(l.banner, oldList.recommend)
+				sameBox(l.bannerButton, oldList.recButton)
+				sameBox(l.bannerText, oldList.recText)
+				sameBox(l.name, oldList.name)
+				sameBox(l.tag, oldList.rarity)
+				for _, key in ipairs({
+					"cardsTop",
+					"pad",
+					"header",
+					"rowHeight",
+					"rowPitch",
+					"cardHeight",
+					"cardGap",
+					"cardPitch",
+					"contentHeight",
+					"nameSize",
+					"wide",
+				}) do
+					expect.equal(l[key], oldList[key])
+				end
+				local RW = LW - 2 * l.pad
+				local oldRow = UiTheme.supplierSizeRowLayout(RW, sellView, l.wide)
+				local r = UiTheme.tabRowLayout(RW, l.wide, sellView, not sellView)
+				sameBox(r.extra, oldRow.sell)
+				sameBox(r.arrow, oldRow.arrow)
+				for _, key in ipairs({ "max", "plus", "qty", "minus", "picture", "nameLine", "infoLine" }) do
+					sameBox(r[key], oldRow[key])
+				end
+				expect.equal(r.height, oldRow.height)
+				if old.order then
+					local oldSummary = UiTheme.supplierOrderLayout(m, math.floor(old.order.w), math.floor(old.order.h))
+					local summary = UiTheme.tabSummaryLayout(m, math.floor(old.order.w), math.floor(old.order.h))
+					sameBox(summary.title, oldSummary.title)
+					sameBox(summary.lines, oldSummary.lines)
+					sameBox(summary.count, oldSummary.count)
+					sameBox(summary.secondary, oldSummary.clear)
+					sameBox(summary.total, oldSummary.total)
+					sameBox(summary.primary, oldSummary.placeOrder)
+					sameBox(summary.recentTitle, oldSummary.recentTitle)
+					expect.equal(#summary.recent, #oldSummary.recent)
+					expect.equal(summary.titleSize, oldSummary.titleSize)
+					expect.equal(summary.totalSize, oldSummary.totalSize)
+					expect.equal(summary.buttonSize, oldSummary.buttonSize)
+				end
+			end
+		end
+	end)
+
+	t.test("tab layout pins the supplier numbers (CM2-LMSTYLE-0)", function()
+		local m, W, H = supplierPage({ 1565, 730 })
+		expect.equal(W, 1239)
+		expect.equal(H, 610)
+		local f = UiTheme.tabFrameLayout(m, W, H, true, 2)
+		expectBox(f.actions[1], 0, 6, 240, 44)
+		expectBox(f.actions[2], 248, 6, 240, 44)
+		expectBox(f.pill, 631, 6, 160, 44)
+		expectBox(f.info, 799, 6, 44, 44)
+		expectBox(f.status, 0, 60, 843, 20)
+		expectBox(f.list, 0, 84, 843, 526)
+		expectBox(f.summary :: UiTheme.Box, 859, 0, 380, 610)
+		expect.equal(f.textSize, 15)
+		expect.equal(f.barTotalSize, 20)
+		local LW = 821
+		local l = UiTheme.tabListLayout(m, LW, true, 3, 4)
+		expectBox(l.banner :: UiTheme.Box, 0, 0, 821, 100)
+		expectBox(l.bannerButton :: UiTheme.Box, 549, 14, 260, 72)
+		expect.equal(l.cardHeight, 332)
+		expect.equal(l.cardPitch, 344)
+		expect.equal(l.nameSize, 22)
+		expect.equal(l.stepSize, 24)
+		expect.equal(l.qtySize, 20)
+		expect.equal(l.bannerTextMax, 22)
+		local r = UiTheme.tabRowLayout(797, l.wide, false, true)
+		expectBox(r.minus, 475, 12, 60, 60)
+		expectBox(r.qty, 543, 12, 74, 60)
+		expectBox(r.plus, 625, 12, 60, 60)
+		expectBox(r.max, 693, 12, 96, 60)
+		local sellRow = UiTheme.tabRowLayout(1193, l.wide, true, false)
+		expectBox(sellRow.extra :: UiTheme.Box, 1065, 12, 120, 60)
+		local s = UiTheme.tabSummaryLayout(m, 380, 610)
+		expectBox(s.title, 20, 20, 340, 44)
+		expectBox(s.primary, 20, 392, 340, 72)
+		expect.equal(s.titleSize, 22)
+		expect.equal(s.totalSize, 32)
+		expect.equal(s.buttonSize, 22)
+
+		local pm, pW, pH = supplierPage({ 844, 390 })
+		expect.equal(pW, 736)
+		expect.equal(pH, 296)
+		local pf = UiTheme.tabFrameLayout(pm, pW, pH, true, 2)
+		expectBox(pf.actions[1], 0, 0, 160, 44)
+		expectBox(pf.actions[2], 168, 0, 160, 44)
+		expectBox(pf.pill, 392, 0, 84, 44)
+		expectBox(pf.info, 484, 0, 44, 44)
+		expectBox(pf.status, 0, 48, 528, 20)
+		expectBox(pf.list, 0, 72, 528, 224)
+		expectBox(pf.summary :: UiTheme.Box, 536, 0, 200, 296)
+		expect.equal(pf.textSize, 14)
+		expect.equal(pf.barTotalSize, 16)
+		local pl = UiTheme.tabListLayout(pm, 506, true, 3, 4)
+		expectBox(pl.banner :: UiTheme.Box, 0, 0, 506, 52)
+		expectBox(pl.bannerButton :: UiTheme.Box, 382, 4, 118, 44)
+		expect.equal(pl.cardHeight, 202)
+		expect.equal(pl.cardPitch, 210)
+		expect.equal(pl.nameSize, 15)
+		expect.equal(pl.stepSize, 17)
+		expect.equal(pl.qtySize, 15)
+		expect.equal(pl.bannerTextMax, 15)
+		local pr = UiTheme.tabRowLayout(494, pl.wide, false, true)
+		expectBox(pr.minus, 290, 4, 44, 44)
+		expectBox(pr.qty, 338, 4, 44, 44)
+		expectBox(pr.plus, 386, 4, 44, 44)
+		expectBox(pr.max, 434, 4, 56, 44)
+		local ps = UiTheme.tabSummaryLayout(pm, 200, 296)
+		expectBox(ps.title, 8, 8, 184, 24)
+		expectBox(ps.primary, 8, 244, 184, 44)
+		expect.equal(ps.titleSize, 15)
+		expect.equal(ps.totalSize, 20)
+		expect.equal(ps.buttonSize, 15)
+	end)
+
 	t.test("supplier size rows fit both views", function()
 		for _, size in ipairs(supplierScreens()) do
 			local m, W, H = supplierPage(size)

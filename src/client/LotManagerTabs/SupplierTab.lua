@@ -13,6 +13,7 @@ local Inventory = require(Shared:WaitForChild("Inventory"))
 local OrderStatus = require(Shared:WaitForChild("OrderStatus"))
 local SupplierCart = require(Shared:WaitForChild("SupplierCart"))
 local UiKit = require(script.Parent.Parent:WaitForChild("UiKit") :: ModuleScript)
+local TabLayout = require(script.Parent:WaitForChild("TabLayout") :: ModuleScript)
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 type TabContext = {
@@ -42,6 +43,7 @@ type Row = {
 	demand: Frame?,
 	demandKind: string?,
 	demandSize: number,
+	parts: TabLayout.StepperRow,
 }
 type Card = {
 	speciesId: string,
@@ -49,6 +51,7 @@ type Card = {
 	name: TextLabel,
 	rarity: TextLabel,
 	rows: { Row },
+	parts: TabLayout.CardParts,
 }
 
 local SupplierTab = {}
@@ -56,8 +59,6 @@ local SupplierTab = {}
 local SIZE_KEYS = { Small = "sizeSmall", Medium = "sizeMedium", Large = "sizeLarge" }
 local DISABLED_TRANSPARENCY = 0.45
 local CART_PREVIEW_LINES = 5
-local INFO_TEXT_MIN = 10
-local INFO_CARD_Z = 5
 
 local function speciesName(speciesId: string): string
 	local tree = GameConfig.Trees[speciesId]
@@ -130,53 +131,17 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		return enabledState[button] == true
 	end
 
-	-- The outline marks the active view (UiKit.setSelected), so it is not shown by colour alone.
-	local function modeButton(name: string, text: string): TextButton
-		return UiKit.button(page, name, text, colors.Sand, 13)
-	end
-	local modeBuy = modeButton("ModeBuy", localized("supplierModeBuy"))
-	local modeSell = modeButton("ModeSell", localizedFormat("supplierModeSell", sellBackPercent()))
-
-	-- The refresh countdown as a pill, and the "i" button that opens the details card.
-	local refreshPill = UiKit.label(page, "RefreshPill", "", 14)
-	refreshPill.TextXAlignment = Enum.TextXAlignment.Center
-	UiKit.corner(refreshPill, UiTheme.CornerRadius.Button)
-	UiKit.setCardKind(refreshPill, "tint", "Pine")
-	local infoButton = UiKit.button(page, "InfoButton", "", colors.Sand, 14)
-	infoButton:SetAttribute("IconCenter", true)
-	local status = UiKit.label(page, "SupplierStatus", "", 14)
-	status.Visible = false
-
-	-- The species list scrolls on its own; it is set up like the Page_* frames of the Lot Manager.
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "SupplierList"
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 6
-	UiKit.clipInset(list)
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.CanvasSize = UDim2.new()
-	list.Parent = page
+	-- Action row, refresh pill, "i" button, status line and the list (TabLayout.header).
+	local header = TabLayout.header(page, {
+		{ name = "ModeBuy", text = localized("supplierModeBuy") },
+		{ name = "ModeSell", text = localizedFormat("supplierModeSell", sellBackPercent()) },
+	}, "RefreshPill", "InfoButton", "SupplierStatus", "SupplierList")
+	local modeBuy, modeSell = header.actions[1], header.actions[2]
+	local refreshPill, infoButton, status, list = header.pill, header.info, header.status, header.list
 
 	-- Suggested order band at the top of the buy list.
-	local recommend = Instance.new("Frame")
-	recommend.Name = "Recommend"
-	recommend.BackgroundColor3 = colors.Pine
-	recommend.BorderSizePixel = 0
-	recommend.Parent = list
-	UiKit.corner(recommend, UiTheme.CornerRadius.Panel)
-	local recommendText = UiKit.label(recommend, "RecommendText", "", 15)
-	recommendText.TextColor3 = colors.Cream
-	recommendText.FontFace = UiTheme.fontFace("Title")
-	recommendText.TextWrapped = true
-	recommendText.TextTruncate = Enum.TextTruncate.None
-	recommendText.TextYAlignment = Enum.TextYAlignment.Center
-	local recommendButton = UiKit.button(recommend, "AddRecommended", localized("loading"), colors.Primary, 15)
-	recommendButton.TextScaled = true
-	local recommendLimit = Instance.new("UITextSizeConstraint")
-	recommendLimit.MinTextSize = INFO_TEXT_MIN
-	recommendLimit.MaxTextSize = UiTheme.TextSize.Title
-	recommendLimit.Parent = recommendButton
+	local banner = TabLayout.banner(list, "Recommend", "RecommendText", "AddRecommended", localized("loading"))
+	local recommendText, recommendButton = banner.text, banner.button
 
 	-- One card per species with a row per size.
 	local cards: { Card } = {}
@@ -185,71 +150,51 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
 		local tree = GameConfig.Trees[speciesId]
 		local rarity = if tree then tree.rarity else "Common"
-		local cardFrame = Instance.new("Frame")
-		cardFrame.Name = "Card_" .. speciesId
-		cardFrame.BackgroundColor3 = colors.Cream
-		cardFrame.BorderSizePixel = 0
-		cardFrame.Parent = list
-		UiKit.corner(cardFrame, UiTheme.CornerRadius.Panel)
-		UiKit.setCardKind(cardFrame, "card")
-		local cardName = UiKit.label(cardFrame, "Name", speciesName(speciesId), 20)
-		cardName.FontFace = UiTheme.fontFace("Title")
-		local cardRarity = UiKit.label(cardFrame, "Rarity", localized("rarity" .. rarity), 14)
-		cardRarity.TextColor3 = colors.Muted
-		cardRarity.TextXAlignment = Enum.TextXAlignment.Right
-		local card: Card = { speciesId = speciesId, frame = cardFrame, name = cardName, rarity = cardRarity, rows = {} }
+		local cardParts =
+			TabLayout.card(list, "Card_" .. speciesId, speciesName(speciesId), localized("rarity" .. rarity))
+		local card: Card = {
+			speciesId = speciesId,
+			frame = cardParts.frame,
+			name = cardParts.name,
+			rarity = cardParts.tag,
+			rows = {},
+			parts = cardParts,
+		}
 		table.insert(cards, card)
 		local heights = GameConfig.TreeHeightTenths
 		for _, sizeId in ipairs(GameConfig.SizeIds) do
-			local frame = Instance.new("Frame")
-			frame.Name = "Row_" .. speciesId .. "_" .. sizeId
-			frame.BackgroundTransparency = 1
-			frame.BorderSizePixel = 0
-			frame.Parent = cardFrame
-			-- The sand well sits behind the stepper.
-			local well = Instance.new("Frame")
-			well.Name = "StepWell"
-			well.BackgroundColor3 = colors.Sand
-			well.BorderSizePixel = 0
-			well.ZIndex = 0
-			well.Active = false
-			well.Interactable = false
-			well.Parent = frame
-			UiKit.corner(well, UiTheme.CornerRadius.Button)
-			UiKit.setCardKind(well, "well")
-			local qty = UiKit.label(frame, "Qty", "0", 15)
-			qty.TextXAlignment = Enum.TextXAlignment.Center
 			local range = heights[sizeId]
-			local nameLabel = UiKit.label(
-				frame,
-				"Name",
+			local parts = TabLayout.stepperRow(
+				cardParts.frame,
+				"Row_" .. speciesId .. "_" .. sizeId,
 				localizedFormat(
 					"supplierSizeLine",
 					sizeName(sizeId),
 					math.floor(range.min / 10),
 					math.floor(range.max / 10)
 				),
-				15
+				localized("maxButton"),
+				"Sell"
 			)
-			nameLabel.FontFace = UiTheme.fontFace("Title")
 			local row: Row = {
 				key = Inventory.key(speciesId, sizeId),
 				speciesId = speciesId,
 				sizeId = sizeId,
-				frame = frame,
-				name = nameLabel,
-				info = UiKit.label(frame, "Info", "", 14),
-				qty = qty,
-				minus = UiKit.button(frame, "Minus", "−", colors.Sand, 17),
-				plus = UiKit.button(frame, "Plus", "+", colors.Sand, 17),
-				max = UiKit.button(frame, "Max", localized("maxButton"), colors.Sand, 13),
-				sell = UiKit.button(frame, "Sell", "", colors.Primary, 12),
-				well = well,
+				frame = parts.frame,
+				name = parts.name,
+				info = parts.info,
+				qty = parts.qty,
+				minus = parts.minus,
+				plus = parts.plus,
+				max = parts.max,
+				sell = parts.extra,
+				well = parts.well,
 				picture = nil,
 				pictureSize = 0,
 				demand = nil,
 				demandKind = nil,
 				demandSize = 0,
+				parts = parts,
 			}
 			table.insert(card.rows, row)
 			table.insert(rows, row)
@@ -258,66 +203,32 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	end
 
 	-- The "Your order" column (buy view, wide pages); on narrow pages the total, Clear and Order sit in a bar.
-	local orderColumn = Instance.new("Frame")
-	orderColumn.Name = "OrderColumn"
-	orderColumn.BackgroundColor3 = colors.Sand
-	orderColumn.BorderSizePixel = 0
-	orderColumn.ZIndex = 0
-	orderColumn.Active = false
-	orderColumn.Interactable = false
-	orderColumn.Parent = page
-	UiKit.corner(orderColumn, UiTheme.CornerRadius.Panel)
-	UiKit.setCardKind(orderColumn, "cardSand")
-	local orderTitle = UiKit.label(page, "OrderTitle", localized("cartTitle"), 22)
-	orderTitle.FontFace = UiTheme.fontFace("Title")
-	UiKit.setIcon(orderTitle, "order", "left")
-	local cartLines = UiKit.label(page, "CartLines", "", 15)
-	cartLines.TextWrapped = true
-	cartLines.TextTruncate = Enum.TextTruncate.None
-	cartLines.TextYAlignment = Enum.TextYAlignment.Top
-	local cartCount = UiKit.label(page, "CartCount", "", 15)
-	local cartTotal = UiKit.label(page, "CartTotal", "", 32)
-	cartTotal.FontFace = UiTheme.fontFace("Title")
-	local clearButton = UiKit.button(page, "ClearCart", localized("clearCart"), colors.Sand, 15)
-	local orderButton = UiKit.button(page, "OrderTrees", localized("placeOrder"), colors.Primary, 22)
-
-	local ordersTitle = UiKit.label(page, "RecentOrdersTitle", localized("recentOrdersTitle"), 15)
-	local orderLabels: { TextLabel } = {}
-	for index = 1, GameConfig.Supplier.RecentOrders do
-		local label = UiKit.label(page, "RecentOrder" .. index, "", 14)
-		label.TextWrapped = true
-		label.TextTruncate = Enum.TextTruncate.None
-		orderLabels[index] = label
-	end
+	local summaryParts = TabLayout.summary(page, {
+		frameName = "OrderColumn",
+		titleName = "OrderTitle",
+		titleText = localized("cartTitle"),
+		titleIcon = "order",
+		linesName = "CartLines",
+		countName = "CartCount",
+		totalName = "CartTotal",
+		secondaryName = "ClearCart",
+		secondaryText = localized("clearCart"),
+		primaryName = "OrderTrees",
+		primaryText = localized("placeOrder"),
+		recentTitleName = "RecentOrdersTitle",
+		recentTitleText = localized("recentOrdersTitle"),
+		recentPrefix = "RecentOrder",
+		recentCount = GameConfig.Supplier.RecentOrders,
+	})
+	local cartLines, cartCount, cartTotal = summaryParts.lines, summaryParts.count, summaryParts.total
+	local clearButton, orderButton = summaryParts.secondary, summaryParts.primary
+	local ordersTitle, orderLabels = summaryParts.recentTitle, summaryParts.recent
 
 	-- The details card behind the "i" button (CM2-G14 stocking hint, delivery space, customers).
-	local infoCard = Instance.new("Frame")
-	infoCard.Name = "InfoCard"
-	infoCard.BackgroundColor3 = colors.Sand
-	infoCard.BorderSizePixel = 0
-	infoCard.ZIndex = INFO_CARD_Z
-	infoCard.Active = true
-	infoCard.Visible = false
-	infoCard.Parent = page
-	UiKit.corner(infoCard, UiTheme.CornerRadius.Panel)
-	UiKit.setCardKind(infoCard, "cardSand")
-	local infoText = UiKit.label(infoCard, "InfoText", "", 15)
-	infoText.ZIndex = INFO_CARD_Z + 1
-	infoText.Position = UDim2.fromOffset(12, 8)
-	infoText.Size = UDim2.new(1, -24, 1, -16)
-	infoText.TextWrapped = true
-	infoText.TextScaled = true
-	infoText.TextTruncate = Enum.TextTruncate.None
-	infoText.TextYAlignment = Enum.TextYAlignment.Top
-	local infoLimit = Instance.new("UITextSizeConstraint")
-	infoLimit.MinTextSize = INFO_TEXT_MIN
-	infoLimit.MaxTextSize = UiTheme.TextSize.Body
-	infoLimit.Parent = infoText
+	local infoCard = TabLayout.infoCard(page, "InfoCard", "InfoText")
+	local infoText = infoCard.text
 
-	local function place(item: GuiObject, placed: UiTheme.Box)
-		item.Position = UDim2.fromOffset(placed.x, placed.y)
-		item.Size = UDim2.fromOffset(placed.w, placed.h)
-	end
+	local place = TabLayout.place
 
 	local function summaryPart(name: string): any
 		return if type(lastSummary) == "table" then lastSummary[name] else nil
@@ -440,7 +351,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 
 	local function setInfoOpen(open: boolean)
 		infoOpen = open
-		infoCard.Visible = open
+		infoCard.frame.Visible = open
 		UiKit.setSelected(infoButton, open)
 		if open then
 			renderInfo()
@@ -651,19 +562,9 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 
 		local width = math.max(0, math.floor(UiKit.contentWidth(page)))
 		local height = math.max(0, math.floor(page.AbsoluteSize.Y - 2 * UiTheme.ClipInset))
-		local centre = UiTheme.supplierCentreLayout(metrics, width, height, not buy)
+		local frame = UiTheme.tabFrameLayout(metrics, width, height, buy, 2)
 		local compact = metrics.compact
-		place(modeBuy, centre.modeBuy)
-		place(modeSell, centre.modeSell)
-		place(refreshPill, centre.refresh)
-		place(infoButton, centre.info)
-		place(status, centre.status)
-		place(list, centre.list)
-		place(infoCard, centre.infoCard)
-		for _, item in ipairs({ modeBuy, modeSell, refreshPill, status }) do
-			item.TextSize = centre.textSize
-		end
-		infoLimit.MaxTextSize = centre.textSize
+		TabLayout.applyHeader(header, frame, infoCard)
 		if iconCompact ~= compact then
 			iconCompact = compact
 			UiKit.setIcon(refreshPill, "timer", "left", compact)
@@ -672,60 +573,11 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		UiKit.setSelected(infoButton, infoOpen)
 
 		-- The order column (wide) or the bottom bar (narrow); neither in the sell view.
-		local column = centre.order
-		local bar = centre.bar
-		barShown = bar ~= nil
-		recentInColumn = false
-		orderColumn.Visible = column ~= nil
-		for _, item in ipairs({ orderTitle, cartLines, cartCount }) do
-			item.Visible = column ~= nil
-		end
-		cartTotal.Visible = buy
-		clearButton.Visible = buy
-		orderButton.Visible = buy
-		if column ~= nil then
-			local orderLayout = UiTheme.supplierOrderLayout(metrics, math.floor(column.w), math.floor(column.h))
-			local function inColumn(placed: UiTheme.Box): UiTheme.Box
-				return { x = column.x + placed.x, y = column.y + placed.y, w = placed.w, h = placed.h }
-			end
-			place(orderColumn, column)
-			place(orderTitle, inColumn(orderLayout.title))
-			place(cartLines, inColumn(orderLayout.lines))
-			place(cartCount, inColumn(orderLayout.count))
-			place(cartTotal, inColumn(orderLayout.total))
-			place(clearButton, inColumn(orderLayout.clear))
-			place(orderButton, inColumn(orderLayout.placeOrder))
-			orderTitle.TextSize = orderLayout.titleSize
-			cartLines.TextSize = centre.textSize
-			cartCount.TextSize = centre.textSize
-			cartTotal.TextSize = orderLayout.totalSize
-			clearButton.TextSize = centre.textSize
-			orderButton.TextSize = orderLayout.buttonSize
-			local recentTitle = orderLayout.recentTitle
-			if recentTitle ~= nil then
-				recentInColumn = true
-				place(ordersTitle, inColumn(recentTitle))
-				ordersTitle.TextSize = centre.textSize
-				for index, label in ipairs(orderLabels) do
-					local box = orderLayout.recent[index]
-					if box ~= nil then
-						place(label, inColumn(box))
-						label.TextSize = centre.textSize
-					end
-				end
-			end
-		elseif bar ~= nil and centre.barTotal ~= nil and centre.barClear ~= nil and centre.barPlace ~= nil then
-			place(cartTotal, centre.barTotal)
-			place(clearButton, centre.barClear)
-			place(orderButton, centre.barPlace)
-			cartTotal.TextSize = if compact then 16 else 20
-			clearButton.TextSize = centre.textSize
-			orderButton.TextSize = centre.textSize
-		end
+		barShown = frame.bar ~= nil
+		recentInColumn = TabLayout.applySummary(summaryParts, frame, metrics, buy)
 
 		-- The list: suggested order band and one card per species.
-		local sides = UiTheme.clipPadding(list.ScrollBarThickness)
-		local listWidth = math.max(0, math.floor(centre.list.w) - sides.left - sides.right)
+		local listWidth = TabLayout.listWidth(header, frame)
 		local shownCards: { Card } = {}
 		for _, card in ipairs(cards) do
 			local visible = buy or cardHasSellable(card)
@@ -738,56 +590,18 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 				end
 			end
 		end
-		local listLayout = UiTheme.supplierListLayout(metrics, listWidth, not buy, #shownCards)
-		recommend.Visible = buy
-		local recommendBox, recButtonBox, recTextBox = listLayout.recommend, listLayout.recButton, listLayout.recText
-		if recommendBox ~= nil and recButtonBox ~= nil and recTextBox ~= nil then
-			place(recommend, recommendBox)
-			place(recommendButton, recButtonBox)
-			place(recommendText, recTextBox)
-			recommendText.TextSize = centre.textSize
-			recommendLimit.MaxTextSize = if listLayout.wide then 22 else 15
-		end
+		local listLayout = UiTheme.tabListLayout(metrics, listWidth, buy, #GameConfig.SizeIds, #shownCards)
+		TabLayout.applyBanner(banner, listLayout, frame.textSize)
 		for index, card in ipairs(shownCards) do
-			card.frame.Position = UDim2.fromOffset(0, listLayout.cardsTop + (index - 1) * listLayout.cardPitch)
-			card.frame.Size = UDim2.fromOffset(listWidth, listLayout.cardHeight)
-			place(card.name, listLayout.name)
-			place(card.rarity, listLayout.rarity)
-			card.name.TextSize = listLayout.nameSize
-			card.rarity.TextSize = centre.textSize
+			TabLayout.applyCard(card.parts, listLayout, index, listWidth, frame.textSize)
 			local rowWidth = listWidth - 2 * listLayout.pad
-			local rowLayout = UiTheme.supplierSizeRowLayout(rowWidth, not buy, listLayout.wide)
+			local rowLayout = UiTheme.tabRowLayout(rowWidth, listLayout.wide, not buy, buy)
 			for rowIndex, row in ipairs(card.rows) do
-				row.frame.Position =
-					UDim2.fromOffset(listLayout.pad, listLayout.header + (rowIndex - 1) * listLayout.rowPitch)
-				row.frame.Size = UDim2.fromOffset(rowWidth, listLayout.rowHeight)
+				TabLayout.applyRow(row.parts, rowLayout, listLayout, rowIndex, rowWidth, frame.textSize)
 				ensurePicture(row, rowLayout.picture.w)
 				if row.picture ~= nil then
 					place(row.picture, rowLayout.picture)
 				end
-				place(row.name, rowLayout.nameLine)
-				place(row.info, rowLayout.infoLine)
-				place(row.minus, rowLayout.minus)
-				place(row.qty, rowLayout.qty)
-				place(row.plus, rowLayout.plus)
-				place(row.max, rowLayout.max)
-				place(row.well, {
-					x = rowLayout.minus.x - 2,
-					y = rowLayout.minus.y - 2,
-					w = rowLayout.plus.x + rowLayout.plus.w - rowLayout.minus.x + 4,
-					h = rowLayout.minus.h + 4,
-				})
-				if rowLayout.sell then
-					place(row.sell, rowLayout.sell)
-				end
-				row.name.TextSize = centre.textSize
-				row.info.TextSize = centre.textSize
-				local stepSize = if listLayout.wide then 24 else 17
-				row.minus.TextSize = stepSize
-				row.plus.TextSize = stepSize
-				row.qty.TextSize = if listLayout.wide then 20 else 15
-				row.max.TextSize = centre.textSize
-				row.sell.TextSize = centre.textSize
 				if buy then
 					renderBuyRow(row, rowLayout.arrow)
 				else
@@ -814,20 +628,12 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		end
 	end
 
-	-- Boxes come from UiTheme.supplierCentreLayout and follow the page size.
+	-- Boxes come from UiTheme.tabFrameLayout and follow the page size.
 	local function applyLayout(m: UiTheme.Metrics)
 		metrics = m
 		renderView()
 	end
-	local gui = page:FindFirstAncestorOfClass("ScreenGui")
-	if gui then
-		UiKit.onLayout(gui, applyLayout)
-		page:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			applyLayout(UiTheme.metrics(gui.AbsoluteSize.X, gui.AbsoluteSize.Y))
-		end)
-	else
-		applyLayout(metrics)
-	end
+	TabLayout.onLayout(page, applyLayout)
 
 	local function changeCart(key: string, delta: number)
 		local value = (cart[key] or 0) + delta
