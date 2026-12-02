@@ -15,7 +15,7 @@ Updated: 2026-12-02 (reviewer: CM2-ADVART done (code `246d783`, row removed, row
 | 8 | CM2-A1 | L | readings | SUPP | PC-14 | 19 Advent calendar |
 | 9 | CM2-45 | L | readings | SUPP | PC-14 | 20 Event framework and 1st Advent event |
 | 10 | CM2-43 | S | readings | SUPP | PC-14 | 22 English-only strings and accessibility |
-| 11 | CM2-NET1 | L | deps | RC8 | — | 0g Manual netting machine and the net-before-car flow |
+| 11 | CM2-NET1 | L | deps | RC8 published (dispatcher hold); plan written 2026-12-02 | — | 0g Manual netting machine and the net-before-car flow |
 | 12 | CM2-NET2 | MODEL | deps | NET1 | — | 0g Netting machine models |
 | 13 | CM2-STORMWIND | S | pc | PC-28, STORM (done) | PC-28 | Wind loop for the snowstorm: set `GameConfig.Storm.WindSoundId` to the owner's pick (in RC9 if PC-28 is resolved in time; Studio check in the batch) |
 | 14 | CM2-NET3 | L | deps | NET1 | — | 0g Netter employee |
