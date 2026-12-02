@@ -76,3 +76,9 @@ Archived 2026-12-02 (entries CM2-BROWSE, CM2-ONB3, CM2-ONB3 Amendment 1, CM2-G18
 - Step 0 (wind sound): BLOCKED, 6 candidates by allowed creators, all over 120 s; `WindSoundId` nil, the storm ships without wind (`docs/AUDIO.md`); the owner picks one later.
 - Studio: BLOCKED, not run (owner's Play session in use and older than the code, Play viewport 1x1 PC-22, phones PC-14). Nothing is claimed. Steps 1-6 and the full run with `86 STORM_SALE` are queued "must run before CM2-RC8" in "Studio-Test ausstehend". Studio: deferred (batch).
 - Bookkeeping: CM2-STORM ticked, row removed from `docs/BACKLOG_INDEX.md` (74 rows = 74 open tasks).
+
+## 2026-12-02 CM2-SLIM run 14 (tier S, standing plan with Amendment 1)
+- `docs/CLAUDE_BACKLOG.md` 98,523 B -> 79,027 B (under the 80 KB limit); removed text verbatim in `docs/archive/BACKLOG_DONE_2026-12-02_SLIM14.md` (30,830 B). Header lines 2 and 9 shortened (pick order UICENTER, LMFIX, PCMENU, RC8, STORMWIND kept), resolved PC entries one line each, Studio queue reduced to open items (CM2-STORM stays "must run before CM2-RC8"), done entries grouped.
+- Reviewer check: open task entries 75 before and after (same IDs), index 75 rows = 75 open, all PC ids still present, every removed line found in the archive; the 8 open PC entries untouched.
+- Dead-file and dead-code finds: not run this time.
+- `lune run tools/check.luau`: CHECK PASS stylua=ok selene=ok tests=1051/1051 rojo=ok. Studio: not run (docs only).
