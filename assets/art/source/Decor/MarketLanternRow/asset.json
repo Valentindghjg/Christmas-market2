@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketLanternRow",
+	"displayName": "Lantern Row",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 3000,
+	"maxMeshParts": 9,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "110936249409800",
+		"sourceSha256": "47836b32717d8df773e53ba6f7e42c581e8841ce8cc29ef7d7f5981e16a76524",
+		"uploadedAt": "2026-12-02T22:27:54Z"
+	}
+}

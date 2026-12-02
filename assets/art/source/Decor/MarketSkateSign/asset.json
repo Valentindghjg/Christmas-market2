@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketSkateSign",
+	"displayName": "Ice-Skate Sign",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1400,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "119832487363137",
+		"sourceSha256": "17e34592d2f72176d1b241d7b1a0d2ccb35d9d84d87d3cb901fe9b320deb449f",
+		"uploadedAt": "2026-12-02T22:27:19Z"
+	}
+}

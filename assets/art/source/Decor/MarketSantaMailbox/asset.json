@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/MarketSantaMailbox",
+	"displayName": "Santa Mailbox",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1400,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "74175219458526",
+		"sourceSha256": "1372e1648b520bb1f5f88542d6c92fd151a3486192df3309da31c3c648f5f996",
+		"uploadedAt": "2026-12-02T22:27:40Z"
+	}
+}
