@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/CandleStarSled",
+	"displayName": "Star Sled",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "70461201821555",
+		"sourceSha256": "b5fa550056d729b698b56322e094ae7f2f55f2b016f3e427cf62726989d30e3a",
+		"uploadedAt": "2026-12-02T23:11:58Z"
+	}
+}

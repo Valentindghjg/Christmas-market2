@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/CandleWreathStand",
+	"displayName": "Advent Wreath Stand",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "94966700362731",
+		"sourceSha256": "b3bd2e93bec7d70f3d3b41e88a28a3809eb1f9684cc74a6e6d86fcb49125bb91",
+		"uploadedAt": "2026-12-02T23:11:32Z"
+	}
+}

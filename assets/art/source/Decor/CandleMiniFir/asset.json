@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/CandleMiniFir",
+	"displayName": "Little Candlelight Fir",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1800,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "91874698133796",
+		"sourceSha256": "1e7659cf0f5e71a1c749d3955f66733df3c6f384191d4a9eddb1a7d707a5f5d1",
+		"uploadedAt": "2026-12-02T23:11:45Z"
+	}
+}

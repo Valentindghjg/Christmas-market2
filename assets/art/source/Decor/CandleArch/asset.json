@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/CandleArch",
+	"displayName": "Candle Arch",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "91141131658151",
+		"sourceSha256": "33721ddc3715404c70fe66a8665c59de1bf8c52867dead5395ad591a754641fd",
+		"uploadedAt": "2026-12-02T23:10:54Z"
+	}
+}
