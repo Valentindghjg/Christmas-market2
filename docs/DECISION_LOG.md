@@ -306,3 +306,11 @@ Owner chat, OWNER DECIDED: in the HQ, next to the computer, a radio stands on a 
 - Owner (via the base chat, verbatim "wegmachen"; screenshot `docs/art/owner-feedback/2026-12-02/05_layout_tile_break_area.webp`), OWNER DECIDED: the "Layout" action tile at the bottom centre (`StockingMode.client.lua`, `LayoutTile`, key L) goes, on every device. The owner was told first that the tile starts placing trees at the first bay with trees and that the tutorial points at it; he wants it gone anyway.
 - Planner ruling (minor): key L stays as an invisible desktop shortcut (no visible control, harmless, keeps power users' habit); the tutorial step `tutorialLayoutTile` points at the bay and its ProximityPrompt instead, without breaking ONB3/ONB3B onboarding.
 - Order: CM2-NOLAYOUT first, then the CM2-LMSTYLE parts, all before CM2-RC8 if time fits (onboarding for ad joiners matters most).
+
+## 2026-12-02 — owner: RC8 without G18S
+- Owner (verbatim in the dispatcher chat: "RC8 ohne G18S"), OWNER DECIDED: CM2-RC8 is cut without CM2-G18S. Effect sounds stay Click-only in RC8 (`GameConfig.SoundEffects.SoundIds = {}`). CM2-G18S and PC-24 ship in a later update.
+- Effect: G18S leaves the Depends of CM2-RC8 (backlog and index). PC-24 stays open; its Danach (CM2-G18S) no longer blocks RC8.
+- Same day, planner: the three desktop FAILs of the Studio batch (PCMENU, LMFIX, UICENTER) get one fix task, CM2-UIFIX1 (M), picked first, before CM2-LMSTYLE-0 and CM2-RC8. Planner analysis (plan `docs/plans/CM2-UIFIX1.md`):
+  - The only code bug is the Lot Manager cash slot, which ignores the desktop corner close.
+  - The plaque straddle and the window centring match the 2026-12-02 owner ruling: gaps measured in the gui safe area, below the top bar.
+  - The rest were reading errors, and the readings are taken again.
