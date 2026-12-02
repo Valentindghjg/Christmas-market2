@@ -1,7 +1,7 @@
 # Backlog index (CM2-BLIDX)
 One row per open task in `docs/CLAUDE_BACKLOG.md`, in pick order; full entry: `grep -n "<ID>" docs/CLAUDE_BACKLOG.md docs/BACKLOG_LATER.md` (since CM2-SLIM run 13, 2026-12-02, the entries of tasks that start after CM2-RC9 live in `docs/BACKLOG_LATER.md`; their stub line with tier and Depends stays in the backlog, so the row count still equals `grep -c '\[ \] \*\*' docs/CLAUDE_BACKLOG.md`). Index rule: backlog "How to work".
 Status: `ready` deps done · `wip` work in the tree · `parallel` another session · `deps` waits for Depends · `pc` waits for the PC entry · `readings` ticked by the task in Depends · `owner` needs owner OK · `later` after launch, after Gate C.
-Updated: 2026-12-02 (reviewer, CM2-UIHALF committed, code accepted, Studio readings queued: UIHALF and UI3H (22a3d) ticked, rows removed, rows renumbered, 71 rows; CM2-UI3 row now waits for the phone readings; before that reviewer, CM2-ONB3B committed, Studio steps 1-4 PASS with 2b and the Cash sound queued: ticked, row 11 removed, rows renumbered, 73 rows; before that planner, owner feedback "HUD at half size": rows CM2-UIHALF and CM2-PLACEBAR added after ONB3B, CM2-PLACEICONS after RC8; PC-15 resolved, CM2-UI3H merged into UIHALF (`readings`)). Earlier updates of this line: git history of this file.
+Updated: 2026-12-02 (planner, hasseln refresh: PC-25 resolved (`icon_sheet_4.png` present), row CM2-PLACEICONS now `deps` on PLACEBAR only; before that reviewer, CM2-UIHALF committed, code accepted, Studio readings queued: UIHALF and UI3H (22a3d) ticked, rows removed, rows renumbered, 71 rows; CM2-UI3 row now waits for the phone readings; before that reviewer, CM2-ONB3B committed, Studio steps 1-4 PASS with 2b and the Cash sound queued: ticked, row 11 removed, rows renumbered, 73 rows; before that planner, owner feedback "HUD at half size": rows CM2-UIHALF and CM2-PLACEBAR added after ONB3B, CM2-PLACEICONS after RC8; PC-15 resolved, CM2-UI3H merged into UIHALF (`readings`)). Earlier updates of this line: git history of this file.
 
 | # | ID | Tier | Status | Depends | PC | Title |
 |---|---|---|---|---|---|---|
@@ -19,7 +19,7 @@ Updated: 2026-12-02 (reviewer, CM2-UIHALF committed, code accepted, Studio readi
 | 12 | CM2-ONB6 | L | deps | ONB3B (done) | — | Welcome gift for ad joiners |
 | 13 | CM2-STORM | L | deps | ONB6 (pick order) | — | Snowstorm every 10 min, sales pay 2x (owner addendum 3; aims at RC8, else first in RC9) |
 | 14 | CM2-RC8 | S | deps | ONB3 (done), G18S, Studio batch; ONB3B (done), UIHALF (done), PLACEBAR, ONB6, STORM if done by 2026-12-03 | — | Release candidate before the ad (publish before Fri 2026-12-04 21:00 CET) |
-| 15 | CM2-PLACEICONS | M | pc | PC-25, PLACEBAR | PC-25 | Illustrated placement-bar icons, `UI_ICON_BRIEF.md` Batch 4 (owner 2026-12-02; no RC8 blocker) |
+| 15 | CM2-PLACEICONS | M | deps | PLACEBAR | — | Illustrated placement-bar icons, `UI_ICON_BRIEF.md` Batch 4 (owner 2026-12-02; no RC8 blocker) |
 | 16 | CM2-NET1 | L | deps | RC8 | — | 0g Manual netting machine and the net-before-car flow |
 | 17 | CM2-NET2 | MODEL | deps | NET1 | — | 0g Netting machine models |
 | 18 | CM2-NET3 | L | deps | NET1 | — | 0g Netter employee |
