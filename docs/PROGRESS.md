@@ -88,3 +88,9 @@ Archived 2026-12-02 (entries CM2-BROWSE, CM2-ONB3, CM2-ONB3 Amendment 1, CM2-G18
 - Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1057/1057 rojo=ok (1051 + 6 new); `lune run tests/tools/ui_scan.luau` 0 hits. Line endings: index and working copy LF, no whole-file rewrite.
 - Studio: deferred (batch). Not run; U1 (desktop, after PC-22) and U2 (phones, PC-14) queued in "Studio-Test ausstehend". Nothing is claimed.
 - Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (75 rows), CM2-LMFIX now `ready`.
+
+## 2026-12-02 CM2-BREAKART part (a) Break area model (MODEL, art lane, plan `docs/plans/CM2-BREAKART.md`; model `0a9ef22`)
+- Done: original model `Props/BreakCampfire` (cm2 kit, tier A, 2026-12-02): ground patch, 10-stone ring, 4-log teepee, `Embers` mound, two plank benches, log stool; `.rbxm`, asset.json (version 2, upload id 117017445235487), previews `BreakCampfire.png` and `_front.png`.
+- Budget 1786 tris / 9 MeshParts (limit 2400 / 9); `Embers` MeshPart, `ArtRoot` attachment `Stool`, 4 colliders, footprint 7.45 x 7.24 (within +-3.95). Deviations: stones 0.92 wide (10 stones, gaps <= 0.12), extra heartwood disc on the stool top. Self-review 7/7, renders compared with the quality reference by the reviewer: clear silhouette, readable planks and end grain.
+- Checks: `art.luau verify release.rbxlx` 68 integrated / 0 pending / 0 failed (modeler); `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1057/1057 rojo=ok (reviewer rerun, count unchanged). Upload done (PC-2 key).
+- Studio: not run (no code; part (b) wiring open, Studio in the batch queue then). Before: white pad, grey disc, three logs.
