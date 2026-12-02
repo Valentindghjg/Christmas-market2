@@ -82,3 +82,9 @@ Archived 2026-12-02 (entries CM2-BROWSE, CM2-ONB3, CM2-ONB3 Amendment 1, CM2-G18
 - Reviewer check: open task entries 75 before and after (same IDs), index 75 rows = 75 open, all PC ids still present, every removed line found in the archive; the 8 open PC entries untouched.
 - Dead-file and dead-code finds: not run this time.
 - `lune run tools/check.luau`: CHECK PASS stylua=ok selene=ok tests=1051/1051 rojo=ok. Studio: not run (docs only).
+
+## 2026-12-02 CM2-UICENTER Centred windows and HUD column anchors (tier M, plan `docs/plans/CM2-UICENTER.md` incl. amendment step 11; code `c070780`)
+- Done: `UiTheme` dialog/manager centred on both axes (plaque overhang counted), tile column vertically centred (phones keep the 96 px thumbstick reserve), pills at the top-right (top margin = right margin, raised into the top-bar row where free), new `hudTextWidth`, `shortCount` (reputation >= 100,000 as K/M/B), `pillTextLayout` (titles hide when they do not fit); `UiController.layoutPill` and reputation text use them; `supplierCentreLayout` stacks below 786 px on big screens.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1057/1057 rojo=ok (1051 + 6 new); `lune run tests/tools/ui_scan.luau` 0 hits. Line endings: index and working copy LF, no whole-file rewrite.
+- Studio: deferred (batch). Not run; U1 (desktop, after PC-22) and U2 (phones, PC-14) queued in "Studio-Test ausstehend". Nothing is claimed.
+- Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (75 rows), CM2-LMFIX now `ready`.
