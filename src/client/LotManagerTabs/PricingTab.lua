@@ -66,7 +66,15 @@ function PricingTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 	place(rule, 0, 32, COLUMN_WIDTH, 52)
 	wrap(rule)
 	local autoButton = UiKit.button(page, "AutoPricing", PricingView.autoText(false, fmt), colors.Sand, 15)
-	place(autoButton, 0, 88, COLUMN_WIDTH, 44)
+	-- CM2-PRICEFIT: the page keeps a ClipInset and the scroll bar free, so on a narrow page (stacked
+	-- layout, 323 px wide) a fixed 324 px button and its stroke overflow. It fills the page content
+	-- width up to COLUMN_WIDTH; wider pages keep the 324 px button as before.
+	autoButton.Position = UDim2.fromOffset(0, 88)
+	autoButton.Size = UDim2.new(1, 0, 0, 44)
+	local autoLimit = Instance.new("UISizeConstraint")
+	autoLimit.Name = "ColumnLimit"
+	autoLimit.MaxSize = Vector2.new(COLUMN_WIDTH, 44)
+	autoLimit.Parent = autoButton
 	local autoHint = UiKit.label(page, "AutoHint", localized("pricingAutoHint"), 12)
 	place(autoHint, 0, 136, COLUMN_WIDTH, 48)
 	wrap(autoHint)
