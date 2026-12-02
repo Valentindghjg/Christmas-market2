@@ -218,8 +218,12 @@ return function(ctx: any)
 		local plot = plotFolder(S.plotId)
 		local model = plot and plot:FindFirstChild("BreakArea")
 		check(model ~= nil and model:IsA("Model"), "BreakArea missing on S")
-		for _, name in { "Pad", "FireRing", "Embers", "Seat_1", "Seat_2", "Seat_3" } do
-			local part = (model :: Model):FindFirstChild(name)
+		local art = (model :: Model):GetAttribute("BreakArt") == true
+		local names = if art
+			then { "Embers", "ArtRoot" }
+			else { "Pad", "FireRing", "Embers", "Seat_1", "Seat_2", "Seat_3" }
+		for _, name in names do
+			local part = (model :: Model):FindFirstChild(name, true)
 			check(part ~= nil and part:IsA("BasePart"), "BreakArea." .. name .. " missing")
 		end
 		check(
@@ -228,9 +232,12 @@ return function(ctx: any)
 				and (model :: Model):GetAttribute("AreaRotation") == area.rotation,
 			"BreakArea attributes differ from the save's breakArea"
 		)
-		local pad = (model :: Model):FindFirstChild("Pad") :: BasePart
+		local spotPart = (model :: Model):FindFirstChild(if art then "ArtRoot" else "Pad", true) :: BasePart
 		local centre = worldPoint(S.plotId, { x = area.x, z = area.z })
-		check(flatDistance(pad.Position, centre) <= SPOT_TOLERANCE, "BreakArea.Pad is not at the saved spot")
+		check(
+			flatDistance(spotPart.Position, centre) <= SPOT_TOLERANCE,
+			"BreakArea." .. spotPart.Name .. " is not at the saved spot"
+		)
 		call("setStaffEnergy", { employeeId = "Cashier", energy = 21 })
 		local seat = worldPoint(S.plotId, Staff.restPoint(area, "Cashier"))
 		local resting = poll(function()

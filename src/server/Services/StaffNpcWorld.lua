@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local ArtPalette = require(Shared:WaitForChild("ArtPalette"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local NpcLook = require(Shared:WaitForChild("NpcLook"))
@@ -275,6 +276,68 @@ local function validArea(area: any): boolean
 		and area.z == area.z
 end
 
+-- Today's Part-made pad, ring, embers and seats (also the fallback when the art model is missing).
+local function buildProcedural(model: Model, at: (Point, number) -> Vector3, breakConfig: any, area: any): BasePart
+	local origin = { x = 0, z = 0 }
+	local side = breakConfig.HalfSize * 2
+	local pad = decor(
+		model,
+		"Pad",
+		Enum.PartType.Block,
+		Vector3.new(side, 0.1, side),
+		CFrame.new(at(origin, 0.05)),
+		"SnowShade"
+	)
+	pad.CanCollide = false
+	decor(
+		model,
+		"FireRing",
+		Enum.PartType.Cylinder,
+		Vector3.new(0.5, 3.2, 3.2),
+		CFrame.new(at(origin, 0.25)) * CFrame.Angles(0, 0, math.rad(90)),
+		"StoneGray"
+	)
+	local embers = decor(
+		model,
+		"Embers",
+		Enum.PartType.Block,
+		Vector3.new(1.2, 0.4, 1.2),
+		CFrame.new(at(origin, 0.45)),
+		"LightWarm"
+	)
+	embers.CanCollide = false
+	for index, log in ipairs(breakConfig.Logs) do
+		local lot = Staff.toLot(area, log)
+		local dx, dz = lot.x - area.x, lot.z - area.z
+		local turn = if math.abs(dx) < math.abs(dz) then CFrame.identity else CFrame.Angles(0, math.rad(90), 0)
+		decor(
+			model,
+			"Seat_" .. index,
+			Enum.PartType.Cylinder,
+			Vector3.new(4, 1, 1),
+			CFrame.new(at(log, 0.5)) * turn,
+			"BarkBrown"
+		)
+	end
+	model.PrimaryPart = pad
+	return embers
+end
+
+-- Fire and PointLight on the embers part (values as before the art model).
+local function lightEmbers(embers: BasePart)
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 5
+	fire.Color = paletteColor("LightWarm")
+	fire.SecondaryColor = paletteColor("RoofRed")
+	fire.Parent = embers
+	local light = Instance.new("PointLight")
+	light.Range = 12
+	light.Brightness = 1.2
+	light.Color = paletteColor("LightWarm")
+	light.Parent = embers
+end
+
 -- Rebuilds the plot's campfire break area at `area` {x, z, rotation}; nil removes it. The plot
 -- attributes BreakAreaX/Z/Rotation let the stocking preview keep trees out of it.
 function StaffNpcWorld.syncBreakArea(plotId: string, area: any)
@@ -304,58 +367,44 @@ function StaffNpcWorld.syncBreakArea(plotId: string, area: any)
 	model:SetAttribute("AreaX", area.x)
 	model:SetAttribute("AreaZ", area.z)
 	model:SetAttribute("AreaRotation", area.rotation)
-	local side = breakConfig.HalfSize * 2
-	local pad = decor(
-		model,
-		"Pad",
-		Enum.PartType.Block,
-		Vector3.new(side, 0.1, side),
-		CFrame.new(at(origin, 0.05)),
-		"SnowShade"
-	)
-	pad.CanCollide = false
-	decor(
-		model,
-		"FireRing",
-		Enum.PartType.Cylinder,
-		Vector3.new(0.5, 3.2, 3.2),
-		CFrame.new(at(origin, 0.25)) * CFrame.Angles(0, 0, math.rad(90)),
-		"StoneGray"
-	)
-	local embers = decor(
-		model,
-		"Embers",
-		Enum.PartType.Block,
-		Vector3.new(1.2, 0.4, 1.2),
-		CFrame.new(at(origin, 0.45)),
-		"LightWarm"
-	)
-	embers.CanCollide = false
-	local fire = Instance.new("Fire")
-	fire.Size = 3
-	fire.Heat = 5
-	fire.Color = paletteColor("LightWarm")
-	fire.SecondaryColor = paletteColor("RoofRed")
-	fire.Parent = embers
-	local light = Instance.new("PointLight")
-	light.Range = 12
-	light.Brightness = 1.2
-	light.Color = paletteColor("LightWarm")
-	light.Parent = embers
-	for index, log in ipairs(breakConfig.Logs) do
-		local lot = Staff.toLot(area, log)
-		local dx, dz = lot.x - area.x, lot.z - area.z
-		local turn = if math.abs(dx) < math.abs(dz) then CFrame.identity else CFrame.Angles(0, math.rad(90), 0)
-		decor(
-			model,
-			"Seat_" .. index,
-			Enum.PartType.Cylinder,
-			Vector3.new(4, 1, 1),
-			CFrame.new(at(log, 0.5)) * turn,
-			"BarkBrown"
-		)
+	local template = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), "Props/BreakCampfire")
+	local templateEmbers = template and template:FindFirstChild("Embers", true)
+	local templateRoot = template and template:FindFirstChild("ArtRoot", true)
+	local templateStool = templateRoot and templateRoot:FindFirstChild("Stool")
+	if
+		template
+		and templateEmbers
+		and templateEmbers:IsA("BasePart")
+		and templateRoot
+		and templateRoot:IsA("BasePart")
+		and templateStool
+		and templateStool:IsA("Attachment")
+	then
+		local art = ArtLibrary.prepareClone(template)
+		for _, child in art:GetChildren() do
+			child.Parent = model
+		end
+		art:Destroy()
+		local artRoot = model:FindFirstChild("ArtRoot", true) :: BasePart
+		local artEmbers = model:FindFirstChild("Embers", true) :: BasePart
+		local stool = (artRoot:FindFirstChild("Stool") :: Attachment).Position
+		local w = at(breakConfig.Logs[1], 0) - at(origin, 0)
+		local yaw = math.atan2(w.X, w.Z) - math.atan2(stool.X, stool.Z)
+		model.PrimaryPart = artRoot
+		model:PivotTo(CFrame.new(at(origin, 0)) * CFrame.Angles(0, yaw, 0))
+		for _, descendant in model:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				descendant.Anchored = true
+				descendant.CanTouch = false
+				descendant.CollisionGroup = STRUCTURE_GROUP
+			end
+		end
+		lightEmbers(artEmbers)
+		model:SetAttribute("BreakArt", true)
+	else
+		local embers = buildProcedural(model, at, breakConfig, area)
+		lightEmbers(embers)
 	end
-	model.PrimaryPart = pad
 	model.Parent = plot
 	plot:SetAttribute("BreakAreaX", area.x)
 	plot:SetAttribute("BreakAreaZ", area.z)
