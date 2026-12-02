@@ -60,6 +60,17 @@ One sheet `assets/ui/raw/icon_sheet_3.png`, 6×3 grid in this order: the 9 "Late
 
 Store art (not game UI; the owner uploads it to the Roblox page himself): `assets/store/store_icon.png` (512×512) and `assets/store/store_thumb_1.png` … `store_thumb_3.png` (1920×1080), own motifs, no text, never like the reference game.
 
+## Batch 4 (owner 2026-12-02): placement bar buttons
+One sheet `assets/ui/raw/icon_sheet_4.png`, 3×2 grid in table order (row by row), same chat and style prompt, no text, transparent background (PC-25, task CM2-PLACEICONS). Uses: the "Placing <tree>" bar (Rotate, Row, Return, the spacing stepper, Place) and Rotate in the break-area bar. Done reuses `status_done.png` (batch 2); the species icon in the bar's header reuses `tree_*.png` (batch 2); no new image for either.
+| File | Item prompt |
+|---|---|
+| `btn_rotate.png` | A chunky golden curved arrow going almost a full circle round, with a rounded arrow head |
+| `btn_row.png` | Three small fir trees standing in a straight row on a dotted line |
+| `btn_return.png` | A chunky cranberry-red curved back arrow (a U-turn pointing left) |
+| `btn_place.png` | A small fir tree with a short downward arrow above it, landing on a round patch of straw |
+| `btn_gap_less.png` | Two small fir trees close together with two small arrows pointing inward toward each other |
+| `btn_gap_more.png` | Two small fir trees far apart with two small arrows pointing outward away from each other |
+
 ## Later (new features, same chat)
 | File | Item prompt |
 |---|---|
