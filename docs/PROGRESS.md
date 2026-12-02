@@ -76,3 +76,10 @@ Archived 2026-12-02 (entries CM2-LMSTYLE-b, CM2-LMSTYLE-c, CM2-RC8FIX1, CM2-RC8)
 - Own decisions (implementer): `ART_FILL_RGB` local table, literal 24 and plain boxes in `adventBoardLayout`, outline colour set at creation, default grid alignment (minor details).
 - Studio: deferred (batch); desktop readings (incl. no `Skin` child on the art doors) and phones (PC-14) queued in "Studio-Test ausstehend", not run.
 - Bookkeeping: ticked, entry archived (`docs/archive/BACKLOG_DONE_2026-12-02_ADVART.md`), index row removed (67 rows), PROGRESS archived (LMSTYLE-b, LMSTYLE-c, RC8FIX1, RC8).
+
+## 2026-12-02 CM2-NET2 Netting machine models (MODEL, art lane, plan `docs/plans/CM2-NET2.md`; model commit see git log)
+- Models (original, cm2 kit): `Props/NettingMachineManual` 1068 tris / 5 MP, `Props/NettingMachineElectric` 1640 / 10, `Props/NettingRack` 712 / 4, `Props/TreeNet` 1400 / 2 (rack tier B, others A); attachments and named MeshParts per contract (MODEL_INTEGRATION "Netting machine art"); renders reviewed against the quality reference.
+- Evidence: `art.luau verify release.rbxlx` 72 integrated / 0 pending / 0 failed (modeler); reviewer `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1124/1124 rojo=ok (count unchanged, no code references the models).
+- Deviations (modeler): electric wall bases + arms, fins as 4 ribs, snow 0.2/0.12, manual handle bar y 1.64, three steel bands, TreeNet diamond faces; TreeNet strands 0.05 studs may read thin (check in the NET1 Studio test).
+- Planner Amendment 1 to `CM2-NET1.md` (squeeze + `Props/TreeNet`) committed with it; NET1 code still held until RC8 is published.
+- Studio: not run (art only; wiring and look check come with NET1/NET4). Backlog: NET2 stays open for (d), status line added, index row updated.
