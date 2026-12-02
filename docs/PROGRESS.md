@@ -90,3 +90,9 @@ Archived 2026-12-02 (entries CM2-SKINRETRY, CM2-45b, CM2-PLACEICONS, CM2-ADVTILE
 - Evidence: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1147/1147 rojo=ok (plan: delta 0, 1147); `ui_scan` 0 (implementer).
 - Studio (playtester, Rojo synced, 38705 B): smoke `steps=14 pass=14 fail=0`; step 87 PASS (start +1 AdventSnowman at activation, cash and reputation unchanged, AlreadyGranted, kept once across rejoin, end and start - 1 NotEligible).
 - Queue: the CM2-ONB6 trigger in "Studio-Test ausstehend" is now `welcomeGiftFirstJoin {at=1796587200}`. Backlog ticked, index row removed and renumbered (66 rows).
+
+## 2026-12-03 CM2-DECO2c Decor models batch c (String-Light Arch, Carousel Horse, Christmas Pyramid) (art lane, plan `docs/plans/CM2-DECO2c.md`; art commit `071c8e2`)
+- Models (original, cm2 kit, tier A): `Decor/MarketLightArch` 2188 tris / 9 MP (budget 2800), `Decor/MarketCarouselHorse` 1464 / 9 (2000), `Decor/MarketChristmasPyramid` 2320 / 10 (3200); bounds inside the envelopes, `ArtRoot` + `Collider_Body`, uploaded (ids in MODEL_INTEGRATION "Decor art (CM2-DECO2c)"); self-review 7/7; previews reviewed: starred arch, horse and three-tier pyramid read in `_front.png`. All 9 DECO2 models are done.
+- Deviations (modeler): arch garland balls stretched 2.3x, arch snow slabs 1.85, pyramid rotor blades r 1.4 and 2.4 long; arch `Collider_Body` is one solid box as the plan sets (blocks walking through; noted for DECO3).
+- Evidence: `art.luau verify release.rbxlx` 81 integrated / 0 pending / 0 failed (re-run by reviewer); `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1161/1161 rojo=ok; no `src/` or `tests/` file references the models.
+- Studio: deferred (batch); look check on a lot in DECO3's playtest, queued in "Studio-Test ausstehend". Backlog: DECO2a/2b/2c row status "all 9 models done", index updated.
