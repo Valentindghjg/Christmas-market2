@@ -80,3 +80,8 @@ Archived 2026-12-02 (entries CM2-UIOPEN, CM2-UIREF-HUD, CM2-SAVESTAT, CM2-UIREF-
 - Code: new `src/client/Effects.lua` (SoundGroup `Effects`, throttled `play`); profile field `effectsVolume` (no `SaveProfile.VERSION` bump); `Settings.SetEffectsVolume` through `PlayerSettingsService` (validated, own rate-limit bucket 6 per 30 s, busy guard, one write per change, reply `{effectsVolume}`); the Music panel became "Sound" with a Music and an Effects row; triggers Click, Error, Notice, Cash wired.
 - Checks: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1023/1023 rojo=ok (1013 + 10 as planned). `tests/tools/ui_scan.luau` 9 hits, all pre-existing (Color3.new in UiKit x5, SupplierTab.lua:177/:313, UiController.client.lua:158/:175; same 9 without the G18 UiKit change), none from G18; acceptance "0 hits" is not met by G18's diff and goes to a small follow-up.
 - Studio: deferred (batch), BLOCKED (Rojo not syncing in the reopened place, PC-23; viewport 1x1, PC-22); steps 1-8 queued in "Studio-Test ausstehend". Not run.
+
+## 2026-12-02 CM2-UISCAN Clear the 9 pre-existing `ui_scan` hits (tier S, plan `docs/plans/CM2-UISCAN.md`)
+- Theme constants only, no visual change: `UiTheme.Colors.ArtTint` {255,255,255} (UiKit loop makes it Color3.fromRGB, equal to Color3.new(1,1,1); 5 UiKit sites), `TextSize.GoalMin` 10, SupplierTab uses `TextSize.Title` 22 and `.Body` 15, new `UiKit.hitArea` reproduces the old `signTap` properties (UiController keeps its ZIndex line).
+- Checks: `lune run tests/tools/ui_scan.luau` 0 hits; `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1023/1023 rojo=ok.
+- Studio: not run (no visual change, no playtest required by the entry).

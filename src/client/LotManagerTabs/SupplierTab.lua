@@ -174,7 +174,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	recommendButton.TextScaled = true
 	local recommendLimit = Instance.new("UITextSizeConstraint")
 	recommendLimit.MinTextSize = INFO_TEXT_MIN
-	recommendLimit.MaxTextSize = 22
+	recommendLimit.MaxTextSize = UiTheme.TextSize.Title
 	recommendLimit.Parent = recommendButton
 
 	-- One card per species with a row per size.
@@ -310,7 +310,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	infoText.TextYAlignment = Enum.TextYAlignment.Top
 	local infoLimit = Instance.new("UITextSizeConstraint")
 	infoLimit.MinTextSize = INFO_TEXT_MIN
-	infoLimit.MaxTextSize = 15
+	infoLimit.MaxTextSize = UiTheme.TextSize.Body
 	infoLimit.Parent = infoText
 
 	local function place(item: GuiObject, placed: UiTheme.Box)

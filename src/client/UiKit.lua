@@ -1108,12 +1108,8 @@ local function layoutIcon(target: GuiObject)
 		badge.Size = UDim2.fromOffset(occupied, occupied)
 		local back = badgeBack(badge, badgeColor)
 		back.Visible = not isArt
-		local icon = iconImage(
-			badge,
-			if isArt then occupied else size - 4,
-			content,
-			if isArt then Color3.new(1, 1, 1) else iconColor
-		)
+		local icon =
+			iconImage(badge, if isArt then occupied else size - 4, content, if isArt then colors.ArtTint else iconColor)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		holder = badge
@@ -1122,7 +1118,7 @@ local function layoutIcon(target: GuiObject)
 		if strayBadge then
 			strayBadge:Destroy()
 		end
-		holder = iconImage(target, size, content, if isArt then Color3.new(1, 1, 1) else iconColor)
+		holder = iconImage(target, size, content, if isArt then colors.ArtTint else iconColor)
 	end
 	if centered then
 		holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1216,7 +1212,7 @@ local function applyArtImage(target: TextButton)
 		image.Parent = target
 	end
 	image.Image = content
-	image.ImageColor3 = Color3.new(1, 1, 1)
+	image.ImageColor3 = colors.ArtTint
 	setTextShown(target, false)
 end
 
@@ -1269,7 +1265,7 @@ local function applyCornerArt(target: GuiObject)
 		image.Interactable = false
 		image.Parent = target
 	end
-	image.ImageColor3 = Color3.new(1, 1, 1)
+	image.ImageColor3 = colors.ArtTint
 	image.Image = content
 end
 
@@ -1348,7 +1344,7 @@ function UiKit.iconBadge(
 				badge,
 				if isArt then px else px - 10,
 				content,
-				if isArt then Color3.new(1, 1, 1) else colors[iconColor or "Cream"] or colors.Cream
+				if isArt then colors.ArtTint else colors[iconColor or "Cream"] or colors.Cream
 			)
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.5)
@@ -2272,6 +2268,18 @@ function UiKit.label(parent: Instance, name: string, text: string, textSize: num
 	end
 	value.Parent = parent
 	return value
+end
+
+function UiKit.hitArea(parent: Instance, name: string): TextButton
+	local area = Instance.new("TextButton")
+	area.Name = name
+	area.Text = ""
+	area.BackgroundTransparency = 1
+	area.BorderSizePixel = 0
+	area.AutoButtonColor = false
+	area.Size = UDim2.fromScale(1, 1)
+	area.Parent = parent
+	return area
 end
 
 function UiKit.button(parent: Instance, name: string, text: string, color: Color3, textSize: number?): TextButton

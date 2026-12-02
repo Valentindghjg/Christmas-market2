@@ -244,6 +244,8 @@ UiTheme.Colors = {
 	Pine = { 63, 107, 78 },
 	PineTint = { 220, 235, 221 },
 	Snow = { 255, 255, 255 },
+	-- Untinted image colour for art icons (CM2-UISCAN).
+	ArtTint = { 255, 255, 255 },
 } :: { [string]: { number } }
 
 -- CM2-VIBE4c: FredokaOne for Title and Body, Builder Sans SemiBold for the light role.
@@ -254,7 +256,9 @@ UiTheme.Fonts = {
 	Body = { family = FREDOKA, weight = "Regular" },
 	Light = { family = BUILDER, weight = "SemiBold" },
 } :: { [string]: { family: string, weight: string } }
-UiTheme.TextSize = { Title = 22, Body = 15, Small = 13, Chip = 16, Input = 16, Arrow = 36, WorldArrow = 40 }
+UiTheme.TextSize =
+	{ Title = 22, Body = 15, Small = 13, Chip = 16, Input = 16, Arrow = 36, WorldArrow = 40, GoalMin = 10 }
+
 UiTheme.MinTouch = 44
 UiTheme.CornerRadius = { Button = 12, Row = 12, Panel = 14 }
 

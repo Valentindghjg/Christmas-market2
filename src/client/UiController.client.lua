@@ -150,15 +150,8 @@ end
 local detailStatus = statusLine(details, "DetailStatus", "")
 
 -- A tap anywhere on the pills opens the details.
-local signTap = Instance.new("TextButton")
-signTap.Name = "SignTap"
-signTap.Text = ""
-signTap.BackgroundTransparency = 1
-signTap.BorderSizePixel = 0
-signTap.AutoButtonColor = false
-signTap.Size = UDim2.fromScale(1, 1)
+local signTap = UiKit.hitArea(hud, "SignTap")
 signTap.ZIndex = UiTheme.Skin.z.icon + 1
-signTap.Parent = hud
 
 -- The one goal (CM2-KID2) sits in the toast row; the toast covers it while shown.
 local GOAL_BADGE = 28
@@ -172,7 +165,7 @@ goalSlot.Visible = false
 local goalSize = Instance.new("UITextSizeConstraint")
 goalSize.Name = "GoalSize"
 goalSize.MaxTextSize = UiTheme.TextSize.Body
-goalSize.MinTextSize = 10
+goalSize.MinTextSize = UiTheme.TextSize.GoalMin
 goalSize.Parent = goalSlot
 local goalInset = Instance.new("UIPadding")
 goalInset.Name = "GoalInset"
