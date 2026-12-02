@@ -2,8 +2,10 @@
 -- CM2-VIBE4c, CM2-UISKIN: preloads the UI v2 skin images and tells which ones are usable. Each piece is
 -- preloaded through its own unparented ImageLabel; a piece is ready only after ContentProvider:PreloadAsync
 -- reported Success for it. A round waits at most attemptTimeout seconds; pieces still not ready are retried
--- up to maxAttempts rounds (SkinPreload.Defaults), then the preload settles. Until a piece is ready (or for
--- ever, if it failed, its id is 0 or UiAssets.Enabled is false) every control keeps its flat code look.
+-- up to maxAttempts rounds (SkinPreload.Defaults), then the fast phase is over (settled). CM2-SKINRETRY: failed
+-- pieces keep being retried in the background (capped backoff, slow rounds) until they load, and the open UI
+-- swaps to the art through the listeners. Until a piece is ready (or for ever, if its id is 0 or
+-- UiAssets.Enabled is false) every control keeps its flat code look.
 -- CM2-UIREF-ICONSb: a skin name that UiTheme.ArtSkins maps shows the owner's illustrated art piece once the art
 -- is ready, the v2 piece until then, the flat code look until either is (content, piece, isArt, ready).
 -- Live state only through report() in this client instance (StudioUiHook "skins"); a require from another
@@ -33,28 +35,22 @@ end
 
 local state = SkinPreload.new(listedNames())
 local started = false
-local warned = false
-local listeners: { () -> () } = {}
+local listeners: { [number]: () -> () } = {}
+local nextListenerId = 0
+local roundActive = false
+local pendingThread: thread? = nil
+local forceSoon = false
 
-local function fire(clear: boolean)
-	local current = listeners
-	if clear then
-		listeners = {}
-	end
-	for _, listener in ipairs(current) do
+local FORCE_DELAY = 5
+
+local function fire()
+	for _, listener in pairs(listeners) do
 		task.spawn(listener)
 	end
 end
 
 local function warnFailures()
-	if warned or not RunService:IsStudio() then
-		return
-	end
 	local summary = SkinPreload.report(state)
-	if #summary.failed == 0 then
-		return
-	end
-	warned = true
 	local pairsList: { string } = {}
 	for index, name in ipairs(summary.failed) do
 		if index > WARN_LIST_LIMIT then
@@ -69,18 +65,13 @@ local function warnFailures()
 	end
 	warn(
 		string.format(
-			"[UiSkins] %d of %d skin pieces failed after %d attempts, flat look: %s",
+			"[UiSkins] %d of %d skin pieces failed after %d attempts, flat look, retrying in the background: %s",
 			#summary.failed,
 			summary.total,
 			summary.round,
 			list
 		)
 	)
-end
-
-local function settle()
-	fire(true)
-	warnFailures()
 end
 
 local function preloadOne(name: string, content: string, round: number)
@@ -104,6 +95,62 @@ local function preloadOne(name: string, content: string, round: number)
 	end)
 end
 
+local runRound: () -> ()
+
+local function schedule(delay: number)
+	if pendingThread ~= nil then
+		task.cancel(pendingThread)
+	end
+	pendingThread = task.delay(delay, runRound)
+end
+
+-- One preload round: requests the pieces not ready yet, waits for the answers (at most the phase timeout),
+-- closes the round and schedules the next one while pieces are missing.
+function runRound()
+	pendingThread = nil
+	local names = SkinPreload.beginRound(state)
+	if #names == 0 then
+		return
+	end
+	roundActive = true
+	local round = state.round
+	for _, name in ipairs(names) do
+		local content = UiAssets.content(name)
+		if content ~= nil then
+			preloadOne(name, content, round)
+		end
+	end
+	local deadline = os.clock() + SkinPreload.roundTimeout(state)
+	while not SkinPreload.roundComplete(state) and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	local wasSlow = state.round > state.config.maxAttempts
+	local delay = SkinPreload.endRound(state)
+	local newly = SkinPreload.takeNewlyReady(state)
+	roundActive = false
+	local studio = RunService:IsStudio()
+	if studio and SkinPreload.shouldWarn(state) then
+		warnFailures()
+	end
+	if not wasSlow or newly > 0 then
+		fire()
+	end
+	if delay == nil then
+		if studio and wasSlow then
+			print(
+				string.format(
+					"[UiSkins] all %d skin pieces loaded after %d rounds (background retry)",
+					#state.names,
+					state.round
+				)
+			)
+		end
+		return
+	end
+	schedule(if forceSoon then FORCE_DELAY else delay)
+	forceSoon = false
+end
+
 -- Starts the preload once; later calls do nothing.
 function UiSkins.start()
 	if started then
@@ -111,35 +158,29 @@ function UiSkins.start()
 	end
 	started = true
 	if state.settled then
-		settle()
+		fire()
 		return
 	end
-	task.spawn(function()
-		while true do
-			local names = SkinPreload.beginRound(state)
-			if #names == 0 then
-				return
-			end
-			local round = state.round
-			for _, name in ipairs(names) do
-				local content = UiAssets.content(name)
-				if content ~= nil then
-					preloadOne(name, content, round)
-				end
-			end
-			local deadline = os.clock() + state.config.attemptTimeout
-			while not SkinPreload.roundComplete(state) and os.clock() < deadline do
-				task.wait(0.1)
-			end
-			local delay = SkinPreload.endRound(state)
-			if delay == nil then
-				settle()
-				return
-			end
-			fire(false)
-			task.wait(delay)
-		end
-	end)
+	task.spawn(runRound)
+end
+
+-- Studio test hook (StudioUiHook "skinsretry"): marks every loaded piece failed, fires the listeners (flat
+-- look) and retries after FORCE_DELAY seconds.
+function UiSkins.studioForceRetry(): { [string]: any }
+	if not RunService:IsStudio() then
+		return { ok = false, errorCode = "NotStudio" }
+	end
+	if not started then
+		return { ok = false, errorCode = "NotReady" }
+	end
+	local count = SkinPreload.forceFail(state, "Forced")
+	fire()
+	if roundActive then
+		forceSoon = true
+	else
+		schedule(FORCE_DELAY)
+	end
+	return { ok = true, failed = count }
 end
 
 local MAX_CHAIN = 4
@@ -191,14 +232,19 @@ function UiSkins.isArt(name: string): boolean
 	return resolved(name) ~= name
 end
 
--- fn runs after every preload round (at most maxAttempts times) until the preload settles; at once if it
--- already has.
-function UiSkins.onReady(fn: () -> ())
+-- fn runs after every fast-phase round, after every slow-phase round in which a piece loaded, and when the
+-- Studio force hook fires; at once if the fast phase is already over. It stays registered until owner is
+-- destroyed.
+function UiSkins.onReady(fn: () -> (), owner: Instance)
+	nextListenerId += 1
+	local id = nextListenerId
+	listeners[id] = fn
+	owner.Destroying:Once(function()
+		listeners[id] = nil
+	end)
 	if state.settled then
 		task.spawn(fn)
-		return
 	end
-	table.insert(listeners, fn)
 end
 
 function UiSkins.isSettled(): boolean

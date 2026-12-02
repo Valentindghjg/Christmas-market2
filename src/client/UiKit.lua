@@ -691,14 +691,13 @@ local function skinWith(target: GuiObject, piece: string?, tint: Color3?, outlin
 	value.tint = tint
 	value.outline = outline
 	applySkin(target, value)
-	if piece and not UiSkins.ready(piece) and not value.waiting then
+	if piece and not value.waiting then
 		value.waiting = true
 		UiSkins.onReady(function()
-			value.waiting = not UiSkins.isSettled()
 			if target.Parent ~= nil then
 				applySkin(target, value)
 			end
-		end)
+		end, target)
 	end
 end
 
@@ -1153,7 +1152,7 @@ local function bindIcon(target: GuiObject)
 		if target.Parent ~= nil then
 			layoutIcon(target)
 		end
-	end)
+	end, target)
 end
 
 -- Puts a tinted image icon on a text control without ever replacing its text. placement "left" puts it before the
@@ -1230,7 +1229,7 @@ function UiKit.setArtImage(target: TextButton, name: string)
 			if target.Parent ~= nil then
 				applyArtImage(target)
 			end
-		end)
+		end, target)
 	end
 	applyArtImage(target)
 end
@@ -1283,7 +1282,7 @@ function UiKit.setCornerArt(target: GuiObject, name: string)
 			if target.Parent ~= nil then
 				applyCornerArt(target)
 			end
-		end)
+		end, target)
 	end
 	applyCornerArt(target)
 end
@@ -1355,7 +1354,7 @@ function UiKit.iconBadge(
 		end
 	end
 	build()
-	UiSkins.onReady(build)
+	UiSkins.onReady(build, badge)
 	return badge
 end
 
@@ -1515,7 +1514,7 @@ function UiKit.snowCap(target: GuiObject, height: number, overhang: number?)
 			if cap.Parent ~= nil then
 				relayout()
 			end
-		end)
+		end, target)
 	end
 	relayout()
 end
@@ -1645,7 +1644,7 @@ function UiKit.festive(frame: GuiObject, opts: FestiveOptions?)
 		if frame.Parent ~= nil then
 			layout()
 		end
-	end)
+	end, frame)
 end
 
 -- Title plaque -----------------------------------------------------------------------------------
@@ -1883,7 +1882,7 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 	title:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	title:GetPropertyChangedSignal("TextSize"):Connect(refresh)
 	title:GetPropertyChangedSignal("FontFace"):Connect(refresh)
-	UiSkins.onReady(refresh)
+	UiSkins.onReady(refresh, title)
 	watchCompact(title, refresh)
 	local host = title.Parent
 	if host and host:IsA("GuiObject") then
@@ -1989,7 +1988,7 @@ function UiKit.cornerClose(button: TextButton)
 		end
 		current = current.Parent
 	end
-	UiSkins.onReady(schedule)
+	UiSkins.onReady(schedule, button)
 	watchCompact(button, schedule)
 end
 
@@ -2157,7 +2156,7 @@ function UiKit.window(frame: Frame, options: { dim: boolean?, garland: boolean? 
 		if frame.Parent ~= nil then
 			applyShadowSkin()
 		end
-	end)
+	end, frame)
 	UiKit.festive(frame, { garland = options == nil or options.garland ~= false })
 
 	local function show(animate: boolean)
@@ -2727,6 +2726,8 @@ local function studioHook(action: string, path: string, state: string?): { [stri
 		return probe(path)
 	elseif action == "skins" then
 		return UiSkins.report()
+	elseif action == "skinsretry" then
+		return UiSkins.studioForceRetry()
 	elseif action == "openmanager" or action == "usecomputer" or action == "trail" or action == "firstsale" then
 		local run = studioActions[action]
 		if not run then
@@ -3159,7 +3160,7 @@ local function applyTileArt(button: TextButton)
 		tileArtBound[button] = true
 		UiSkins.onReady(function()
 			applyTileArt(button)
-		end)
+		end, button)
 	end
 end
 

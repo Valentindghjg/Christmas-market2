@@ -95,7 +95,7 @@ M. Friends test (live, 2–5 players): docs/archive/FRIENDS_TEST.md (CM2-47a).
 - The script, the hook module (`src/server/Services/StudioTestService.lua`) and the unit tests live only in the Studio project; the publish build excludes them (section 6).
 - Proximity prompts only appear when the target is on screen: before pressing E, place the character and point the camera at the pickup tree or car.
 - Known limit: the Play viewport captured black in `screen_capture`, so world checks are numeric (instance paths, positions, bounding boxes) rather than visual.
-- UI skins (CM2-UISKIN): read the client preload only through `Players.LocalPlayer.StudioUiHook:Invoke("skins", "")`. It returns `done, round, total, ready, pending, failed, reasons`. A `require` of `UiSkins` from `execute_luau` is a fresh copy and reports round 0.
+- UI skins (CM2-UISKIN): read the client preload only through `Players.LocalPlayer.StudioUiHook:Invoke("skins", "")`. It returns `done, complete, round, total, ready, pending, failed, reasons`. `Invoke("skinsretry", "")` (Studio only, CM2-SKINRETRY) marks the loaded pieces failed and retries after 5 s. A `require` of `UiSkins` from `execute_luau` is a fresh copy and reports round 0.
 - Tutorial trail and first-sale burst (CM2-ONB3B): `StudioUiHook:Invoke("trail", "")` returns `ok, enabled, target, worldArrow` (the trail beside the world arrow); `Invoke("firstsale", "<amount>")` (default 25) plays the burst and the cash roll on the shown cash and returns `ok, rolling, pieces` (`NoSave` without a shown cash).
 
 ## 4. Nonfunctional budgets (initial targets, subject to Studio measurement)
