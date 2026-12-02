@@ -57,6 +57,7 @@ type Session = {
 	placeCount: number,
 	placeValid: boolean,
 	compact: boolean,
+	keyCapFits: boolean,
 	storeTarget: Model?,
 	connections: { RBXScriptConnection },
 	gui: ScreenGui,
@@ -418,7 +419,8 @@ local function render(current: Session)
 		end)
 	end
 	setButton(buttons.Rotate, UiKit.localized("stockingRotate"))
-	current.keyCap.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	current.keyCap.Visible = current.keyCapFits
+		and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	local rowOn = current.rowOn
 	setButton(buttons.Row, UiKit.localized(if rowOn then "stockingRowOn" else "stockingRowOff"))
 	restyle(buttons.Row, tostring(rowOn), function()
@@ -647,8 +649,12 @@ local function buildBar(current: Session)
 	end
 	UiKit.setIcon(current.buttons.Place, "place", "left")
 	-- The key cap sits over Rotate's corner as a sibling: the icon padding on Rotate would shift a child.
-	local keyCap =
-		UiKit.label(frame, "KeyCap", UserInputService:GetStringForKeyCode(Enum.KeyCode.R), UiTheme.TextSize.Small)
+	local keyCap = UiKit.label(
+		frame,
+		"KeyCap",
+		UserInputService:GetStringForKeyCode(Enum.KeyCode.R),
+		UiTheme.StockingKeyCap.textSize
+	)
 	keyCap.AutoLocalize = false
 	keyCap.ZIndex = 3
 	keyCap.BackgroundColor3 = UiKit.Colors.ListWell
@@ -681,17 +687,15 @@ local function buildBar(current: Session)
 			local layout = UiTheme.stockingBarLayout(m)
 			local controls = layout.controls
 			placeBox(frame, layout.frame)
+			placeBox(header, layout.header)
 			placeBox(reason, layout.reason)
-			if m.compact then
-				waiting.Visible = false
-				placeBox(header, layout.header)
-				UiKit.clearIcon(reason)
-			else
-				local box = layout.header
-				placeBox(header, { x = box.x, y = box.y, w = box.w - 168, h = box.h })
-				placeBox(waiting, { x = box.x + box.w - 160, y = box.y, w = 160, h = box.h })
+			if layout.waiting then
+				placeBox(waiting, layout.waiting)
 				waiting.Visible = true
 				UiKit.setIcon(reason, "info", "left")
+			else
+				waiting.Visible = false
+				UiKit.clearIcon(reason)
 			end
 			for id, button in pairs(current.buttons) do
 				local box = controls[id]
@@ -703,8 +707,11 @@ local function buildBar(current: Session)
 			placeWell(current.sizeWell, controls.SizeSmall, controls.SizeLarge)
 			placeWell(current.gapWell, controls.GapDown, controls.GapUp)
 			local cap = current.keyCap
-			cap.Position = UDim2.fromOffset(controls.Rotate.x + controls.Rotate.w - 22, controls.Rotate.y + 4)
-			cap.Size = UDim2.fromOffset(18, 18)
+			current.keyCapFits = layout.keyCap ~= nil
+			if layout.keyCap then
+				placeBox(cap, layout.keyCap)
+			end
+			cap.Visible = current.keyCapFits and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		end)
 	)
 end
@@ -771,6 +778,7 @@ local function start(prompt: ProximityPrompt)
 		placeCount = 0,
 		placeValid = false,
 		compact = false,
+		keyCapFits = false,
 		storeTarget = nil,
 		connections = {},
 		gui = gui,

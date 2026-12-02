@@ -1060,7 +1060,7 @@ local function layoutIcon(target: GuiObject)
 		baseTop = target:GetAttribute("IconBaseTop") :: number
 	end
 	if placement == "top" then
-		pad.PaddingLeft = UDim.new(0, baseLeft)
+		pad.PaddingLeft = UDim.new(0, if own then 0 else baseLeft)
 		pad.PaddingTop = UDim.new(0, baseTop + occupied + 6)
 	else
 		pad.PaddingTop = UDim.new(0, baseTop)

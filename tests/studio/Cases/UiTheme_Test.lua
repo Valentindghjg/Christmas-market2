@@ -580,11 +580,99 @@ return function(t)
 		local pc = UiTheme.stockingBarLayout(UiTheme.metrics(1920, 1022))
 		expect.falsy(pc.twoRows)
 		expect.equal(pc.header.h, 22)
-		expect.equal(pc.reason.h, 18)
+		expect.equal(pc.reason.h, 20)
 		local regular = UiTheme.stockingBarLayout(UiTheme.metrics(720, 520))
 		expect.truthy(regular.twoRows)
 		expect.equal(regular.controls.SizeSmall.y, 52)
-		expect.equal(regular.reason.h, 16)
+		expect.equal(regular.reason.h, 20)
+	end)
+
+	-- CM2-PLACEBAR: sizes the placement bar tests run at (desktop, tablet, wide phone, every phone).
+	local function placeBarSizes(): { { number } }
+		local sizes = { { 1568, 730 }, { 1024, 710 }, { 960, 542 }, { 720, 520 }, { 1920, 1022 }, { 844, 390 } }
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, size)
+		end
+		return sizes
+	end
+
+	t.test("placement bar text clears the garland (CM2-PLACEBAR)", function()
+		for _, size in ipairs(placeBarSizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local bar = UiTheme.stockingBarLayout(m)
+			local label = `{size[1]}x{size[2]}`
+			local garland = UiTheme.festiveGarlandBox(bar.frame.w, m.compact)
+			expect.equal(bar.garland.x, garland.x, label)
+			expect.equal(bar.garland.y, garland.y, label)
+			expect.equal(bar.garland.w, garland.w, label)
+			expect.equal(bar.garland.h, garland.h, label)
+			expect.truthy(bar.reason.y >= garland.y + garland.h, label)
+			expect.truthy(bar.reason.y >= 0, label)
+			expect.truthy(bar.reason.y + bar.reason.h <= bar.controls.SizeSmall.y, label)
+			if m.compact then
+				expect.equal(bar.waiting, nil, label)
+				expect.truthy(bar.header.y >= garland.y + garland.h, label)
+			else
+				local waiting = bar.waiting :: UiTheme.Box
+				expect.truthy(waiting ~= nil, label)
+				expect.truthy(waiting.y >= garland.y + garland.h, label)
+				expect.falsy(UiTheme.overlaps(bar.reason, waiting), label)
+				expect.truthy(UiTheme.inside(bar.reason, bar.frame.w, bar.frame.h), label)
+				expect.truthy(UiTheme.inside(waiting, bar.frame.w, bar.frame.h), label)
+				expect.truthy(waiting.y + waiting.h <= bar.controls.SizeSmall.y, label)
+			end
+		end
+	end)
+
+	t.test("placement bar title fits its plaque (CM2-PLACEBAR)", function()
+		local GameConfig = require(Shared:WaitForChild("GameConfig"))
+		local longest = ""
+		for _, tree in pairs(GameConfig.Trees) do
+			if #tree.displayName > #longest then
+				longest = tree.displayName
+			end
+		end
+		local text = "Placing " .. longest
+		local est = math.ceil(#text * UiTheme.TextSize.Body * 0.62)
+		local F, I = UiTheme.Festive, UiTheme.Icon
+		for _, size in ipairs(placeBarSizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local bar = UiTheme.stockingBarLayout(m)
+			local label = `{size[1]}x{size[2]}`
+			if m.compact then
+				expect.truthy(
+					bar.header.w >= est + 2 * F.plaquePad + I.leftCompact + I.gapCompact + F.plaqueSlack,
+					label
+				)
+				expect.truthy(bar.header.h >= UiTheme.TextSize.Body + 2, label)
+			else
+				local width = UiTheme.plaqueWidth(est, I.left + I.gap, bar.frame.w)
+				expect.equal(width, est + 2 * F.plaquePad + I.left + I.gap + F.plaqueSlack, label)
+				expect.truthy(16 + width <= bar.frame.w, label)
+			end
+		end
+	end)
+
+	t.test("Rotate key cap clears the Rotate icon (CM2-PLACEBAR)", function()
+		for _, size in ipairs(placeBarSizes()) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local bar = UiTheme.stockingBarLayout(m)
+			local label = `{size[1]}x{size[2]}`
+			for _, id in ipairs({ "Rotate", "Row", "Store", "Done" }) do
+				local control = bar.controls[id]
+				expect.truthy(UiTheme.contains(control, UiTheme.topIconBox(control), 0), `{label} {id}`)
+			end
+			local rotate = bar.controls.Rotate
+			expect.equal(bar.keyCap ~= nil, rotate.w >= 50, label)
+			if bar.keyCap then
+				expect.falsy(UiTheme.overlaps(bar.keyCap, UiTheme.topIconBox(rotate)), label)
+				expect.truthy(UiTheme.contains(rotate, bar.keyCap, 0), label)
+			end
+		end
+		for _, size in ipairs({ { 1568, 730 }, { 1024, 710 }, { 844, 390 } }) do
+			expect.truthy(UiTheme.stockingBarLayout(UiTheme.metrics(size[1], size[2])).keyCap ~= nil, `{size[1]}`)
+		end
+		expect.equal(UiTheme.stockingBarLayout(UiTheme.metrics(667, 317)).keyCap, nil)
 	end)
 
 	t.test("Pricing card fits the page and keeps 44 px controls (CM2-UVF12)", function()

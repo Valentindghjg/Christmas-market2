@@ -196,6 +196,9 @@ export type StockingBarLayout = {
 	frame: Box,
 	header: Box,
 	reason: Box,
+	waiting: Box?,
+	garland: Box,
+	keyCap: Box?,
 	controls: { [string]: Box },
 	twoRows: boolean,
 }
@@ -1839,6 +1842,40 @@ local function clampedBox(x: number, y: number, w: number, h: number): Box
 	return { x = math.max(0, x), y = math.max(0, y), w = math.max(0, w), h = math.max(0, h) }
 end
 
+-- CM2-PLACEBAR: the festive garland's box inside a window of width `frameW` without UIPadding. Keep in step
+-- with `UiKit.festive` (ring, outset, garland height and their compact scaling).
+function UiTheme.festiveGarlandBox(frameW: number, compact: boolean): Box
+	local F = UiTheme.Festive
+	local k = if compact then UiTheme.Skin.compactDecor else 1
+	local side = if compact then F.outsetCompact else F.outset
+	local ring = F.ring * k
+	return box(ring - side, ring - side - 2, frameW + 2 * side - 2 * ring, F.garlandHeight * k)
+end
+
+-- CM2-PLACEBAR: the "top" placed icon inside `control`, centred horizontally, 3 px below the top edge.
+function UiTheme.topIconBox(control: Box): Box
+	return {
+		x = control.x + (control.w - UiTheme.Icon.top) / 2,
+		y = control.y + 3,
+		w = UiTheme.Icon.top,
+		h = UiTheme.Icon.top,
+	}
+end
+
+-- CM2-PLACEBAR (PROVISIONAL; 12 = HUD text floor): the key cap on the Rotate button.
+UiTheme.StockingKeyCap = { size = 14, inset = 15, top = 3, textSize = 12 }
+
+-- CM2-PLACEBAR: the key cap's box inside the placement bar, or nil where it would touch the Rotate icon.
+function UiTheme.stockingKeyCap(rotate: Box): Box?
+	local K = UiTheme.StockingKeyCap
+	local cap = box(rotate.x + rotate.w - K.inset, rotate.y + K.top, K.size, K.size)
+	local icon = UiTheme.topIconBox(rotate)
+	if cap.x >= icon.x + icon.w + 1 then
+		return cap
+	end
+	return nil
+end
+
 function UiTheme.stockingBarLayout(m: Metrics): StockingBarLayout
 	local controls: { [string]: Box } = {}
 	-- Place spans two cells (2 units + one gap).
@@ -1862,16 +1899,21 @@ function UiTheme.stockingBarLayout(m: Metrics): StockingBarLayout
 				w,
 				110
 			),
-			header = clampedBox(8, 8, w - 16, 22),
-			reason = clampedBox(8, 32, w - 16, 18),
+			header = clampedBox(8, 0, w - 16, 22),
+			reason = clampedBox(8, 30, w - 184, 20),
+			waiting = clampedBox(w - 168, 30, 160, 20),
+			garland = UiTheme.festiveGarlandBox(w, false),
+			keyCap = UiTheme.stockingKeyCap(controls.Rotate),
 			controls = controls,
 			twoRows = false,
 		}
 	end
 	local w = if m.compact then math.floor(0.5 * m.width) else regularWidth
 	local unit = math.floor((w - 2 * STOCKING_PADDING - 5 * STOCKING_GAP) / 6)
-	row(STOCKING_TOP_ROW, if m.compact then 58 else 52, unit)
-	row(STOCKING_BOTTOM_ROW, if m.compact then 106 else 102, unit)
+	-- CM2-PLACEBAR: rows at 60/108 on compact so the reason (y 28..58) clears the first row; the title and
+	-- reason sit below the garland (the desktop header row overlaps it on purpose: the plaque straddles the edge).
+	row(STOCKING_TOP_ROW, if m.compact then 60 else 52, unit)
+	row(STOCKING_BOTTOM_ROW, if m.compact then 108 else 102, unit)
 	local x: number
 	if m.compact then
 		-- The bar ends left of the pill stack and starts right of the tile column.
@@ -1883,8 +1925,11 @@ function UiTheme.stockingBarLayout(m: Metrics): StockingBarLayout
 	end
 	return {
 		frame = clampedBox(x, m.height - m.margin - 154 - (if m.compact then 0 else STOCKING_DESKTOP_LIFT), w, 154),
-		header = if m.compact then clampedBox(8, 4, w - 16, 18) else clampedBox(8, 8, w - 16, 20),
-		reason = if m.compact then clampedBox(8, 24, w - 16, 32) else clampedBox(8, 30, w - 16, 16),
+		header = if m.compact then clampedBox(8, 10, w - 16, 18) else clampedBox(8, 0, w - 16, 22),
+		reason = if m.compact then clampedBox(8, 28, w - 16, 30) else clampedBox(8, 30, w - 184, 20),
+		waiting = if m.compact then nil else clampedBox(w - 168, 30, 160, 20),
+		garland = UiTheme.festiveGarlandBox(w, m.compact),
+		keyCap = UiTheme.stockingKeyCap(controls.Rotate),
 		controls = controls,
 		twoRows = true,
 	}
