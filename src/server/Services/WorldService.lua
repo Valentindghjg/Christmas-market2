@@ -636,6 +636,7 @@ end
 
 -- CM2-KID2: the lot computer at the HQ's `Computer` attachment. The client enables the prompt for the
 -- owner and the team only (LotComputer.client.lua).
+-- CM2-RC8FIX1: the spot takes the HQ pivot's rotation, so mirrored lots match (soak 03b).
 local function addComputer(plot: Model, model: Model)
 	local anchor = model:FindFirstChild("Computer", true)
 	local at = if anchor and anchor:IsA("Attachment")
@@ -643,6 +644,7 @@ local function addComputer(plot: Model, model: Model)
 		else model:GetPivot().Position + Vector3.new(0, 3, 0)
 	local spot =
 		part(model, "ComputerSpot", Vector3.new(1, 1, 1), at, paletteColor("SnowWhite"), Enum.Material.SmoothPlastic)
+	spot.CFrame = model:GetPivot().Rotation + at
 	spot.Transparency = 1
 	spot.CanCollide = false
 	spot.CanQuery = false

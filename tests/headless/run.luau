@@ -322,6 +322,23 @@ do
 		warn("[FAIL] client > no Layout tile, key L kept (CM2-NOLAYOUT) | " .. tostring(err))
 	end
 end
+-- CM2-RC8FIX1: the lot computer spot rotates with its HQ (soak 03b HQ2_MIRROR).
+total += 1
+do
+	local ok, err = pcall(function()
+		local world = fs.readFile("src/server/Services/WorldService.lua")
+		assert(
+			string.find(world, "spot.CFrame = model:GetPivot().Rotation + at", 1, true),
+			"ComputerSpot is not oriented with the HQ pivot"
+		)
+	end)
+	if ok then
+		print("[PASS] world > ComputerSpot rotates with the HQ (CM2-RC8FIX1)")
+	else
+		failures += 1
+		warn("[FAIL] world > ComputerSpot rotates with the HQ (CM2-RC8FIX1) | " .. tostring(err))
+	end
+end
 -- CM2-LMSTYLE-0: the Supplier tab builds and lays out through the shared TabLayout module.
 total += 1
 do
