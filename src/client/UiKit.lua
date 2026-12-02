@@ -600,7 +600,7 @@ end
 local function applySkin(target: GuiObject, record: SkinRecord)
 	local piece = record.piece
 	local content = if piece then UiSkins.content(piece) else nil
-	local info = if piece then UiAssets.Pieces[piece] else nil
+	local info = if piece then UiSkins.piece(piece) else nil
 	if not (piece and content and info) then
 		removeSkin(target, record)
 		return
@@ -625,7 +625,7 @@ local function applySkin(target: GuiObject, record: SkinRecord)
 		skin.Parent = target
 		cover(target, skin, 0, record.skinConnections, nil)
 		local function updateSlice()
-			local current = if record.piece then UiAssets.Pieces[record.piece] else nil
+			local current = if record.piece then UiSkins.piece(record.piece) else nil
 			if current then
 				skin.SliceScale = sliceScale(target, current)
 			end
@@ -1368,14 +1368,31 @@ local function snowImage(cap: Frame, name: string, pieceName: string): ImageLabe
 	return image
 end
 
--- Fills a SnowCap frame of the given height: round ends and a tiled middle.
+-- The tile size (logical units) of the resolved skin piece, else the fallback.
+local function tileOf(name: string, fallback: { number }): { number }
+	local info = UiSkins.piece(name)
+	local tile = if info then info.tile else nil
+	return if tile then tile else fallback
+end
+
+-- Fills a SnowCap frame of the given height: round ends and a tiled middle. The illustrated strip spans the
+-- whole cap, so it needs no ends.
 local function layoutSnow(cap: Frame, height: number)
-	local left = snowImage(cap, "SnowLeft", "snow_end_left")
+	local art = UiSkins.isArt("snow_tile")
+	local left = if art then nil else snowImage(cap, "SnowLeft", "snow_end_left")
+	local right = if art then nil else snowImage(cap, "SnowRight", "snow_end_right")
+	if art then
+		for _, name in ipairs({ "SnowLeft", "SnowRight" }) do
+			local found = cap:FindFirstChild(name)
+			if found then
+				found:Destroy()
+			end
+		end
+	end
 	if left then
 		left.Size = UDim2.fromOffset(height, height)
 		left.Position = UDim2.fromOffset(0, 0)
 	end
-	local right = snowImage(cap, "SnowRight", "snow_end_right")
 	if right then
 		right.AnchorPoint = Vector2.new(1, 0)
 		right.Size = UDim2.fromOffset(height, height)
@@ -1383,11 +1400,16 @@ local function layoutSnow(cap: Frame, height: number)
 	end
 	local middle = snowImage(cap, "SnowMid", "snow_tile")
 	if middle then
-		local tile = festiveTheme.tileSnow
+		local tile = tileOf("snow_tile", festiveTheme.tileSnow)
 		middle.ScaleType = Enum.ScaleType.Tile
 		middle.TileSize = UDim2.fromOffset(tile[1] * height / tile[2], height)
-		middle.Position = UDim2.fromOffset(height, 0)
-		middle.Size = UDim2.new(1, -2 * height, 1, 0)
+		if art then
+			middle.Position = UDim2.fromOffset(0, 0)
+			middle.Size = UDim2.fromScale(1, 1)
+		else
+			middle.Position = UDim2.fromOffset(height, 0)
+			middle.Size = UDim2.new(1, -2 * height, 1, 0)
+		end
 	end
 end
 
@@ -1476,7 +1498,7 @@ function UiKit.festive(frame: GuiObject, opts: FestiveOptions?)
 		local growH = padT + padB + side + bottom
 
 		-- Wood frame.
-		local frameInfo = UiAssets.Pieces.window_frame
+		local frameInfo = UiSkins.piece("window_frame")
 		local frameContent = UiSkins.content("window_frame")
 		local skin = frame:FindFirstChild("FrameSkin")
 		if frameContent and frameInfo then
@@ -1548,7 +1570,7 @@ function UiKit.festive(frame: GuiObject, opts: FestiveOptions?)
 				image.Parent = frame
 			end
 			image.Image = garlandContent
-			local tile = festiveTheme.tileGarland
+			local tile = tileOf("garland_tile", festiveTheme.tileGarland)
 			image.TileSize = UDim2.fromOffset(tile[1] * height / tile[2], height)
 			image.Position = UDim2.fromOffset(ring - side - padL, ring - side - padT - 2)
 			image.Size = UDim2.new(1, padL + padR + 2 * side - 2 * ring, 0, height)
@@ -3023,6 +3045,11 @@ local function newPanelGarland(parent: Instance, name: string): ImageLabel
 	image.Parent = parent
 	local function setImage()
 		image.Image = UiSkins.content("garland_tile") or ""
+		local height = image.Size.Y.Offset
+		if height > 0 then
+			local tile = tileOf("garland_tile", festiveTheme.tileGarland)
+			image.TileSize = UDim2.fromOffset(tile[1] * height / tile[2], height)
+		end
 	end
 	setImage()
 	UiSkins.onReady(setImage)
@@ -3031,7 +3058,7 @@ end
 
 -- origin is the screen box of the garland's parent (nil for a child of the ScreenGui).
 local function placePanelGarland(image: ImageLabel, garland: UiTheme.Box, origin: UiTheme.Box?)
-	local tile = festiveTheme.tileGarland
+	local tile = tileOf("garland_tile", festiveTheme.tileGarland)
 	image.TileSize = UDim2.fromOffset(tile[1] * garland.h / tile[2], garland.h)
 	image.Position =
 		UDim2.fromOffset(garland.x - (if origin then origin.x else 0), garland.y - (if origin then origin.y else 0))

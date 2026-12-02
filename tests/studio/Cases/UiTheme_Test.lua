@@ -1333,9 +1333,25 @@ return function(t)
 		art, tinted = UiTheme.iconPieces("close")
 		expect.equal(art, nil)
 		expect.equal(tinted, "icon_close")
+		art, tinted = UiTheme.iconPieces("barn")
+		expect.equal(art, "art_barn")
+		expect.equal(tinted, "icon_lotmanager")
 		for name, key in pairs(UiTheme.IconFallback) do
 			expect.truthy(UiAssets.Pieces["icon_" .. key] ~= nil, name)
 		end
+	end)
+
+	-- CM2-UIREF-ICONSb: art skin piece and v2 piece per skin name.
+	t.test("skinPieces", function()
+		local art, v2 = UiTheme.skinPieces("btn_primary")
+		expect.equal(art, "art_btn_gold")
+		expect.equal(v2, "btn_primary")
+		art, v2 = UiTheme.skinPieces("plaque")
+		expect.equal(art, "art_title_plaque")
+		expect.equal(v2, "plaque")
+		art, v2 = UiTheme.skinPieces("btn_disabled")
+		expect.equal(art, nil)
+		expect.equal(v2, "btn_disabled")
 	end)
 
 	t.test("icon sizes fit a 44 px control", function()

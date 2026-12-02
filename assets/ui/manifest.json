@@ -853,6 +853,139 @@
    "source": "icon_sheet_1.png r3c5 mirrored"
   },
   {
+   "name": "art_barn",
+   "file": "art/barn.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "title_banner_empty.png r1c2"
+  },
+  {
+   "name": "art_btn_cream",
+   "file": "art/btn_cream.png",
+   "logicalSize": [
+    123,
+    49
+   ],
+   "pixelSize": [
+    492,
+    196
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    60,
+    60,
+    432,
+    136
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r2c4"
+  },
+  {
+   "name": "art_btn_gold",
+   "file": "art/btn_gold.png",
+   "logicalSize": [
+    125,
+    50
+   ],
+   "pixelSize": [
+    500,
+    200
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    60,
+    60,
+    440,
+    140
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r2c2"
+  },
+  {
+   "name": "art_btn_green",
+   "file": "art/btn_green.png",
+   "logicalSize": [
+    125,
+    50
+   ],
+   "pixelSize": [
+    500,
+    200
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    60,
+    60,
+    440,
+    140
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r2c1"
+  },
+  {
+   "name": "art_btn_red",
+   "file": "art/btn_red.png",
+   "logicalSize": [
+    125,
+    50
+   ],
+   "pixelSize": [
+    500,
+    200
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    60,
+    60,
+    440,
+    140
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r2c3"
+  },
+  {
+   "name": "art_btn_x",
+   "file": "art/btn_x.png",
+   "logicalSize": [
+    96,
+    94
+   ],
+   "pixelSize": [
+    384,
+    376
+   ],
+   "tint": false,
+   "source": "ui_frames_sheet.png r3c4"
+  },
+  {
+   "name": "art_card_small",
+   "file": "art/card_small.png",
+   "logicalSize": [
+    88,
+    88
+   ],
+   "pixelSize": [
+    352,
+    352
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    48,
+    48,
+    304,
+    304
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r1c4"
+  },
+  {
    "name": "art_emblem_save",
    "file": "art/emblem_save.png",
    "logicalSize": [
@@ -865,6 +998,24 @@
    ],
    "tint": false,
    "source": "icon_sheet_1.png r3c2"
+  },
+  {
+   "name": "art_garland_strip",
+   "file": "art/garland_strip.png",
+   "logicalSize": [
+    256,
+    27
+   ],
+   "pixelSize": [
+    1024,
+    108
+   ],
+   "tint": false,
+   "tileSizeLogical": [
+    256,
+    27
+   ],
+   "source": "garland_strip.png r1c1"
   },
   {
    "name": "art_icon_cash",
@@ -893,6 +1044,45 @@
    ],
    "tint": false,
    "source": "icon_sheet_1.png r3c4"
+  },
+  {
+   "name": "art_pill_card",
+   "file": "art/pill_card.png",
+   "logicalSize": [
+    130,
+    53
+   ],
+   "pixelSize": [
+    520,
+    212
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    104,
+    104,
+    416,
+    108
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r3c3"
+  },
+  {
+   "name": "art_snow_strip",
+   "file": "art/snow_strip.png",
+   "logicalSize": [
+    256,
+    19
+   ],
+   "pixelSize": [
+    1024,
+    76
+   ],
+   "tint": false,
+   "tileSizeLogical": [
+    256,
+    19
+   ],
+   "source": "snow_strip.png r1c1"
   },
   {
    "name": "art_tab_analytics",
@@ -935,6 +1125,48 @@
    ],
    "tint": false,
    "source": "icon_sheet_1.png r2c4"
+  },
+  {
+   "name": "art_tab_gold",
+   "file": "art/tab_gold.png",
+   "logicalSize": [
+    113,
+    112
+   ],
+   "pixelSize": [
+    452,
+    448
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    64,
+    388,
+    384
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r3c2"
+  },
+  {
+   "name": "art_tab_green",
+   "file": "art/tab_green.png",
+   "logicalSize": [
+    113,
+    112
+   ],
+   "pixelSize": [
+    452,
+    448
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    64,
+    64,
+    388,
+    384
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r3c1"
   },
   {
    "name": "art_tab_land",
@@ -1047,6 +1279,48 @@
    ],
    "tint": false,
    "source": "icon_sheet_1.png r1c1"
+  },
+  {
+   "name": "art_title_plaque",
+   "file": "art/title_plaque.png",
+   "logicalSize": [
+    172,
+    38
+   ],
+   "pixelSize": [
+    688,
+    152
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    120,
+    48,
+    568,
+    132
+   ],
+   "sliceScale": 0.25,
+   "source": "title_banner_empty.png r1c1"
+  },
+  {
+   "name": "art_window_frame",
+   "file": "art/window_frame.png",
+   "logicalSize": [
+    116,
+    120
+   ],
+   "pixelSize": [
+    464,
+    480
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    84,
+    84,
+    380,
+    396
+   ],
+   "sliceScale": 0.25,
+   "source": "ui_frames_sheet.png r1c1"
   }
  ],
  "artSource": "Owner's own images, ChatGPT image tool, 2026-12-01, own motifs (assets/ui/raw, not committed); cut by tools/ui/cut_raw.py"

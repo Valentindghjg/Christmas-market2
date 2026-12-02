@@ -63,7 +63,7 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	local inset = UiKit.padding(frame, 12)
 
 	local title = UiKit.label(frame, "Title", UiKit.localized("lotManagerTitle"), UiTheme.TextSize.Title)
-	UiKit.headerBand(title, "lotmanager")
+	UiKit.headerBand(title, "barn")
 	local closeButton =
 		UiKit.button(frame, "CloseLotManager", UiKit.localized("lotManagerClose"), colors.Sand, UiTheme.TextSize.Body)
 	UiKit.setButtonKind(closeButton, "close")

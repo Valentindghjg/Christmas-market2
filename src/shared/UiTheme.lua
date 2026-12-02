@@ -487,6 +487,28 @@ UiTheme.LotManagerTabs = {
 	{ id = "Land", labelKey = "land", module = "LandTab", icon = "land" },
 } :: { TabDef }
 
+-- CM2-UIREF-ICONSb: UI v2 skin name -> the owner's illustrated skin piece (UiAssets name). UiSkins shows the
+-- art once it is ready, the v2 piece until then, the flat code look until either is. Skins not listed keep v2.
+UiTheme.ArtSkins = {
+	window_frame = "art_window_frame",
+	card_lip = "art_card_small",
+	card_lip_active = "art_tab_gold",
+	btn_primary = "art_btn_gold",
+	btn_primary_pressed = "art_btn_gold",
+	btn_secondary = "art_btn_cream",
+	btn_secondary_pressed = "art_btn_cream",
+	btn_close = "art_btn_red",
+	pill_lip = "art_pill_card",
+	garland_tile = "art_garland_strip",
+	snow_tile = "art_snow_strip",
+	plaque = "art_title_plaque",
+} :: { [string]: string }
+
+-- The art piece (nil without art) and the v2 piece name for a skin name.
+function UiTheme.skinPieces(name: string): (string?, string)
+	return UiTheme.ArtSkins[name], name
+end
+
 -- CM2-UIREF-ICONS: icon name (as passed to UiKit icons) -> the owner's illustrated piece (UiAssets name).
 UiTheme.ArtIcons = {
 	shop = "art_tile_shop",
@@ -505,6 +527,7 @@ UiTheme.ArtIcons = {
 	reputation = "art_icon_reputation",
 	arrowleft = "art_arrow_left",
 	arrowright = "art_arrow_right",
+	barn = "art_barn",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -513,6 +536,7 @@ UiTheme.IconFallback = {
 	decorate = "decor",
 	emblem = "tree",
 	catalog = "tree",
+	barn = "lotmanager",
 } :: { [string]: string }
 
 -- The art piece (nil without art) and the tinted piece name for an icon name.

@@ -91,6 +91,20 @@ local ART_NAMES = {
 	"art_tile_layout",
 	"art_tile_quests",
 	"art_tile_shop",
+	"art_barn",
+	"art_btn_cream",
+	"art_btn_gold",
+	"art_btn_green",
+	"art_btn_red",
+	"art_btn_x",
+	"art_card_small",
+	"art_garland_strip",
+	"art_pill_card",
+	"art_snow_strip",
+	"art_tab_gold",
+	"art_tab_green",
+	"art_title_plaque",
+	"art_window_frame",
 }
 
 function Pipeline.requiredNames(): { string }

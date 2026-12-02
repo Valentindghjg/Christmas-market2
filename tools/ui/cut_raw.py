@@ -27,7 +27,8 @@ CANVAS = 256
 FIT = 240
 MIN_COMPONENT = 5000
 
-# One row per raw sheet; names run row by row. mirrors: extra piece = flipped copy of a stem.
+# One row per raw sheet; names run row by row; None = cell skipped (no piece, no empty check).
+# mirrors: extra piece = flipped copy of a stem.
 SOURCES = [
     {
         "file": "icon_sheet_1.png",
@@ -42,7 +43,61 @@ SOURCES = [
         ],
         "mirrors": {"arrow_right": "arrow_left"},
     },
+    {
+        "file": "ui_frames_sheet.png",
+        "cols": 4,
+        "rows": 3,
+        "low": 128,
+        "high": 235,
+        "names": [
+            "window_frame", None, None, "card_small",
+            "btn_green", "btn_gold", "btn_red", "btn_cream",
+            "tab_green", "tab_gold", "pill_card", "btn_x",
+        ],
+    },
+    {
+        "file": "garland_strip.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "names": ["garland_strip"],
+    },
+    {
+        "file": "snow_strip.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "names": ["snow_strip"],
+    },
+    {
+        "file": "title_banner_empty.png",
+        "cols": 2,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "names": ["title_plaque", "barn"],
+    },
 ]
+
+# Stem -> (mode, pixelSize, sliceCenterPx; tile: tile size in logical units = pixelSize / 4) Stems not listed use the icon mode.
+# slice: nine-slice, sliceCenterPx = (left, top, right, bottom) in pixels; stretch: plain image; tile: tiled.
+LAYOUTS = {
+    "window_frame": ("slice", (464, 480), (84, 84, 380, 396)),
+    "card_small": ("slice", (352, 352), (48, 48, 304, 304)),
+    "btn_green": ("slice", (500, 200), (60, 60, 440, 140)),
+    "btn_gold": ("slice", (500, 200), (60, 60, 440, 140)),
+    "btn_red": ("slice", (500, 200), (60, 60, 440, 140)),
+    "btn_cream": ("slice", (492, 196), (60, 60, 432, 136)),
+    "tab_green": ("slice", (452, 448), (64, 64, 388, 384)),
+    "tab_gold": ("slice", (452, 448), (64, 64, 388, 384)),
+    "pill_card": ("slice", (520, 212), (104, 104, 416, 108)),
+    "btn_x": ("stretch", (384, 376), None),
+    "garland_strip": ("tile", (1024, 108), (256, 27)),
+    "snow_strip": ("tile", (1024, 76), (256, 19)),
+    "title_plaque": ("slice", (688, 152), (120, 48, 568, 132)),
+}
 
 
 def pixels(image):
@@ -164,6 +219,15 @@ def finish(piece):
     return bleed(canvas)
 
 
+def finish_layout(piece, size):
+    """Layout pieces: crop to the alpha bounding box, resize to exactly size, clean alpha, bleed."""
+    bbox = piece.getchannel("A").getbbox()
+    scaled = piece.crop(bbox).resize(size, Image.LANCZOS)
+    r, g, b, a = scaled.split()
+    a = a.point([0 if v < 8 else v for v in range(256)])
+    return bleed(Image.merge("RGBA", (r, g, b, a)))
+
+
 def cut_source(source):
     path = os.path.join(RAW_DIR, source["file"])
     if not os.path.isfile(path):
@@ -187,6 +251,8 @@ def cut_source(source):
     px = pixels(img)
     pieces = []
     for index, stem in enumerate(source["names"]):
+        if stem is None:
+            continue
         row, col = divmod(index, cols)
         label = best.get((row, col))
         if label is None:
@@ -211,7 +277,8 @@ def cut_source(source):
             out.append((r, g, b, 0 if edge else a))
         cell_img = Image.new("RGBA", (width, height))
         cell_img.putdata(out)
-        final = finish(cell_img)
+        layout = LAYOUTS.get(stem)
+        final = finish(cell_img) if layout is None else finish_layout(cell_img, layout[1])
         pieces.append((stem, final, "%s r%dc%d" % (source["file"], row + 1, col + 1)))
         for mirror, original in source.get("mirrors", {}).items():
             if original == stem:
@@ -229,16 +296,26 @@ def main():
     entries = []
     for stem, image, origin in pieces:
         image.save(os.path.join(OUT_DIR, stem + ".png"), optimize=True)
-        entries.append(
-            {
-                "name": "art_" + stem,
-                "file": "art/" + stem + ".png",
-                "logicalSize": [64, 64],
-                "pixelSize": [CANVAS, CANVAS],
-                "tint": False,
-                "source": origin,
-            }
-        )
+        layout = LAYOUTS.get(stem)
+        if layout is None:
+            pixel = [CANVAS, CANVAS]
+        else:
+            pixel = [layout[1][0], layout[1][1]]
+        logical = [pixel[0] // 4, pixel[1] // 4]
+        entry = {
+            "name": "art_" + stem,
+            "file": "art/" + stem + ".png",
+            "logicalSize": logical if layout is not None else [64, 64],
+            "pixelSize": pixel,
+            "tint": False,
+        }
+        if layout is not None and layout[0] == "slice":
+            entry["sliceCenterPx"] = list(layout[2])
+            entry["sliceScale"] = 0.25
+        if layout is not None and layout[0] == "tile":
+            entry["tileSizeLogical"] = list(logical)
+        entry["source"] = origin
+        entries.append(entry)
     entries.sort(key=lambda e: e["name"])
 
     with open(MANIFEST, encoding="utf-8") as handle:

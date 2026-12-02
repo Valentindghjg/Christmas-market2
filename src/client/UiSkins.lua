@@ -4,6 +4,8 @@
 -- reported Success for it. A round waits at most attemptTimeout seconds; pieces still not ready are retried
 -- up to maxAttempts rounds (SkinPreload.Defaults), then the preload settles. Until a piece is ready (or for
 -- ever, if it failed, its id is 0 or UiAssets.Enabled is false) every control keeps its flat code look.
+-- CM2-UIREF-ICONSb: a skin name that UiTheme.ArtSkins maps shows the owner's illustrated art piece once the art
+-- is ready, the v2 piece until then, the flat code look until either is (content, piece, isArt, ready).
 -- Live state only through report() in this client instance (StudioUiHook "skins"); a require from another
 -- VM is a fresh copy and reports round 0.
 local ContentProvider = game:GetService("ContentProvider")
@@ -13,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SkinPreload = require(Shared:WaitForChild("SkinPreload"))
 local UiAssets = require(Shared:WaitForChild("UiAssets"))
+local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local UiSkins = {}
 
@@ -139,16 +142,38 @@ function UiSkins.start()
 	end)
 end
 
-function UiSkins.ready(name: string): boolean
-	return SkinPreload.isReady(state, name)
+-- The piece that shows for a skin name: its art when mapped and ready, else the name itself (v2).
+local function resolved(name: string): string
+	local art = UiTheme.skinPieces(name)
+	if art ~= nil and SkinPreload.isReady(state, art) then
+		return art
+	end
+	return name
 end
 
--- The image content of a ready piece, else nil.
+-- Ready of the art when the name is mapped, else of the name itself.
+function UiSkins.ready(name: string): boolean
+	local art = UiTheme.skinPieces(name)
+	return SkinPreload.isReady(state, if art ~= nil then art else name)
+end
+
+-- The image content of the resolved piece if that is ready, else nil.
 function UiSkins.content(name: string): string?
-	if not SkinPreload.isReady(state, name) then
+	local piece = resolved(name)
+	if not SkinPreload.isReady(state, piece) then
 		return nil
 	end
-	return UiAssets.content(name)
+	return UiAssets.content(piece)
+end
+
+-- The UiAssets piece (size, slice, tile) of the resolved skin, else nil.
+function UiSkins.piece(name: string): UiAssets.Piece?
+	return UiAssets.Pieces[resolved(name)]
+end
+
+-- True while the art shows for this skin name.
+function UiSkins.isArt(name: string): boolean
+	return resolved(name) ~= name
 end
 
 -- fn runs after every preload round (at most maxAttempts times) until the preload settles; at once if it

@@ -95,7 +95,41 @@ return function(t)
 			expect.equal(piece.size[2], 64)
 			count += 1
 		end
-		expect.equal(count, 16)
+		expect.equal(count, 17)
+	end)
+
+	-- CM2-UIREF-ICONSb: the illustrated UI skins.
+	t.test("art skins", function()
+		local UiTheme = require(Shared:WaitForChild("UiTheme"))
+		local count = 0
+		for name, art in pairs(UiTheme.ArtSkins) do
+			local piece = UiAssets.Pieces[art]
+			expect.truthy(piece, name)
+			expect.equal(piece.tint, false)
+			local v2 = UiAssets.Pieces[name]
+			expect.truthy(v2, name)
+			if v2.slice ~= nil then
+				expect.truthy(piece.slice, name)
+			end
+			if v2.tile ~= nil then
+				expect.truthy(piece.tile, name)
+			end
+			count += 1
+		end
+		expect.truthy(count > 0)
+	end)
+
+	t.test("slice borders fit", function()
+		for name, piece in pairs(UiAssets.Pieces) do
+			local slice = piece.slice
+			if string.sub(name, 1, 4) == "art_" and slice ~= nil then
+				local width, height = piece.size[1] * UiAssets.Scale, piece.size[2] * UiAssets.Scale
+				expect.equal(0 <= slice[1] and slice[1] <= slice[3] and slice[3] <= width, true)
+				expect.equal(0 <= slice[2] and slice[2] <= slice[4] and slice[4] <= height, true)
+				expect.equal(slice[1] + (width - slice[3]) < width, true)
+				expect.equal(slice[2] + (height - slice[4]) < height, true)
+			end
+		end
 	end)
 
 	t.test("slices fit", function()
