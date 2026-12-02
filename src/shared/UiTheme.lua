@@ -465,6 +465,8 @@ UiTheme.Style = {
 UiTheme.Heading = { role = "Title", textSize = UiTheme.TextSize.Title, stroke = 0 }
 -- Desktop rail: px between the rail edge and its buttons, room for the 2 px Border stroke and the hover scale.
 UiTheme.RailInset = 6
+-- CM2-ADVTILE (PROVISIONAL): px height of a HUD tile's snow cap on desktop (compact scales by Skin.compactDecor).
+UiTheme.TileSnowHeight = 10
 UiTheme.RailScrollBar = 4
 -- Rail buttons at least this wide use the Body text size; narrower (phone overflow) cells shrink the text.
 UiTheme.RailFullWidth = 100
@@ -494,7 +496,8 @@ UiTheme.ComputerMenu = {
 	iconTopShare = 0.08,
 	close = 44,
 	labelPad = 4,
-	art = { LotManagerButton = "tile_lotmanager", ComputerSettingsButton = "tile_settings" } :: { [string]: string },
+	-- CM2-ADVTILE: art_-prefixed piece names (the un-prefixed names never matched a UiAssets piece).
+	art = { LotManagerButton = "art_tile_lotmanager", ComputerSettingsButton = "art_tile_settings" } :: { [string]: string },
 	tutorialPath = { "HudRailUI", "ComputerTray", "LotManagerButton" } :: { string },
 }
 
@@ -652,12 +655,16 @@ UiTheme.ArtSkins = {
 	-- CM2-UIREF-ICONS2: the desktop corner close shows art_btn_x, then the square art_btn_close, then btn_close.
 	btn_close_corner = "art_btn_x",
 	btn_close_square = "art_btn_close",
+	-- CM2-ADVTILE: the HUD tile snow cap (rounded ends and drips; 9-slice).
+	snow_cap = "art_snow_cap",
 } :: { [string]: string }
 
 -- Skin name -> the next skin name tried when its art is not ready (default: the name's own v2 piece).
 UiTheme.SkinFallback = {
 	btn_close_corner = "btn_close_square",
 	btn_close_square = "btn_close",
+	-- CM2-ADVTILE: the strip art, then the v2 strip.
+	snow_cap = "snow_tile",
 } :: { [string]: string }
 
 -- Art pieces that draw the close X themselves (the control then hides its own X icon and glyph).
@@ -728,6 +735,9 @@ UiTheme.ArtIcons = {
 	bargapless = "art_btn_gap_less",
 	bargapmore = "art_btn_gap_more",
 	bardone = "art_status_done",
+	-- CM2-ADVTILE
+	tileadvent = "art_tile_advent",
+	tileevent = "art_tile_event",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -760,6 +770,9 @@ UiTheme.IconFallback = {
 	bargapless = "minus",
 	bargapmore = "plus",
 	bardone = "close",
+	-- CM2-ADVTILE
+	tileadvent = "calendar",
+	tileevent = "event",
 } :: { [string]: string }
 
 -- CM2-UIREF-ICONS2: species id -> its illustrated tree icon name; team size -> its icon name.
@@ -1370,6 +1383,18 @@ function UiTheme.snowCapBox(
 	overhang: number
 ): { x: number, y: number, w: number }
 	return { x = -padLeft - overhang, y = -padTop, w = padLeft + padRight + 2 * overhang }
+end
+
+-- CM2-ADVTILE: SliceScale that draws a 9-slice cap of pixelHeight source px at capHeight logical px.
+function UiTheme.snowCapSliceScale(capHeight: number, pixelHeight: number): number
+	return if pixelHeight > 0 then capHeight / pixelHeight else 1
+end
+
+-- CM2-ADVTILE: the HUD tile snow cap's box in the rail frame's coordinates (the tile box grown by the overhang).
+function UiTheme.tileSnowBox(tile: Box, compact: boolean): Box
+	local o = if compact then 0 else UiTheme.Festive.snowOverhang
+	local k = if compact then UiTheme.Skin.compactDecor else 1
+	return { x = tile.x - o, y = tile.y, w = tile.w + 2 * o, h = UiTheme.TileSnowHeight * k }
 end
 
 -- CM2-UIPOLISH: px of the HUD sign's snow that reach into its content (12 desktop, 6 compact).

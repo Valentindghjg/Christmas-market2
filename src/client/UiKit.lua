@@ -1432,8 +1432,35 @@ local function tileOf(name: string, fallback: { number }): { number }
 end
 
 -- Fills a SnowCap frame of the given height: round ends and a tiled middle. The illustrated strip spans the
--- whole cap, so it needs no ends.
-local function layoutSnow(cap: Frame, height: number)
+-- whole cap, so it needs no ends. kind "cap" (HUD tiles, CM2-ADVTILE) shows the 9-slice snow_cap art once it is
+-- ready; until then, and for every other cap, the strip as before.
+local function layoutSnow(cap: Frame, height: number, kind: string?)
+	local capArt = kind == "cap"
+		and UiSkins.resolve("snow_cap") == "art_snow_cap"
+		and UiSkins.content("snow_cap") ~= nil
+	if capArt then
+		for _, name in ipairs({ "SnowLeft", "SnowRight", "SnowMid" }) do
+			local found = cap:FindFirstChild(name)
+			if found then
+				found:Destroy()
+			end
+		end
+		local image = snowImage(cap, "SnowArt", "snow_cap")
+		local info = UiSkins.piece("snow_cap")
+		local slice = if info then info.slice else nil
+		if image and info and slice then
+			image.ScaleType = Enum.ScaleType.Slice
+			image.SliceCenter = Rect.new(slice[1], slice[2], slice[3], slice[4])
+			image.SliceScale = UiTheme.snowCapSliceScale(height, info.size[2] * UiAssets.Scale)
+			image.Position = UDim2.fromOffset(0, 0)
+			image.Size = UDim2.fromScale(1, 1)
+		end
+		return
+	end
+	local stale = cap:FindFirstChild("SnowArt")
+	if stale then
+		stale:Destroy()
+	end
 	local art = UiSkins.isArt("snow_tile")
 	local left = if art then nil else snowImage(cap, "SnowLeft", "snow_end_left")
 	local right = if art then nil else snowImage(cap, "SnowRight", "snow_end_right")
@@ -1490,9 +1517,10 @@ local snowBound: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :
 -- A snow cap along the top edge of a single control (CM2-UIPOLISH): edge to edge over the padded box, overhang px
 -- past each side (default Festive.snowOverhang; pass 0 inside a clipping rail with no inset). Re-lays out when
 -- a UIPadding of the target changes and when the skins finish loading.
-function UiKit.snowCap(target: GuiObject, height: number, overhang: number?)
+function UiKit.snowCap(target: GuiObject, height: number, overhang: number?, kind: string?)
 	local cap = newSnowCap(target, zLayer.icon)
 	target:SetAttribute("SnowHeight", height)
+	target:SetAttribute("SnowKind", if kind == "cap" then "cap" else "strip")
 	target:SetAttribute("SnowOverhang", if overhang ~= nil then overhang else festiveTheme.snowOverhang)
 	local function relayout()
 		local capHeight = target:GetAttribute("SnowHeight")
@@ -1504,7 +1532,7 @@ function UiKit.snowCap(target: GuiObject, height: number, overhang: number?)
 		local box = UiTheme.snowCapBox(left, right, top, capOverhang)
 		cap.Position = UDim2.fromOffset(box.x, box.y)
 		cap.Size = UDim2.new(1, box.w, 0, capHeight)
-		layoutSnow(cap, capHeight)
+		layoutSnow(cap, capHeight, if target:GetAttribute("SnowKind") == "cap" then "cap" else nil)
 	end
 	if not snowBound[target] then
 		snowBound[target] = true
@@ -2988,8 +3016,9 @@ local function styleRailButton(railButton: TextButton, compact: boolean)
 	UiKit.setIcon(railButton, icon, "left", compact, "Sand")
 	UiKit.snowCap(
 		railButton,
-		10 * (if compact then skinTheme.compactDecor else 1),
-		if compact then 0 else festiveTheme.snowOverhang
+		UiTheme.TileSnowHeight * (if compact then skinTheme.compactDecor else 1),
+		if compact then 0 else festiveTheme.snowOverhang,
+		"cap"
 	)
 end
 
@@ -3094,8 +3123,9 @@ local function styleTile(railButton: TextButton, shape: string, compact: boolean
 	end
 	UiKit.snowCap(
 		railButton,
-		10 * (if compact then skinTheme.compactDecor else 1),
-		if compact then 0 else festiveTheme.snowOverhang
+		UiTheme.TileSnowHeight * (if compact then skinTheme.compactDecor else 1),
+		if compact then 0 else festiveTheme.snowOverhang,
+		"cap"
 	)
 end
 
@@ -3220,8 +3250,9 @@ local function styleMenuTile(button: TextButton, menu: UiTheme.ComputerMenuLayou
 	end
 	UiKit.snowCap(
 		button,
-		10 * (if compact then skinTheme.compactDecor else 1),
-		if compact then 0 else festiveTheme.snowOverhang
+		UiTheme.TileSnowHeight * (if compact then skinTheme.compactDecor else 1),
+		if compact then 0 else festiveTheme.snowOverhang,
+		"cap"
 	)
 	applyTileArt(button)
 end

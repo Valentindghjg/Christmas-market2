@@ -64,7 +64,7 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 	-- Layout --------------------------------------------------------------------------------
 
 	local gui = UiKit.screenGui("EventUI", 15)
-	local railButton = UiKit.addRailButton("EventButton", "eventButton", 35, "event")
+	local railButton = UiKit.addRailButton("EventButton", "eventButton", 35, "tileevent")
 
 	local panel = Instance.new("Frame")
 	panel.Name = "EventShopPanel"

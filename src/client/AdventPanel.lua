@@ -88,7 +88,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	-- Layout --------------------------------------------------------------------------------
 
 	local gui = UiKit.screenGui("AdventUI", 15)
-	local railButton = UiKit.addRailButton("AdventButton", "adventButton", 34, "calendar")
+	local railButton = UiKit.addRailButton("AdventButton", "adventButton", 34, "tileadvent")
 
 	local panel = Instance.new("Frame")
 	panel.Name = "AdventPanel"

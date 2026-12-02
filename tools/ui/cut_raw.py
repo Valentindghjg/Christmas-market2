@@ -113,6 +113,19 @@ SOURCES = [
         "min_part": 150,
         "names": ["btn_rotate", "btn_row", "btn_return", "btn_place", "btn_gap_less", "btn_gap_more"],
     },
+    {
+        "file": "icon_sheet_5.png",
+        "cols": 3,
+        "rows": 3,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": [
+            "tile_advent", "tile_event", "tile_lotmanager",
+            "tile_settings", "advent_wreath", "advent_door_closed",
+            "advent_door_ready", "advent_door_opened", "snow_cap",
+        ],
+    },
 ]
 
 # Stem -> (mode, pixelSize, sliceCenterPx; tile: tile size in logical units = pixelSize / 4) Stems not listed use the icon mode.
@@ -131,6 +144,7 @@ LAYOUTS = {
     "garland_strip": ("tile", (1024, 108), (256, 27)),
     "snow_strip": ("tile", (1024, 76), (256, 19)),
     "title_plaque": ("slice", (688, 152), (120, 48, 568, 132)),
+    "snow_cap": ("slice", (420, 132), (72, 40, 348, 44)),
 }
 
 

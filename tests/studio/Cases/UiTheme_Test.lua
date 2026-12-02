@@ -2477,10 +2477,47 @@ return function(t)
 
 	t.test("computer tile art falls back to the glyph (CM2-PCMENU)", function()
 		expect.equal(UiTheme.computerTileArt("LotManagerButton", {}), nil)
-		local pieces = { tile_lotmanager = { id = 1 } }
-		expect.equal(UiTheme.computerTileArt("LotManagerButton", pieces), "tile_lotmanager")
+		local pieces = { art_tile_lotmanager = { id = 1 } }
+		expect.equal(UiTheme.computerTileArt("LotManagerButton", pieces), "art_tile_lotmanager")
 		expect.equal(UiTheme.computerTileArt("ComputerSettingsButton", pieces), nil)
 		expect.equal(UiTheme.computerTileArt("SavesButton", pieces), nil)
+		expect.equal(UiTheme.computerTileArt("LotManagerButton", {}), nil)
+		-- CM2-ADVTILE: the real piece names match (the un-prefixed names never did).
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		expect.equal(UiTheme.computerTileArt("LotManagerButton", UiAssets.Pieces), "art_tile_lotmanager")
+		expect.equal(UiTheme.computerTileArt("ComputerSettingsButton", UiAssets.Pieces), "art_tile_settings")
+	end)
+
+	t.test("Advent and Event tile art (CM2-ADVTILE)", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		expect.equal(UiTheme.ArtIcons.tileadvent, "art_tile_advent")
+		expect.equal(UiTheme.ArtIcons.tileevent, "art_tile_event")
+		expect.truthy(UiAssets.Pieces.art_tile_advent ~= nil)
+		expect.truthy(UiAssets.Pieces.art_tile_event ~= nil)
+		local _, calendarTint = UiTheme.iconPieces("tileadvent")
+		local _, eventTint = UiTheme.iconPieces("tileevent")
+		expect.equal(calendarTint, "icon_calendar")
+		expect.equal(eventTint, "icon_event")
+		expect.truthy(UiAssets.Pieces.icon_calendar ~= nil)
+		expect.truthy(UiAssets.Pieces.icon_event ~= nil)
+		for _, name in ipairs({ "tileadvent", "tileevent" }) do
+			local art = UiTheme.iconPieces(name)
+			local shown, isArt = UiTheme.iconShown(name, function(_piece: string)
+				return true
+			end)
+			expect.equal(shown, art)
+			expect.equal(isArt, true)
+		end
+		local shown, isArt = UiTheme.iconShown("tileadvent", function(piece: string)
+			return piece == "icon_calendar"
+		end)
+		expect.equal(shown, "icon_calendar")
+		expect.equal(isArt, false)
+		shown, isArt = UiTheme.iconShown("tileadvent", function(_piece: string)
+			return false
+		end)
+		expect.equal(shown, nil)
+		expect.equal(isArt, false)
 	end)
 
 	t.test("tutorial finds the Lot Manager tile (CM2-PCMENU)", function()
@@ -2606,6 +2643,46 @@ return function(t)
 				end
 			end
 		end
+	end)
+
+	-- CM2-ADVTILE: the tile snow cap (tile box grown by the overhang) stays inside the rail frame.
+	t.test("tile snow cap stays inside the rail (CM2-ADVTILE)", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		local sizes = halfSizes()
+		table.insert(sizes, { 1565, 730 })
+		table.insert(sizes, { 667, 317 })
+		local inset = UiTheme.RailInset
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local label = string.format("%dx%d", size[1], size[2])
+			local column = UiTheme.tileColumnLayout(m, HALF_SHAPES).column
+			local tiles = UiTheme.tileColumnLayout(m, HALF_SHAPES).tiles
+			for index, tile in ipairs(tiles) do
+				local cap =
+					UiTheme.tileSnowBox({ x = tile.x + inset, y = tile.y + inset, w = tile.w, h = tile.h }, m.compact)
+				if
+					cap.h <= 0
+					or cap.x < 0
+					or cap.y < 0
+					or cap.x + cap.w > column.w + 2 * inset
+					or cap.y + cap.h > column.h + 2 * inset
+				then
+					error(label .. " tile " .. index .. " snow cap leaves the rail frame")
+				end
+			end
+		end
+		expect.equal(UiTheme.ArtSkins.snow_cap, "art_snow_cap")
+		expect.equal(UiTheme.SkinFallback.snow_cap, "snow_tile")
+		local piece = UiAssets.Pieces.art_snow_cap
+		expect.equal(piece.size[1], 105)
+		expect.equal(piece.size[2], 33)
+		local slice = piece.slice :: { number }
+		expect.equal(slice[1], 72)
+		expect.equal(slice[2], 40)
+		expect.equal(slice[3], 348)
+		expect.equal(slice[4], 44)
+		expect.truthy(math.abs(UiTheme.snowCapSliceScale(10, 132) - 0.0758) < 0.001)
+		expect.equal(UiTheme.snowCapSliceScale(10, 0), 1)
 	end)
 
 	t.test("HUD text floor", function()
