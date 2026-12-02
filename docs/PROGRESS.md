@@ -62,3 +62,10 @@ Archived 2026-12-02 (entries CM2-UISCAN, CM2-SLIM run 13, CM2-ONB3 (d), CM2-ONB3
 - Budget 1786 tris / 9 MeshParts (limit 2400 / 9); `Embers` MeshPart, `ArtRoot` attachment `Stool`, 4 colliders, footprint 7.45 x 7.24 (within +-3.95). Deviations: stones 0.92 wide (10 stones, gaps <= 0.12), extra heartwood disc on the stool top. Self-review 7/7, renders compared with the quality reference by the reviewer: clear silhouette, readable planks and end grain.
 - Checks: `art.luau verify release.rbxlx` 68 integrated / 0 pending / 0 failed (modeler); `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1057/1057 rojo=ok (reviewer rerun, count unchanged). Upload done (PC-2 key).
 - Studio: not run (no code; part (b) wiring open, Studio in the batch queue then). Before: white pad, grey disc, three logs.
+
+## 2026-12-02 CM2-LMFIX Lot Manager cash pill, tab text, loading line, first card (tier M, plan `docs/plans/CM2-LMFIX.md`; code `f1fa3dc`)
+- Done: `UiTheme` `Colors.TabGold`, `ManagerCash`, `managerCashLayout` (pill hugs icon + value, right-aligned in the header slot), compact `cashWidth` 110 -> 140; `LotManager` cash pill (Frame, badge, value; re-laid out on layout and on text change), selected tab fill `TabGold` (no outline); `SupplierTab` status starts empty and hidden, `CanvasPosition` reset on mode change, loading render and tab shown.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1060/1060 rojo=ok (1057 + 3 new); `lune run tests/tools/ui_scan.luau` 0 hits. Backlog (a)-(d) proven headless; no save, money or remote change.
+- Note: criterion (b)'s 12 px phone tab text does not apply, phone tabs stay icon-only (22a3c).
+- Studio: deferred (batch). Not run; L1 (desktop, PC-22) and L2 (phone, PC-14) queued in "Studio-Test ausstehend". Nothing is claimed.
+- Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (74 rows), CM2-PCMENU now `ready`.
