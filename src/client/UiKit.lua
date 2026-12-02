@@ -2724,7 +2724,7 @@ local function studioHook(action: string, path: string, state: string?): { [stri
 		return probe(path)
 	elseif action == "skins" then
 		return UiSkins.report()
-	elseif action == "openmanager" or action == "usecomputer" then
+	elseif action == "openmanager" or action == "usecomputer" or action == "trail" or action == "firstsale" then
 		local run = studioActions[action]
 		if not run then
 			return { ok = false, errorCode = "NotReady" }

@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local TutorialTrail = require(script.Parent:WaitForChild("TutorialTrail") :: ModuleScript)
 
 local player = Players.LocalPlayer :: Player
 local playerGui = player:WaitForChild("PlayerGui")
@@ -296,7 +297,14 @@ end
 local function setWorldTarget(part: BasePart?)
 	worldArrow.Adornee = part
 	worldArrow.Enabled = part ~= nil
+	TutorialTrail.setTarget(part)
 end
+
+-- CM2-ONB3B: Studio hook "trail": the trail's state beside the world arrow's.
+UiKit.setStudioAction("trail", function()
+	local report = TutorialTrail.report()
+	return { ok = true, enabled = report.enabled, target = report.target, worldArrow = worldArrow.Enabled }
+end)
 
 local function showBar(text: string?, withSkip: boolean)
 	if text == nil then

@@ -813,6 +813,38 @@ UiTheme.TutorialBar = {
 	displayOrder = 12,
 }
 
+UiTheme.TutorialTrail = { -- CM2-ONB3B, PROVISIONAL
+	width = 1.2,
+	lift = 0.3,
+	transparency = 0.35,
+	lightEmission = 1,
+	segments = 10,
+	colorName = "Primary",
+}
+
+UiTheme.FirstSaleBurst = { -- CM2-ONB3B, PROVISIONAL
+	coins = 12,
+	coinSize = 18,
+	coinColorName = "Primary",
+	spreadMin = 120,
+	spreadMax = 220,
+	spreadSeconds = 0.35,
+	flySeconds = 0.6,
+	confetti = 30,
+	confettiSize = { 8, 14 },
+	confettiSeconds = 1.6,
+	confettiColorNames = { "Red", "Primary", "Valid", "Cream", "Pine" },
+	rollSeconds = 1.2,
+	zIndex = 50,
+}
+
+-- The cash figure while it rolls up (CM2-ONB3B): ease-out cubic from `from` to `to`.
+function UiTheme.rolledValue(from: number, to: number, alpha: number): number
+	local a = math.clamp(alpha, 0, 1)
+	local e = 1 - (1 - a) ^ 3
+	return math.floor(from + (to - from) * e + 0.5)
+end
+
 -- Plot picker at session start (CM2-PP). PROVISIONAL. CM2-SPAWN: from titleText on, sizes are
 -- mockup px at 1920x1080 (the client scales them); labelOffset, dash* and panelShift are studs.
 UiTheme.PlotPicker = {

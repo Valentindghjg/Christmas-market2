@@ -530,6 +530,17 @@ companies:setMilestoneHandler(function(companyId: string, milestone: string)
 	end
 end)
 
+-- A save's first sale (CM2-ONB3B): the players on it get the cash gained and the trigger time.
+companies:setFirstSaleHandler(function(companyId: string, amount: number)
+	for _, userId in saveSlots:playersOn(companyId) do
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			player:SetAttribute("FirstSaleAmount", amount)
+			player:SetAttribute("FirstSaleAt", workspace:GetServerTimeNow())
+		end
+	end
+end)
+
 -- Tutorial hints follow the save's progress (CM2-49).
 companies:setTutorialChangedHandler(function(companyId: string, value: string?)
 	for _, userId in saveSlots:playersOn(companyId) do

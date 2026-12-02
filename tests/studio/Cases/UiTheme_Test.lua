@@ -1890,4 +1890,12 @@ return function(t)
 		expect.equal(UiTheme.plaqueProblem(plaque, fitting, nil, false, box(300, -8, 44, 44)), "close")
 		expect.equal(UiTheme.plaqueProblem(plaque, fitting, nil, false, box(400, -8, 44, 44)), nil)
 	end)
+
+	t.test("rolledValue eases and clamps", function()
+		expect.equal(UiTheme.rolledValue(100, 140, 0), 100)
+		expect.equal(UiTheme.rolledValue(100, 140, 1), 140)
+		expect.equal(UiTheme.rolledValue(100, 140, 0.5), 135)
+		expect.equal(UiTheme.rolledValue(100, 140, 2), 140)
+		expect.equal(UiTheme.rolledValue(100, 140, -1), 100)
+	end)
 end

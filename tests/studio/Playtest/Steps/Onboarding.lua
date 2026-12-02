@@ -3,6 +3,8 @@
 -- Installed by RunPlaytest.execute right after Steps/Funnel. A fresh save starts with the
 -- starter trees in bay 1 and one live customer waits at the lot until a tree is displayed;
 -- the player places a tree, serves the counter, and the first supplier order arrives at once.
+local Players = game:GetService("Players")
+
 return function(ctx: any)
 	local GameConfig = ctx.GameConfig
 	local R = ctx.R
@@ -88,6 +90,9 @@ return function(ctx: any)
 		check(stepOf() == "Checkout", "after stocking: tutorial step " .. tostring(stepOf()))
 
 		-- 5. It buys at the counter.
+		local player = Players:GetPlayerByUserId(R.userId)
+		check(player ~= nil, "the test player is gone")
+		local atBefore = (player :: Player):GetAttribute("FirstSaleAt")
 		local limit = 120 + GameConfig.Customers.Npc.BrowseMaxSeconds
 		local atCounter = poll(function()
 			return stateOf(id) == "CheckingOut"
@@ -96,6 +101,18 @@ return function(ctx: any)
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
 		check(stepOf() == "Order", "after the sale: tutorial step " .. tostring(stepOf()))
+		-- CM2-ONB3B: the save's first sale sets the first-sale attributes (amount first, then the trigger).
+		local fired = poll(function()
+			local at = (player :: Player):GetAttribute("FirstSaleAt")
+			return type(at) == "number" and at ~= atBefore
+		end, 2)
+		check(fired, "FirstSaleAt not set within 2 s of the first sale")
+		local firstSaleAt = (player :: Player):GetAttribute("FirstSaleAt")
+		local firstSaleAmount = (player :: Player):GetAttribute("FirstSaleAmount")
+		check(
+			type(firstSaleAmount) == "number" and firstSaleAmount > 0,
+			"FirstSaleAmount " .. tostring(firstSaleAmount) .. ", expected > 0"
+		)
 
 		-- 6. The first supplier order arrives at once and finishes the tutorial.
 		local data = orderTrees(R.userId, 1)
@@ -126,6 +143,10 @@ return function(ctx: any)
 		check(
 			type(after.onboarding) == "table" and after.onboarding.starterGranted == true,
 			"starterGranted is not true after rejoin"
+		)
+		check(
+			(player :: Player):GetAttribute("FirstSaleAt") == firstSaleAt,
+			"FirstSaleAt changed after the rejoin: " .. tostring((player :: Player):GetAttribute("FirstSaleAt"))
 		)
 		return "first customer waited, bought after stocking; first order instant; no grant on rejoin"
 	end

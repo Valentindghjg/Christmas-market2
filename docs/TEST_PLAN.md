@@ -96,6 +96,7 @@ M. Friends test (live, 2–5 players): docs/archive/FRIENDS_TEST.md (CM2-47a).
 - Proximity prompts only appear when the target is on screen: before pressing E, place the character and point the camera at the pickup tree or car.
 - Known limit: the Play viewport captured black in `screen_capture`, so world checks are numeric (instance paths, positions, bounding boxes) rather than visual.
 - UI skins (CM2-UISKIN): read the client preload only through `Players.LocalPlayer.StudioUiHook:Invoke("skins", "")`. It returns `done, round, total, ready, pending, failed, reasons`. A `require` of `UiSkins` from `execute_luau` is a fresh copy and reports round 0.
+- Tutorial trail and first-sale burst (CM2-ONB3B): `StudioUiHook:Invoke("trail", "")` returns `ok, enabled, target, worldArrow` (the trail beside the world arrow); `Invoke("firstsale", "<amount>")` (default 25) plays the burst and the cash roll on the shown cash and returns `ok, rolling, pieces` (`NoSave` without a shown cash).
 
 ## 4. Nonfunctional budgets (initial targets, subject to Studio measurement)
 - No permanent runaway NPC count; configurable caps per plot/server.

@@ -14,6 +14,7 @@ local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
+local FirstSaleBurst = require(script.Parent:WaitForChild("FirstSaleBurst") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 local QuestPanel = require(script.Parent:WaitForChild("QuestPanel") :: ModuleScript)
 local AdventPanel = require(script.Parent:WaitForChild("AdventPanel") :: ModuleScript)
@@ -523,8 +524,13 @@ Lighting:GetPropertyChangedSignal("ClockTime"):Connect(updateDayChip)
 -- CM2-G18: the last shown cash, so a rise plays the Cash effect (nil after a reset).
 local lastCash: number? = nil
 
+-- CM2-ONB3B: the cash gained by the save's first sale until the next summary rolls it into the figure.
+local pendingFirstSale: number? = nil
+
 local function renderChips(summary: any)
 	if type(summary) ~= "table" then
+		FirstSaleBurst.cancel()
+		pendingFirstSale = nil
 		lastCash = nil
 		cashLabel.Text = localized("loading")
 		reputationLabel.Text = localized("loading")
@@ -533,12 +539,20 @@ local function renderChips(summary: any)
 		return
 	end
 	if type(summary.cash) == "number" then
-		if lastCash ~= nil and summary.cash > lastCash then
+		if lastCash ~= nil and summary.cash > lastCash and pendingFirstSale == nil then
 			Effects.play("Cash")
 		end
 		lastCash = summary.cash
+		if pendingFirstSale ~= nil then
+			FirstSaleBurst.roll(cashLabel, math.max(0, summary.cash - pendingFirstSale), summary.cash, function()
+				return lastCash
+			end)
+			pendingFirstSale = nil
+		end
 	end
-	cashLabel.Text = localizedFormat("hudCash", UiTheme.formatMoney(summary.cash))
+	if not FirstSaleBurst.isRolling() then
+		cashLabel.Text = localizedFormat("hudCash", UiTheme.formatMoney(summary.cash))
+	end
 	reputationLabel.Text = tostring(math.floor(summary.reputation))
 	currentDay = if type(summary.day) == "number" then math.floor(summary.day) else nil
 	updateDayChip()
@@ -570,6 +584,29 @@ player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 end)
 
 UiKit.onActivated(lotManagerButton, manager.toggle)
+
+-- CM2-ONB3B: the server sets FirstSaleAmount, then FirstSaleAt, at the save's first sale: coins, one
+-- Cash sound and confetti now; the next summary rolls the cash figure up by the amount.
+player:GetAttributeChangedSignal("FirstSaleAt"):Connect(function()
+	local amount = player:GetAttribute("FirstSaleAmount")
+	pendingFirstSale = if type(amount) == "number" and amount >= 0 then amount else 0
+	FirstSaleBurst.burst(gui, cashPill.frame)
+	task.spawn(refreshSummary)
+end)
+
+-- CM2-ONB3B: Studio hook "firstsale <amount>": the same burst and roll on the shown cash.
+UiKit.setStudioAction("firstsale", function(arg: string)
+	local cash = lastCash
+	if player:GetAttribute("CompanyReady") ~= true or cash == nil then
+		return { ok = false, errorCode = "NoSave" }
+	end
+	local amount = tonumber(arg) or 25
+	FirstSaleBurst.burst(gui, cashPill.frame)
+	FirstSaleBurst.roll(cashLabel, math.max(0, cash - amount), cash, function()
+		return lastCash
+	end)
+	return { ok = true, rolling = FirstSaleBurst.isRolling(), pieces = FirstSaleBurst.pieceCount() }
+end)
 
 -- CM2-UIOPEN: Studio hook "openmanager <tab>": the tray opens as the computer prompt opens it, then the
 -- manager opens as its rail button does, on the named tab (default Tree Supplier).
