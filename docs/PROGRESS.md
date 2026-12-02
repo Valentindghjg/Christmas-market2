@@ -90,3 +90,11 @@ Archived 2026-12-02 (entries CM2-UISCAN, CM2-SLIM run 13, CM2-ONB3 (d), CM2-ONB3
 - Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1085/1085 rojo=ok (count unchanged, no headless test touches `StaffNpcWorld`).
 - Studio: BLOCKED (owner in a live Play session, no Edit DataModel); nothing ran, nothing is claimed. Smoke, `only={"45"}` and the (b) checks incl. stool orientation queued in "Studio-Test ausstehend". Unverified: the Stool attachment X/Z to Roblox axis mapping.
 - Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (71 rows).
+
+## 2026-12-02 CM2-NOLAYOUT Remove the Layout action tile (tier M, plan `docs/plans/CM2-NOLAYOUT.md`; code `8956192`)
+- Done: no `LayoutTile` and no 1 s loop in `StockingMode.client.lua`; key L keeps the `processed`/focused-textbox guards and starts stocking via `startFromKey` at the lowest own bay with trees. Tutorial Stock points at the bay (world arrow plus trail); `tutorialStockPrompt` ("Press Stock at the bay" / DE) shows within prompt reach. `layoutTile` and `tutorialLayoutTile` keys removed, no dead key.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1087/1087 rojo=ok (plan expects 1087); `ui_scan` 0 hits.
+- Studio (Edit mode, Rojo synced, Source byte counts equal): smoke plus `only={"85"}` plus `only={"45"}` 16/16 PASS. Step 2 PASS: no `LayoutTile` and no `LayoutTileTap`; trail target `Bay_1` with `worldArrow`; hint "Walk to the bay"; `probe ""` 0. Step 3 partly PASS: hint switched to "Press Stock at the bay" at 3.2 studs; opening the prompt BLOCKED (MCP key E unreliable, hook `prompt` has no stock kind). Step 4 key L BLOCKED (MCP keyboard). Both queued.
+- CM2-BREAKART (b) Studio: step 45 `STAFF_BREAK` PASS: `BreakArt` true, `Embers` with Fire and PointLight, Stool attachment world position equals the `Logs[1]` spot, bench colliders at seats 2 and 3. Open: break-area screenshot (3D world renders black in the capture) and phone look.
+- PC-22 note for the planner: the Play viewport read 1564x730 in this run (above 800x500); desktop screenshot `CM2_PC22_bay_hint_3` shows the bay hint. PC-22 not resolved here.
+- Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (75 rows); queue: NOLAYOUT entry added, UIHALF `LayoutTile` readings, UIREF-HUD (3)/(4) and BREAKART (b) readings removed.
