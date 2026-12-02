@@ -3,7 +3,7 @@
 -- mixin that CompanyStateService installs. The board lives in the company record
 -- (shared/QuestBoard.lua, schema 21); Quest.Claim pays inside the company's critical section.
 -- grantReward pays a player's daily reward (DailyRewardService) or Advent door (AdventService,
--- CM2-A1) into the active save.
+-- CM2-A1) or welcome gift (WelcomeGiftService, CM2-ONB6) into the active save.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
@@ -14,7 +14,7 @@ local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 
 local CompanyQuests = {}
 
-local REWARD_KINDS = { DailyReward = true, AdventReward = true }
+local REWARD_KINDS = { DailyReward = true, AdventReward = true, WelcomeGift = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
 local SLOT_COUNT = 4
 

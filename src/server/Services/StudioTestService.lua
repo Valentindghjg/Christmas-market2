@@ -1449,6 +1449,41 @@ function StudioTestService.install(context)
 		return success(written)
 	end
 
+	-- Welcome gift (CM2-ONB6): overrides the first-join time only ({at >= 0}) or clears the
+	-- override ({clear = true}).
+	function commands.welcomeGiftFirstJoin(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local at = nil
+		if arg.clear ~= true then
+			if not isWhole(arg.at, 0, 2 ^ 53) then
+				return failure("BadArgument")
+			end
+			at = arg.at
+		end
+		context.welcomeGift:setFirstJoinForTest(at)
+		return success(true)
+	end
+
+	-- Clears the player's welcome-gift guard ({userId}) in the profile.
+	function commands.welcomeGiftClear(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local written = saveSlots:setWelcomeGiftForTest(arg.userId, nil)
+		return success(written)
+	end
+
+	-- Runs one welcome-gift grant attempt ({userId}) and returns {granted, code}.
+	function commands.welcomeGiftTry(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local granted, code = context.welcomeGift:tryGrant(arg.userId)
+		return success({ granted = granted, code = code })
+	end
+
 	-- Event shop (CM2-45): overrides the event clock only ({at >= 0}) or clears the override
 	-- ({clear = true}), then republishes EventId and EventEndsIn.
 	function commands.eventNow(arg)

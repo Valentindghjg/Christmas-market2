@@ -280,4 +280,21 @@ return function(t)
 		expect.equal(after.purchases.boosts.CashX2, before.purchases.boosts.CashX2)
 		expect.equal(next(after.decorInventory), nil)
 	end)
+
+	-- CM2-ONB6: the welcome gift is a reward kind; unknown kinds stay refused.
+	t.test("accepts the WelcomeGift reward kind and refuses unknown kinds", function()
+		local env = setup(true)
+		local before = snapshot(env)
+		local ok, result =
+			env.companies:grantReward(env.companyId, USER, "WelcomeGift", 0, 0, { decorId = "AdventSnowman" })
+		expect.truthy(ok)
+		expect.equal(result.decorCount, 1)
+		local bogus, code = env.companies:grantReward(env.companyId, USER, "Bogus", 0, 0, { decorId = "AdventSnowman" })
+		expect.falsy(bogus)
+		expect.equal(code, "InvalidReward")
+		local after = snapshot(env)
+		expect.equal(after.decorInventory.AdventSnowman, 1)
+		expect.equal(after.cash, before.cash)
+		expect.equal(after.reputation, before.reputation)
+	end)
 end

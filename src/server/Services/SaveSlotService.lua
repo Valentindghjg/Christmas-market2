@@ -28,6 +28,7 @@ local MusicSettings = require(Shared:WaitForChild("MusicSettings"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
 local SaveSummary = require(Shared:WaitForChild("SaveSummary"))
+local WelcomeGift = require(Shared:WaitForChild("WelcomeGift"))
 local SaveSlotShared = require(script.Parent:WaitForChild("SaveSlotShared"))
 local failure = SaveSlotShared.failure
 local companyIdOf = SaveSlotShared.companyIdOf
@@ -704,6 +705,74 @@ function SaveSlotService:setAdventForTest(userId: number, advent: any?): boolean
 			return nil, false, storedError
 		end
 		current.advent = advent
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Welcome gift (CM2-ONB6) ----------------------------------------------------------------------
+
+-- The open profile's welcome-gift facts: (true, {createdAt, legacyState, welcomeGiftAt}) as a
+-- copy with a cached profile, else (false, nil).
+function SaveSlotService:welcomeGiftOf(userId: number): (boolean, any?)
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return false, nil
+	end
+	return true,
+		{
+			createdAt = cached.createdAt,
+			legacyState = cached.legacyState,
+			welcomeGiftAt = cached.welcomeGiftAt,
+		}
+end
+
+-- Sets `welcomeGiftAt = now` in the stored profile while the player is eligible (the atomic
+-- once-per-player guard across saves and servers). Returns (now, nil) or (nil, errorCode).
+function SaveSlotService:markWelcomeGift(userId: number, now: number, firstJoinOverride: number?): (number?, string?)
+	local updated, updateError = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		local eligible, code = WelcomeGift.isEligible(current, firstJoinOverride)
+		if not eligible then
+			return nil, false, code
+		end
+		current.welcomeGiftAt = now
+		return current, true
+	end)
+	if updated == nil then
+		return nil, updateError
+	end
+	return now, nil
+end
+
+-- Undoes exactly this grant: clears the field only while it equals `at`. True when the store
+-- answered.
+function SaveSlotService:revertWelcomeGift(userId: number, at: number): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.welcomeGiftAt ~= at then
+			return current, false
+		end
+		current.welcomeGiftAt = nil
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Studio test instrument only (StudioTestService): writes the `welcomeGiftAt` field (nil clears it).
+function SaveSlotService:setWelcomeGiftForTest(userId: number, at: number?): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		current.welcomeGiftAt = at
 		return current, true
 	end)
 	return updated ~= nil

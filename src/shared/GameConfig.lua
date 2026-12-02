@@ -139,6 +139,14 @@ GameConfig.Advent = {
 		{ cash = 10000, reputation = 1000, decor = "AdventReindeerSleigh" },
 	} :: { { cash: number?, reputation: number?, boostSeconds: number?, decor: string? } },
 }
+-- Welcome gift (CM2-ONB6, docs/plans/CM2-ONB6.md, shared/WelcomeGift.lua): one cosmetic decor for
+-- players whose profile was created inside the ad window. Times: server UTC Unix seconds.
+GameConfig.WelcomeGift = {
+	StartUtc = 1796414400, -- OWNER DECIDED (PC-27): Fri 2026-12-04 21:00 CET = 20:00 UTC, inclusive
+	EndUtc = 1796587200, -- OWNER DECIDED (PC-27): Sun 2026-12-06 21:00 CET = 20:00 UTC, exclusive
+	DecorId = "AdventSnowman", -- planner pick (DECISION_LOG); must be in GameConfig.Advent.DecorItems
+	NoticeKey = "welcomeGiftToast",
+}
 -- Background music (CM2-MUSIC, docs/plans/CM2-MUSIC.md, docs/AUDIO.md, shared/MusicSettings.lua):
 -- Christmas tracks from Roblox's licensed music library in a loop and a saved per-player music
 -- volume. TrackIds OWNER DECIDED; every other value PROVISIONAL.

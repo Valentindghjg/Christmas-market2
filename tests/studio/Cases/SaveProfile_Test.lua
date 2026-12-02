@@ -226,4 +226,34 @@ return function(t)
 		end
 		expect.equal(SaveProfile.VERSION, 2)
 	end)
+
+	-- CM2-ONB6: welcomeGiftAt, nil = not granted, no version bump.
+	t.test("a v2 profile without welcomeGiftAt validates", function()
+		local profile = profileWith(1)
+		expect.equal(profile.welcomeGiftAt, nil)
+		expect.truthy(SaveProfile.validate(profile))
+		for _, good in { 0, 1796414400 } do
+			profile.welcomeGiftAt = good :: any
+			expect.truthy(SaveProfile.validate(profile))
+		end
+		expect.equal(SaveProfile.VERSION, 2)
+	end)
+
+	t.test("rejects a bad welcomeGiftAt", function()
+		local profile = profileWith(1)
+		for _, bad in { -1, 1.5, "x" } :: { any } do
+			profile.welcomeGiftAt = bad
+			expect.falsy(SaveProfile.validate(profile))
+		end
+	end)
+
+	t.test("migrate v1 to v2 leaves welcomeGiftAt nil", function()
+		local stored = profileWith(1)
+		stored.profileVersion = 1
+		local migrated, changed = SaveProfile.migrate(stored)
+		expect.truthy(changed)
+		expect.equal(migrated.profileVersion, 2)
+		expect.equal(migrated.welcomeGiftAt, nil)
+		expect.truthy(SaveProfile.validate(migrated))
+	end)
 end

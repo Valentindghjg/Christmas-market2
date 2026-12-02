@@ -6,6 +6,7 @@ local DailyRewards = require(script.Parent.DailyRewards)
 local GameConfig = require(script.Parent.GameConfig)
 local MusicSettings = require(script.Parent.MusicSettings)
 local SaveSummary = require(script.Parent.SaveSummary)
+local WelcomeGift = require(script.Parent.WelcomeGift)
 
 local SaveProfile = {}
 -- v2 (CM2-SAVESTAT): entry `summary` and profile `summaryBackfill`; see SaveProfile.migrate.
@@ -227,6 +228,10 @@ function SaveProfile.validate(profile): boolean
 	end
 	-- CM2-SAVESTAT (v2): nil = backfill done.
 	if profile.summaryBackfill ~= nil and profile.summaryBackfill ~= "Pending" then
+		return false
+	end
+	-- CM2-ONB6: nil = not granted (no version bump)
+	if not WelcomeGift.isGuard(profile.welcomeGiftAt) then
 		return false
 	end
 	return true

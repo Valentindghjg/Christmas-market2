@@ -81,6 +81,7 @@ for name, path in pairs({
 	SaveSlotTeam = "src/server/Services/SaveSlotTeam.lua",
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StudioTestService = "src/server/Services/StudioTestService.lua",
+	WelcomeGiftService = "src/server/Services/WelcomeGiftService.lua",
 }) do
 	child(services, name, path)
 end
@@ -140,6 +141,7 @@ local sourcePaths = {
 	UiStyle = "src/shared/UiStyle.lua",
 	UiTheme = "src/shared/UiTheme.lua",
 	VehicleArt = "src/shared/VehicleArt.lua",
+	WelcomeGift = "src/shared/WelcomeGift.lua",
 }
 for name, path in pairs(sourcePaths) do
 	child(shared, name, path)

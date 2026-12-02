@@ -38,6 +38,7 @@ local SaveLocatorService = require(script.Parent.Services:WaitForChild("SaveLoca
 local SaveSlotService = require(script.Parent.Services:WaitForChild("SaveSlotService"))
 local StaffNpcService = require(script.Parent.Services:WaitForChild("StaffNpcService"))
 local StaffNpcWorld = require(script.Parent.Services:WaitForChild("StaffNpcWorld"))
+local WelcomeGiftService = require(script.Parent.Services:WaitForChild("WelcomeGiftService"))
 local WorldService = require(script.Parent.Services:WaitForChild("WorldService"))
 
 local SHUTDOWN_WAIT_SECONDS = 25
@@ -938,6 +939,18 @@ local advent = AdventService.new({
 	clock = businessClock,
 	setAttribute = setPlayerAttribute,
 })
+-- Welcome gift (CM2-ONB6): one cosmetic decor for first joins in the ad window, real time.
+local welcomeGift = WelcomeGiftService.new({
+	saveSlots = saveSlots,
+	companies = companies,
+	clock = os.time,
+	notify = function(userId: number, key: string)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(player, key)
+		end
+	end,
+})
 -- Player settings (CM2-MUSIC): the saved music volume as the MusicVolume attribute.
 local playerSettings = PlayerSettingsService.new({
 	saveSlots = saveSlots,
@@ -1059,6 +1072,10 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 		funnel:tutorial(player, companies:tutorialAttribute(companyId), false)
 		pushDay(companyId)
 		player:SetAttribute("CompanyReady", true)
+		-- CM2-ONB6: the welcome gift check runs off the activation path.
+		task.spawn(function()
+			welcomeGift:onActivated(userId)
+		end)
 		if config.Start.AirJoin then
 			player:SetAttribute("JoinSaveId", nil)
 		end
@@ -1446,6 +1463,7 @@ if RunService:IsStudio() then
 			monetization = monetization,
 			dailyRewards = dailyRewards,
 			advent = advent,
+			welcomeGift = welcomeGift,
 			publishEvent = publishEvent,
 			ledger = ledger,
 			leaderboards = leaderboards,
