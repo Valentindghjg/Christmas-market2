@@ -84,3 +84,9 @@ Archived 2026-12-02 (entries CM2-UISCAN, CM2-SLIM run 13, CM2-ONB3 (d), CM2-ONB3
 - Open (BLOCKED, queued): ONB6 step 3 toast text reading (desktop PC-22, phone PC-14); CM2-STORM step 6 visual readings (PC-22, PC-14).
 - CM2-STORM Studio batch PASS: step 3 (banner), 4 (density 0.25 to 0.45, rate 60 to 120, Acceleration.X 14; no StormWind, `WindSoundId` nil), 5 (end and auto restored), runner step 86.
 - Bookkeeping: ONB6 ticked, row removed from `docs/BACKLOG_INDEX.md` (72 rows), CM2-RC8 deps updated; STORM queue entry reduced to step 6.
+
+## 2026-12-02 CM2-BREAKART part (b) Break area wiring (tier S, plan `docs/plans/CM2-BREAKART.md`; code `4d801fb`)
+- Done: `StaffNpcWorld.syncBreakArea` clones `Props/BreakCampfire` through `ArtLibrary` when the template has `Embers` (BasePart) and `ArtRoot` attachment `Stool`; yaw turns the Stool attachment toward `Logs[1]` (reviewer rechecked the `atan2` algebra); parts Anchored, CanTouch off, Structure group; `Fire` and `PointLight` via `lightEmbers`; attribute `BreakArt`. A missing or incomplete template falls back to `buildProcedural` (no error path). Playtest step 45 uses the art names when `BreakArt` is true. `docs/MODEL_INTEGRATION.md` section added.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1085/1085 rojo=ok (count unchanged, no headless test touches `StaffNpcWorld`).
+- Studio: BLOCKED (owner in a live Play session, no Edit DataModel); nothing ran, nothing is claimed. Smoke, `only={"45"}` and the (b) checks incl. stool orientation queued in "Studio-Test ausstehend". Unverified: the Stool attachment X/Z to Roblox axis mapping.
+- Bookkeeping: ticked, row removed from `docs/BACKLOG_INDEX.md` (71 rows).
