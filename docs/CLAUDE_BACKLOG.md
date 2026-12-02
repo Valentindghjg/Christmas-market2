@@ -1,7 +1,7 @@
 # Claude Code — development backlog
 Updated: 2026-12-02 (planner, owner UI feedback 15:51/15:53 with screenshots `docs/art/owner-feedback/2026-12-02/`: CM2-UICENTER, CM2-LMFIX, CM2-PCMENU filed before CM2-RC8, CM2-ADVTILE and CM2-ADVART (full text in `docs/BACKLOG_LATER.md`) after CM2-PLACEICONS, PC-26 filed; backlog over 80 KB, CM2-SLIM due; before that planner, hasseln refresh: PC-25 resolved and moved to Erledigt, CM2-PLACEICONS no longer PC-gated, CM2-UIHALF done `bf662c8`; before that planner, CM2-SLIM run 13: entries of tasks that start after CM2-RC9 moved unchanged to `docs/BACKLOG_LATER.md`, with stub lines (ID, tier, Depends) here; PASS text of the Studio queue, CM2-UISCAN, the HQART rules and older header and PC text archived in `docs/archive/BACKLOG_DONE_2026-12-02_SLIM13.md`). Earlier updates of this line: git history of this file. Older done text: `docs/archive/BACKLOG_*.md`.
 **hasseln picks from `docs/BACKLOG_INDEX.md`** and then reads only the chosen task's entry (`grep -n "<ID>" docs/CLAUDE_BACKLOG.md docs/BACKLOG_LATER.md`; a stub line here ending "Full entry: `docs/BACKLOG_LATER.md`" means the full entry is there). Index rule: "How to work".
-Für dich am PC: **before the next run, resolve the PC entries below in their order: PC-22, PC-24, PC-26 (Bildbogen 5 with ChatGPT, any time), PC-12, PC-14 (stay at the PC; set the phone only when the chat asks), PC-1 (Gate C); PC-20 comes up only in the CM2-44 run.** The run order is "Next run" below. **You publish release candidate CM2-RC8 from the one Studio place before your ad campaign (Fri 2026-12-04 21:00 CET to Sun 2026-12-06 21:00 CET), with "Restart servers for updates" (profile v2, CM2-SAVESTAT)**; what of PLACEBAR, ONB6 and STORM is done by Thu 2026-12-03 goes into it (0f, ONB1, BROWSE, ONB3B and UIHALF `bf662c8` are done and in it). Right after that publish, do the CM2-KID1/KID2 live checks listed in the CM2-RC8 entry. CM2-RC9 (netting machine, 0g) you publish before Sun 2026-12-06. Your Hub steps (`docs/RELEASE_CHECKLIST.md` B7): delete the API key "CM2 Place Publish"; archive the accidental private duplicate (universe 10779671861, optional); set devices (B5.5); under-16 access (1,000-Robux fee) is your decision. Next releases: B6b, from the one Studio place (fresh `rojo serve default.project.json`, checks, Publish to Roblox); then CM2-LOC13.
+Für dich am PC: **before the next run, resolve the PC entries below in their order: PC-22, PC-24, PC-27 (welcome-gift trigger for CM2-ONB6, a chat answer "PC-27: A|B|C|D"), PC-26 (Bildbogen 5 with ChatGPT, any time), PC-12, PC-14 (stay at the PC; set the phone only when the chat asks), PC-1 (Gate C); PC-20 comes up only in the CM2-44 run.** The run order is "Next run" below. **You publish release candidate CM2-RC8 from the one Studio place before your ad campaign (Fri 2026-12-04 21:00 CET to Sun 2026-12-06 21:00 CET), with "Restart servers for updates" (profile v2, CM2-SAVESTAT)**; what of PLACEBAR, ONB6 and STORM is done by Thu 2026-12-03 goes into it (0f, ONB1, BROWSE, ONB3B and UIHALF `bf662c8` are done and in it). Right after that publish, do the CM2-KID1/KID2 live checks listed in the CM2-RC8 entry. CM2-RC9 (netting machine, 0g) you publish before Sun 2026-12-06. Your Hub steps (`docs/RELEASE_CHECKLIST.md` B7): delete the API key "CM2 Place Publish"; archive the accidental private duplicate (universe 10779671861, optional); set devices (B5.5); under-16 access (1,000-Robux fee) is your decision. Next releases: B6b, from the one Studio place (fresh `rojo serve default.project.json`, checks, Publish to Roblox); then CM2-LOC13.
 Status: **launched, public (16+) since 2026-11-29**: live version 320 = RC7 `8033c74` (place 92354134900807, universe 10777859950; DECISION_LOG 2026-11-29 "Released"); the duplicate universe 10779671861 is private. Every task lands on `main` as an update the owner publishes per RELEASE_CHECKLIST B6b. Binding order = "Launch order"; pick order = the index.
 - Open in Gate A: only line 14 (phone time: PC-12 → CM2-49T). Open PC entries: the section below, in its order. Done: PC-25, PC-23 (2026-12-02); PC-21, PC-19, PC-18 (2026-12-01).
 - Done except phone or locale readings (not ticked): 18a, 18a1, 19, 20, 22 (ticked by 18a4 CM2-SUPP, needs PC-14); 22a3 (code done 2026-12-02 by CM2-UIHALF, which absorbed 22a3d CM2-UI3H; phone readings queued for 22a4 CM2-UIP; PC-15 resolved 2026-12-02); 22a and CM2-VIBE4 (by 22a4 CM2-UIP).
@@ -40,6 +40,23 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 - Blockiert: CM2-G18S, und darüber der Haken von CM2-G18
 - Danach: CM2-G18S (direkt nach CM2-ONB3 (d); seine Studio-Schritte 1-8 laufen im Studio-Batch)
 - WIP-Branch: none
+- Seit: 2026-12-02, hasseln
+
+### PC-27 Willkommensgeschenk: was löst es aus? (CM2-ONB6)
+- Status: offen
+- Art: entscheidung
+- Problem: Die gebuchte Werbekampagne liefert keine Launch-Daten; `GetJoinData()` hat keinen Werbe-Marker, das Spiel kann Werbe-Spieler also nicht erkennen. planner-high hat das nach Abnahme (c) von CM2-ONB6 geprüft und angehalten; der BLOCKED-Plan `docs/plans/CM2-ONB6.md` (Abschnitt Options) beschreibt die Optionen. Alle bleiben kosmetisch, einmal pro Spieler, nur Serverzeit, kein Bezahlprodukt.
+  - A (empfohlen): jeder Spieler, dessen erster Join zwischen Fr 2026-12-04 21:00 CET und So 2026-12-06 21:00 CET liegt (Serverzeit), bekommt das Geschenk.
+  - B: jeder neue Spieler, immer.
+  - C: nur Spieler über Links, die du selbst teilst (fester `LaunchData`-Wert); Werbe-Spieler bekommen nichts.
+  - D: ONB6 streichen oder nach CM2-RC8 verschieben.
+- Deine Schritte:
+  1. Optional im Ads Manager bestätigen, dass die Kampagne kein Feld für Launch-Daten hat.
+  2. Im Chat schreiben: „PC-27: <A|B|C|D>“ (bei A oder B optional dazu, welche Deko, sonst wählt der Planner).
+- Prüfen: die Antwort des Owners im Chat („PC-27: <Buchstabe>“) oder ein DECISION_LOG-Eintrag zum Auslöser des Willkommensgeschenks.
+- Blockiert: CM2-ONB6
+- Danach: Plan-Amendment von CM2-ONB6 durch planner-high, dann die Umsetzung
+- WIP-Branch: none (nur Docs; der Plan geht auf `main`)
 - Seit: 2026-12-02, hasseln
 
 ### PC-26 Bildbogen 5 und das Adventskalender-Brett mit ChatGPT machen (CM2-ADVTILE, CM2-ADVART)
@@ -280,7 +297,7 @@ Binding (a PC entry's "Danach" pointing here means this list). hasseln step 1 ch
     - (b) A short "welcome gift" notice through a string key; no gift for other launch data.
     - (c) The plan first checks whether the booked campaign carries launch data; if not, it stops there and the planner files the owner decision (what triggers the gift) in "Für den Owner am PC".
     - (d) Headless tests for parsing and the once guard; Studio with simulated launch data PASS.
-- [ ] **CM2-STORM Snowstorm with double sale money** (owner addendum 3, DECISION_LOG "20 decorations and a hot chocolate vending machine"; aims at RC8, else first in RC9) · L (plan; money multiplier, weather effects) · Depends: ONB6 (pick order only). Goal: every 10 minutes a storm sweeps the village and tree sales pay double. Accept:
+- [ ] **CM2-STORM Snowstorm with double sale money** (owner addendum 3, DECISION_LOG "20 decorations and a hot chocolate vending machine"; aims at RC8, else first in RC9) · L (plan; money multiplier, weather effects) · Depends: none (no longer waits for ONB6, blocked by PC-27; pick before RC8). Goal: every 10 minutes a storm sweeps the village and tree sales pay double. Accept:
     - (a) `GameConfig.Storm` `IntervalSeconds` 600, `DurationSeconds` 75, `SaleMultiplier` 2, `WarningSeconds` 10 (PROVISIONAL); one shared module computes storm state from server time (start inclusive, end exclusive), used by server and client; nothing saved.
     - (b) The sale stores `stormMultiplier` on the order at the sale moment; cash and revenue get `salePrice × stormMultiplier` once; headless tests: schedule, a sale exactly at start (2x) and exactly at end (1x), a replayed request pays nothing more, the electric bonus and cocoa cups stay undoubled.
     - (c) Effects: denser snow (`Snow.client.lua`), fog and darker light (`LightingBlend`), wind sound on the existing volume; graphics quality 1–3 keeps a light version; HUD storm icon + countdown + "2x $" and a 10 s warning, string keys only.
@@ -441,7 +458,7 @@ N7. **Owner actions outside a task**: the friends test (line 15, `docs/archive/F
 45. [ ] **CM2-V2-QSKIP Skip a quest for 5 Robux** · M (Robux) · Depends: CM2-G11. Full entry: archive.
 
 ### Owner inputs that unblock tasks
-Open: PC-22, PC-24, PC-12, PC-14, PC-1, PC-20, the Roblox group ID (line 18, optional), friends-test players (line 15), liked/disliked UI screenshots in `docs/art/ui-reference/` (22a, optional); the video/trailer idea waits for owner OK. Resolved PC entries: "Für den Owner am PC", `Erledigt`.
+Open: PC-22, PC-24, PC-27, PC-12, PC-14, PC-1, PC-20, the Roblox group ID (line 18, optional), friends-test players (line 15), liked/disliked UI screenshots in `docs/art/ui-reference/` (22a, optional); the video/trailer idea waits for owner OK. Resolved PC entries: "Für den Owner am PC", `Erledigt`.
 
 ## Milestone gates
 - P0: tools, unit tests, safe persistence and network foundation.
