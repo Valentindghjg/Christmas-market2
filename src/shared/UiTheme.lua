@@ -235,6 +235,23 @@ export type StaffRowLayout = {
 	height: number,
 }
 
+export type LandListLayout = {
+	list: TabListLayout,
+	rowsPerCard: number,
+	detailsY: number,
+	detailsHeight: number,
+}
+
+export type LandRowLayout = {
+	buy: Box,
+	picture: Box,
+	statusLine: Box,
+	nextLine: Box,
+	needs: Box,
+	gets: Box,
+	height: number,
+}
+
 export type TabSummaryLayout = {
 	title: Box,
 	lines: Box,
@@ -749,6 +766,14 @@ UiTheme.StaffIcons = {
 	Cashier = "staffcashier",
 	LotWorker = "staffworker",
 	LotManager = "staffmanager",
+} :: { [string]: string }
+
+-- CM2-LMSTYLE-c: Land card kind -> its picture icon.
+UiTheme.LandIcons = {
+	LotExpansion = "land",
+	Parking = "land",
+	HQ = "barn",
+	Workshop = "decorate",
 } :: { [string]: string }
 
 UiTheme.SentimentIcons = {
@@ -2062,6 +2087,54 @@ function UiTheme.staffRowLayout(RW: number, wide: boolean): StaffRowLayout
 		text = box(tx, 4, tw, h - 8),
 		bar = bar,
 		height = h,
+	}
+end
+
+-- CM2-LMSTYLE-c: the Land list (LW wide): two rows per card (a details row below the icon row) on wide pages,
+-- four on narrow ones so the stacked "You need" and "You get" boxes fit. The details row spans the card's
+-- remaining rows (detailsY, detailsHeight) below row 1.
+function UiTheme.landListLayout(m: Metrics, LW: number, cards: number): LandListLayout
+	local rows = 2
+	local l = UiTheme.tabListLayout(m, LW, false, rows, cards)
+	if not l.wide then
+		rows = 4
+		l = UiTheme.tabListLayout(m, LW, false, rows, cards)
+	end
+	return {
+		list = l,
+		rowsPerCard = rows,
+		detailsY = l.header + l.rowPitch,
+		detailsHeight = (rows - 1) * l.rowPitch - 4,
+	}
+end
+
+-- CM2-LMSTYLE-c: one Land card (RW wide). Row 1 is the Employees row (buy = the hire button, statusLine and
+-- nextLine = its two text lines); the details boxes are relative to the details row (height detailsHeight):
+-- side by side on wide pages, stacked on narrow ones.
+function UiTheme.landRowLayout(RW: number, wide: boolean, detailsHeight: number): LandRowLayout
+	local r = UiTheme.staffRowLayout(RW, wide)
+	local p2, g = 4, 6
+	if wide then
+		p2, g = 8, 12
+	end
+	local needs, gets
+	if wide then
+		local w = math.floor((RW - 2 * p2 - g) / 2)
+		needs = box(p2, 0, w, detailsHeight)
+		gets = box(p2 + w + g, 0, RW - p2 - (p2 + w + g), detailsHeight)
+	else
+		local h = math.floor((detailsHeight - g) / 2)
+		needs = box(p2, 0, RW - 2 * p2, h)
+		gets = box(p2, h + g, RW - 2 * p2, detailsHeight - h - g)
+	end
+	return {
+		buy = r.hire,
+		picture = r.picture,
+		statusLine = r.roleLine,
+		nextLine = r.infoLine,
+		needs = needs,
+		gets = gets,
+		height = r.height,
 	}
 end
 

@@ -402,6 +402,10 @@ return function(t)
 			"breakAreaCardHint",
 			"staffSummaryLine",
 			"staffSummaryCost",
+			"landNeedsTitle",
+			"landGetsTitle",
+			"landLine",
+			"landCostLine",
 		}
 		for _, key in ipairs(keys) do
 			expect.equal(type(Localization.Strings.en[key]), "string")

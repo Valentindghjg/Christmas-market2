@@ -398,6 +398,33 @@ do
 		)
 	end
 end
+-- CM2-LMSTYLE-c: the Land tab uses the Tree Supplier layout and keeps its requests.
+total += 1
+do
+	local ok, err = pcall(function()
+		local land = fs.readFile("src/client/LotManagerTabs/LandTab.lua")
+		for _, needle in ipairs({
+			'WaitForChild("TabLayout")',
+			"UiTheme.landListLayout(",
+			"UiTheme.landRowLayout(",
+			"LandView.requestBuy(context.request, spec.kind, offer.target)",
+			"LandView.buttonState(",
+		}) do
+			assert(string.find(land, needle, 1, true), "LandTab misses " .. needle)
+		end
+		for _, needle in ipairs({ "context.request(", "CARD_TOP", "ROW_INSET", "placeWide" }) do
+			assert(not string.find(land, needle, 1, true), "LandTab still has " .. needle)
+		end
+	end)
+	if ok then
+		print("[PASS] client > LandTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-c)")
+	else
+		failures += 1
+		warn(
+			"[FAIL] client > LandTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-c) | " .. tostring(err)
+		)
+	end
+end
 -- CM2-UIPOLISH: stylua once merged two statements into `f(x)(y).Text = ...` (a call on the call result).
 -- No `name(...)(word` may appear in src; comments are stripped first.
 total += 1

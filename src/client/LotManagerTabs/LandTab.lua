@@ -1,14 +1,17 @@
 --!strict
--- Land tab of the Lot Manager (CM2-G9b, docs/archive/plans/CM2-G9b.md): one card each for the lot
--- expansion, parking and HQ ladders and the Elf Workshop. Every requirement row, unlock line and
--- the `ready` flag come from the summary's `progression` table (Progression.summary); the tab
--- computes nothing. Buying is a two-tap confirm that sends the next target.
+-- Land tab of the Lot Manager (CM2-G9b, docs/archive/plans/CM2-G9b.md; CM2-LMSTYLE-c): the Tree Supplier layout
+-- (TabLayout) with the HQ name as the pill, one card each for the lot expansion, parking and HQ ladders and the
+-- Elf Workshop (icon row: picture, state, next step with price, Buy; details row: "You need" and "You get") and a
+-- summary column. Every requirement row, unlock line and the `ready` flag come from the summary's `progression`
+-- table (Progression.summary); the tab computes nothing. Buying is a two-tap confirm that sends the next target
+-- (LandView.requestBuy); the server decides.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local LandView = require(Shared:WaitForChild("LandView"))
 local UiKit = require(script.Parent.Parent:WaitForChild("UiKit") :: ModuleScript)
+local TabLayout = require(script.Parent:WaitForChild("TabLayout") :: ModuleScript)
 
 type TabContext = {
 	request: (action: string, payload: { [string]: any }) -> any,
@@ -22,113 +25,181 @@ type TabHandle = {
 
 local LandTab = {}
 
-local CARD_TOP = 60
-local CARD_GAP = 8
-local CARD_INSET = 16
-local BUTTON_WIDTH = 140
-local BUTTON_HEIGHT = 44
-local ROW_TOP = 72
-local ROW_PITCH = 20
-local ROW_HEIGHT = 18
-local UNLOCK_HEIGHT = 18
-local CARD_BOTTOM = 10
-local STATE_WIDTH = 90
-local ROW_INSET = 110
 local CONFIRM_SECONDS = 4
+local DETAILS_MIN_TEXT = 11
+local DETAILS_MAX_TEXT = 15
 
--- Per card: kind, name, section key in `progression`, title key, action and payload field.
+-- Per card: kind, name, section key in `progression`, title key.
 local SPECS = {
 	{
 		kind = "LotExpansion",
 		name = "Land_LotExpansion",
 		section = "lotExpansion",
 		titleKey = "landLotTitle",
-		action = "Progression.BuyLotExpansion",
-		field = "level",
 	},
 	{
 		kind = "Parking",
 		name = "Land_Parking",
 		section = "parking",
 		titleKey = "landParkingTitle",
-		action = "Progression.BuyParking",
-		field = "tier",
 	},
 	{
 		kind = "HQ",
 		name = "Land_HQ",
 		section = "hq",
 		titleKey = "landHqTitle",
-		action = "Progression.BuyHQ",
-		field = "level",
 	},
 }
 local WORKSHOP_NAME = "Land_Workshop"
 
+-- The picture badge of a card's row 1; it is rebuilt only when the size changes.
+type Picture = {
+	row: Frame,
+	icon: string,
+	picture: Frame?,
+	pictureSize: number,
+}
 type Card = {
-	frame: Frame,
+	kind: string,
+	titleKey: string,
+	parts: TabLayout.CardParts,
+	row1: Frame,
+	row2: Frame,
 	status: TextLabel,
 	next: TextLabel,
 	button: TextButton?,
-	dynamic: { GuiObject },
+	needs: TextLabel,
+	gets: TextLabel,
+	needsLimit: UITextSizeConstraint,
+	getsLimit: UITextSizeConstraint,
+	art: Picture,
 }
 
-local function placeWide(item: GuiObject, x: number, y: number, inset: number, h: number)
-	item.Position = UDim2.fromOffset(x, y)
-	item.Size = UDim2.new(1, -inset, 0, h)
+local function transparentRow(card: Frame, name: string): Frame
+	local row = Instance.new("Frame")
+	row.Name = name
+	row.BackgroundTransparency = 1
+	row.BorderSizePixel = 0
+	row.Parent = card
+	return row
 end
 
-local function wrap(label: TextLabel)
-	label.TextWrapped = true
-	label.TextTruncate = Enum.TextTruncate.None
+local function ensurePicture(art: Picture, px: number)
+	if art.picture ~= nil and art.pictureSize == px then
+		return
+	end
+	if art.picture ~= nil then
+		art.picture:Destroy()
+	end
+	local picture = UiKit.iconBadge(art.row, art.icon, px, "PineTint", "Pine")
+	picture.Name = "Picture"
+	art.picture = picture
+	art.pictureSize = px
 end
 
 function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 	local colors = UiKit.Colors
 	local localized = UiKit.localized
 	local fmt = UiKit.localizedFormat
+	local place = TabLayout.place
 
-	local title = UiKit.label(page, "LandTitle", localized("land"), UiTheme.TextSize.Title)
-	placeWide(title, 0, 0, CARD_INSET, 28)
-	local status = UiKit.label(page, "LandStatus", "", UiTheme.TextSize.Small)
-	placeWide(status, 0, 32, CARD_INSET, 18)
+	-- The page content box holds the controls itself; it never scrolls (the list does).
+	page.CanvasSize = UDim2.new()
 
-	local function makeCard(name: string, titleKey: string, withButton: boolean): Card
-		local frame = Instance.new("Frame")
-		frame.Name = name
-		frame.BackgroundColor3 = colors.Row
-		frame.BorderSizePixel = 0
-		frame.Visible = false
-		frame.Parent = page
-		UiKit.card(frame)
-		local textInset = if withButton then BUTTON_WIDTH + 30 else 20
-		local cardTitle = UiKit.label(frame, "Title", localized(titleKey), UiTheme.TextSize.Body)
-		placeWide(cardTitle, 10, 8, textInset, 20)
-		local cardStatus = UiKit.label(frame, "Status", "", UiTheme.TextSize.Small)
-		placeWide(cardStatus, 10, 30, textInset, 18)
-		wrap(cardStatus)
-		local cardNext = UiKit.label(frame, "Next", "", UiTheme.TextSize.Small)
-		placeWide(cardNext, 10, 50, textInset, 18)
-		wrap(cardNext)
+	-- No action row; the pill shows the HQ name. The "i" button and its card are never used here.
+	local header = TabLayout.header(page, {}, "LandPill", "LandInfo", "LandStatus", "LandList")
+	header.info.Visible = false
+	local infoCard = TabLayout.infoCard(page, "LandInfoCard", "InfoText")
+	infoCard.frame.Visible = false
+	local status, list = header.status, header.list
+
+	local metrics: UiTheme.Metrics = UiTheme.metrics(1920, 1080)
+	local renderView: () -> () = function() end
+
+	-- A detail box: wrapped text that shrinks to fit (never below DETAILS_MIN_TEXT).
+	local function detailLabel(row: Frame, name: string): (TextLabel, UITextSizeConstraint)
+		local label = UiKit.label(row, name, "", 15)
+		label.TextWrapped = true
+		label.TextScaled = true
+		label.TextTruncate = Enum.TextTruncate.None
+		label.TextYAlignment = Enum.TextYAlignment.Top
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MinTextSize = DETAILS_MIN_TEXT
+		limit.MaxTextSize = DETAILS_MAX_TEXT
+		limit.Parent = label
+		return label, limit
+	end
+
+	-- One card: row 1 holds the picture, the state line, the next-step line and Buy; row 2 the two detail boxes.
+	local function makeCard(name: string, kind: string, titleKey: string, withButton: boolean): Card
+		local parts = TabLayout.card(list, name, localized(titleKey), "")
+		parts.tag.Visible = false
+		parts.frame.Visible = false
+		local row1 = transparentRow(parts.frame, "Row1")
+		local statusLine = UiKit.label(row1, "StatusLine", "", 15)
+		statusLine.TextYAlignment = Enum.TextYAlignment.Center
+		local nextLine = UiKit.label(row1, "NextLine", "", 15)
+		nextLine.TextYAlignment = Enum.TextYAlignment.Center
 		local button: TextButton? = nil
 		if withButton then
-			local made = UiKit.button(frame, "Buy", localized("landBuy"), colors.Primary, UiTheme.TextSize.Small)
-			made.Position = UDim2.new(1, -(BUTTON_WIDTH + 10), 0, 8)
-			made.Size = UDim2.fromOffset(BUTTON_WIDTH, BUTTON_HEIGHT)
-			button = made
+			button = UiKit.button(row1, "Buy", localized("landBuy"), colors.Primary, 15)
 		end
-		return { frame = frame, status = cardStatus, next = cardNext, button = button, dynamic = {} }
+		local row2 = transparentRow(parts.frame, "Row2")
+		local needs, needsLimit = detailLabel(row2, "Needs")
+		local gets, getsLimit = detailLabel(row2, "Gets")
+		return {
+			kind = kind,
+			titleKey = titleKey,
+			parts = parts,
+			row1 = row1,
+			row2 = row2,
+			status = statusLine,
+			next = nextLine,
+			button = button,
+			needs = needs,
+			gets = gets,
+			needsLimit = needsLimit,
+			getsLimit = getsLimit,
+			art = { row = row1, icon = UiTheme.LandIcons[kind] or "land", picture = nil, pictureSize = 0 },
+		}
 	end
 
 	local cards: { [string]: Card } = {}
+	local cardOrder: { Card } = {}
 	for _, spec in ipairs(SPECS) do
-		cards[spec.kind] = makeCard(spec.name, spec.titleKey, true)
+		local card = makeCard(spec.name, spec.kind, spec.titleKey, true)
+		cards[spec.kind] = card
+		table.insert(cardOrder, card)
 	end
-	local workshop = makeCard(WORKSHOP_NAME, "landWorkshopTitle", false)
+	local workshop = makeCard(WORKSHOP_NAME, "Workshop", "landWorkshopTitle", false)
+
+	-- The summary column (wide pages): each card with its state, price or "Coming soon".
+	local summaryParts = TabLayout.summary(page, {
+		frameName = "LandColumn",
+		titleName = "LandSummaryTitle",
+		titleText = localized("land"),
+		titleIcon = "land",
+		linesName = "LandLines",
+		countName = "LandCount",
+		totalName = "LandTotal",
+		secondaryName = "LandSecondary",
+		secondaryText = "",
+		primaryName = "LandPrimary",
+		primaryText = "",
+		recentTitleName = "LandRecentTitle",
+		recentTitleText = "",
+		recentPrefix = "LandRecent",
+		recentCount = 0,
+	})
 
 	local progression: any? = nil
 	local confirmUntil: { [string]: number } = {}
 	local busy = false
+
+	local function showStatus(message: string)
+		status.Text = message
+		status.Visible = message ~= ""
+	end
 
 	-- Localizes `{nameKey = k}` args, then formats the line's sentence.
 	local function text(line: LandView.Line): string
@@ -143,53 +214,33 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		return fmt(line.key, table.unpack(args, 1, #line.args))
 	end
 
-	local function clearDynamic(card: Card)
-		for _, item in ipairs(card.dynamic) do
-			item:Destroy()
-		end
-		table.clear(card.dynamic)
-	end
-
-	-- One Row_i label plus its Done/Missing state per requirement; returns the next free y.
-	local function addRows(card: Card, rows: any): number
-		local y = ROW_TOP
+	-- "You need" with one line per requirement and its Done/Missing state.
+	local function needsText(rows: any): string
+		local out = localized("landNeedsTitle")
 		if type(rows) ~= "table" then
-			return y
+			return out
 		end
-		for index, row in ipairs(rows) do
+		for _, row in ipairs(rows) do
 			local line = LandView.rowLine(row)
-			local label = UiKit.label(card.frame, "Row_" .. index, text(line), UiTheme.TextSize.Small)
-			placeWide(label, 10, y, ROW_INSET, ROW_HEIGHT)
-			local state = UiKit.label(
-				card.frame,
-				"RowState_" .. index,
-				localized(if line.met == true then "landRowDone" else "landRowMissing"),
-				UiTheme.TextSize.Small
+			out ..= "\n" .. fmt(
+				"landLine",
+				text(line),
+				localized(if line.met == true then "landRowDone" else "landRowMissing")
 			)
-			state.Position = UDim2.new(1, -(STATE_WIDTH + 10), 0, y)
-			state.Size = UDim2.fromOffset(STATE_WIDTH, ROW_HEIGHT)
-			state.TextXAlignment = Enum.TextXAlignment.Right
-			state.TextColor3 = if line.met == true then colors.GoldText else colors.Muted
-			table.insert(card.dynamic, label)
-			table.insert(card.dynamic, state)
-			y += ROW_PITCH
 		end
-		return y
+		return out
 	end
 
-	local function addUnlocks(card: Card, unlocks: any, startY: number): number
-		local y = startY
+	-- "You get" with one line per unlock.
+	local function getsText(unlocks: any): string
+		local out = localized("landGetsTitle")
 		if type(unlocks) ~= "table" then
-			return y
+			return out
 		end
-		for index, unlock in ipairs(unlocks) do
-			local label =
-				UiKit.label(card.frame, "Unlock_" .. index, text(LandView.unlockLine(unlock)), UiTheme.TextSize.Small)
-			placeWide(label, 10, y, 20, UNLOCK_HEIGHT)
-			table.insert(card.dynamic, label)
-			y += UNLOCK_HEIGHT
+		for _, unlock in ipairs(unlocks) do
+			out ..= "\n" .. text(LandView.unlockLine(unlock))
 		end
-		return y
+		return out
 	end
 
 	local function setButton(button: TextButton, label: string, enabled: boolean)
@@ -203,17 +254,18 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		if button == nil then
 			return
 		end
-		if offer == nil then
+		local window = confirmUntil[kind]
+		local state = LandView.buttonState(offer, window ~= nil and os.clock() < window, busy)
+		if state == "Hidden" then
 			button.Visible = false
 			return
 		end
 		button.Visible = true
-		local window = confirmUntil[kind]
-		if busy then
+		if state == "Loading" then
 			setButton(button, localized("loading"), false)
-		elseif offer.ready ~= true then
+		elseif state == "NotReady" then
 			setButton(button, localized("landNotReady"), false)
-		elseif window ~= nil and os.clock() < window then
+		elseif state == "Confirm" then
 			setButton(button, fmt("landBuyConfirm", "$" .. UiTheme.formatMoney(offer.cashCost)), true)
 		else
 			setButton(button, localized("landBuy"), true)
@@ -223,54 +275,131 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 	local function renderAll()
 		local data = progression
 		if type(data) ~= "table" then
-			status.Text = localized("loading")
-			for _, card in pairs(cards) do
-				card.frame.Visible = false
+			for _, card in ipairs(cardOrder) do
+				card.parts.frame.Visible = false
 			end
-			workshop.frame.Visible = false
-			UiKit.setCanvasHeight(page, CARD_TOP)
+			workshop.parts.frame.Visible = false
+			header.pill.Text = localized("loading")
+			summaryParts.lines.Text = ""
+			summaryParts.count.Text = ""
+			renderView()
 			return
 		end
-		local y = CARD_TOP
+		local hqId = if type(data.hq) == "table" then data.hq.id else nil
+		header.pill.Text = if type(hqId) == "string" then localized(LandView.hqNameKey(hqId)) else localized("land")
+		local lines: { string } = {}
 		for _, spec in ipairs(SPECS) do
 			local card = cards[spec.kind]
 			local section = data[spec.section]
 			if type(section) ~= "table" then
-				card.frame.Visible = false
+				card.parts.frame.Visible = false
 			else
-				clearDynamic(card)
-				card.frame.Visible = true
-				card.status.Text = text(LandView.statusLine(spec.kind, section))
-				card.next.Text = text(LandView.nextLine(spec.kind, section.next))
+				card.parts.frame.Visible = true
 				local offer = section.next
-				local rowEnd = if offer ~= nil then addRows(card, offer.rows) else ROW_TOP
-				local unlockEnd = if offer ~= nil then addUnlocks(card, offer.unlocks, rowEnd) else rowEnd
-				local height = unlockEnd + CARD_BOTTOM
-				placeWide(card.frame, 0, y, CARD_INSET, height)
-				y += height + CARD_GAP
+				card.status.Text = text(LandView.statusLine(spec.kind, section))
+				card.status.TextColor3 = colors.DarkText
+				card.next.Text = text(LandView.nextLine(spec.kind, offer))
+				card.next.TextColor3 = colors.DarkText
+				if offer == nil then
+					card.row2.Visible = false
+				else
+					card.row2.Visible = true
+					card.needs.Text = needsText(offer.rows)
+					card.gets.Text = getsText(offer.unlocks)
+				end
 				renderButton(spec.kind, offer)
+				local title = localized(spec.titleKey)
+				if offer == nil then
+					table.insert(lines, fmt("landLine", title, localized("landMaxed")))
+				elseif offer.ready == true then
+					table.insert(lines, fmt("landCostLine", title, UiTheme.formatMoney(offer.cashCost)))
+				else
+					table.insert(lines, fmt("landLine", title, localized("landNotReady")))
+				end
 			end
 		end
 		local shop = data.workshop
 		if type(shop) == "table" then
-			clearDynamic(workshop)
-			workshop.frame.Visible = true
+			workshop.parts.frame.Visible = true
 			workshop.status.Text =
 				localized(if shop.unlocked == true then "landWorkshopUnlocked" else "landWorkshopLocked")
+			workshop.status.TextColor3 = colors.DarkText
 			workshop.next.Text = localized("landComingSoon")
 			workshop.next.TextColor3 = colors.Muted
-			local height = addRows(workshop, shop.rows) + CARD_BOTTOM
-			placeWide(workshop.frame, 0, y, CARD_INSET, height)
-			y += height + CARD_GAP
+			workshop.row2.Visible = true
+			workshop.needs.Text = needsText(shop.rows)
+			workshop.gets.Visible = false
+			table.insert(lines, fmt("landLine", localized("landWorkshopTitle"), localized("landComingSoon")))
 		else
-			workshop.frame.Visible = false
+			workshop.parts.frame.Visible = false
 		end
-		UiKit.setCanvasHeight(page, y)
+		summaryParts.lines.Text = table.concat(lines, "\n")
+		summaryParts.count.Text = ""
+		renderView()
 	end
+
+	-- Boxes come from UiTheme.tabFrameLayout, landListLayout and landRowLayout and follow the page size.
+	renderView = function()
+		local width = math.max(0, math.floor(UiKit.contentWidth(page)))
+		local height = math.max(0, math.floor(page.AbsoluteSize.Y - 2 * UiTheme.ClipInset))
+		local frame = UiTheme.tabFrameLayout(metrics, width, height, true, 1)
+		if frame.summary == nil then
+			-- Narrow pages: no column and no empty bar.
+			frame = UiTheme.tabFrameLayout(metrics, width, height, false, 1)
+		end
+		TabLayout.applyHeader(header, frame, infoCard)
+		TabLayout.applySummary(summaryParts, frame, metrics, false)
+
+		local listWidth = TabLayout.listWidth(header, frame)
+		local shownCards: { Card } = {}
+		for _, card in ipairs(cardOrder) do
+			if card.parts.frame.Visible then
+				table.insert(shownCards, card)
+			end
+		end
+		if workshop.parts.frame.Visible then
+			table.insert(shownCards, workshop)
+		end
+		local ll = UiTheme.landListLayout(metrics, listWidth, #shownCards)
+		local l = ll.list
+		local rowWidth = listWidth - 2 * l.pad
+		local rl = UiTheme.landRowLayout(rowWidth, l.wide, ll.detailsHeight)
+		for index, card in ipairs(shownCards) do
+			TabLayout.applyCard(card.parts, l, index, listWidth, frame.textSize)
+			card.row1.Position = UDim2.fromOffset(l.pad, l.header)
+			card.row1.Size = UDim2.fromOffset(rowWidth, l.rowHeight)
+			card.row2.Position = UDim2.fromOffset(l.pad, ll.detailsY)
+			card.row2.Size = UDim2.fromOffset(rowWidth, ll.detailsHeight)
+			ensurePicture(card.art, rl.picture.w)
+			if card.art.picture ~= nil then
+				place(card.art.picture, rl.picture)
+			end
+			place(card.status, rl.statusLine)
+			place(card.next, rl.nextLine)
+			place(card.needs, rl.needs)
+			place(card.gets, rl.gets)
+			card.status.TextSize = frame.textSize
+			card.next.TextSize = frame.textSize
+			card.needs.TextSize = frame.textSize
+			card.gets.TextSize = frame.textSize
+			card.needsLimit.MaxTextSize = frame.textSize
+			card.getsLimit.MaxTextSize = frame.textSize
+			local button = card.button
+			if button ~= nil then
+				place(button, rl.buy)
+				button.TextSize = frame.textSize
+			end
+		end
+		UiKit.setCanvasHeight(list, l.contentHeight)
+	end
+	TabLayout.onLayout(page, function(m: UiTheme.Metrics)
+		metrics = m
+		renderView()
+	end)
 
 	local function showError(code: unknown)
 		local key = if type(code) == "string" then LandView.ERROR_KEYS[code] else nil
-		status.Text = fmt("errorStatus", if key then localized(key) else tostring(code))
+		showStatus(fmt("errorStatus", if key then localized(key) else tostring(code)))
 	end
 
 	local function buy(spec: any)
@@ -299,12 +428,10 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		confirmUntil[kind] = nil
 		busy = true
 		renderAll()
-		local payload: { [string]: any } = {}
-		payload[spec.field] = offer.target
-		local response = context.request(spec.action, payload)
+		local response = LandView.requestBuy(context.request, spec.kind, offer.target)
 		busy = false
 		if type(response) == "table" and response.ok == true then
-			status.Text = ""
+			showStatus("")
 		else
 			showError(if type(response) == "table" then response.errorCode else nil)
 		end
@@ -324,9 +451,6 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 	local function render(summary: any?)
 		local data = if type(summary) == "table" then summary.progression else nil
 		progression = if type(data) == "table" then data else nil
-		if progression ~= nil and status.Text == localized("loading") then
-			status.Text = ""
-		end
 		renderAll()
 	end
 
@@ -335,7 +459,7 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		shown = function(visible: boolean)
 			if not visible then
 				table.clear(confirmUntil)
-				status.Text = ""
+				showStatus("")
 				renderAll()
 			end
 		end,

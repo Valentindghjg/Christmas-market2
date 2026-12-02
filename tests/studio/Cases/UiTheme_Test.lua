@@ -1590,6 +1590,84 @@ return function(t)
 		expect.truthy(l.wide)
 	end)
 
+	t.test("land row layout pins (CM2-LMSTYLE-c)", function()
+		local wide = UiTheme.landRowLayout(797, true, 84)
+		expectBox(wide.buy, 569, 12, 220, 60)
+		expectBox(wide.picture, 8, 14, 56, 56)
+		expectBox(wide.statusLine, 72, 4, 489, 26)
+		expectBox(wide.nextLine, 72, 32, 489, 26)
+		expectBox(wide.needs, 8, 0, 384, 84)
+		expectBox(wide.gets, 404, 0, 385, 84)
+		expect.equal(wide.height, 84)
+		local narrow = UiTheme.landRowLayout(494, false, 164)
+		expectBox(narrow.buy, 350, 4, 140, 44)
+		expectBox(narrow.picture, 4, 8, 36, 36)
+		expectBox(narrow.statusLine, 44, 4, 302, 22)
+		expectBox(narrow.nextLine, 44, 26, 302, 22)
+		expectBox(narrow.needs, 4, 0, 486, 79)
+		expectBox(narrow.gets, 4, 85, 486, 79)
+		expect.equal(narrow.height, 52)
+		local m, W, H = supplierPage({ 1565, 730 })
+		local frame = UiTheme.tabFrameLayout(m, W, H, true, 1)
+		local ll = UiTheme.landListLayout(m, frame.list.w - 22, 4)
+		expect.equal(frame.list.w - 22, 821)
+		expect.truthy(ll.list.wide)
+		expect.equal(ll.rowsPerCard, 2)
+		expect.equal(ll.detailsY, 144)
+		expect.equal(ll.detailsHeight, 84)
+		expect.equal(ll.list.cardHeight, 244)
+		expect.equal(ll.list.contentHeight, 1012)
+		local pm = UiTheme.metrics(667, 317)
+		local pl = UiTheme.landListLayout(pm, 506, 4)
+		expect.falsy(pl.list.wide)
+		expect.equal(pl.rowsPerCard, 4)
+		expect.equal(pl.detailsY, 84)
+		expect.equal(pl.detailsHeight, 164)
+		expect.equal(pl.list.cardHeight, 258)
+		expect.equal(pl.list.contentHeight, 1056)
+	end)
+
+	t.test("land tab fits every screen (CM2-LMSTYLE-c)", function()
+		for _, size in ipairs(supplierScreens()) do
+			local m, W, H = supplierPage(size)
+			local frame = UiTheme.tabFrameLayout(m, W, H, true, 1)
+			if frame.summary == nil then
+				frame = UiTheme.tabFrameLayout(m, W, H, false, 1)
+			end
+			local LW = frame.list.w - 22
+			local ll = UiTheme.landListLayout(m, LW, 4)
+			local l = ll.list
+			local RW = LW - 2 * l.pad
+			local rl = UiTheme.landRowLayout(RW, l.wide, ll.detailsHeight)
+			expect.equal(rl.height, l.rowHeight)
+			expect.equal(ll.rowsPerCard, if l.wide then 2 else 4)
+			expect.equal(ll.detailsY + ll.detailsHeight + 4 + l.pad, l.cardHeight)
+			for _, b in ipairs({ rl.picture, rl.statusLine, rl.nextLine, rl.buy }) do
+				expect.truthy(UiTheme.inside(b, RW, rl.height))
+			end
+			for _, b in ipairs({ rl.needs, rl.gets }) do
+				expect.truthy(UiTheme.inside(b, RW, ll.detailsHeight))
+			end
+			expect.falsy(UiTheme.overlaps(rl.picture, rl.statusLine))
+			expect.falsy(UiTheme.overlaps(rl.picture, rl.buy))
+			expect.falsy(UiTheme.overlaps(rl.statusLine, rl.buy))
+			expect.falsy(UiTheme.overlaps(rl.nextLine, rl.picture))
+			expect.falsy(UiTheme.overlaps(rl.nextLine, rl.buy))
+			expect.falsy(UiTheme.overlaps(rl.statusLine, rl.nextLine))
+			expect.falsy(UiTheme.overlaps(rl.needs, rl.gets))
+			expect.truthy(rl.buy.w >= UiTheme.MinTouch)
+			expect.truthy(rl.buy.h >= UiTheme.MinTouch)
+			expect.truthy(rl.statusLine.w >= 160)
+			expect.truthy(rl.needs.h >= 3 * frame.textSize)
+			expect.truthy(rl.gets.h >= 3 * frame.textSize)
+			expect.truthy(frame.textSize >= 14)
+			if frame.summary ~= nil then
+				expect.truthy(frame.summary.x - frame.list.w <= 16)
+				expect.equal(frame.summary.x + frame.summary.w, W)
+			end
+		end
+	end)
+
 	t.test("supplier size rows fit both views", function()
 		for _, size in ipairs(supplierScreens()) do
 			local m, W, H = supplierPage(size)

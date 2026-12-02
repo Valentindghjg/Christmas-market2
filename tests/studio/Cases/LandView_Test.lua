@@ -157,4 +157,47 @@ return function(t)
 			expect.truthy(Localization.Strings.de[key])
 		end
 	end)
+
+	t.test("sends today's buy requests through a fake remote (CM2-LMSTYLE-c)", function()
+		local calls = {}
+		local function fake(action: string, payload: { [string]: any }): any
+			table.insert(calls, { action = action, payload = payload })
+			return { ok = true }
+		end
+		local cases = {
+			{ kind = "LotExpansion", target = 2, action = "Progression.BuyLotExpansion", field = "level" },
+			{ kind = "Parking", target = 3, action = "Progression.BuyParking", field = "tier" },
+			{ kind = "HQ", target = 2, action = "Progression.BuyHQ", field = "level" },
+		}
+		for index, case in ipairs(cases) do
+			local response = LandView.requestBuy(fake, case.kind, case.target)
+			expect.equal(response.ok, true)
+			expect.equal(calls[index].action, case.action)
+			expect.equal(calls[index].payload[case.field], case.target)
+			local fields = 0
+			for _ in pairs(calls[index].payload) do
+				fields += 1
+			end
+			expect.equal(fields, 1)
+		end
+		expect.equal(LandView.requestBuy(fake, "Workshop", 1), nil)
+		expect.equal(#calls, 3)
+	end)
+
+	t.test("keeps today's buy button states (CM2-LMSTYLE-c)", function()
+		local function state(offer: any, confirming: boolean, busy: boolean): string
+			local name, enabled = LandView.buttonState(offer, confirming, busy)
+			return name .. ":" .. tostring(enabled)
+		end
+		local ready = { ready = true }
+		local waiting = { ready = false }
+		expect.equal(state(nil, false, false), "Hidden:false")
+		expect.equal(state(nil, true, true), "Hidden:false")
+		expect.equal(state(ready, false, true), "Loading:false")
+		expect.equal(state(ready, true, true), "Loading:false")
+		expect.equal(state(waiting, false, false), "NotReady:false")
+		expect.equal(state(waiting, true, false), "NotReady:false")
+		expect.equal(state(ready, true, false), "Confirm:true")
+		expect.equal(state(ready, false, false), "Buy:true")
+	end)
 end

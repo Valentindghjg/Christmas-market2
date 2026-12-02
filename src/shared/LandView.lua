@@ -9,6 +9,14 @@ local UiTheme = require(script.Parent.UiTheme)
 local LandView = {}
 
 export type Line = { key: string, args: { any }, met: boolean? }
+export type Request = (string, { [string]: any }) -> any
+
+-- CM2-LMSTYLE-c: per ladder kind, the buy request and the payload field that carries the target level.
+LandView.BUY_ACTIONS = {
+	LotExpansion = { action = "Progression.BuyLotExpansion", field = "level" },
+	Parking = { action = "Progression.BuyParking", field = "tier" },
+	HQ = { action = "Progression.BuyHQ", field = "level" },
+} :: { [string]: { action: string, field: string } }
 
 LandView.ERROR_KEYS = {
 	AlreadyOwned = "landErrorOwned",
@@ -107,6 +115,34 @@ function LandView.nextLine(kind: string, offer: any?): Line
 		key = "landNextHq",
 		args = { { nameKey = LandView.hqNameKey(offer.id) }, money(offer.cashCost) },
 	}
+end
+
+-- Sends the buy request of `kind` for the target level or tier; an unknown kind sends nothing.
+function LandView.requestBuy(request: Request, kind: string, target: number): any
+	local spec = LandView.BUY_ACTIONS[kind]
+	if spec == nil then
+		return nil
+	end
+	local payload: { [string]: any } = {}
+	payload[spec.field] = target
+	return request(spec.action, payload)
+end
+
+-- The Buy button's state and whether it can be tapped: Hidden, Loading, NotReady, Confirm or Buy.
+function LandView.buttonState(offer: any?, confirming: boolean, busy: boolean): (string, boolean)
+	if offer == nil then
+		return "Hidden", false
+	end
+	if busy then
+		return "Loading", false
+	end
+	if offer.ready ~= true then
+		return "NotReady", false
+	end
+	if confirming then
+		return "Confirm", true
+	end
+	return "Buy", true
 end
 
 return LandView
