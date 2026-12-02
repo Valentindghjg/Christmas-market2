@@ -1,4 +1,5 @@
 {
+	"art_advent_backdrop": { "sha256": "02fbd2b44eb5b1ad5a5c66f0b4d13baf96df300089aad186e08c87841228c080", "decalId": "96275139279962", "imageId": "102264324030759", "uploadedAt": "2026-12-02T20:26:21Z" },
 	"art_advent_door": { "sha256": "6e253c95e1872312beb053aa6ce617df5a15494a7cfe597d12575ef7d890a38a", "decalId": "138513446073037", "imageId": "108756761962450", "uploadedAt": "2026-12-02T00:52:54Z" },
 	"art_advent_door_closed": { "sha256": "a07458df5e36d492631b24322a47309ab14d7c40973e9f02df28bd7b1b2488d5", "decalId": "87583133178409", "imageId": "117426463289876", "uploadedAt": "2026-12-02T19:59:56Z" },
 	"art_advent_door_opened": { "sha256": "cfa42f8d7f926e1a80ebff3e50d64d138ea91c2766f5bc61ec81a3b2eed0b2f7", "decalId": "109208485226968", "imageId": "137207467996946", "uploadedAt": "2026-12-02T20:00:10Z" },

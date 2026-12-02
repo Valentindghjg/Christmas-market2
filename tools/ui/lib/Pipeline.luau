@@ -156,6 +156,7 @@ local ART_NAMES = {
 	"art_advent_door_ready",
 	"art_advent_door_opened",
 	"art_snow_cap",
+	"art_advent_backdrop",
 }
 
 function Pipeline.requiredNames(): { string }

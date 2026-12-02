@@ -4,6 +4,7 @@
 -- server owns the date, the opened doors and every reward.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -11,6 +12,7 @@ local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 
 local AdventPanel = {}
@@ -33,6 +35,12 @@ local ROW = UiKit.Colors.Row
 local GOLD = UiKit.Colors.Gold
 local SAND = UiKit.Colors.Sand
 local PRIMARY = UiKit.Colors.Primary
+local CREAM = UiKit.Colors.Cream
+local DARK_TEXT = UiKit.Colors.DarkText
+-- CM2-ADVART: the fill of a door that shows its own art (not a hover fill, so no skin takes it).
+local ART_FILL_RGB = { 250, 232, 192 }
+local ART_FILL = Color3.fromRGB(ART_FILL_RGB[1], ART_FILL_RGB[2], ART_FILL_RGB[3])
+local BOARD = UiTheme.AdventBoard
 
 local ERROR_KEYS: { [string]: string } = {
 	CalendarClosed = "adventErrorClosed",
@@ -101,7 +109,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	UiKit.padding(panel, 12)
 
 	local title = textLabel(panel, "Title", localized("adventTitle"), 22)
-	UiKit.headerBand(title, "calendar", "center")
+	UiKit.headerBand(title, "adventwreath", "center")
 	title.Size = UDim2.new(1, 0, 0, 30)
 
 	local hint = textLabel(panel, "Hint", localized("adventHint"), UiTheme.TextSize.Small)
@@ -110,8 +118,27 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	hint.TextWrapped = true
 	hint.TextTruncate = Enum.TextTruncate.None
 
+	-- CM2-ADVART: the board area holds the backdrop (when its art is ready) and the door list inside its cream panel.
+	local boardArea = Instance.new("Frame")
+	boardArea.Name = "BoardArea"
+	boardArea.BackgroundTransparency = 1
+	boardArea.BorderSizePixel = 0
+	boardArea.Parent = panel
+
+	local boardImage = Instance.new("ImageLabel")
+	boardImage.Name = "Board"
+	boardImage.BackgroundTransparency = 1
+	boardImage.BorderSizePixel = 0
+	boardImage.ScaleType = Enum.ScaleType.Stretch
+	boardImage.ZIndex = 1
+	boardImage.Active = false
+	boardImage.Interactable = false
+	boardImage.Visible = false
+	boardImage.Parent = boardArea
+
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "List"
+	list.ZIndex = 2
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.CanvasSize = UDim2.new()
@@ -119,7 +146,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.ScrollBarThickness = 6
 	UiKit.clipInset(list)
-	list.Parent = panel
+	list.Parent = boardArea
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.new(1 / 6, -6, 0, 56)
 	grid.CellPadding = UDim2.fromOffset(6, 6)
@@ -146,7 +173,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 
 	UiKit.bindDialog(
 		gui,
-		{ frame = panel, list = list, footer = footer, rightHeader = title, leftItems = { hint } },
+		{ frame = panel, list = boardArea, footer = footer, rightHeader = title, leftItems = { hint } },
 		UiTheme.Dialogs.Advent
 	)
 	-- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
@@ -154,7 +181,24 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
 	end)
 
+	local function hiddenImage(parent: Instance, name: string, zIndex: number): ImageLabel
+		local image = Instance.new("ImageLabel")
+		image.Name = name
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		image.ZIndex = zIndex
+		image.Active = false
+		image.Interactable = false
+		image.Visible = false
+		image.Parent = parent
+		return image
+	end
+
 	local doors: { TextButton } = {}
+	local doorArt: { [number]: ImageLabel } = {}
+	local doorPulse: { [number]: UIScale } = {}
+	local doorPlate: { [number]: Frame } = {}
+	local doorBadge: { [number]: ImageLabel } = {}
 	for door = 1, DOOR_COUNT do
 		local button = textButton(list, "Door_" .. door, "", ROW, UiTheme.TextSize.Small)
 		button.LayoutOrder = door
@@ -166,11 +210,88 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 			if SPECIAL_DOORS[door] then UiTheme.AdventIcons.special else UiTheme.AdventIcons.door
 		)
 		doors[door] = button
+
+		local art = hiddenImage(button, "DoorArt", 2)
+		art.ScaleType = Enum.ScaleType.Fit
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.Position = UDim2.fromScale(0.5, 0.5)
+		art.Size = UDim2.new(1, -BOARD.artInset, 1, -BOARD.artInset)
+		local pulse = Instance.new("UIScale")
+		pulse.Name = "Pulse"
+		pulse.Parent = art
+		doorArt[door] = art
+		doorPulse[door] = pulse
+
+		local plate = Instance.new("Frame")
+		plate.Name = "NumberPlate"
+		plate.BackgroundColor3 = CREAM
+		plate.BorderSizePixel = 0
+		plate.AnchorPoint = Vector2.new(0.5, 1)
+		plate.Position = UDim2.new(0.5, 0, 1, -2)
+		plate.Size = UDim2.fromOffset(BOARD.plate[1], BOARD.plate[2])
+		plate.ZIndex = 3
+		plate.Active = false
+		plate.Visible = false
+		plate.Parent = button
+		local plateCorner = Instance.new("UICorner")
+		plateCorner.CornerRadius = UDim.new(0, 6)
+		plateCorner.Parent = plate
+		local number = textLabel(plate, "Number", tostring(door), BOARD.plate[3])
+		number.Size = UDim2.fromScale(1, 1)
+		number.TextColor3 = DARK_TEXT
+		number.FontFace = UiTheme.fontFace("Title")
+		number.TextXAlignment = Enum.TextXAlignment.Center
+		number.TextTruncate = Enum.TextTruncate.None
+		number.ZIndex = 3
+		doorPlate[door] = plate
+
+		if SPECIAL_DOORS[door] then
+			local badge = hiddenImage(button, "SpecialBadge", 4)
+			badge.ScaleType = Enum.ScaleType.Fit
+			badge.AnchorPoint = Vector2.new(1, 0)
+			badge.Position = UDim2.new(1, -2, 0, 2)
+			badge.Size = UDim2.fromOffset(BOARD.badge, BOARD.badge)
+			doorBadge[door] = badge
+		end
+	end
+
+	-- Board layout: the backdrop and the door grid inside its cream panel (nothing but today's list without art).
+	local boardMetrics: UiTheme.Metrics? = nil
+	local function applyBoard()
+		local m = boardMetrics
+		if m == nil then
+			return
+		end
+		local area = UiTheme.dialogLayout(m, UiTheme.Dialogs.Advent).list
+		if area == nil then
+			return
+		end
+		local content = UiSkins.content(BOARD.piece)
+		local layout = UiTheme.adventBoardLayout(area, content ~= nil)
+		boardImage.Visible = layout.art
+		if content ~= nil then
+			boardImage.Image = content
+		end
+		boardImage.Position = UDim2.fromOffset(layout.board.x, layout.board.y)
+		boardImage.Size = UDim2.fromOffset(layout.board.w, layout.board.h)
+		list.Position = UDim2.fromOffset(layout.grid.x, layout.grid.y)
+		list.Size = UDim2.fromOffset(layout.grid.w, layout.grid.h)
+		grid.CellSize = if layout.art then UDim2.fromOffset(layout.cellW, layout.cellH) else UDim2.new(1 / 6, -6, 0, 56)
+		local plateSize = if m.compact then BOARD.plateCompact else BOARD.plate
+		for door = 1, DOOR_COUNT do
+			local plate = doorPlate[door]
+			plate.Size = UDim2.fromOffset(plateSize[1], plateSize[2])
+			local number = plate:FindFirstChild("Number")
+			if number and number:IsA("TextLabel") then
+				number.TextSize = plateSize[3]
+			end
+		end
 	end
 
 	-- State ---------------------------------------------------------------------------------
 
 	local inFlight = false
+	local pulses: { [number]: Tween } = {}
 
 	local function isOpenPhase(): boolean
 		return player:GetAttribute("AdventPhase") == "Open"
@@ -183,21 +304,90 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	local function renderDoors()
 		local today = if isOpenPhase() then numberAttribute("AdventToday") else 0
 		local opened = numberAttribute("AdventOpened")
+		local badgeContent = UiSkins.content(UiTheme.AdventDoorArt.special)
 		for door, button in ipairs(doors) do
-			local isOpened = bit32.band(opened, bit32.lshift(1, door - 1)) ~= 0
+			local state = UiTheme.adventDoorState(door, today, opened)
 			local stateKey, color, active
-			if isOpened then
+			if state == "opened" then
 				stateKey, color, active = "adventDoorOpened", SAND, false
-			elseif door <= today then
+			elseif state == "ready" then
 				stateKey, color, active = "adventDoorOpen", PRIMARY, not inFlight
 			else
 				stateKey, color, active = "adventDoorLocked", ROW, false
 			end
 			button.Text = localizedFormat(stateKey, door)
-			UiKit.setFill(button, color)
 			button.Active = active
+
+			local content = UiSkins.content(UiTheme.AdventDoorArt[state])
+			local art, plate, badge = doorArt[door], doorPlate[door], doorBadge[door]
+			local stroke = button:FindFirstChild("Outline")
+			if content ~= nil then
+				UiKit.clearCornerArt(button)
+				UiKit.setFill(button, ART_FILL)
+				button.BackgroundTransparency = 1
+				button.TextTransparency = 1
+				if stroke and stroke:IsA("UIStroke") then
+					stroke.Enabled = false
+				end
+				art.Image = content
+				art.Visible = true
+				plate.Visible = true
+				if badge then
+					badge.Visible = badgeContent ~= nil
+					if badgeContent ~= nil then
+						badge.Image = badgeContent
+					end
+				end
+			else
+				button.BackgroundTransparency = 0
+				button.TextTransparency = 0
+				if stroke and stroke:IsA("UIStroke") then
+					stroke.Enabled = true
+				end
+				UiKit.setFill(button, color)
+				UiKit.setCornerArt(
+					button,
+					if SPECIAL_DOORS[door] then UiTheme.AdventIcons.special else UiTheme.AdventIcons.door
+				)
+				art.Visible = false
+				plate.Visible = false
+				if badge then
+					badge.Visible = false
+				end
+			end
+
+			-- The ready doors breathe (the project has no reduced-motion setting).
+			local pulse = doorPulse[door]
+			if state == "ready" and content ~= nil then
+				if pulses[door] == nil then
+					pulse.Scale = BOARD.readyScale
+					local tween = TweenService:Create(
+						pulse,
+						TweenInfo.new(BOARD.pulseTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+						{ Scale = BOARD.readyScale + BOARD.pulseScale }
+					)
+					pulses[door] = tween
+					tween:Play()
+				end
+			else
+				local running = pulses[door]
+				if running ~= nil then
+					running:Cancel()
+					pulses[door] = nil
+				end
+				pulse.Scale = 1
+			end
 		end
 	end
+
+	UiKit.onLayout(gui, function(m)
+		boardMetrics = m
+		applyBoard()
+	end)
+	UiSkins.onReady(function()
+		applyBoard()
+		renderDoors()
+	end, panel)
 
 	local function updateRail()
 		railButton.Visible = isReady() and isOpenPhase()

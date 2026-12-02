@@ -825,6 +825,20 @@
    "tint": true
   },
   {
+   "name": "art_advent_backdrop",
+   "file": "art/advent_backdrop.png",
+   "logicalSize": [
+    256,
+    168
+   ],
+   "pixelSize": [
+    1024,
+    672
+   ],
+   "tint": false,
+   "source": "advent_backdrop.png r1c1"
+  },
+  {
    "name": "art_advent_door",
    "file": "art/advent_door.png",
    "logicalSize": [

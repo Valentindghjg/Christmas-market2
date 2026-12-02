@@ -738,6 +738,8 @@ UiTheme.ArtIcons = {
 	-- CM2-ADVTILE
 	tileadvent = "art_tile_advent",
 	tileevent = "art_tile_event",
+	-- CM2-ADVART
+	adventwreath = "art_advent_wreath",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -773,6 +775,8 @@ UiTheme.IconFallback = {
 	-- CM2-ADVTILE
 	tileadvent = "calendar",
 	tileevent = "event",
+	-- CM2-ADVART
+	adventwreath = "calendar",
 } :: { [string]: string }
 
 -- CM2-UIREF-ICONS2: species id -> its illustrated tree icon name; team size -> its icon name.
@@ -816,6 +820,96 @@ UiTheme.AdventIcons = {
 	door = "adventdoor",
 	special = "adventspecial",
 } :: { [string]: string }
+
+-- CM2-ADVART (PROVISIONAL): door state -> its illustrated door piece; the owner backdrop board and its layout numbers.
+UiTheme.AdventDoorArt = {
+	closed = "art_advent_door_closed",
+	ready = "art_advent_door_ready",
+	opened = "art_advent_door_opened",
+	special = "art_advent_special",
+} :: { [string]: string }
+
+UiTheme.AdventBoard = {
+	piece = "art_advent_backdrop",
+	aspect = 1024 / 672,
+	inner = { left = 0.056, top = 0.138, right = 0.944, bottom = 0.934 },
+	inset = 4,
+	gap = 6,
+	scrollBar = 6,
+	columns = { 6, 4, 3 },
+	plate = { 30, 22, 16 }, -- w, h, text
+	plateCompact = { 24, 18, 12 },
+	badge = 24,
+	artInset = 4,
+	readyScale = 1.08,
+	pulseScale = 0.04,
+	pulseTime = 0.9,
+}
+
+export type AdventBoardLayout = {
+	art: boolean,
+	board: Box,
+	grid: Box,
+	columns: number,
+	cellW: number,
+	cellH: number,
+	canvasHeight: number,
+}
+
+-- "opened" if bit door-1 of `opened` is set, "ready" if the door's day has come, else "closed".
+function UiTheme.adventDoorState(door: number, today: number, opened: number): string
+	if bit32.band(opened, bit32.lshift(1, door - 1)) ~= 0 then
+		return "opened"
+	elseif door <= today then
+		return "ready"
+	end
+	return "closed"
+end
+
+-- Boxes relative to the list. Without art the grid fills the list as before (cell 0 = the caller's own cell size).
+function UiTheme.adventBoardLayout(list: Box, art: boolean): AdventBoardLayout
+	if not art then
+		return {
+			art = false,
+			board = { x = 0, y = 0, w = list.w, h = list.h },
+			grid = { x = 0, y = 0, w = list.w, h = list.h },
+			columns = 6,
+			cellW = 0,
+			cellH = 0,
+			canvasHeight = 0,
+		}
+	end
+	local b = UiTheme.AdventBoard
+	local bw = math.min(list.w, math.floor(list.h * b.aspect))
+	local bh = math.floor(bw / b.aspect)
+	local board = { x = math.floor((list.w - bw) / 2), y = math.floor((list.h - bh) / 2), w = bw, h = bh }
+	local gx = board.x + math.ceil(board.w * b.inner.left) + b.inset
+	local gy = board.y + math.ceil(board.h * b.inner.top) + b.inset
+	local gr = board.x + math.floor(board.w * b.inner.right) - b.inset
+	local gb = board.y + math.floor(board.h * b.inner.bottom) - b.inset
+	local grid = { x = gx, y = gy, w = gr - gx, h = gb - gy }
+	local cw = grid.w - 2 * UiTheme.ClipInset - b.scrollBar
+	local ch = grid.h - 2 * UiTheme.ClipInset
+	local columns = 3
+	for _, c in ipairs(b.columns) do
+		if math.floor((cw - (c - 1) * b.gap) / c) >= UiTheme.MinTouch then
+			columns = c
+			break
+		end
+	end
+	local cellW = math.floor((cw - (columns - 1) * b.gap) / columns)
+	local rows = math.ceil(24 / columns)
+	local cellH = math.max(UiTheme.MinTouch, math.min(math.floor((ch - (rows - 1) * b.gap) / rows), cellW))
+	return {
+		art = true,
+		board = board,
+		grid = grid,
+		columns = columns,
+		cellW = cellW,
+		cellH = cellH,
+		canvasHeight = rows * cellH + (rows - 1) * b.gap,
+	}
+end
 
 -- CM2-PLACEICONS: placement bar control id -> its icon name.
 UiTheme.StockingIcons = {
@@ -952,7 +1046,7 @@ UiTheme.Dialogs = {
 		listTop = 64,
 		footerHeight = 52,
 		minList = 120,
-		maxWidth = 560,
+		maxWidth = 640, -- CM2-ADVART: 560 -> 640 (PROVISIONAL)
 		maxHeight = 560,
 		widthScale = 0.92,
 		heightScale = 0.86,

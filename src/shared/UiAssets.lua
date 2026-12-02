@@ -13,6 +13,7 @@ UiAssets.Scale = 4
 UiAssets.Enabled = true
 
 UiAssets.Pieces = {
+	art_advent_backdrop = { id = 102264324030759, size = { 256, 168 }, tint = false },
 	art_advent_door = { id = 108756761962450, size = { 64, 64 }, tint = false },
 	art_advent_door_closed = { id = 117426463289876, size = { 64, 64 }, tint = false },
 	art_advent_door_opened = { id = 137207467996946, size = { 64, 64 }, tint = false },

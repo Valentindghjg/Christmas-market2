@@ -1218,7 +1218,7 @@ return function(t)
 		expect.equal(quests.y - 22, 36)
 		expect.equal(672 - (quests.y + quests.h), 37)
 		local advent = UiTheme.dialogLayout(m, UiTheme.Dialogs.Advent).frame
-		expectBox(advent, 502, 67, 560, 560)
+		expectBox(advent, 462, 67, 640, 560)
 		expect.equal(advent.y - 22, 45)
 		expect.equal(672 - (advent.y + advent.h), 45)
 		local hud = UiTheme.hudLayout(m, 0)
@@ -3084,5 +3084,95 @@ return function(t)
 			expect.falsy(UiTheme.overlaps(banner.frame, hud.toast))
 			expect.truthy(UiTheme.inside(banner.text, banner.frame.w, banner.frame.h))
 		end
+	end)
+
+	-- CM2-ADVART: the door grid sits inside the board's cream panel at every tested size.
+	t.test("Advent door grid inside the board (CM2-ADVART)", function()
+		local B = UiTheme.AdventBoard
+		local sizes = {
+			{ name = "1565x730", m = UiTheme.metrics(1565, 730), cols = 6, cell = { 81, 69 } },
+			{
+				name = "1564x672",
+				m = UiTheme.metrics(1564, 672, { rise = 58, left = 200, right = 1564 }),
+				cols = 6,
+				cell = { 81, 69 },
+			},
+			{ name = "1024x710", m = UiTheme.metrics(1024, 710), cols = 6, cell = { 81, 69 } },
+			{ name = "844x390", m = UiTheme.metrics(844, 390), cols = 4, cell = { 55, 44 } },
+			{ name = "667x317", m = UiTheme.metrics(667, 317), cols = 3, cell = { 54, 44 } },
+		}
+		for _, size in ipairs(sizes) do
+			local list = UiTheme.dialogLayout(size.m, UiTheme.Dialogs.Advent).list
+			expect.truthy(list ~= nil, size.name)
+			local area = list :: UiTheme.Box
+			local L = UiTheme.adventBoardLayout(area, true)
+			expect.truthy(L.art, size.name)
+			expect.truthy(L.board.x >= 0 and L.board.y >= 0, size.name)
+			expect.truthy(L.board.x + L.board.w <= area.w and L.board.y + L.board.h <= area.h, size.name)
+			expect.truthy(math.abs(L.board.w / L.board.h - B.aspect) <= 0.02, size.name)
+			local g = L.grid
+			expect.truthy(g.x >= L.board.x + L.board.w * B.inner.left, size.name)
+			expect.truthy(g.y >= L.board.y + L.board.h * B.inner.top, size.name)
+			expect.truthy(g.x + g.w <= L.board.x + L.board.w * B.inner.right, size.name)
+			expect.truthy(g.y + g.h <= L.board.y + L.board.h * B.inner.bottom, size.name)
+			local cw = g.w - 2 * UiTheme.ClipInset - B.scrollBar
+			local ch = g.h - 2 * UiTheme.ClipInset
+			expect.truthy(L.columns * L.cellW + (L.columns - 1) * B.gap <= cw, size.name)
+			expect.truthy(L.cellW >= UiTheme.MinTouch and L.cellH >= UiTheme.MinTouch, size.name)
+			expect.equal(L.columns, size.cols, size.name)
+			expect.equal(L.cellW, size.cell[1], size.name)
+			expect.equal(L.cellH, size.cell[2], size.name)
+			if not size.m.compact then
+				expect.truthy(L.canvasHeight <= ch, size.name)
+				expect.equal(L.board.w, 616, size.name)
+				expect.equal(L.board.h, 404, size.name)
+				expectBox(L.board, 0, 4, 616, 404)
+				expectBox(g, 39, 64, 538, 313)
+			end
+		end
+	end)
+
+	t.test("Advent board and doors fall back without art (CM2-ADVART)", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		local list = { x = 0, y = 0, w = 616, h = 412 }
+		local L = UiTheme.adventBoardLayout(list, false)
+		expect.falsy(L.art)
+		expectBox(L.board, 0, 0, 616, 412)
+		expectBox(L.grid, 0, 0, 616, 412)
+		expect.equal(L.columns, 6)
+		expect.equal(L.cellW, 0)
+		expect.equal(L.cellH, 0)
+		-- opened wins over ready; door 24 is bit 23.
+		expect.equal(UiTheme.adventDoorState(1, 3, 1), "opened")
+		expect.equal(UiTheme.adventDoorState(2, 3, 1), "ready")
+		expect.equal(UiTheme.adventDoorState(4, 3, 1), "closed")
+		expect.equal(UiTheme.adventDoorState(24, 24, 0), "ready")
+		expect.equal(UiTheme.adventDoorState(24, 24, bit32.lshift(1, 23)), "opened")
+		expect.equal(UiTheme.adventDoorState(24, 23, 0), "closed")
+		for _, state in ipairs({ "closed", "ready", "opened", "special" }) do
+			expect.truthy(UiAssets.Pieces[UiTheme.AdventDoorArt[state]], state)
+		end
+		expect.truthy(UiAssets.Pieces[UiTheme.AdventBoard.piece])
+		expect.equal(UiAssets.Pieces[UiTheme.AdventBoard.piece].size[1], 256)
+		expect.equal(UiAssets.Pieces[UiTheme.AdventBoard.piece].size[2], 168)
+		expect.truthy(UiAssets.Pieces[UiTheme.ArtIcons.adventwreath])
+		expect.truthy(UiAssets.Pieces["icon_" .. UiTheme.IconFallback.adventwreath])
+	end)
+
+	t.test("Advent plate readable (CM2-ADVART)", function()
+		local function linear(channel: number): number
+			local value = channel / 255
+			return if value <= 0.03928 then value / 12.92 else ((value + 0.055) / 1.055) ^ 2.4
+		end
+		local function luminance(rgb: { number }): number
+			return 0.2126 * linear(rgb[1]) + 0.7152 * linear(rgb[2]) + 0.0722 * linear(rgb[3])
+		end
+		local a, b = luminance(UiTheme.Colors.DarkText), luminance(UiTheme.Colors.Cream)
+		expect.truthy((math.max(a, b) + 0.05) / (math.min(a, b) + 0.05) >= 4.5)
+		local B = UiTheme.AdventBoard
+		expect.truthy(B.plate[3] >= 16)
+		expect.truthy(B.plateCompact[3] >= 12)
+		expect.truthy(B.badge >= 24)
+		expect.truthy(B.plateCompact[1] <= 54 and B.plateCompact[2] <= 44)
 	end)
 end

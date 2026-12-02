@@ -1286,6 +1286,15 @@ function UiKit.setCornerArt(target: GuiObject, name: string)
 	applyCornerArt(target)
 end
 
+-- CM2-ADVART: removes the corner art again (a control whose own art replaces it). Idempotent.
+function UiKit.clearCornerArt(target: GuiObject)
+	target:SetAttribute("CornerArtName", nil)
+	local found = target:FindFirstChild("CornerArt")
+	if found then
+		found:Destroy()
+	end
+end
+
 -- Removes an icon and gives the padding back.
 local function clearIcon(target: GuiObject)
 	if target:GetAttribute("IconName") == nil then

@@ -126,6 +126,14 @@ SOURCES = [
             "advent_door_ready", "advent_door_opened", "snow_cap",
         ],
     },
+    {
+        "file": "advent_backdrop.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "names": ["advent_backdrop"],
+    },
 ]
 
 # Stem -> (mode, pixelSize, sliceCenterPx; tile: tile size in logical units = pixelSize / 4) Stems not listed use the icon mode.
@@ -145,6 +153,7 @@ LAYOUTS = {
     "snow_strip": ("tile", (1024, 76), (256, 19)),
     "title_plaque": ("slice", (688, 152), (120, 48, 568, 132)),
     "snow_cap": ("slice", (420, 132), (72, 40, 348, 44)),
+    "advent_backdrop": ("stretch", (1024, 672), None),
 }
 
 
