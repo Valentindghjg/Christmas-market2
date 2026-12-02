@@ -33,4 +33,85 @@ return function(t)
 		expect.falsy(Service.beginVisit(state, 1, 100, 1))
 		expect.equal(state.reservations.fir, nil)
 	end)
+
+	-- CM2-STORM: one reserved sale of a Medium Douglas Fir at 101 with the given multipliers.
+	local function stormSale(stormMultiplier: any, cashMultiplier: number?)
+		local state = BusinessState.new("personal:42", 42)
+		state.layout.placements.douglas = { speciesId = "DouglasFir", sizeId = "Medium" }
+		local started, visit = Service.beginVisit(state, 1, 100, 0)
+		expect.truthy(started)
+		local cash, revenue = state.cash, state.revenue
+		local sold, sale = Service.completeVisit(state, visit, 101, nil, nil, nil, cashMultiplier, stormMultiplier)
+		expect.truthy(sold)
+		return state, sale, state.cash - cash, state.revenue - revenue, visit
+	end
+
+	local function historyAmount(state, kind: string): number?
+		for _, entry in ipairs(state.history) do
+			if entry.kind == kind then
+				return entry.amount
+			end
+		end
+		return nil
+	end
+
+	t.test("storm sale pays double", function()
+		local state, sale, cash, revenue = stormSale(2)
+		expect.equal(cash, sale.salePrice * 2)
+		expect.equal(revenue, sale.salePrice * 2)
+		expect.equal(sale.stormMultiplier, 2)
+		expect.equal(sale.stormBonus, sale.salePrice)
+		expect.equal(sale.order.stormMultiplier, 2)
+		expect.equal(historyAmount(state, "StormBonus"), sale.salePrice)
+	end)
+
+	t.test("calm sale pays once", function()
+		local function expectOnce(storm: number?)
+			local state, sale, cash, revenue = stormSale(storm)
+			expect.equal(cash, sale.salePrice)
+			expect.equal(revenue, sale.salePrice)
+			expect.equal(sale.stormMultiplier, 1)
+			expect.equal(sale.order.stormMultiplier, 1)
+			expect.equal(historyAmount(state, "StormBonus"), nil)
+		end
+		expectOnce(nil)
+		expectOnce(1)
+	end)
+
+	t.test("replay pays nothing more", function()
+		local state, _, _, _, visit = stormSale(2)
+		local cash, revenue = state.cash, state.revenue
+		local sold, code = Service.completeVisit(state, visit, 102, nil, nil, nil, nil, 2)
+		expect.falsy(sold)
+		expect.equal(code, "ReservationRequired")
+		expect.equal(state.cash, cash)
+		expect.equal(state.revenue, revenue)
+	end)
+
+	t.test("storm stacks with cash multiplier", function()
+		local QuestBoard = require(Shared:WaitForChild("QuestBoard"))
+		local state, sale, cash, revenue = stormSale(2, 2)
+		expect.equal(cash, sale.salePrice * 4)
+		expect.equal(revenue, sale.salePrice * 4)
+		expect.equal(sale.bonus, sale.salePrice * 2)
+		expect.equal(sale.order.salePrice, sale.salePrice)
+		local found = 0
+		for slot = 1, #state.quests.progress do
+			local quest = QuestBoard.questFor(state.quests.period, slot)
+			if quest.kind == "SalesCash" then
+				found += 1
+				expect.equal(state.quests.progress[slot], math.min(quest.target, sale.salePrice))
+			end
+		end
+		expect.truthy(found > 0)
+	end)
+
+	t.test("invalid storm values pay once", function()
+		for _, storm in { 1.5, -1, math.huge, 11, "2" } :: { any } do
+			local _, sale, cash, revenue = stormSale(storm)
+			expect.equal(cash, sale.salePrice)
+			expect.equal(revenue, sale.salePrice)
+			expect.equal(sale.stormMultiplier, 1)
+		end
+	end)
 end

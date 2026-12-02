@@ -18,6 +18,7 @@ local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
+local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Storm"))
 local PersistenceService = require(script.Parent.Services:WaitForChild("PersistenceService"))
 local AirSpawn = require(script.Parent.Services:WaitForChild("AirSpawn"))
 local AdventService = require(script.Parent.Services:WaitForChild("AdventService"))
@@ -89,6 +90,8 @@ end
 
 local persistence = PersistenceService.new()
 local companies = CompanyStateService.new(persistence, businessClock, businessRoll, task.wait)
+-- CM2-STORM: tree sales settled during a snowstorm pay the storm multiplier (server time).
+companies:setStormSource(Storm.multiplierNow)
 local plots = PlotService.new(config.PersonalPlotIds)
 -- Onboarding funnels (CM2-ONB1): Creator Hub funnel steps; server only, every call in pcall.
 local funnel = OnboardingFunnel.new({

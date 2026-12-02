@@ -393,4 +393,12 @@ return function(t)
 		expect.equal(GameConfig.snowRate(4), snow.Rate)
 		expect.equal(GameConfig.snowRate(10), snow.Rate)
 	end)
+
+	-- CM2-STORM: storm snow rate per quality and its particle budget.
+	t.test("storm snow rate and budget", function()
+		expect.equal(GameConfig.stormSnowRate(0), 120)
+		expect.equal(GameConfig.stormSnowRate(2), 25)
+		expect.equal(GameConfig.stormSnowRate(5), 120)
+		expect.truthy(GameConfig.Storm.SnowRate * GameConfig.Snow.LifetimeMax <= GameConfig.Storm.MaxParticles)
+	end)
 end

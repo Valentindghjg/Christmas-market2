@@ -122,6 +122,11 @@ function CustomerOrderService.createFromSale(
 	then
 		queued = math.clamp(math.floor(queueSeconds), 0, GameConfig.Reviews.MaxQueueSeconds)
 	end
+	-- CM2-STORM: the snowstorm multiplier the sale was paid with (integer 1..10, else 1)
+	local storm = sale.stormMultiplier
+	if type(storm) ~= "number" or storm < 1 or storm > 10 or math.floor(storm) ~= storm then
+		storm = 1
+	end
 	local orderNumber = state.nextOrderNumber
 	local order = {
 		orderNumber = orderNumber,
@@ -133,6 +138,7 @@ function CustomerOrderService.createFromSale(
 		expiresAt = timestamp + GameConfig.Customers.PickupPatienceSeconds,
 		parkingSpace = space,
 		queueSeconds = queued,
+		stormMultiplier = storm,
 	}
 	state.nextOrderNumber += 1
 	state.customerOrders[tostring(orderNumber)] = order
@@ -287,6 +293,8 @@ function CustomerOrderService.summary(state, claims)
 			parkingSpace = order.parkingSpace,
 			expiresAt = order.expiresAt,
 			carried = order.carriedBy ~= nil,
+			salePrice = order.salePrice,
+			stormMultiplier = order.stormMultiplier or 1,
 		})
 	end
 	return {

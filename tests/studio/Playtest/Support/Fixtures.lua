@@ -24,7 +24,8 @@
 -- PREFLIGHT (03) first ends every Cash Rush (`shopClearBoosts`) and clears R's test pass overrides
 -- (`shopPasses`), so manual shop checks before a run cannot double sale cash (CM2-UVF8). It also
 -- sets R's Lot Worker and Cashier to 0 (`setStaff` with `userId`) and names the reset in its
--- detail.
+-- detail. CM2-STORM: PREFLIGHT holds the snowstorm calm (soak: starts it), CLEANUP sets `stormNow`
+-- mode auto.
 return function(ctx: any)
 	local Players = ctx.Players
 	local R = ctx.R
@@ -271,6 +272,8 @@ return function(ctx: any)
 		-- CM2-UVF8: manual shop checks may leave a Cash Rush or a pass override on R; sales steps expect x1 cash.
 		call("shopClearBoosts", nil)
 		call("shopPasses", { userId = R.userId, passes = {} })
+		-- CM2-STORM: no snowstorm doubles sale cash in a full run; the soak runs inside one.
+		call("stormNow", { mode = if soak then "start" else "calm" })
 		local staffReset = if soak then "skipped" else resetPlayerStaff()
 		-- CM2-G12a: every run starts in the morning; call() checks each response is ok.
 		call("setDay", { userId = R.userId, elapsed = 0 })
@@ -412,6 +415,10 @@ return function(ctx: any)
 		end)
 		attempt("pauseCustomers", function()
 			call("pauseCustomers", false)
+		end)
+		-- CM2-STORM: the storm runs on its own server-time schedule again.
+		attempt("stormNow auto", function()
+			call("stormNow", { mode = "auto" })
 		end)
 		-- CM2-S1: end on Playtest A and remove the saves this run created.
 		attempt("play " .. SAVE_A, function()

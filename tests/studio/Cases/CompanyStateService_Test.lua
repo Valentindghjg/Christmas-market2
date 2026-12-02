@@ -1343,4 +1343,40 @@ return function(t)
 		expect.equal(summary.data.quests.quests[1].kind, "OrderTrees")
 		expect.equal(summary.data.quests.quests[1].progress, 3)
 	end)
+
+	-- CM2-STORM: the snowstorm multiplier comes from the service's storm source, read inside the section.
+	local function stormSaleDelta(source: (() -> number)?): (number, number, number)
+		local service = Service.new(fakePersistence(), function()
+			return 100
+		end, function()
+			return 0
+		end)
+		local state = service:loadCompany("personal:42", 42)
+		state.layout.placements.douglas = { speciesId = "DouglasFir", sizeId = "Medium" }
+		if source ~= nil then
+			service:setStormSource(source)
+		end
+		local cash, revenue = state.cash, state.revenue
+		expect.truthy(service:visitForTest("personal:42", 8))
+		return state.cash - cash, state.revenue - revenue, state.mediumPrices.DouglasFir
+	end
+
+	t.test("sale at start/end through the service", function()
+		local Storm = require(game:GetService("ReplicatedStorage").Shared.Storm)
+		local atStart, startRevenue, price = stormSaleDelta(function()
+			return Storm.multiplierAt(600)
+		end)
+		expect.equal(atStart, price * 2)
+		expect.equal(startRevenue, price * 2)
+		local atEnd = stormSaleDelta(function()
+			return Storm.multiplierAt(675)
+		end)
+		expect.equal(atEnd, price)
+	end)
+
+	t.test("no source pays once", function()
+		local delta, revenue, price = stormSaleDelta(nil)
+		expect.equal(delta, price)
+		expect.equal(revenue, price)
+	end)
 end

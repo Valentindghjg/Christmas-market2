@@ -24,3 +24,13 @@ Step 0 evidence (2026-12-02, playtester, Studio Edit, `search_asset` + GetProduc
 | Notice | PASS | 17208361335 "Roblox GUI - Notification High", Roblox (1), 1.5 s; not shipped (step 0d needs at least 2 keys) |
 | Error | FAIL | closest 140009716850576 "ERROR 264", DistrokidOfficial (7135127272), 94.8 s (over the 3 s maximum) |
 | Click | built-in | `rbxasset://sounds/volume_slider.ogg` (row above) |
+
+## Snowstorm wind (CM2-STORM): pending owner pick
+
+`GameConfig.Storm.WindSoundId` is nil: step 0 of `docs/plans/CM2-STORM.md` was BLOCKED, so the snowstorm ships without wind (`Effects` adds no `StormWind`; `Effects.setLoop` ignores the key). The follow-up sets `WindSoundId` and adds a row to the table above.
+
+Step 0 evidence (2026-12-02, playtester, Studio Edit, queries `wind`, `blizzard`, `winter wind`, `howling wind`; PASS = `AssetTypeId == 3`, allowed creator, loaded, 5–120 s):
+
+| Key | Result | First PASS row or closest candidate |
+|---|---|---|
+| StormWind | FAIL | 6 candidates by allowed creators, all longer than 120 s |

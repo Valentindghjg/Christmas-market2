@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local LightingBlend = require(Shared:WaitForChild("LightingBlend"))
+local Storm = require(Shared:WaitForChild("Storm"))
 
 local Config = GameConfig.DayCycle
 local LightingConfig = GameConfig.Lighting
@@ -31,6 +32,7 @@ for name in pairs(LightingConfig.Classes) do
 end
 
 local lastBlend: number? = nil
+local lastStorm: number? = nil
 local lightsOn: boolean? = nil
 
 local function setLight(instance: Instance, on: boolean)
@@ -67,8 +69,9 @@ CollectionService:GetInstanceAddedSignal(Config.NightGlowTag):Connect(function(i
 	setGlow(instance, lightsOn == true)
 end)
 
-local function apply(blend: number)
-	for target, properties in pairs(LightingBlend.values(blend)) do
+-- CM2-STORM: the snowstorm deltas ride on top of the day/night look (writes CM2* targets only).
+local function apply(blend: number, storm: number)
+	for target, properties in pairs(LightingBlend.withStorm(LightingBlend.values(blend), storm)) do
 		local instance = targets[target]
 		if instance then
 			for key, v in pairs(properties) do
@@ -111,9 +114,16 @@ local function update()
 	if math.abs(Lighting.ClockTime - clockTime) > 0.001 then
 		Lighting.ClockTime = clockTime
 	end
-	if lastBlend == nil or math.abs(blend - lastBlend) > 0.001 then
-		apply(blend)
+	local storm = Storm.visualBlendNow()
+	if
+		lastBlend == nil
+		or lastStorm == nil
+		or math.abs(blend - lastBlend) > 0.001
+		or math.abs(storm - lastStorm) > 0.001
+	then
+		apply(blend, storm)
 		lastBlend = blend
+		lastStorm = storm
 	end
 	setLights(on)
 end

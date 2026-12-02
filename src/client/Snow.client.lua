@@ -1,10 +1,12 @@
 --!strict
 -- Falling snow around the camera (CM2-V2-SNOW). One invisible emitter part sits over the local
 -- camera (client only, never replicated); GameConfig.snowRate gates it by graphics quality.
+-- CM2-STORM: during a snowstorm the rate blends to GameConfig.stormSnowRate and wind pushes the flakes.
 local RunService = game:GetService("RunService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Storm"))
 
 local Config = GameConfig.Snow
 if not Config.Enabled then
@@ -38,11 +40,24 @@ emitter.Acceleration = Vector3.zero
 emitter.Rotation = NumberRange.new(0, 360)
 emitter.Parent = emitterPart
 
-local function applyRate()
-	emitter.Rate = GameConfig.snowRate(gameSettings.SavedQualityLevel.Value)
+local StormConfig = GameConfig.Storm
+local wind = Vector3.new(StormConfig.Wind.x, StormConfig.Wind.y, StormConfig.Wind.z)
+
+local function update()
+	local q = gameSettings.SavedQualityLevel.Value
+	local base = GameConfig.snowRate(q)
+	local s = Storm.visualBlendNow()
+	emitter.Rate = base + (GameConfig.stormSnowRate(q) - base) * s
+	emitter.Acceleration = wind * s
 end
-applyRate()
-gameSettings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(applyRate)
+update()
+gameSettings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(update)
+task.spawn(function()
+	while true do
+		task.wait(StormConfig.ClientUpdateSeconds)
+		update()
+	end
+end)
 
 local function attachToCamera()
 	local camera = workspace.CurrentCamera

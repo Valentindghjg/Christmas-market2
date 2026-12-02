@@ -43,6 +43,15 @@ for key, id in pairs(Config.SoundIds) do
 	table.insert(preload, addSound(key, MusicSettings.soundId(id), Config.Volumes[key]))
 	table.insert(libraryKeys, key)
 end
+-- CM2-STORM: the looped snowstorm wind (StormBanner.client.lua switches it with setLoop).
+local stormConfig = GameConfig.Storm
+local windSoundId = stormConfig.WindSoundId
+if type(windSoundId) == "number" then
+	local wind = addSound("StormWind", MusicSettings.soundId(windSoundId), stormConfig.WindVolume)
+	wind.Looped = true
+	table.insert(preload, wind)
+	table.insert(libraryKeys, "StormWind")
+end
 
 task.spawn(function()
 	pcall(ContentProvider.PreloadAsync, ContentProvider, preload)
@@ -70,6 +79,19 @@ function Effects.play(key: string)
 	lastPlayed[key] = now
 	sound.TimePosition = 0
 	sound:Play()
+end
+
+-- Starts or stops the looped sound `key`; unknown or removed keys are ignored.
+function Effects.setLoop(key: string, on: boolean)
+	local sound = sounds[key]
+	if sound == nil then
+		return
+	end
+	if on and not sound.IsPlaying then
+		sound:Play()
+	elseif not on and sound.IsPlaying then
+		sound:Stop()
+	end
 end
 
 function Effects.setVolume(volume: number)

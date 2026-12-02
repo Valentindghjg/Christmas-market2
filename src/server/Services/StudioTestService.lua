@@ -18,6 +18,7 @@ local NpcPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("N
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
+local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Storm"))
 local PersistenceService = require(script.Parent:WaitForChild("PersistenceService"))
 
 local StudioTestService = {}
@@ -1476,6 +1477,46 @@ function StudioTestService.install(context)
 			return failure("NoActiveSave")
 		end
 		return success(companies:clearEventPurchasesForTest(companyId))
+	end
+
+	-- Snowstorm (CM2-STORM): {mode} "calm" holds the storm off, "auto" clears the override, and
+	-- "start", "warning" and "end" shift the storm clock (ReplicatedStorage StormTestOffset) to
+	-- 0.5 s into the storm, 0.5 s into the warning and 3 s before the storm ends.
+	function commands.stormNow(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local mode = arg.mode
+		local config = GameConfig.Storm
+		local interval = config.IntervalSeconds
+		local target = nil
+		if mode == "start" then
+			target = 0.5
+		elseif mode == "warning" then
+			target = interval - config.WarningSeconds + 0.5
+		elseif mode == "end" then
+			target = config.DurationSeconds - 3
+		elseif mode ~= "calm" and mode ~= "auto" then
+			return failure("BadArgument")
+		end
+		if mode == "calm" then
+			ReplicatedStorage:SetAttribute("StormTestCalm", true)
+			ReplicatedStorage:SetAttribute("StormTestOffset", nil)
+		elseif mode == "auto" then
+			ReplicatedStorage:SetAttribute("StormTestCalm", nil)
+			ReplicatedStorage:SetAttribute("StormTestOffset", nil)
+		else
+			ReplicatedStorage:SetAttribute("StormTestCalm", nil)
+			local phase = workspace:GetServerTimeNow() % interval
+			ReplicatedStorage:SetAttribute("StormTestOffset", ((target :: number) - phase) % interval)
+		end
+		local phase = Storm.phaseNow()
+		return success({
+			mode = mode,
+			active = phase.active,
+			secondsLeft = phase.secondsLeft,
+			multiplier = Storm.multiplierNow(),
+		})
 	end
 
 	-- Overrides the group ID and membership ({groupId?, member?}; {} clears the override).

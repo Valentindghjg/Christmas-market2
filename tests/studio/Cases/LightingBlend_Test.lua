@@ -74,4 +74,47 @@ return function(t)
 		expect.truthy(LightingBlend.effectsOn(4))
 		expect.truthy(LightingBlend.effectsOn(10))
 	end)
+
+	-- CM2-STORM: the snowstorm deltas on top of the day/night look.
+	t.test("storm 0 is unchanged", function()
+		local values = LightingBlend.values(0.4)
+		local stormed = LightingBlend.withStorm(values, 0)
+		for target, properties in pairs(values) do
+			for key, value in pairs(properties) do
+				local got = stormed[target][key]
+				if type(value) == "table" then
+					expect.truthy(got ~= value)
+					for channel = 1, 3 do
+						expect.equal((got :: any)[channel], value[channel])
+					end
+				else
+					expect.equal(got, value)
+				end
+			end
+		end
+		for target, properties in pairs(stormed) do
+			for key in pairs(properties) do
+				expect.truthy(values[target][key] ~= nil)
+			end
+		end
+	end)
+
+	t.test("full storm at night", function()
+		local night = LightingBlend.values(1)
+		local stormed = LightingBlend.withStorm(night, 1)
+		expect.equal(stormed.CM2Atmosphere.Density, 0.48)
+		expect.equal(stormed.CM2Atmosphere.Glare, 0)
+		expect.truthy(math.abs((stormed.Lighting.ExposureCompensation :: number) - 0.05) < 1e-9)
+		for target, properties in pairs(night) do
+			for key, value in pairs(properties) do
+				if type(value) == "table" then
+					for channel = 1, 3 do
+						expect.equal((stormed[target][key] :: any)[channel], value[channel])
+					end
+				end
+			end
+		end
+		-- the input stays untouched
+		expect.equal(night.CM2Atmosphere.Density, Config.Night.CM2Atmosphere.Density)
+	end)
 end

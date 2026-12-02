@@ -2117,4 +2117,24 @@ return function(t)
 		expect.equal(UiTheme.rolledValue(100, 140, 2), 140)
 		expect.equal(UiTheme.rolledValue(100, 140, -1), 100)
 	end)
+
+	-- CM2-STORM: the snowstorm banner top-centre, clear of the pills, the tile column and the toast.
+	t.test("storm banner layout", function()
+		local sizes = { { 1565, 730 }, { 1024, 710 }, { 1920, 1022 }, { 844, 390 } }
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, size)
+		end
+		for _, size in ipairs(sizes) do
+			local w, h = size[1], size[2]
+			local m = UiTheme.metrics(w, h)
+			local banner = UiTheme.stormBannerLayout(m)
+			local hud = UiTheme.hudLayout(m, 5)
+			expect.truthy(banner.frame.w >= 140)
+			expect.truthy(UiTheme.inside(banner.frame, w, h))
+			expect.falsy(UiTheme.overlaps(banner.frame, hud.hud))
+			expect.falsy(UiTheme.overlaps(banner.frame, hud.rail))
+			expect.falsy(UiTheme.overlaps(banner.frame, hud.toast))
+			expect.truthy(UiTheme.inside(banner.text, banner.frame.w, banner.frame.h))
+		end
+	end)
 end

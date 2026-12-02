@@ -361,6 +361,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Supplier",
 				"Advent",
 				"Events",
+				"Storm",
 				"Exploit",
 			}
 		do

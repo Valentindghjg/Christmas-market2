@@ -93,7 +93,32 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	self._receivingChanged = nil
 	self._reviewsChanged = nil
 	self._saved = nil
+	-- CM2-STORM: returns the snowstorm sale multiplier now (main.server sets Storm.multiplierNow).
+	self._stormSource = nil
 	return self
+end
+
+-- CM2-STORM: trusted server code sets the snowstorm multiplier source; nil pays once.
+function CompanyStateService:setStormSource(source: (() -> number)?)
+	self._stormSource = source
+end
+
+-- The snowstorm sale multiplier now: an integer 1..Storm.SaleMultiplier from the source, else 1.
+function CompanyStateService:stormMultiplierNow(): number
+	local source = self._stormSource
+	if source == nil then
+		return 1
+	end
+	local value = source()
+	if
+		type(value) == "number"
+		and value >= 1
+		and value <= GameConfig.Storm.SaleMultiplier
+		and math.floor(value) == value
+	then
+		return value
+	end
+	return 1
 end
 
 -- Trusted server code (world visuals) subscribes to authoritative display changes.
@@ -729,7 +754,16 @@ function CompanyStateService:simulateCustomerVisits()
 				CustomerSimulationService.beginVisit(state, self._customerSequence, self._clock(), self._randomRoll())
 			if
 				started
-				and CustomerSimulationService.completeVisit(state, visit, self._clock(), nil, session.npcClaims)
+				and CustomerSimulationService.completeVisit(
+					state,
+					visit,
+					self._clock(),
+					nil,
+					session.npcClaims,
+					nil,
+					nil,
+					self:stormMultiplierNow()
+				)
 			then
 				completedSales += 1
 			end
@@ -1392,7 +1426,8 @@ function CompanyStateService:npcSettle(
 			space,
 			session.npcClaims,
 			queueSeconds,
-			self:cashMultiplierOf(companyId, state)
+			self:cashMultiplierOf(companyId, state),
+			self:stormMultiplierNow()
 		)
 		state.revision += 1
 		session.dirty = true
@@ -1524,8 +1559,16 @@ function CompanyStateService:visitForTest(companyId: string, customerNumber: num
 			return false, visit
 		end
 		local multiplier = self:cashMultiplierOf(companyId, state)
-		local sold, sale =
-			CustomerSimulationService.completeVisit(state, visit, timestamp, nil, session.npcClaims, nil, multiplier)
+		local sold, sale = CustomerSimulationService.completeVisit(
+			state,
+			visit,
+			timestamp,
+			nil,
+			session.npcClaims,
+			nil,
+			multiplier,
+			self:stormMultiplierNow()
+		)
 		if not sold then
 			return false, sale
 		end

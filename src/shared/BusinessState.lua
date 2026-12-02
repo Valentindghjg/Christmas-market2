@@ -531,6 +531,15 @@ local function validCustomerOrders(state): boolean
 			or not isFiniteInteger(order.queueSeconds)
 			or order.queueSeconds < 0
 			or order.queueSeconds > GameConfig.Reviews.MaxQueueSeconds
+			-- CM2-STORM: optional, any integer 1..10 (nil on orders saved before the storm = 1)
+			or (
+				order.stormMultiplier ~= nil
+				and (
+					not isFiniteInteger(order.stormMultiplier)
+					or order.stormMultiplier < 1
+					or order.stormMultiplier > 10
+				)
+			)
 		then
 			return false
 		end

@@ -68,7 +68,10 @@ end
 -- parkingSpace and claims (CM2-N1): the walking customer's car keeps its space, and runtime
 -- parking claims are skipped when the order needs a free one. queueSeconds (CM2-G15) is the
 -- walking customer's queue time for the review. cashMultiplier (CM2-46a, Golden Till and Cash
--- Rush) pays salePrice x (multiplier - 1) on top; the bonus counts as revenue too.
+-- Rush) pays salePrice x storm x (multiplier - 1) on top; the bonus counts as revenue too.
+-- stormMultiplier (CM2-STORM, an integer 2..10 during a snowstorm, else 1) pays salePrice x
+-- (storm - 1) as stormBonus; the storm multiplies with the cash multiplier. Quest progress and the
+-- order's salePrice stay the base price.
 function CustomerSimulationService.completeVisit(
 	state,
 	visit,
@@ -76,7 +79,8 @@ function CustomerSimulationService.completeVisit(
 	parkingSpace: number?,
 	claims,
 	queueSeconds: number?,
-	cashMultiplier: number?
+	cashMultiplier: number?,
+	stormMultiplier: number?
 )
 	if type(visit) ~= "table" or type(visit.placementId) ~= "string" or type(visit.customerId) ~= "string" then
 		return false, "InvalidVisit"
@@ -85,8 +89,25 @@ function CustomerSimulationService.completeVisit(
 	if not sold then
 		return false, sale
 	end
+	local storm = 1
+	if
+		type(stormMultiplier) == "number"
+		and stormMultiplier >= 2
+		and stormMultiplier <= 10
+		and math.floor(stormMultiplier) == stormMultiplier
+	then
+		storm = stormMultiplier
+	end
+	sale.stormMultiplier = storm
+	if storm > 1 then
+		local stormBonus = sale.salePrice * (storm - 1)
+		state.cash += stormBonus
+		state.revenue += stormBonus
+		sale.stormBonus = stormBonus
+		BusinessState.record(state, "StormBonus", stormBonus)
+	end
 	if type(cashMultiplier) == "number" and cashMultiplier > 1 and cashMultiplier ~= math.huge then
-		local bonus = math.floor(sale.salePrice * (cashMultiplier - 1))
+		local bonus = math.floor(sale.salePrice * storm * (cashMultiplier - 1))
 		state.cash += bonus
 		state.revenue += bonus
 		sale.bonus = bonus

@@ -29,6 +29,18 @@ for target, nightValues in pairs(Config.Night) do
 	end
 end
 
+-- CM2-STORM: every storm delta names a numeric Day key, so withStorm never adds a target.
+local StormConfig = GameConfig.Storm
+for target, deltas in pairs(StormConfig.Lighting) do
+	local dayValues = (Config.Day :: any)[target]
+	for key, delta in pairs(deltas :: any) do
+		assert(
+			type(delta) == "number" and dayValues ~= nil and type(dayValues[key]) == "number",
+			"GameConfig.Storm.Lighting key missing in Lighting.Day: " .. target .. "." .. key
+		)
+	end
+end
+
 local function mix(day: number, night: number, blend: number): number
 	return day + (night - day) * blend
 end
@@ -53,6 +65,46 @@ function LightingBlend.values(blend: number): Values
 			end
 		end
 		result[target] = out
+	end
+	return result
+end
+
+-- The look `values` with the snowstorm deltas (GameConfig.Storm.Lighting) added at `stormBlend`
+-- (0 = none, 1 = full storm); returns a deep copy. Atmosphere Density stays within
+-- [0, AtmosphereMaxDensity], Glare and Haze at or above 0.
+function LightingBlend.withStorm(values: Values, stormBlend: number): Values
+	local result: Values = {}
+	for target, properties in pairs(values) do
+		local out: { [string]: number | { number } } = {}
+		for key, value in pairs(properties) do
+			out[key] = if type(value) == "table" then table.clone(value) else value
+		end
+		result[target] = out
+	end
+	local weight = math.clamp(stormBlend, 0, 1)
+	for target, deltas in pairs(StormConfig.Lighting :: any) do
+		local out = result[target]
+		if out ~= nil then
+			for key, delta in pairs(deltas) do
+				local value = out[key]
+				if type(value) == "number" and type(delta) == "number" then
+					out[key] = value + delta * weight
+				end
+			end
+		end
+	end
+	local atmosphere = result.CM2Atmosphere
+	if atmosphere ~= nil then
+		local density = atmosphere.Density
+		if type(density) == "number" then
+			atmosphere.Density = math.clamp(density, 0, StormConfig.AtmosphereMaxDensity)
+		end
+		for _, key in { "Glare", "Haze" } do
+			local value = atmosphere[key]
+			if type(value) == "number" then
+				atmosphere[key] = math.max(0, value)
+			end
+		end
 	end
 	return result
 end

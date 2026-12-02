@@ -671,6 +671,24 @@ return function(t)
 		end
 	end)
 
+	-- CM2-STORM: the optional order field stormMultiplier is an integer 1..10.
+	t.test("order storm field", function()
+		local function validWith(storm: any): boolean
+			local state = BusinessState.new("save:42_x", 42)
+			local entry: any = openOrder(0)
+			entry.stormMultiplier = storm
+			state.customerOrders["1"] = entry
+			state.nextOrderNumber = 2
+			return BusinessState.validate(state)
+		end
+		expect.truthy(validWith(nil))
+		expect.truthy(validWith(1))
+		expect.truthy(validWith(2))
+		expect.falsy(validWith(0))
+		expect.falsy(validWith(1.5))
+		expect.falsy(validWith(11))
+	end)
+
 	-- CM2-25/26: schema 16 adds the Lot Manager slot, staff energy and the break area.
 	t.test("migrates v15 to v16 with staff energy and a break area", function()
 		local legacy = BusinessState.new("save:42_x", 42)

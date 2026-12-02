@@ -581,6 +581,8 @@ UiTheme.ArtIcons = {
 	moodtoohigh = "art_mood_toohigh",
 	adventdoor = "art_advent_door",
 	adventspecial = "art_advent_special",
+	-- CM2-STORM: the snowstorm banner (no IconFallback entry)
+	storm = "art_icon_storm",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -799,6 +801,18 @@ UiTheme.SaveRow = {
 	stateHeight = 16,
 	listGap = 8,
 } :: SaveRowLayout
+
+-- Snowstorm banner top-centre (CM2-STORM, client/StormBanner.client.lua). PROVISIONAL.
+UiTheme.StormBanner = {
+	maxWidth = 300,
+	height = 48,
+	compactMaxWidth = 240,
+	compactHeight = 36,
+	textSize = 20,
+	compactTextSize = 15,
+	displayOrder = 9,
+	pad = 6,
+}
 
 -- Guided tutorial hint bar, arrows and highlight (CM2-49). PROVISIONAL.
 UiTheme.TutorialBar = {
@@ -1448,6 +1462,19 @@ function UiTheme.tutorialBarLayout(m: Metrics, docked: boolean?): TutorialBarLay
 		text = box(p, p, w - 3 * p - config.skipWidth, BUTTON_HEIGHT),
 		skip = box(w - p - config.skipWidth, p, config.skipWidth, BUTTON_HEIGHT),
 		showText = true,
+	}
+end
+
+-- CM2-STORM: the snowstorm banner top-centre between the tile column and the pill stack, above the toast row.
+function UiTheme.stormBannerLayout(m: Metrics): { frame: Box, text: Box }
+	local config = UiTheme.StormBanner
+	local maxWidth = if m.compact then config.compactMaxWidth else config.maxWidth
+	local h = if m.compact then config.compactHeight else config.height
+	local pad = config.pad
+	local w = math.min(maxWidth, m.width - 2 * hudSide(m))
+	return {
+		frame = box(math.floor((m.width - w) / 2), m.margin, w, h),
+		text = box(pad, 4, w - 2 * pad, h - 8),
 	}
 end
 

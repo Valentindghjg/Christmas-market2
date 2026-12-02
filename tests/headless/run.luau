@@ -130,6 +130,7 @@ local sourcePaths = {
 	SkinPreload = "src/shared/SkinPreload.lua",
 	Staff = "src/shared/Staff.lua",
 	Stocking = "src/shared/Stocking.lua",
+	Storm = "src/shared/Storm.lua",
 	SupplierCart = "src/shared/SupplierCart.lua",
 	SupplierCatalog = "src/shared/SupplierCatalog.lua",
 	TreeArt = "src/shared/TreeArt.lua",

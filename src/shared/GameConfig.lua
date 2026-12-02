@@ -182,6 +182,30 @@ GameConfig.Snow = {
 	MinQualityLevel = 4, -- graphics quality 1 to 3 turns snow off
 	Texture = "rbxasset://textures/particles/sparkles_main.dds",
 }
+-- Snowstorm every IntervalSeconds of server time; tree sales settled during it pay SaleMultiplier
+-- (CM2-STORM, shared/Storm.lua). All PROVISIONAL; the first four from DECISION_LOG addendum 3.
+GameConfig.Storm = {
+	IntervalSeconds = 600,
+	DurationSeconds = 75,
+	SaleMultiplier = 2,
+	WarningSeconds = 10,
+	RampSeconds = 4, -- visual fade in and out
+	ClientUpdateSeconds = 0.25,
+	SnowRate = 120, -- particles per second at full storm
+	LightSnowRate = 25, -- quality 1 to 3 (no regular snow there)
+	MaxParticles = 900, -- budget: SnowRate x Snow.LifetimeMax must stay within it
+	Wind = { x = 14, y = 0, z = 4 }, -- emitter acceleration at full storm
+	-- step 0 2026-12-02; docs/AUDIO.md (BLOCKED: no candidate within 5-120 s; wind ships later)
+	WindSoundId = nil :: number?,
+	WindVolume = 0.35,
+	AtmosphereMaxDensity = 0.48, -- Atmosphere Density stays below 0.5
+	-- additive deltas at full storm on top of the day/night look (shared/LightingBlend.lua)
+	Lighting = {
+		CM2Atmosphere = { Density = 0.2, Haze = 1.3, Glare = -0.4 },
+		CM2ColorCorrection = { Brightness = -0.06, Saturation = -0.12 },
+		Lighting = { ExposureCompensation = -0.3 },
+	},
+}
 GameConfig.AutoPricing = {
 	TargetDisplayStock = 5,
 	MaxDiscountFraction = 0.15,
@@ -841,6 +865,18 @@ function GameConfig.snowRate(qualityLevel: number): number
 		return 0
 	end
 	return snow.Rate
+end
+
+-- Snow emission rate at full storm (CM2-STORM): quality 1 to 3 gets the light rate, else the storm rate.
+function GameConfig.stormSnowRate(qualityLevel: number): number
+	local snow = GameConfig.Snow
+	if not snow.Enabled then
+		return 0
+	end
+	if qualityLevel >= 1 and qualityLevel < snow.MinQualityLevel then
+		return GameConfig.Storm.LightSnowRate
+	end
+	return GameConfig.Storm.SnowRate
 end
 
 return GameConfig

@@ -619,6 +619,9 @@ Localization.Strings = {
 		decorNameCandleWreathStand = "Advent Wreath Stand",
 		decorNameCandleMiniFir = "Little Candlelight Fir",
 		decorNameCandleStarSled = "Star Sled",
+		-- CM2-STORM: the snowstorm banner
+		stormWarning = "Snowstorm in %ds!",
+		stormActive = "Snowstorm! %dx $ · %s",
 	},
 	de = {
 		cash = "Geld",
@@ -1232,6 +1235,8 @@ Localization.Strings = {
 		decorNameCandleWreathStand = "Adventskranz-Ständer",
 		decorNameCandleMiniFir = "Kleine Kerzenlicht-Tanne",
 		decorNameCandleStarSled = "Sternenschlitten",
+		stormWarning = "Schneesturm in %d s!",
+		stormActive = "Schneesturm! %dx $ · %s",
 	},
 }
 
