@@ -289,7 +289,7 @@ local function buildBar(current: Session)
 		UiKit.onActivated(button, actions[id])
 		current.buttons[id] = button
 	end
-	UiKit.setIcon(current.buttons.Rotate, "rotate", "left")
+	UiKit.setIcon(current.buttons.Rotate, UiTheme.StockingIcons.Rotate, "left")
 	UiKit.setIcon(current.buttons.Place, "place", "left")
 	UiKit.setIcon(current.buttons.Cancel, "close", "left")
 	-- On PC the pointer stays put while the mouse is over the bar, so its buttons can be used.

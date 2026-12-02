@@ -720,6 +720,14 @@ UiTheme.ArtIcons = {
 	adventspecial = "art_advent_special",
 	-- CM2-STORM: the snowstorm banner (no IconFallback entry)
 	storm = "art_icon_storm",
+	-- CM2-PLACEICONS
+	barrotate = "art_btn_rotate",
+	barrow = "art_btn_row",
+	barreturn = "art_btn_return",
+	barplace = "art_btn_place",
+	bargapless = "art_btn_gap_less",
+	bargapmore = "art_btn_gap_more",
+	bardone = "art_status_done",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -744,6 +752,14 @@ UiTheme.IconFallback = {
 	staffcashier = "employees",
 	staffworker = "employees",
 	staffmanager = "employees",
+	-- CM2-PLACEICONS: the placement bar icons fall back to today's tinted icon.
+	barrotate = "rotate",
+	barrow = "row",
+	barreturn = "returnbay",
+	barplace = "place",
+	bargapless = "minus",
+	bargapmore = "plus",
+	bardone = "close",
 } :: { [string]: string }
 
 -- CM2-UIREF-ICONS2: species id -> its illustrated tree icon name; team size -> its icon name.
@@ -788,6 +804,17 @@ UiTheme.AdventIcons = {
 	special = "adventspecial",
 } :: { [string]: string }
 
+-- CM2-PLACEICONS: placement bar control id -> its icon name.
+UiTheme.StockingIcons = {
+	Rotate = "barrotate",
+	Row = "barrow",
+	Store = "barreturn",
+	Place = "barplace",
+	GapDown = "bargapless",
+	GapUp = "bargapmore",
+	Done = "bardone",
+} :: { [string]: string }
+
 -- The quest claim icon: claimed done, locked, complete place (the claim arrow), else open.
 function UiTheme.questStatusIcon(claimed: boolean, locked: boolean, complete: boolean): string
 	if claimed then
@@ -803,6 +830,17 @@ end
 -- The art piece (nil without art) and the tinted piece name for an icon name.
 function UiTheme.iconPieces(name: string): (string?, string)
 	return UiTheme.ArtIcons[name], "icon_" .. (UiTheme.IconFallback[name] or name)
+end
+
+-- The piece an icon shows: the art once ready, else the tinted piece once ready, else nil (CM2-PLACEICONS).
+function UiTheme.iconShown(name: string, ready: (piece: string) -> boolean): (string?, boolean)
+	local art, tinted = UiTheme.iconPieces(name)
+	if art ~= nil and ready(art) then
+		return art, true
+	elseif ready(tinted) then
+		return tinted, false
+	end
+	return nil, false
 end
 
 -- CM2-UIOPEN: the tab id a Studio test hook names (case-insensitive); empty or missing means the first

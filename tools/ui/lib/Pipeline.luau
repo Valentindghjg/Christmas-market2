@@ -141,6 +141,12 @@ local ART_NAMES = {
 	"art_mood_toohigh",
 	"art_advent_door",
 	"art_advent_special",
+	"art_btn_rotate",
+	"art_btn_row",
+	"art_btn_return",
+	"art_btn_place",
+	"art_btn_gap_less",
+	"art_btn_gap_more",
 }
 
 function Pipeline.requiredNames(): { string }

@@ -2087,6 +2087,70 @@ return function(t)
 		expect.equal(UiTheme.Icon.cornerInset, 2)
 	end)
 
+	-- CM2-PLACEICONS: the placement bar's icon names, their art and their tinted fallbacks.
+	t.test("placement bar icon maps (CM2-PLACEICONS)", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		local expected = {
+			Rotate = "barrotate",
+			Row = "barrow",
+			Store = "barreturn",
+			Place = "barplace",
+			GapDown = "bargapless",
+			GapUp = "bargapmore",
+			Done = "bardone",
+		}
+		local count = 0
+		for id, name in pairs(UiTheme.StockingIcons) do
+			expect.equal(expected[id], name, id)
+			expect.truthy(UiTheme.ArtIcons[name], name)
+			expect.truthy(UiAssets.Pieces[UiTheme.ArtIcons[name]], name)
+			count += 1
+		end
+		expect.equal(count, 7)
+		local fallbacks = {
+			barrotate = "icon_rotate",
+			barrow = "icon_row",
+			barreturn = "icon_returnbay",
+			barplace = "icon_place",
+			bargapless = "icon_minus",
+			bargapmore = "icon_plus",
+			bardone = "icon_close",
+		}
+		local fallbackCount = 0
+		for name, piece in pairs(fallbacks) do
+			local _, tinted = UiTheme.iconPieces(name)
+			expect.equal(tinted, piece, name)
+			expect.truthy(UiAssets.Pieces[piece], piece)
+			fallbackCount += 1
+		end
+		expect.equal(fallbackCount, 7)
+		expect.equal(UiTheme.ArtIcons.bardone, "art_status_done")
+	end)
+
+	t.test("iconShown falls back (CM2-PLACEICONS)", function()
+		local function all(_piece: string): boolean
+			return true
+		end
+		local function none(_piece: string): boolean
+			return false
+		end
+		local function onlyTinted(piece: string): boolean
+			return piece == "icon_rotate"
+		end
+		local piece, isArt = UiTheme.iconShown("barrotate", all)
+		expect.equal(piece, "art_btn_rotate")
+		expect.equal(isArt, true)
+		piece, isArt = UiTheme.iconShown("barrotate", onlyTinted)
+		expect.equal(piece, "icon_rotate")
+		expect.equal(isArt, false)
+		piece, isArt = UiTheme.iconShown("barrotate", none)
+		expect.equal(piece, nil)
+		expect.equal(isArt, false)
+		piece, isArt = UiTheme.iconShown("close", all)
+		expect.equal(piece, "icon_close")
+		expect.equal(isArt, false)
+	end)
+
 	-- CM2-UIREF-ICONSb: art skin piece and v2 piece per skin name.
 	t.test("skinPieces", function()
 		local art, v2 = UiTheme.skinPieces("btn_primary")

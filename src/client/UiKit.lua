@@ -946,14 +946,13 @@ local iconBound: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :
 -- The content of an icon and whether it is the owner's illustrated art (true; CM2-UIREF-ICONS) or the tinted v2
 -- piece (false). Art wins once it is ready; nil while nothing is ready.
 local function iconContent(name: string): (string?, boolean)
-	local art, tinted = UiTheme.iconPieces(name)
-	if art ~= nil then
-		local artContent = UiSkins.content(art)
-		if artContent ~= nil then
-			return artContent, true
-		end
+	local piece, isArt = UiTheme.iconShown(name, function(candidate: string): boolean
+		return UiSkins.content(candidate) ~= nil
+	end)
+	if piece == nil then
+		return nil, false
 	end
-	return UiSkins.content(tinted), false
+	return UiSkins.content(piece), isArt
 end
 
 local function iconImage(parent: GuiObject, size: number, content: string, color: Color3): ImageLabel

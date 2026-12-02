@@ -104,6 +104,15 @@ SOURCES = [
             "mood_bargain", "mood_fair", "mood_pricey", "mood_toohigh", "advent_door", "advent_special",
         ],
     },
+    {
+        "file": "icon_sheet_4.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 150,
+        "names": ["btn_rotate", "btn_row", "btn_return", "btn_place", "btn_gap_less", "btn_gap_more"],
+    },
 ]
 
 # Stem -> (mode, pixelSize, sliceCenterPx; tile: tile size in logical units = pixelSize / 4) Stems not listed use the icon mode.

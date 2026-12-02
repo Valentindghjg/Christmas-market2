@@ -930,6 +930,34 @@
    "source": "ui_frames_sheet.png r2c4"
   },
   {
+   "name": "art_btn_gap_less",
+   "file": "art/btn_gap_less.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_4.png r2c2"
+  },
+  {
+   "name": "art_btn_gap_more",
+   "file": "art/btn_gap_more.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_4.png r2c3"
+  },
+  {
    "name": "art_btn_gold",
    "file": "art/btn_gold.png",
    "logicalSize": [
@@ -972,6 +1000,20 @@
    "source": "ui_frames_sheet.png r2c1"
   },
   {
+   "name": "art_btn_place",
+   "file": "art/btn_place.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_4.png r2c1"
+  },
+  {
    "name": "art_btn_red",
    "file": "art/btn_red.png",
    "logicalSize": [
@@ -1005,6 +1047,48 @@
    ],
    "tint": false,
    "source": "icon_sheet_2.png r2c1"
+  },
+  {
+   "name": "art_btn_return",
+   "file": "art/btn_return.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_4.png r1c3"
+  },
+  {
+   "name": "art_btn_rotate",
+   "file": "art/btn_rotate.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_4.png r1c1"
+  },
+  {
+   "name": "art_btn_row",
+   "file": "art/btn_row.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_4.png r1c2"
   },
   {
    "name": "art_btn_trash",

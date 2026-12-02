@@ -95,7 +95,7 @@ return function(t)
 			expect.equal(piece.size[2], 64)
 			count += 1
 		end
-		expect.equal(count, 44) -- CM2-STORM: + storm
+		expect.equal(count, 51) -- CM2-STORM: + storm; CM2-PLACEICONS: + 7 bar icons
 	end)
 
 	-- CM2-UIREF-ICONS3: the nine later-feature icons are uploaded but not wired (no ArtIcons entry).

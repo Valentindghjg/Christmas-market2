@@ -563,7 +563,7 @@ local function buildBar(current: Session)
 	frame.Parent = gui
 	UiKit.window(frame)
 	local header = UiKit.label(frame, "Header", "", UiTheme.TextSize.Body)
-	UiKit.headerBand(header, "tree", "left")
+	UiKit.headerBand(header, UiTheme.SpeciesIcons[current.speciesId] or "tree", "left")
 	local reason = UiKit.label(frame, "Reason", "", UiTheme.TextSize.Small)
 	reason.TextColor3 = UiKit.Colors.Muted
 	reason.TextWrapped = true
@@ -634,20 +634,20 @@ local function buildBar(current: Session)
 		current.buttons[id] = button
 	end
 	local icons = {
-		Rotate = "rotate",
-		Row = "row",
-		Store = "returnbay",
-		Done = "close",
+		Rotate = UiTheme.StockingIcons.Rotate,
+		Row = UiTheme.StockingIcons.Row,
+		Store = UiTheme.StockingIcons.Store,
+		Done = UiTheme.StockingIcons.Done,
 	}
 	for id, icon in pairs(icons) do
 		UiKit.setIcon(current.buttons[id], icon, "top")
 	end
 	-- The spacing stepper is icon-only: the icon is centred on the button.
-	for id, icon in pairs({ GapDown = "minus", GapUp = "plus" }) do
+	for _, id in ipairs({ "GapDown", "GapUp" }) do
 		current.buttons[id]:SetAttribute("IconCenter", true)
-		UiKit.setIcon(current.buttons[id], icon, "left")
+		UiKit.setIcon(current.buttons[id], UiTheme.StockingIcons[id], "left")
 	end
-	UiKit.setIcon(current.buttons.Place, "place", "left")
+	UiKit.setIcon(current.buttons.Place, UiTheme.StockingIcons.Place, "left")
 	-- The key cap sits over Rotate's corner as a sibling: the icon padding on Rotate would shift a child.
 	local keyCap = UiKit.label(
 		frame,
