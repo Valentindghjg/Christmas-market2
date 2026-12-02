@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Props/BreakCampfire",
+	"displayName": "Break Campfire",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2400,
+	"maxMeshParts": 9,
+	"requiredAttachments": ["Stool"],
+	"upload": {
+		"modelAssetId": "117017445235487",
+		"sourceSha256": "d77311ca500566e4f45cd068b0bb0f0545b07d2f5a8fd9ac56cafc50ee004178",
+		"uploadedAt": "2026-12-02T15:41:26Z"
+	}
+}
