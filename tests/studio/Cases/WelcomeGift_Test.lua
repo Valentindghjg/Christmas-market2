@@ -15,11 +15,11 @@ return function(t)
 		return { createdAt = createdAt, legacyState = legacyState or "None", welcomeGiftAt = welcomeGiftAt }
 	end
 
-	t.test("window constants are Dec 4 and Dec 6 20:00 UTC", function()
-		expect.equal(START, AdventCalendar.utcTime(2026, 12, 4, 20))
-		expect.equal(END, AdventCalendar.utcTime(2026, 12, 6, 20))
-		expect.equal(START, 1796414400)
-		expect.equal(END, 1796587200)
+	t.test("window constants are Dec 6 20:00 and Dec 10 08:00 UTC", function()
+		expect.equal(START, AdventCalendar.utcTime(2026, 12, 6, 20))
+		expect.equal(END, AdventCalendar.utcTime(2026, 12, 10, 8))
+		expect.equal(START, 1796587200)
+		expect.equal(END, 1796889600)
 		expect.truthy(table.find(GameConfig.Advent.DecorItems, Config.DecorId) ~= nil)
 	end)
 
@@ -70,7 +70,7 @@ return function(t)
 	end)
 
 	t.test("isGuard accepts nil and whole numbers >= 0 only", function()
-		for _, good in { 0, 1796414400 } do
+		for _, good in { 0, 1796587200 } do
 			expect.truthy(WelcomeGift.isGuard(good))
 		end
 		expect.truthy(WelcomeGift.isGuard(nil))

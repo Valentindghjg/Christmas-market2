@@ -232,7 +232,7 @@ return function(t)
 		local profile = profileWith(1)
 		expect.equal(profile.welcomeGiftAt, nil)
 		expect.truthy(SaveProfile.validate(profile))
-		for _, good in { 0, 1796414400 } do
+		for _, good in { 0, 1796587200 } do
 			profile.welcomeGiftAt = good :: any
 			expect.truthy(SaveProfile.validate(profile))
 		end

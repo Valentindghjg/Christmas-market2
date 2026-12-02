@@ -142,8 +142,8 @@ GameConfig.Advent = {
 -- Welcome gift (CM2-ONB6, docs/plans/CM2-ONB6.md, shared/WelcomeGift.lua): one cosmetic decor for
 -- players whose profile was created inside the ad window. Times: server UTC Unix seconds.
 GameConfig.WelcomeGift = {
-	StartUtc = 1796414400, -- OWNER DECIDED (PC-27): Fri 2026-12-04 21:00 CET = 20:00 UTC, inclusive
-	EndUtc = 1796587200, -- OWNER DECIDED (PC-27): Sun 2026-12-06 21:00 CET = 20:00 UTC, exclusive
+	StartUtc = 1796587200, -- OWNER DECIDED (CM2-ONB6WIN, "one release before the ad" 2026-12-02): Sun 2026-12-06 21:00 CET = 20:00 UTC, inclusive
+	EndUtc = 1796889600, -- OWNER DECIDED (CM2-ONB6WIN, "one release before the ad" 2026-12-02): Thu 2026-12-10 09:00 CET = 08:00 UTC, exclusive
 	DecorId = "AdventSnowman", -- planner pick (DECISION_LOG); must be in GameConfig.Advent.DecorItems
 	NoticeKey = "welcomeGiftToast",
 }

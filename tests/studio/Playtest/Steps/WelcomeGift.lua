@@ -7,10 +7,10 @@
 -- Step details:
 -- Customers stay paused after the step: 02 pauses them for the run, 23 CLEANUP unpauses them (CM2-LEAK22).
 -- CM2-ONB6: `87 WELCOME_GIFT` (needs 03): (1) guard cleared, first join at the window start
--- 1796414400, `flush` and `rejoin`: within 10 s the active save's `decorInventory.AdventSnowman`
+-- 1796587200, `flush` and `rejoin`: within 10 s the active save's `decorInventory.AdventSnowman`
 -- is +1 with cash and reputation unchanged. (2) `welcomeGiftTry` is `AlreadyGranted`, the count
 -- unchanged. (3) after `flush` and `rejoin` the count is unchanged after 5 s. (4) guard cleared,
--- first join at the window end 1796587200 and at the start - 1 (1796414399): `welcomeGiftTry` is
+-- first join at the window end 1796889600 and at the start - 1 (1796587199): `welcomeGiftTry` is
 -- `NotEligible` both times, the count unchanged. The override and the guard are always cleared
 -- afterwards.
 return function(ctx: any)
@@ -22,9 +22,9 @@ return function(ctx: any)
 	local rejoin = ctx.rejoin
 	local snap = ctx.snap
 
-	-- GameConfig.WelcomeGift.StartUtc / EndUtc (2026-12-04 and 2026-12-06 20:00 UTC).
-	local WINDOW_START = 1796414400
-	local WINDOW_END = 1796587200
+	-- GameConfig.WelcomeGift.StartUtc / EndUtc (2026-12-06 20:00 and 2026-12-10 08:00 UTC; CM2-ONB6WIN).
+	local WINDOW_START = 1796587200
+	local WINDOW_END = 1796889600
 	local GRANT_SECONDS = 10
 	local SETTLE_SECONDS = 5
 

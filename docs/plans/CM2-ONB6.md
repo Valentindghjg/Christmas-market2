@@ -34,6 +34,7 @@ The Ads Manager campaign records goal, audience, credits and dates only; no laun
 6. **Trigger point.** Each save activation (main `setActivationHandlers` callback) runs `welcomeGift:onActivated(userId)` in `task.spawn`. A non-eligible player costs no DataStore call (cached-profile check first). No remote; clients cannot request the gift.
 7. **Notice.** Server-to-client toast through the existing `Notify` remote (`tell`), key `welcomeGiftToast`, sent once after a successful grant.
 8. **Studio override** is the first-join time only (`setFirstJoinForTest`); while set it replaces `createdAt` and skips the legacy rule, so the owner's old Studio profile can be tested. Never set outside StudioTestService.
+- **2026-12-02 (CM2-ONB6WIN):** the window moved with the ad to [1796587200, 1796889600) = [2026-12-06 20:00 UTC, 2026-12-10 08:00 UTC); values in this plan that name 1796414400/1796587200 are historical. Trigger, gift, once guard and eligibility unchanged.
 
 ## Skill checks
 - Grant only on the server after the profile is loaded; guard write is one `UpdateAsync` that refuses when the guard is already set (no double grant on rejoin, server hop or two servers).
