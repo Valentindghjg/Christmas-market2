@@ -75,3 +75,10 @@ Archived 2026-12-02 (entries CM2-PLACEBAR, CM2-STORM, CM2-SLIM run 14, CM2-UICEN
 - Studio (Edit, Rojo synced, viewport 1564x730, gui 1564x672 under a 58 px top bar): smoke 13/13 PASS. R1 PASS (`ComputerTray` 568,216 428x262, plaque y 194 = intended straddle, gaps 194/194). R2 PASS (`ManagerCash` right 1510 = close 1516 - 6, no overlap, first card 120 below the list top, `CanvasPosition.Y` 0). R3 Lot Manager PASS (12,12 1540x648, gaps 12/12), probe 0.
 - PARTIAL, queued: R3 on-screen gaps of Quest and Advent (frames read while hidden match 522,58,520,577 and 502,67,560,560), HUD top 20 +-4 and Rail centre with every window closed (the manager could not be closed via MCP or hook).
 - Bookkeeping: ticked; index row 1 removed (75 rows); queue entries PCMENU, LMFIX, UICENTER keep their phone parts; new UIFIX1 queue entry; DECISION_LOG "RC8 without G18S" and the UIFIX1 causes committed with it; PROGRESS older entries archived.
+
+## 2026-12-02 CM2-LMSTYLE-0 Shared Lot Manager tab layout from the Tree Supplier (tier M, plan `docs/plans/CM2-LMSTYLE-0.md`; code `ad3ef11`)
+- Done: `TabLayout.lua` (builders and apply functions), `UiTheme.tabFrameLayout/tabListLayout/tabRowLayout/tabSummaryLayout` with `supplier*` as wrappers, SupplierTab builds through TabLayout; no visual change intended. Own decision: local rename `summaryParts`.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1093/1093 rojo=ok (plan 1090 was written before UIFIX1's +3; +3 new here); `lune run tests/tools/ui_scan.luau` 0 hits. Pins at 1565x730 and 844x390 hold.
+- Reviewer fix: the headless source check was satisfied by a comment in TabLayout; it now requires `UiTheme.tabFrameLayout(` and `UiTheme.tabRowLayout(` calls in SupplierTab and `UiTheme.tabSummaryLayout(` in TabLayout.
+- Studio: deferred (batch); queue entry CM2-LMSTYLE-0 (desktop 1564x730 buy, sell, "i" screenshots, one order; phones PC-14). Not run.
+- Bookkeeping: ticked; index row 11 removed (74 rows), CM2-LMSTYLE-a now `ready`.
