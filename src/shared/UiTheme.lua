@@ -209,6 +209,7 @@ export type TabRowLayout = {
 	picture: Box,
 	nameLine: Box,
 	infoLine: Box,
+	textSize: number,
 	height: number,
 }
 
@@ -2326,11 +2327,12 @@ end
 -- CM2-LMSTYLE-0 (from CM2-UIREF-LMb): one row (RW wide) laid out right to left; `withExtra` adds a wide button
 -- left of MAX (the SELL button) and `withArrow` adds the demand arrow left of the stepper.
 function UiTheme.tabRowLayout(RW: number, wide: boolean, withExtra: boolean, withArrow: boolean): TabRowLayout
-	local b, q, mx, sw, h, cy, ps, aw, p2, g
+	-- CM2-SUPPROWS: larger picture and text, text moved right (owner 2026-12-03).
+	local b, q, mx, sw, h, cy, ps, aw, p2, g, shift, textSize
 	if wide then
-		b, q, mx, sw, h, cy, ps, aw, p2, g = 60, 74, 96, 120, 84, 12, 56, 28, 8, 8
+		b, q, mx, sw, h, cy, ps, aw, p2, g, shift, textSize = 60, 74, 96, 120, 84, 12, 72, 28, 8, 8, 12, 19
 	else
-		b, q, mx, sw, h, cy, ps, aw, p2, g = 44, 44, 56, 96, 52, 4, 36, 20, 4, 4
+		b, q, mx, sw, h, cy, ps, aw, p2, g, shift, textSize = 44, 44, 56, 96, 52, 4, 42, 20, 4, 4, 4, 15
 	end
 	local x = RW - p2
 	local function take(w: number): Box
@@ -2351,7 +2353,7 @@ function UiTheme.tabRowLayout(RW: number, wide: boolean, withExtra: boolean, wit
 		arrow = box(x - aw, math.floor((h - aw) / 2), aw, aw)
 		x -= aw + g
 	end
-	local tx = p2 + ps + g
+	local tx = p2 + ps + g + shift
 	return {
 		extra = extra,
 		max = max,
@@ -2362,6 +2364,7 @@ function UiTheme.tabRowLayout(RW: number, wide: boolean, withExtra: boolean, wit
 		picture = box(p2, math.floor((h - ps) / 2), ps, ps),
 		nameLine = box(tx, 4, math.max(0, x - tx), math.floor(h / 2) - 4),
 		infoLine = box(tx, math.floor(h / 2), math.max(0, x - tx), math.floor(h / 2) - 4),
+		textSize = textSize,
 		height = h,
 	}
 end

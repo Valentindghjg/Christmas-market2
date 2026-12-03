@@ -407,8 +407,8 @@ function TabLayout.applyRow(
 	if rl.extra then
 		place(r.extra, rl.extra)
 	end
-	r.name.TextSize = textSize
-	r.info.TextSize = textSize
+	r.name.TextSize = rl.textSize
+	r.info.TextSize = rl.textSize
 	r.minus.TextSize = l.stepSize
 	r.plus.TextSize = l.stepSize
 	r.qty.TextSize = l.qtySize
