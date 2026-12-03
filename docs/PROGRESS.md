@@ -75,3 +75,13 @@ Archived 2026-12-03 (entries CM2-DECO2a, CM2-NET1, CM2-DECO2b, CM2-ONB6WIN): [ar
 - Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1171/1171 rojo=ok (10 new tests); `ui_scan` 0 hits (implementer).
 - Studio: deferred (batch); playtest 1-5 and the phone probe (PC-14) queued in "Studio-Test ausstehend". Not run.
 - Docs: GAME_DESIGN, TEST_PLAN, DECISION_LOG R1-R5, backlog ticked, index row removed (ONB7 now ready), PC-32 filed (notification string and Open Cloud key; sending is a later task).
+
+## 2026-12-03 CM2-SLIM run 16 (tier S, docs only; plan `docs/plans/CM2-SLIM.md` Amendment 1 step 1)
+Due: many `feat`/`fix` commits since run 15 (`0d22dc2`) and `docs/CLAUDE_BACKLOG.md` at 79.9 KB. Dead-code finds skipped (release crunch, owner).
+| File | Before | After |
+|---|---|---|
+| `docs/CLAUDE_BACKLOG.md` | 79,908 B | 69,963 B |
+| `docs/DECISION_LOG.md` | 71,275 B | unchanged (under 80 KB; no non-owner entry older than the window) |
+| `docs/PROGRESS.md` | 17,344 B | this entry added |
+| `CLAUDE.md` | 8,062 B | unchanged |
+Moved verbatim to `docs/archive/BACKLOG_DONE_2026-12-03_SLIM16.md` (findable by ID, `grep -rn <ID> docs/`): header lines "Für dich am PC" and "Next run" (shortened, the pick order stays in the index and "Launch order" item 1), launch item 0e order text, the CM2-NET1 acceptance list (a)-(h) (task done), and the original Studio-queue entries now grouped: SKINRETRY and desktop-batch paragraphs, PLACEICONS/ADVTILE/ADVART/NOLAYOUT detail, the phone-only entries (UIHALF, LMSTYLE-0/a/b/c, PCMENU P2, LMFIX L2, UICENTER U2, PLACEBAR), DECO2a/2b/2c/4a/4b/4c look checks. All open queue items, PC-24, 28, 12, 14, 1, 29, 20, 32 and the reserved PC-31, and the 64 `[ ] **` rows (= index rows) are intact. No dead files or code removed; follow-up tasks: none.
