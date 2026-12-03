@@ -78,3 +78,11 @@ Archived 2026-12-03 (entries CM2-DECO1, CM2-DECO3, CM2-NET3): [archive/PROGRESS_
 - Check: `CHECK PASS stylua=ok selene=ok tests=1263/1263 rojo=ok` (reviewer rerun; plan expected 1263); ui_scan 0 (implementer).
 - Studio (playtester): `only={"94"}` PASS twice ("4 trees netted in turn, bonus $17 with 5 stars"); full run `steps=101 pass=101 fail=0`, 1447 s; soak `steps=8 pass=8`; no RateLimited or SupplierOutOfStock.
 - Docs: backlog NET4FIX ticked, PEDS acceptance (c) noted as met, index row removed and renumbered.
+
+## 2026-12-03 CM2-COCOA1 Hot chocolate vending machine (tier L, plan `docs/plans/CM2-COCOA1.md` + Amendment 1; code `9c0847f`)
+- Schema 28 `cocoaMachine` (27 -> 28 false, legacy path, validate, normalize drops extra machine placements without touching `decorInventory`); `Cocoa.Buy {}` (members, idempotent, one debit $2,500, `AlreadyOwned`, `UnknownItem` without the model); cup roll and `npcCocoaBuy` once per visit id, flat $25 never multiplied; arrival boost on a separate extra credit inside the room and parking limits.
+- NPC: `WalkingToCocoa` / `DrinkingCocoa` (timeouts, give-up, max-visit excludes the detour); the cup is dropped on every exit from drinking (Amendment 1); Cocoa step 96; headless tests: seeded rate in [0.22, 0.28], day boost 100 to 110, night ratio, caps.
+- Check: `CHECK PASS stylua=ok selene=ok tests=1291/1291 rojo=ok` (reviewer rerun; plan expected 1291); ui_scan 0 (implementer).
+- Studio (playtester): smoke 13/13; step 92b PASS (skips the machine); step 96 PASS (Art; bought -$2500 once, replay `DuplicateRequest`, `AlreadyOwned`; buyer at 1.33 studs, cup, +$25, browsed, left; skip no cocoa state; picked up, owned after rejoin); full run `steps=102 pass=102 fail=0`, 1759 s; soak 8/8 (03a min 56.2 FPS); cup parts CanCollide/CanQuery/CanTouch false, Massless true.
+- Open: 96 (g) look capture BLOCKED (screen_capture renders the 3D world black); stays queued in "Studio-Test ausstehend".
+- Docs: DECISION_LOG R1-R7, backlog COCOA1 and DECO2d ticked, index rows removed and renumbered.
