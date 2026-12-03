@@ -1260,6 +1260,61 @@ function UiTheme.rolledValue(from: number, to: number, alpha: number): number
 	return math.floor(from + (to - from) * e + 0.5)
 end
 
+-- CM2-ADVREVEAL, PROVISIONAL: the centre-screen reveal card when an Advent door opens (px).
+UiTheme.AdventReveal = {
+	displayOrder = 40,
+	width = 320,
+	height = 300,
+	compactWidth = 260,
+	compactHeight = 230,
+	symbolSize = 112,
+	compactSymbolSize = 80,
+	shineSize = 190,
+	compactShineSize = 140,
+	amountTextSize = 40,
+	compactAmountTextSize = 30,
+	chipSize = 40,
+	popFrom = 0.6,
+	popSeconds = 0.25,
+	rollSeconds = 1.2,
+	extrasSeconds = 0.2,
+	holdSeconds = 2.2,
+	shineRgb = { 255, 214, 110 },
+	shineTurnSeconds = 4,
+}
+
+-- What a door gave, from the server's Advent.Open data (CM2-ADVREVEAL): cash, reputation, boost
+-- (minutes, rounded up), decor. A value counts when it is a finite number > 0 (floored) or, for
+-- decor, a non-empty string. Item 1 is the main item, the rest are extras.
+function UiTheme.adventRevealItems(data: any): { { kind: string, amount: number?, id: string? } }
+	local items: { { kind: string, amount: number?, id: string? } } = {}
+	if type(data) ~= "table" then
+		return items
+	end
+	local function counted(value: any): number?
+		if type(value) == "number" and value == value and value < math.huge and value >= 1 then
+			return math.floor(value)
+		end
+		return nil
+	end
+	local cash = counted(data.cash)
+	if cash then
+		table.insert(items, { kind = "cash", amount = cash })
+	end
+	local reputation = counted(data.reputation)
+	if reputation then
+		table.insert(items, { kind = "reputation", amount = reputation })
+	end
+	local boostSeconds = counted(data.boostSeconds)
+	if boostSeconds then
+		table.insert(items, { kind = "boost", amount = math.ceil(boostSeconds / 60) })
+	end
+	if type(data.decor) == "string" and data.decor ~= "" then
+		table.insert(items, { kind = "decor", id = data.decor })
+	end
+	return items
+end
+
 -- Plot picker at session start (CM2-PP). PROVISIONAL. CM2-SPAWN: from titleText on, sizes are
 -- mockup px at 1920x1080 (the client scales them); labelOffset, dash* and panelShift are studs.
 UiTheme.PlotPicker = {

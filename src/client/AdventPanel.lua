@@ -14,6 +14,7 @@ local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
+local AdventReveal = require(script.Parent:WaitForChild("AdventReveal") :: ModuleScript)
 
 local AdventPanel = {}
 
@@ -420,6 +421,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		if response.ok and type(response.data) == "table" then
 			status.Text = successText(door, response.data)
 			UiKit.setStatusError(status, false)
+			AdventReveal.show(response.data) -- CM2-ADVREVEAL
 		else
 			status.Text = errorText(response.errorCode, door)
 			UiKit.setStatusError(status, true)
