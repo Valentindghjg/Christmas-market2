@@ -300,3 +300,9 @@ Owner chat, OWNER DECIDED: in the HQ, next to the computer, a radio stands on a 
 - (R4) Card precedence: ladder goal (collect or in progress) over today's quest line; after the last ladder goal the quest line shows as before.
 - (R5) No schema bump; `onboarding.goalStep` is optional and filled by a load-time normalize (a bump to 29 now would land before 27 and 28 exist; old code ignores the unknown key).
 - Amendment 2: goal 1 = sell 2 trees for $150 (was 3; step 90 took 280 s with teleporting test code, a real player walks and reads); the card is hidden while a modal is held, by design (kid-simple UI), so the playtest reads it with `goalcard "settle"`.
+## 2026-12-03 — planner: return hooks rulings (CM2-ONB5)
+- (R1) Client-only and read-only: Advent and daily lines from the existing `Advent*`/`Daily*` player attributes, quests, stock and goal from one `Company.GetSummary`; no action, save field or schema bump (29 stays free).
+- (R2) A returning save is `TutorialStep` "Done" or "Skipped"; each card at most once per server session.
+- (R3) No pre-leave client hook exists: the "Come back tomorrow!" card opens from the Saves rail button and `GuiService.MenuOpened`.
+- (R4) The notification opt-in follows the save's first sale (`FirstSaleAt`), once per session; Roblox's own prompt rules respect declines; no persisted flag.
+- (R5) Sending notifications needs an owner-created notification string and an Open Cloud key (PC-32); this task ships only the opt-in prompt.

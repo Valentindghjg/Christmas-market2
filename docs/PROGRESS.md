@@ -68,3 +68,10 @@ Archived 2026-12-03 (entries CM2-DECO2a, CM2-NET1, CM2-DECO2b, CM2-ONB6WIN): [ar
 - Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1161/1161 rojo=ok; `ui_scan` 0 hits.
 - Studio (playtester): hold run step 90 + smoke 14/14 (goal 1 after 53 s; `goalcard "settle"` visible, "Add a parking spot", bar, fill 0, blockers clear; desktop probe 0); full run 92/92 fail=0 (1371 s, step 90 200 s). Not run: card screenshot (BLOCKED, capture timeout), phone 844x390 probe (BLOCKED, PC-14); both queued in "Studio-Test ausstehend".
 - Docs: GAME_DESIGN Quests line, TEST_PLAN step 90, DECISION_LOG R1-R5, backlog ticked, index row removed (ONB5 now ready).
+
+## 2026-12-03 CM2-ONB5 Return hooks (tier M, client only, plan `docs/plans/CM2-ONB5.md`; code `4deccf5`)
+- Implemented: pure `ReturnHooks` (welcome and session lines), `ReturnPanel` (QuestPanel style, modal claim), `ReturnHooks.client` (welcome once per session on a returning save, Roblox-menu and Saves-button session card, notification opt-in after `FirstSaleAt`), 16 keys en/de, `GameConfig.ReturnHooks`, Studio hook `returnhooks`.
+- Review: no server, remote, schema or save change; only `Company.GetSummary` is called, ONB4's `goal` summary is read only; `ExperienceNotificationService` calls in `pcall`; modal released on every hide; own decisions minor.
+- Checks (reviewer rerun): `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1171/1171 rojo=ok (10 new tests); `ui_scan` 0 hits (implementer).
+- Studio: deferred (batch); playtest 1-5 and the phone probe (PC-14) queued in "Studio-Test ausstehend". Not run.
+- Docs: GAME_DESIGN, TEST_PLAN, DECISION_LOG R1-R5, backlog ticked, index row removed (ONB7 now ready), PC-32 filed (notification string and Open Cloud key; sending is a later task).

@@ -114,6 +114,19 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 - Danach: bei „nein“ ein S-Task für den Austausch der 5 Ids (vor dem RC10-Freeze, wenn möglich); sonst CM2-DECO4c (5 Frost-Modelle)
 - WIP-Branch: none
 - Seit: 2026-12-02, reviewer (CM2-45b)
+### PC-32 Benachrichtigungstext und Open-Cloud-Schlüssel für Erlebnis-Benachrichtigungen anlegen (CM2-ONB5)
+- Status: offen
+- Art: zugriff
+- Problem: CM2-ONB5 zeigt nach dem ersten Verkauf nur die Anmeldung (Opt-in) für Erlebnis-Benachrichtigungen; echte Push-Nachrichten brauchen einen Benachrichtigungstext im Creator Hub und einen Open-Cloud-API-Schlüssel, die nur du anlegen kannst.
+- Deine Schritte:
+  1. Im Creator Hub beim Erlebnis unter Engagement → Benachrichtigungen einen Benachrichtigungstext (Notification String) anlegen, z. B. „Dein Weihnachtsbaum-Dorf wartet!“ (kurz, ohne Druck).
+  2. Im Creator Hub einen Open-Cloud-API-Schlüssel für diese Erlebnis anlegen (Recht: Benachrichtigungen senden), nicht ins Repository schreiben.
+  3. Im Chat schreiben „PC-32 erledigt“ (Schlüssel nicht in den Chat; der Planer sagt dann, wo er sicher hinkommt).
+- Prüfen: der Owner hat im Chat „PC-32 erledigt“ geschrieben.
+- Blockiert: nichts (CM2-ONB5 ist fertig; nur das spätere Senden wartet)
+- Danach: ein Folge-Task zum Anbinden des Sendens (wird später angelegt)
+- WIP-Branch: none
+- Seit: 2026-12-03, reviewer (CM2-ONB5)
 
 #### Erledigt
 
@@ -127,6 +140,7 @@ Queue of tasks whose Studio playtest is deferred to the next batch run (skill `c
 
 **Desktop batch 2026-12-02** (smoke 13/13 PASS): PASS entries lost their desktop part; CM2-UIFIX1 re-read the PCMENU, LMFIX and UICENTER FAILs (R3 remainder stays queued); BLOCKED entries keep their reasons. The batch left a test save "Toast Check" in the owner's Studio profile and the ONB6 guard set (owner may delete the save).
 
+- **CM2-ONB5** (plan `docs/plans/CM2-ONB5.md`, ticked; code `4deccf5`; headless 1171/1171): open (all Studio readings, deferred): the plan's Playtest steps 1-5 on desktop 1564x730 (`FirstSaleAt` then `returnhooks state` notifyState; `returnhooks welcome` with probe 0 and `press Go`; `press SavesButton` Session card; rejoin welcome) and the phone 844x390 probe with PC-14.
 - **CM2-ONB4** (plan `docs/plans/CM2-ONB4.md`, ticked; code `fac51a8`; step 90 PASS and full run 92/92 2026-12-03): open: card screenshot (BLOCKED, `screen_capture` capture timeout); phone 844x390 probe with PC-14.
 - **CM2-NET1** (plan `docs/plans/CM2-NET1.md`, ticked; code `3e43d2d`; full run 91/91 and steps 88-89 PASS 2026-12-02): open (look only, deferred): desktop 1564x730 screenshot of the manual machine (`Props/NettingMachineManual` art, `NetHint` arrow) and of a carried netted tree (`TreeNet` strands may read thin, NET2 deviation note); phone look with PC-14.
 - **CM2-45b** (plan `docs/plans/CM2-45b.md`, ticked; code `0a5e4de`; steps 72 and 72b PASS 2026-12-02, smoke 15/15): open: one screenshot of the Frost Market panel (`eventNow` at 2026-12-06 12:00 UTC, Event rail button: title "Frost Market", countdown about "Ends in 6d 12h", one row "Frost Pack" $2,000) BLOCKED (`screen_capture` timed out); 72b part 2 already read the values, only the look is open.
@@ -249,7 +263,7 @@ Binding (a PC entry's "Danach" pointing here means this list). hasseln step 1 ch
 - [x] **CM2-ADVTILE Batch 5 art: Advent and Event tiles, computer menu tiles, snow caps** · M · done 2026-12-02 (code `43737cf`, plan `docs/plans/CM2-ADVTILE.md`, checks 1121/1121, 9 decals uploaded, status 135 ok; Studio readings queued). Full entry: `docs/archive/BACKLOG_DONE_2026-12-02_ADVTILE.md`.
 - [x] **CM2-ADVART Advent calendar visual upgrade** · M · done 2026-12-02 (code `246d783`, plan `docs/plans/CM2-ADVART.md` incl. Amendment 1, checks 1124/1124, 1 decal uploaded, status 136 ok; Studio readings queued). Full entry: `docs/archive/BACKLOG_DONE_2026-12-02_ADVART.md`.
 - [x] **CM2-ONB4 Next goal in the HUD and an early unlock** · L · done 2026-12-03 (code `fac51a8`, plan `docs/plans/CM2-ONB4.md` incl. Amendments 1 and 2, checks 1161/1161, Studio step 90 PASS and full run 92/92). Full entry: `docs/BACKLOG_LATER.md`.
-- [ ] **CM2-ONB5 Return hooks** · M · Depends: ONB4. Full entry: `docs/BACKLOG_LATER.md`.
+- [x] **CM2-ONB5 Return hooks** · M · done 2026-12-03 (code `4deccf5`, plan `docs/plans/CM2-ONB5.md`, checks 1171/1171). Full entry: `docs/BACKLOG_LATER.md`.
 - [ ] **CM2-ONB7 Other players visible** · M · Depends: ONB5. Full entry: `docs/BACKLOG_LATER.md`.
 
 **Launch item 0g: tree netting machine (owner 2026-11-30, DECISION_LOG "tree netting machine"; target before the 2nd Advent, 2026-12-06)**: order above; pick order (owner 2026-12-02, second decision): NET1 second, NET3 and NET4 after DECO3, PEDS with the rest; each in CM2-RC10 if done by the freeze. Rules for all NET tasks: every sold tree is netted before loading; server authority over carry, netting and money; numbers from `GameConfig.Netting` (PROVISIONAL, DECISION_LOG); prompts ≤ 3 words with an icon or arrow (0f); player text through `Localization.lua` keys; the machine and its racks stand to the RIGHT of the receiving bays seen from the lot facing them (owner addendum 2) and keep the delivery lane, the bays and walkways clear at every lot level; Studio runs at once (core loop, saves, money); a core-loop change runs the full playtest; standard checks plus `lune run tools/check.luau` PASS.
