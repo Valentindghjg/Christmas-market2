@@ -144,3 +144,15 @@ Playtest step 48: the Lot Worker 2 card text is "Does every lot job, like Lot Wo
 - New StaffNpcService tests reading `_records[id].job`: allowed (test-only read of service internals, same as existing `stateOf` helpers); no new public accessor.
 
 **Expected counts (replace Acceptance line 1):** `lune run tools/check.luau` green, **1349/1349** (baseline 1340 at 90c729f + 9 new).
+
+## Amendment 2 (planner-high, 2026-12-03): step 58 capacity ladder
+Studio batch A (main 3ea53d8): step `58 PROGRESSION_LADDER` FAIL "staff capacity at HQ 2 is not 3"; the step still pins the pre-STAFF2 ladder.
+**File:** `tests/studio/Playtest/Steps/Progression.lua` (ladder step only).
+| Where | Check | Failure text |
+|---|---|---|
+| after `setProgression({... hqLevel = 1 })` (line ~177), before lot 1 | `summary().staff.capacity == 3` | "staff capacity at HQ 1 is not 3" |
+| after `BuyHQ {level = 2}` (line 250, replace) | `== 4` | "staff capacity at HQ 2 is not 4" |
+| after `BuyHQ {level = 4}`, on `atFour` | `atFour.staff.capacity == 6` | "staff capacity at HQ 4 is not 6" |
+Literal values, each with `-- CM2-STAFF2 (OWNER DECIDED 3/4; HQ 3 = 5, HQ 4 = 6 unchanged)` on the first. HQ 3 is not bought in the step (set via `setProgression`), so no HQ 3 check. Add "staff capacity 3/4/6 at HQ 1/2/4" to the step-58 sentence in `docs/TEST_PLAN.md` if that sentence lists the ladder checks; else no doc change.
+**Other pins checked, no change:** `Steps/Staff.lua:753` reads `Progression.employeeCapacity` (follows config); `Progression_Test` 3/4/5, `EmployeeService_Test` 3/4/6, `CompanySummaryProtocol_Test` 3 and `LandView_Test` (fixture value 3, not config) already match.
+**Checks:** headless count unchanged. **Re-run:** `{ mode = "full", only = { "58" } }` (deps 02 run with it); PASS detail unchanged.

@@ -175,6 +175,8 @@ return function(ctx: any)
 		local rememberedManager = before.staff.LotManager or 0
 		local ok, failure = pcall(function()
 			setProgression({ cash = 0, reputation = 0, lotExpansion = 0, parkingTier = 1, hqLevel = 1 })
+			-- CM2-STAFF2 (OWNER DECIDED 3/4; HQ 3 = 5, HQ 4 = 6 unchanged)
+			check(summary().staff.capacity == 3, "staff capacity at HQ 1 is not 3")
 			local lotNext = summary().progression.lotExpansion.next
 			check(lotNext ~= nil and lotNext.target == 1, "lot offer target is not 1")
 			check(lotNext.cashCost == 1200 and lotNext.ready == false, "lot offer is not $1,200 and not ready")
@@ -247,12 +249,13 @@ return function(ctx: any)
 			actOk(S.userId, "Progression.BuyHQ", { level = 2 })
 			local stand = sPlot():FindFirstChild("StarterSalesTent")
 			check(stand ~= nil and stand:GetAttribute("HqLevel") == 2, "StarterSalesTent HqLevel is not 2")
-			check(summary().staff.capacity == 3, "staff capacity at HQ 2 is not 3")
+			check(summary().staff.capacity == 4, "staff capacity at HQ 2 is not 4")
 
 			-- HQ 4 (Mountain Chalet), then the Lot Manager and the workshop.
 			setProgression({ lotExpansion = 5, hqLevel = 3, cash = 600000, reputation = 3000 })
 			actOk(S.userId, "Progression.BuyHQ", { level = 4 })
 			local atFour = summary()
+			check(atFour.staff.capacity == 6, "staff capacity at HQ 4 is not 6")
 			check(managerRow(atFour).locked == false, "the Lot Manager is still locked at HQ 4")
 			check(atFour.progression.workshop.unlocked == false, "the workshop unlocked without a Lot Manager")
 			setProgression({ cash = 1250000 })
