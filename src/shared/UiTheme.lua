@@ -512,7 +512,21 @@ UiTheme.ComputerMenu = {
 	close = 44,
 	labelPad = 4,
 	-- CM2-ADVTILE: art_-prefixed piece names (the un-prefixed names never matched a UiAssets piece).
-	art = { LotManagerButton = "art_tile_lotmanager", ComputerSettingsButton = "art_tile_settings" } :: { [string]: string },
+	art = {
+		LotManagerButton = "art_tile_lotmanager",
+		ComputerSettingsButton = "art_tile_settings",
+		-- CM2-PCSETICONS: the Settings page tiles.
+		SavesButton = "art_emblem_save",
+		TeamButton = "art_team_3",
+		ComputerBackButton = "art_arrow_left",
+		FinderButton = "art_settings_find_players",
+		MusicButton = "art_settings_sound",
+	} :: { [string]: string },
+	-- CM2-PCSETICONS: existing piece a tile shows until its own art is uploaded (never a flat glyph).
+	artFallback = {
+		FinderButton = "art_team_1",
+		MusicButton = "art_icon_radio",
+	} :: { [string]: string },
 	tutorialPath = { "HudRailUI", "ComputerTray", "LotManagerButton" } :: { string },
 }
 
@@ -1811,9 +1825,17 @@ end
 
 -- CM2-PCMENU: the art piece of a computer menu tile, or nil where the tile has none or the piece is missing.
 function UiTheme.computerTileArt(name: string, pieces: { [string]: any }): string?
+	local function ready(piece: string?): boolean
+		local entry = if piece ~= nil then pieces[piece] else nil
+		return entry ~= nil and not (type(entry) == "table" and entry.id == 0)
+	end
 	local art = UiTheme.ComputerMenu.art[name]
-	if art ~= nil and pieces[art] ~= nil then
+	if ready(art) then
 		return art
+	end
+	local fallback = UiTheme.ComputerMenu.artFallback[name]
+	if ready(fallback) then
+		return fallback
 	end
 	return nil
 end

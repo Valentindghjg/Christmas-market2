@@ -2579,6 +2579,34 @@ return function(t)
 		expect.equal(UiTheme.computerTileArt("ComputerSettingsButton", UiAssets.Pieces), "art_tile_settings")
 	end)
 
+	t.test("Settings tiles resolve to a present art key (CM2-PCSETICONS)", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		local expected = {
+			SavesButton = "art_emblem_save",
+			TeamButton = "art_team_3",
+			ComputerBackButton = "art_arrow_left",
+			FinderButton = "art_settings_find_players",
+			MusicButton = "art_settings_sound",
+		}
+		for tile, key in pairs(expected) do
+			expect.equal(UiTheme.ComputerMenu.art[tile], key)
+			expect.equal(UiTheme.ComputerPage[tile], "Settings")
+			local resolved = UiTheme.computerTileArt(tile, UiAssets.Pieces)
+			expect.truthy(resolved ~= nil)
+			expect.truthy(UiAssets.Pieces[resolved :: string] ~= nil)
+		end
+		-- before the upload: the new pieces missing or id 0 -> the existing fallback
+		expect.equal(UiTheme.computerTileArt("FinderButton", {}), nil)
+		local before = { art_team_1 = { id = 1 }, art_icon_radio = { id = 1 }, art_settings_sound = { id = 0 } }
+		expect.equal(UiTheme.computerTileArt("FinderButton", before), "art_team_1")
+		expect.equal(UiTheme.computerTileArt("MusicButton", before), "art_icon_radio")
+		local after = { art_settings_find_players = { id = 5 }, art_team_1 = { id = 1 } }
+		expect.equal(UiTheme.computerTileArt("FinderButton", after), "art_settings_find_players")
+		for _, fallback in pairs(UiTheme.ComputerMenu.artFallback) do
+			expect.truthy(UiAssets.Pieces[fallback] ~= nil and UiAssets.Pieces[fallback].id ~= 0)
+		end
+	end)
+
 	t.test("Advent and Event tile art (CM2-ADVTILE)", function()
 		local UiAssets = require(Shared:WaitForChild("UiAssets"))
 		expect.equal(UiTheme.ArtIcons.tileadvent, "art_tile_advent")
