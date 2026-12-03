@@ -368,3 +368,13 @@ Rulings of `docs/plans/CM2-35c.md` (decor appeal, sightseers and tips):
 - R6: no schema bump (29): optional day counters `sightseers`, `decorVisits`, `tips`, plus `salesStats.tipsTotal`; missing = 0; old servers ignore them; bounded by the 30-day window; nothing per visit is saved.
 - R7: kill switch `SightseersEnabled = false` stops sightseer arrivals only (RC10 fallback); appeal, extra customers and the Analytics block stay.
 - Cap 60, divisor 12, points 1-10, extra 0.15, sightseers 0.25, tip chance 0.5, tip $5-$20, 6 tips per minute: PROVISIONAL (CM2-28).
+
+## 2026-12-03 — planner: CM2-GOALPOP rulings
+Rulings of `docs/plans/CM2-GOALPOP.md` (goal banner only when a goal is new; "!" on the Quests tile):
+- R1: the banner key is the goal identity, not its progress (`ladder:<step>[:collect]`, `quest:<period>:<slot>`, `claim:<period>:<slots>[:d<day>]`); progress text never re-pops.
+- R2: a complete ladder goal ("Collect $150!") stays shown until collected (sticky): the card is its only claim button.
+- R3: the 6 s (`UiTheme.GoalBannerSeconds`) run only while the card could show; a blocked pop waits (tutorial hint bar, modal, details, computer, hidden HUD, toast).
+- R4: the "!" (`UiTheme.RailAlert`, key `questsNewBadge`) counts quest-board rows only, not the ladder; active = not claimed, not locked; rows rendered while the panel is open count as seen; it returns at a quest rotation or a bonus unlock outside the panel.
+- R5: a save switch (`ActiveSaveId`) resets the banner's shown keys and the seen set. Seen state is per session, not saved.
+- R6: a visible centre toast hides the card.
+- 6 s, badge 24 px: PROVISIONAL.

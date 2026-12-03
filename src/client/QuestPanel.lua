@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local GoalPop = require(Shared:WaitForChild("GoalPop"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
@@ -19,7 +20,8 @@ local QuestPanel = {}
 export type Panel = {
 	render: (summary: any?) -> (),
 	-- CM2-KID2: the HUD's one goal line; called once on registration and on every change.
-	onGoal: (listener: (text: string?) -> ()) -> (),
+	-- CM2-GOALPOP: `key` names the goal itself (not its progress) so the HUD pops it once.
+	onGoal: (listener: (text: string?, key: string?) -> ()) -> (),
 }
 
 local MODAL_ID = "Quests"
@@ -277,6 +279,12 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	local inFlight = false
 	local openToken = 0
 	local autoOpened = false
+	-- CM2-GOALPOP: quest-board rows seen this session; an unseen active row puts a "!" on the tile.
+	local seen = GoalPop.newSeen()
+
+	local function updateAlert()
+		UiKit.railAlert(railButton, GoalPop.unseenCount(seen, board) > 0)
+	end
 
 	local function dailyClaimable(): boolean
 		return player:GetAttribute("DailyClaimable") == true
@@ -312,8 +320,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		return count
 	end
 
-	local goalListeners: { (text: string?) -> () } = {}
+	local goalListeners: { (text: string?, key: string?) -> () } = {}
 	local lastGoal: string? = nil
+	local lastKey: string? = nil
 
 	-- A waiting reward first, else the first open quest.
 	local function goalText(): string?
@@ -331,14 +340,46 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		return nil
 	end
 
+	-- CM2-GOALPOP: the identity of the goal goalText() shows (claims by period and slots, else the first open
+	-- quest); progress is not part of it.
+	local function goalKey(): string?
+		if claimCount() > 0 then
+			local slots: { string } = {}
+			local rows = if board ~= nil and type(board.quests) == "table" then board.quests else nil
+			if rows ~= nil then
+				for _, row in ipairs(rows) do
+					if type(row) == "table" and row.complete == true and row.claimed ~= true and row.locked ~= true then
+						table.insert(slots, tostring(row.slot))
+					end
+				end
+			end
+			local key = "claim:" .. tostring(board and board.period) .. ":" .. table.concat(slots, ",")
+			if dailyClaimable() then
+				key ..= ":d" .. tostring(dailyNext())
+			end
+			return key
+		end
+		local rows = if board ~= nil and type(board.quests) == "table" then board.quests else nil
+		if rows ~= nil then
+			for _, row in ipairs(rows) do
+				if row.complete ~= true and row.claimed ~= true and row.locked ~= true then
+					return "quest:" .. GoalPop.questId(board.period, row.slot)
+				end
+			end
+		end
+		return nil
+	end
+
 	local function updateBadge()
 		local count = claimCount()
 		railButton.Text = if count > 0 then localizedFormat("questsButtonCount", count) else localized("questsButton")
 		local goal = goalText()
-		if goal ~= lastGoal then
+		local key = goalKey()
+		if goal ~= lastGoal or key ~= lastKey then
 			lastGoal = goal
+			lastKey = key
 			for _, listener in ipairs(goalListeners) do
-				listener(goal)
+				listener(goal, key)
 			end
 		end
 	end
@@ -406,6 +447,11 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 			end
 		end
 		updateTimers()
+		-- CM2-GOALPOP: rows rendered while the panel is open count as seen.
+		if panel.Visible then
+			GoalPop.markSeen(seen, board)
+		end
+		updateAlert()
 		updateBadge()
 	end
 
@@ -584,13 +630,33 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		else
 			board = nil
 		end
+		if type(summary) ~= "table" then
+			-- A save switch: the new save's quests are unseen again.
+			seen = GoalPop.newSeen()
+		end
 		renderBoard()
 	end
 
-	local function onGoal(listener: (text: string?) -> ())
+	local function onGoal(listener: (text: string?, key: string?) -> ())
 		table.insert(goalListeners, listener)
-		listener(goalText())
+		listener(goalText(), goalKey())
 	end
+
+	-- CM2-GOALPOP: Studio hook "questbadge" (arg "forget" clears the seen set): the "!" badge state.
+	UiKit.setStudioAction("questbadge", function(arg: string)
+		if arg == "forget" then
+			seen = GoalPop.newSeen()
+			updateAlert()
+		end
+		local alert = railButton:FindFirstChild("AlertBadge")
+		local isBadge = alert ~= nil and alert:IsA("GuiObject")
+		return {
+			ok = true,
+			shown = isBadge and (alert :: GuiObject).Visible or false,
+			unseen = GoalPop.unseenCount(seen, board),
+			size = if isBadge then (alert :: GuiObject).AbsoluteSize.X else 0,
+		}
+	end)
 
 	return { render = render, onGoal = onGoal }
 end

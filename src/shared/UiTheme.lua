@@ -1189,6 +1189,11 @@ function UiTheme.goalTextBottom(): number
 	return UiTheme.GoalBar.height + UiTheme.GoalBar.bottom + 2
 end
 
+-- CM2-GOALPOP (PROVISIONAL): seconds a new goal pops in the goal card; the red "!" badge on the Quests tile
+-- (square `size` px, `inset` px from the tile's top-right corner, `text` px glyph).
+UiTheme.GoalBannerSeconds = 6
+UiTheme.RailAlert = table.freeze({ size = 24, inset = 2, text = 16 })
+
 -- CM2-DECO1: the Decor tile on the lot computer's main page, its art icon (tinted fallback
 -- "decor") and the decor shop grid (PROVISIONAL): cell / compactCell / gap in px, pictureShare
 -- of the cell height for the model picture, at most maxCols columns.

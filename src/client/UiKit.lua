@@ -3081,6 +3081,18 @@ local function placeTapArea(button: GuiButton, b: UiTheme.Box?)
 	area.Visible = b ~= nil
 end
 
+-- CM2-GOALPOP: the "!" badge sits at the tile's top-right corner; UIPadding moves children too, so it steps back
+-- out of the top padding.
+local function placeAlert(railButton: TextButton)
+	local alert = railButton:FindFirstChild("AlertBadge")
+	if not (alert and alert:IsA("GuiObject")) then
+		return
+	end
+	local pad = railButton:FindFirstChild("TileInset")
+	local padTop = if pad and pad:IsA("UIPadding") then pad.PaddingTop.Offset else 0
+	alert.Position = UDim2.new(1, -UiTheme.RailAlert.inset, 0, UiTheme.RailAlert.inset - padTop)
+end
+
 local function styleTile(railButton: TextButton, shape: string, compact: boolean)
 	local styleKey = `{shape}:{compact}`
 	if railButton:GetAttribute("TileStyle") == styleKey then
@@ -3144,6 +3156,36 @@ local function styleTile(railButton: TextButton, shape: string, compact: boolean
 		if compact then 0 else festiveTheme.snowOverhang,
 		"cap"
 	)
+	placeAlert(railButton)
+end
+
+-- CM2-GOALPOP: shows or hides the red "!" badge on a rail tile (made on the first call).
+function UiKit.railAlert(railButton: TextButton, shown: boolean)
+	local existing = railButton:FindFirstChild("AlertBadge")
+	local alert: TextLabel
+	if existing and existing:IsA("TextLabel") then
+		alert = existing
+	else
+		local config = UiTheme.RailAlert
+		alert = Instance.new("TextLabel")
+		alert.Name = "AlertBadge"
+		alert.AutoLocalize = false
+		alert.AnchorPoint = Vector2.new(1, 0)
+		alert.Size = UDim2.fromOffset(config.size, config.size)
+		alert.BackgroundColor3 = colors.Red
+		alert.BorderSizePixel = 0
+		alert.TextColor3 = colors.Snow
+		alert.FontFace = UiTheme.fontFace("Title")
+		alert.TextSize = config.text
+		alert.Text = UiKit.localized("questsNewBadge")
+		alert.Active = false
+		alert.Interactable = false
+		alert.ZIndex = zLayer.icon + 2
+		UiKit.corner(alert, config.size // 2)
+		alert.Parent = railButton
+		placeAlert(railButton)
+	end
+	alert.Visible = shown
 end
 
 -- CM2-KID2: the lot computer tray (UiTheme.ComputerPage). computerNav holds the kit's own Settings, Close

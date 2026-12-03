@@ -639,6 +639,7 @@ Localization.Strings = {
 		-- Daily rewards and quest board (CM2-G11).
 		questsButton = "Quests",
 		questsButtonCount = "Quests (%d)",
+		questsNewBadge = "!",
 		questsTitle = "Rewards & quests",
 		questsClose = "Close",
 		dailyHeader = "Daily reward",
@@ -1441,6 +1442,7 @@ Localization.Strings = {
 		-- Daily rewards and quest board (CM2-G11).
 		questsButton = "Aufgaben",
 		questsButtonCount = "Aufgaben (%d)",
+		questsNewBadge = "!",
 		questsTitle = "Belohnungen & Aufgaben",
 		questsClose = "Schließen",
 		dailyHeader = "Tagesbelohnung",

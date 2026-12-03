@@ -6,11 +6,14 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessAction") :: RemoteFunction
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GoalLadder = require(Shared:WaitForChild("GoalLadder"))
+local GoalPop = require(Shared:WaitForChild("GoalPop"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -237,18 +240,73 @@ local hintBar: GuiObject? = nil
 local detailsOpen = false
 local detailsToken = 0
 
-local function updateGoal()
-	local text = goalLine
-	if text ~= nil then
-		goalSlot.Text = text
-	end
-	goalSlot.Visible = player:GetAttribute("CompanyReady") == true
-		and text ~= nil
+-- CM2-GOALPOP: the card pops for UiTheme.GoalBannerSeconds per new goal, then slides out; `questKey` is the
+-- quest panel's goal identity, `toastLabel` the centre toast (a visible toast hides the card).
+local banner = GoalPop.newBanner()
+local questKey: string? = nil
+local toastLabel: GuiObject? = nil
+local goalBox: UiTheme.Box? = nil
+local goalShown = false
+local slideToken = 0
+
+local function canPop(): boolean
+	return player:GetAttribute("CompanyReady") == true
+		and goalLine ~= nil
 		and not (hintBar ~= nil and hintBar.Visible)
 		and UiKit.heldModal() == nil
 		and not detailsOpen
 		and not UiKit.isComputerOpen()
 		and hud.Visible
+		and not (toastLabel ~= nil and toastLabel.Visible)
+end
+
+local function setGoalShown(want: boolean, slide: boolean)
+	if want == goalShown then
+		return
+	end
+	goalShown = want
+	slideToken += 1
+	local token = slideToken
+	local box = goalBox
+	if box == nil then
+		goalSlot.Visible = want
+		return
+	end
+	local motion = UiTheme.Motion
+	if want then
+		goalSlot.Position = UDim2.fromOffset(box.x, box.y - motion.toastSlide)
+		goalSlot.Visible = true
+		TweenService:Create(
+			goalSlot,
+			TweenInfo.new(motion.toastTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = UDim2.fromOffset(box.x, box.y) }
+		):Play()
+	elseif slide then
+		local tween = TweenService:Create(
+			goalSlot,
+			TweenInfo.new(motion.toastTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Position = UDim2.fromOffset(box.x, box.y - motion.toastSlide) }
+		)
+		tween.Completed:Connect(function()
+			if token == slideToken then
+				goalSlot.Visible = false
+				goalSlot.Position = UDim2.fromOffset(box.x, box.y)
+			end
+		end)
+		tween:Play()
+	else
+		goalSlot.Visible = false
+		goalSlot.Position = UDim2.fromOffset(box.x, box.y)
+	end
+end
+
+local function updateGoal()
+	local text = goalLine
+	if text ~= nil then
+		goalSlot.Text = text
+	end
+	local showing = GoalPop.showing(banner)
+	setGoalShown(canPop() and showing, not showing)
 end
 
 -- CM2-ONB4: the ladder goal from the summary (nil after the last goal or before a summary) wins
@@ -282,6 +340,15 @@ local function computeGoal()
 		goalBar.Visible = false
 		goalInset.PaddingBottom = UDim.new(0, 0)
 	end
+	local key: string? = nil
+	local sticky = false
+	if type(ladderGoal) == "table" then
+		key = GoalPop.ladderKey(ladderGoal)
+		sticky = ladderGoal.complete == true
+	else
+		key = questKey
+	end
+	GoalPop.setKey(banner, key, UiTheme.GoalBannerSeconds, sticky)
 	updateGoal()
 end
 
@@ -433,15 +500,33 @@ UiKit.onComputerToggled(function(open: boolean)
 	updateChrome()
 	updateMiniCards()
 end)
-questPanel.onGoal(function(text: string?)
+questPanel.onGoal(function(text: string?, key: string?)
 	questLine = text
+	questKey = key
 	computeGoal()
+end)
+-- CM2-GOALPOP: the one timer; it runs only while the card could show, and slides the card out at its end.
+RunService.Heartbeat:Connect(function(dt: number)
+	if banner.remaining > 0 and not banner.sticky then
+		local was = GoalPop.showing(banner)
+		GoalPop.tick(banner, dt, canPop())
+		if was and not GoalPop.showing(banner) then
+			updateGoal()
+		end
+	end
 end)
 task.spawn(function()
 	local tutorialGui = player:WaitForChild("PlayerGui"):WaitForChild("TutorialUI")
 	local bar = tutorialGui:WaitForChild("HintBar") :: GuiObject
 	hintBar = bar
 	bar:GetPropertyChangedSignal("Visible"):Connect(updateGoal)
+	updateGoal()
+end)
+task.spawn(function()
+	local toast =
+		player:WaitForChild("PlayerGui"):WaitForChild("ChristmasMarketNotifications"):WaitForChild("Toast") :: GuiObject
+	toastLabel = toast
+	toast:GetPropertyChangedSignal("Visible"):Connect(updateGoal)
 	updateGoal()
 end)
 
@@ -509,6 +594,7 @@ UiKit.onLayout(gui, function(m)
 		item.Position = UDim2.fromOffset(placed.x, placed.y)
 		item.Size = UDim2.fromOffset(placed.w, placed.h)
 	end
+	goalBox = layout.toast
 	local barBox = UiTheme.goalBar(layout.toast.w, layout.toast.h)
 	goalBar.Position = UDim2.fromOffset(barBox.x, barBox.y)
 	goalBar.Size = UDim2.fromOffset(barBox.w, barBox.h)
@@ -645,11 +731,13 @@ refreshSummary = function()
 	lastSummary = response.data
 	renderChips(response.data)
 	manager.render(response.data)
+	-- The ladder goal is set before the quest panel renders, so the quest card's key is not burned on a
+	-- goal the ladder is about to replace.
+	ladderGoal = response.data.goal
 	questPanel.render(response.data)
 	eventPanel.render(response.data)
 	decorPanel.render(response.data) -- CM2-DECO1
 	decorCratePanel.render(response.data) -- CM2-DECO3
-	ladderGoal = response.data.goal
 	computeGoal()
 end
 player:GetAttributeChangedSignal("CompanyReady"):Connect(refreshSummary)
@@ -657,6 +745,7 @@ player:GetAttributeChangedSignal("CompanyReady"):Connect(refreshSummary)
 player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 	lastSummary = nil
 	ladderGoal = nil
+	banner = GoalPop.newBanner()
 	renderChips(nil)
 	manager.render(nil)
 	questPanel.render(nil)
@@ -698,6 +787,7 @@ UiKit.setStudioAction("goalcard", function(arg: string)
 		UiKit.closeModals()
 		UiKit.setComputerOpen(false)
 		setDetailsOpen(false)
+		GoalPop.replay(banner, UiTheme.GoalBannerSeconds)
 		updateGoal()
 	end
 	local bar = hintBar
@@ -715,7 +805,9 @@ UiKit.setStudioAction("goalcard", function(arg: string)
 			details = detailsOpen,
 			computer = UiKit.isComputerOpen(),
 			hud = hud.Visible,
+			toast = toastLabel ~= nil and toastLabel.Visible,
 		},
+		pop = { key = banner.key, remaining = banner.remaining, sticky = banner.sticky },
 	}
 end)
 

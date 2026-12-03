@@ -114,6 +114,7 @@ local sourcePaths = {
 	EventConfig = "src/shared/EventConfig.lua",
 	GameConfig = "src/shared/GameConfig.lua",
 	GoalLadder = "src/shared/GoalLadder.lua",
+	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
 	Inventory = "src/shared/Inventory.lua",
 	JoinRoute = "src/shared/JoinRoute.lua",
 	LabelDeclutter = "src/shared/LabelDeclutter.lua",

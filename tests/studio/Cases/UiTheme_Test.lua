@@ -193,6 +193,13 @@ return function(t)
 		end
 	end)
 
+	t.test("goal pop constants (CM2-GOALPOP)", function()
+		expect.equal(UiTheme.GoalBannerSeconds, 6)
+		expect.truthy(UiTheme.RailAlert.size >= 24)
+		expect.truthy(UiTheme.RailAlert.size <= UiTheme.HudTiles.compact.tile.h)
+		expect.truthy(UiTheme.RailAlert.inset >= 0)
+	end)
+
 	t.test("picks compact for phones and regular for tablets and PC", function()
 		for _, size in ipairs(MATRIX) do
 			expect.equal(UiTheme.metrics(size.w, size.h).compact, size.compact)
