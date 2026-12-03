@@ -1,9 +1,22 @@
 --!strict
--- The electric netting machine's motion (CM2-NET4, docs/plans/CM2-NET4.md), client only. While a
--- machine works (attributes `Electric` and `Working`), the `MachineTree` moves locally from the
--- `PathIn` to the `PathOut` attachment over the cycle (`CycleStart`, `CycleSeconds`, server time)
--- and the `Motor` part shakes on its X axis; idle, the motor goes back to rest. Nothing is replicated.
+-- The netting machines' motion, client only, nothing is replicated. CM2-NET4 (docs/plans/CM2-NET4.md):
+-- while an electric machine works (attributes `Electric` and `Working`), the `MachineTree` moves locally
+-- from the `PathIn` to the `PathOut` attachment over the cycle (`CycleStart`, `CycleSeconds`, server time)
+-- and the `Motor` part shakes on its X axis; idle, the motor goes back to rest.
+-- CM2-NETANIM (docs/plans/CM2-NETANIM.md): the `MachineTree` gets its net at mid-cycle, and at the
+-- manual machine a local copy of the carried tree slides lying from `Mouth` to `Exit` during the hold,
+-- bare before the middle and netted after it.
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local NetLook = require(Shared:WaitForChild("NetLook"))
+local NetSlide = require(Shared:WaitForChild("NetSlide"))
+
+local player = Players.LocalPlayer
 
 local SHAKE_STUDS = 0.03
 local SHAKE_HZ = 12
@@ -27,15 +40,15 @@ local function plots(): { Instance }
 	return if folder then folder:GetChildren() else {}
 end
 
-local function moveTree(machine: Instance, alpha: number)
+local function moveTree(machine: Instance, alpha: number): Model?
 	local tree = machine:FindFirstChild("MachineTree")
 	if tree == nil or not tree:IsA("Model") then
-		return
+		return nil
 	end
 	local pathIn = findAttachment(machine, "PathIn")
 	local pathOut = findAttachment(machine, "PathOut")
 	if pathIn == nil or pathOut == nil then
-		return
+		return nil
 	end
 	local rest = treeRest[tree]
 	if rest == nil then
@@ -43,6 +56,7 @@ local function moveTree(machine: Instance, alpha: number)
 		treeRest[tree] = rest
 	end
 	tree:PivotTo(rest + (pathOut.WorldPosition - pathIn.WorldPosition) * alpha)
+	return tree
 end
 
 local function shakeMotor(machine: Instance, working: boolean, now: number)
@@ -62,7 +76,194 @@ local function shakeMotor(machine: Instance, working: boolean, now: number)
 	end
 end
 
+-- Manual machine: the local slide copy -------------------------------------------------------
+
+type Slide = {
+	token: number,
+	phase: string, -- "holding" or "done"
+	startedAt: number,
+	doneAt: number,
+	hold: number,
+	original: Model,
+	hidden: { [BasePart]: number },
+	bare: Model,
+	netted: Model,
+	mouth: Vector3,
+	flow: Vector3,
+	gap: number,
+	length: number,
+	centreOffset: Vector3,
+}
+
+local slide: Slide? = nil
+local slideCounter = 0
+local fxFolder: Folder? = nil
+
+local function localFolder(): Folder
+	local existing = fxFolder
+	if existing ~= nil and existing.Parent ~= nil then
+		return existing
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "NettingFxLocal"
+	folder.Parent = workspace
+	fxFolder = folder
+	return folder
+end
+
+-- Ends the slide (cancel and finish are the same): drops both copies and shows the carried tree again.
+local function endSlide()
+	local current = slide
+	if current == nil then
+		return
+	end
+	slide = nil
+	current.bare:Destroy()
+	current.netted:Destroy()
+	for part, transparency in current.hidden do
+		if part.Parent ~= nil then
+			part.Transparency = transparency
+		end
+	end
+end
+
+local function isNetPrompt(prompt: ProximityPrompt, who: Player): boolean
+	return who == player and prompt:GetAttribute("PromptKind") == "NetTree"
+end
+
+-- A copy for the slide: no joints, anchored, no collision, standing at the mouth.
+local function makeCopy(original: Model, mouth: Vector3): Model
+	local copy = original:Clone()
+	copy.Name = "NetSlideTree"
+	for _, descendant in copy:GetDescendants() do
+		if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") then
+			descendant:Destroy()
+		end
+	end
+	for _, descendant in copy:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = true
+			descendant.CanCollide = false
+			descendant.CanQuery = false
+			descendant.CanTouch = false
+		end
+	end
+	copy.Parent = localFolder()
+	copy:PivotTo(CFrame.new(mouth))
+	return copy
+end
+
+local function beginSlide(prompt: ProximityPrompt)
+	endSlide()
+	local machine = prompt:FindFirstAncestor("NettingMachine")
+	local mouth = if machine then findAttachment(machine, "Mouth") else nil
+	local exit = if machine then findAttachment(machine, "Exit") else nil
+	local character = player.Character
+	local original = if character then character:FindFirstChild("CarriedTree") else nil
+	if mouth == nil or exit == nil or original == nil or not original:IsA("Model") then
+		return
+	end
+	local travelVector = exit.WorldPosition - mouth.WorldPosition
+	if travelVector.Magnitude <= 0 then
+		return
+	end
+	local bare = makeCopy(original, mouth.WorldPosition)
+	local boxFrame, boxSize = bare:GetBoundingBox()
+	local centreOffset = bare:GetPivot():ToObjectSpace(boxFrame).Position
+	local netted = bare:Clone()
+	netted.Parent = localFolder()
+	netted:PivotTo(CFrame.new(mouth.WorldPosition))
+	NetLook.applyNetLook(netted, true)
+	netted.Parent = nil
+	local hidden: { [BasePart]: number } = {}
+	for _, descendant in original:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			hidden[descendant] = descendant.Transparency
+			descendant.Transparency = 1
+		end
+	end
+	slideCounter += 1
+	local hold = prompt.HoldDuration
+	slide = {
+		token = slideCounter,
+		phase = "holding",
+		startedAt = os.clock(),
+		doneAt = 0,
+		hold = if hold > 0 then hold else GameConfig.Netting.ManualPushSeconds,
+		original = original,
+		hidden = hidden,
+		bare = bare,
+		netted = netted,
+		mouth = mouth.WorldPosition,
+		flow = travelVector.Unit,
+		gap = travelVector.Magnitude,
+		length = boxSize.Y,
+		centreOffset = centreOffset,
+	}
+end
+
+local function stepSlide(current: Slide)
+	local now = os.clock()
+	if current.phase == "holding" and current.original.Parent == nil then
+		endSlide()
+		return
+	end
+	if current.phase == "done" then
+		local character = player.Character
+		local carried = if character then character:FindFirstChild("CarriedTree") else nil
+		if
+			(carried ~= nil and carried ~= current.original and carried:GetAttribute("Netted") == true)
+			or now - current.doneAt >= NetSlide.RESULT_TIMEOUT
+		then
+			endSlide()
+			return
+		end
+	end
+	local alpha = if current.phase == "done" then 1 else NetSlide.holdAlpha(now - current.startedAt, current.hold)
+	local shown = current.bare
+	if NetSlide.isNetted(alpha) then
+		shown = current.netted
+		current.bare.Parent = nil
+	end
+	shown.Parent = localFolder()
+	local rotation = CFrame.lookAt(Vector3.zero, current.flow) * CFrame.Angles(math.rad(90), 0, 0)
+	local centre = current.mouth + current.flow * NetSlide.travel(alpha, current.length, current.gap)
+	shown:PivotTo(CFrame.new(centre) * rotation * CFrame.new(-current.centreOffset))
+end
+
+ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt: ProximityPrompt, who: Player)
+	if isNetPrompt(prompt, who) then
+		beginSlide(prompt)
+	end
+end)
+
+ProximityPromptService.PromptButtonHoldEnded:Connect(function(prompt: ProximityPrompt, who: Player)
+	local current = slide
+	if current == nil or not isNetPrompt(prompt, who) then
+		return
+	end
+	local token = current.token
+	task.delay(NetSlide.CANCEL_GRACE, function()
+		local latest = slide
+		if latest ~= nil and latest.token == token and latest.phase == "holding" then
+			endSlide()
+		end
+	end)
+end)
+
+ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
+	local current = slide
+	if current ~= nil and isNetPrompt(prompt, who) and current.phase == "holding" then
+		current.phase = "done"
+		current.doneAt = os.clock()
+	end
+end)
+
 RunService.RenderStepped:Connect(function()
+	local current = slide
+	if current ~= nil then
+		stepSlide(current)
+	end
 	local serverNow = workspace:GetServerTimeNow()
 	local clockNow = os.clock()
 	for _, plot in plots() do
@@ -70,10 +271,16 @@ RunService.RenderStepped:Connect(function()
 		if machine ~= nil and machine:GetAttribute("Electric") == true then
 			local working = machine:GetAttribute("Working") == true
 			if working then
-				local start = machine:GetAttribute("CycleStart")
-				local seconds = machine:GetAttribute("CycleSeconds")
-				if type(start) == "number" and type(seconds) == "number" and seconds > 0 then
-					moveTree(machine, math.clamp((serverNow - start) / seconds, 0, 1))
+				local alpha = NetSlide.cycleAlpha(
+					serverNow,
+					machine:GetAttribute("CycleStart"),
+					machine:GetAttribute("CycleSeconds")
+				)
+				if alpha ~= nil then
+					local tree = moveTree(machine, alpha)
+					if tree ~= nil and NetSlide.isNetted(alpha) then
+						NetLook.addNet(tree)
+					end
 				end
 			end
 			shakeMotor(machine, working, clockNow)

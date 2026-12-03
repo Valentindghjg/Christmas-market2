@@ -128,6 +128,7 @@ local sourcePaths = {
 	MapLayout = "src/shared/MapLayout.lua",
 	MusicSettings = "src/shared/MusicSettings.lua",
 	ModalCoordinator = "src/shared/ModalCoordinator.lua",
+	NetSlide = "src/shared/NetSlide.lua", -- CM2-NETANIM
 	NpcLook = "src/shared/NpcLook.lua",
 	NpcPath = "src/shared/NpcPath.lua",
 	OfferRotation = "src/shared/OfferRotation.lua",
