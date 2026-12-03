@@ -17,6 +17,11 @@ export type Look = {
 	pompom: boolean,
 	scale: number,
 	apron: Rgb?,
+	topHat: boolean?, -- CM2-VIPLOOK
+	hatBand: Rgb?,
+	furCollar: Rgb?,
+	longCoat: boolean?,
+	sunglasses: Rgb?,
 }
 
 function NpcLook.forVisit(n: number): Look
@@ -46,6 +51,26 @@ function NpcLook.forStaff(role: string): Look
 		pompom = false,
 		scale = 1,
 		apron = uniform.Apron,
+	}
+end
+
+-- CM2-VIPLOOK: the one fixed rich guest (long coat, fur collar, top hat, gold scarf, sunglasses).
+function NpcLook.vip(): Look
+	local v = GameConfig.Customers.Npc.VipLook
+	return {
+		skin = v.Skin,
+		coat = v.Coat,
+		pants = v.Pants,
+		scarf = v.Scarf,
+		beanie = v.Hat,
+		boots = v.Boots,
+		pompom = false,
+		scale = v.Scale,
+		topHat = true,
+		hatBand = v.HatBand,
+		furCollar = v.Fur,
+		longCoat = true,
+		sunglasses = v.Glasses,
 	}
 end
 

@@ -76,4 +76,42 @@ return function(t)
 		expect.truthy(key(cashier.beanie) ~= key(worker.beanie))
 		expect.equal(NpcLook.forVisit(1).apron, nil)
 	end)
+
+	-- CM2-VIPLOOK
+	t.test("vip look is fixed and from the VIP palette", function()
+		local V = GameConfig.Customers.Npc.VipLook
+		local first, second = NpcLook.vip(), NpcLook.vip()
+		for field, value in pairs(first) do
+			if type(value) == "table" then
+				expect.equal(key(value), key((second :: any)[field]))
+			else
+				expect.equal(value, (second :: any)[field])
+			end
+		end
+		expect.equal(first.coat, V.Coat)
+		expect.equal(first.pants, V.Pants)
+		expect.equal(first.scarf, V.Scarf)
+		expect.equal(first.skin, V.Skin)
+		expect.equal(first.boots, V.Boots)
+		expect.equal(first.beanie, V.Hat)
+		expect.equal(first.hatBand, V.HatBand)
+		expect.equal(first.furCollar, V.Fur)
+		expect.equal(first.sunglasses, V.Glasses)
+		expect.equal(first.scale, V.Scale)
+		expect.equal(first.topHat, true)
+		expect.equal(first.longCoat, true)
+		expect.equal(first.pompom, false)
+		expect.equal(first.apron, nil)
+	end)
+
+	t.test("vip differs from every visit look", function()
+		local vipCoat = key(NpcLook.vip().coat)
+		for n = 1, 50 do
+			local visit = NpcLook.forVisit(n)
+			expect.equal(visit.topHat, nil)
+			expect.equal(visit.sunglasses, nil)
+			expect.truthy(vipCoat ~= key(visit.coat))
+		end
+		expect.equal(NpcLook.forStaff("Cashier").topHat, nil)
+	end)
 end

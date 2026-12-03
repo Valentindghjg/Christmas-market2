@@ -1013,6 +1013,18 @@ GameConfig.Customers = {
 			Boots = { 78, 50, 32 },
 			Scales = { 0.92, 0.96, 1.0, 1.04 },
 		},
+		VipLook = { -- CM2-VIPLOOK: the rich VIP guest, own palette (RGB)
+			Skin = { 234, 184, 146 },
+			Coat = { 30, 28, 38 }, -- near-black
+			Pants = { 36, 36, 44 },
+			Scarf = { 226, 186, 60 }, -- gold scarf, also gloves
+			Hat = { 18, 18, 22 },
+			HatBand = { 226, 186, 60 },
+			Fur = { 242, 236, 224 }, -- cream fur collar
+			Boots = { 22, 18, 16 },
+			Glasses = { 12, 12, 14 },
+			Scale = 1.04,
+		},
 		-- Roblox's first-party default R15 animations.
 		Animations = { Walk = "rbxassetid://507777826", Idle = "rbxassetid://507766388" },
 		CollisionGroups = {

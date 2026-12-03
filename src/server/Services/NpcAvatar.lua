@@ -99,14 +99,22 @@ local function paint(model: Model, names: { string }, color: Color3)
 end
 
 -- An own, welded, massless, non-colliding cloth part.
-local function cloth(parent: BasePart, name: string, size: Vector3, cframe: CFrame, color: Color3, shape): Part
+local function cloth(
+	parent: BasePart,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	shape,
+	material: Enum.Material?
+): Part
 	local value = Instance.new("Part")
 	value.Name = name
 	value.Shape = shape or Enum.PartType.Block
 	value.Size = size
 	value.CFrame = cframe
 	value.Color = color
-	value.Material = Enum.Material.Fabric
+	value.Material = material or Enum.Material.Fabric
 	value.Anchored = false
 	value.Massless = true
 	value.CanCollide = false
@@ -147,21 +155,66 @@ function NpcAvatar.build(look): Model?
 	local headSize = head.Size
 	local beanieHeight = headSize.Y * 0.45
 	local beanieCFrame = head.CFrame * CFrame.new(0, headSize.Y * 0.38, 0)
-	cloth(
-		head,
-		"Beanie",
-		Vector3.new(headSize.X * 1.08, beanieHeight, headSize.Z * 1.08),
-		beanieCFrame,
-		rgb(look.beanie)
-	)
-	if look.pompom then
+	if look.topHat then
+		-- CM2-VIPLOOK: top hat (brim, crown, gold band) instead of beanie and pompom.
+		local d = headSize.X
+		local top = headSize.Y * 0.5
+		local up = CFrame.Angles(0, 0, math.rad(90)) -- Cylinder axis X stands up
 		cloth(
 			head,
-			"Pompom",
-			Vector3.new(0.45, 0.45, 0.45),
-			beanieCFrame * CFrame.new(0, beanieHeight / 2, 0),
+			"HatBrim",
+			Vector3.new(0.12, d * 1.55, d * 1.55),
+			head.CFrame * CFrame.new(0, top, 0) * up,
 			rgb(look.beanie),
-			Enum.PartType.Ball
+			Enum.PartType.Cylinder,
+			Enum.Material.SmoothPlastic
+		)
+		cloth(
+			head,
+			"HatCrown",
+			Vector3.new(headSize.Y * 0.95, d * 1.0, d * 1.0),
+			head.CFrame * CFrame.new(0, top + 0.06 + headSize.Y * 0.475, 0) * up,
+			rgb(look.beanie),
+			Enum.PartType.Cylinder,
+			Enum.Material.Fabric
+		)
+		cloth(
+			head,
+			"HatBand",
+			Vector3.new(0.16, d * 1.04, d * 1.04),
+			head.CFrame * CFrame.new(0, top + 0.06 + 0.1, 0) * up,
+			rgb(look.hatBand or look.scarf),
+			Enum.PartType.Cylinder,
+			Enum.Material.SmoothPlastic
+		)
+	else
+		cloth(
+			head,
+			"Beanie",
+			Vector3.new(headSize.X * 1.08, beanieHeight, headSize.Z * 1.08),
+			beanieCFrame,
+			rgb(look.beanie)
+		)
+		if look.pompom then
+			cloth(
+				head,
+				"Pompom",
+				Vector3.new(0.45, 0.45, 0.45),
+				beanieCFrame * CFrame.new(0, beanieHeight / 2, 0),
+				rgb(look.beanie),
+				Enum.PartType.Ball
+			)
+		end
+	end
+	if look.sunglasses then
+		cloth(
+			head,
+			"Sunglasses",
+			Vector3.new(headSize.X * 0.8, headSize.Y * 0.16, 0.08),
+			head.CFrame * CFrame.new(0, headSize.Y * 0.08, -headSize.Z * 0.5 - 0.03),
+			rgb(look.sunglasses),
+			nil,
+			Enum.Material.SmoothPlastic
 		)
 	end
 	local torsoSize = torso.Size
@@ -179,6 +232,27 @@ function NpcAvatar.build(look): Model?
 		torso.CFrame * CFrame.new(torsoSize.X * 0.2, torsoSize.Y * 0.15, -torsoSize.Z * 0.58),
 		rgb(look.scarf)
 	)
+	if look.furCollar then
+		cloth(
+			torso,
+			"FurCollar",
+			Vector3.new(torsoSize.X * 0.95, 0.4, torsoSize.Z * 1.3),
+			torso.CFrame * CFrame.new(0, torsoSize.Y * 0.5, 0),
+			rgb(look.furCollar)
+		)
+	end
+	if look.longCoat then
+		local lower = model:FindFirstChild("LowerTorso")
+		if lower and lower:IsA("BasePart") then
+			cloth(
+				lower,
+				"CoatSkirt",
+				Vector3.new(lower.Size.X * 1.12, 1.1, lower.Size.Z * 1.2),
+				lower.CFrame * CFrame.new(0, -lower.Size.Y * 0.5 - 0.5, 0),
+				rgb(look.coat)
+			)
+		end
+	end
 	-- Staff (CM2-25/26): a welded apron over the uniform coat.
 	if look.apron then
 		cloth(
