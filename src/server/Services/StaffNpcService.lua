@@ -18,6 +18,8 @@ local NpcPath = require(Shared:WaitForChild("NpcPath"))
 local Staff = require(Shared:WaitForChild("Staff"))
 
 local Config = GameConfig.Staff
+-- CM2-G9c
+local Job = GameConfig.LotManagerJob
 local Npc = GameConfig.Customers.Npc
 
 -- Float slack for timers driven by fractional tick clocks.
@@ -54,6 +56,10 @@ StaffNpcService.Fsm = {
 	WalkingToBreak = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	Resting = { timeout = Config.RestMaxSeconds, leg = false },
 	LoadLoop = { timeout = Npc.LoadSeconds, leg = false },
+	-- CM2-G9c: the Lot Manager walks into the HQ, orders at the computer and walks out to rest.
+	EnteringHQ = { timeout = Npc.LegTimeoutSeconds, leg = true },
+	AtComputer = { timeout = nil, leg = false },
+	LeavingHQ = { timeout = Npc.LegTimeoutSeconds, leg = true },
 } :: { [string]: FsmEntry }
 local Fsm = StaffNpcService.Fsm
 
@@ -72,6 +78,10 @@ local UI_STATUS: { [string]: string } = {
 	WalkingToPost = "OnTheWay",
 	WalkingToBreak = "Resting",
 	Resting = "Resting",
+	-- CM2-G9c
+	EnteringHQ = "OnTheWay",
+	AtComputer = "Working",
+	LeavingHQ = "Resting",
 }
 
 local function validPoint(value: any): Point?
@@ -293,8 +303,66 @@ function StaffNpcService:_stand(record, state: string, at: Point, faceTo: Point,
 	self:_call("setAnchored", record.id, true)
 end
 
+-- CM2-G9c: a straight leg without routing (inside the HQ, an NpcPath obstacle); as _startRoute.
+function StaffNpcService:_walkDirect(record, state: string, to: Point, now: number)
+	self:_enter(record, state, now)
+	self:_call("setAnchored", record.id, false)
+	record.waypoints = { { x = to.x, z = to.z } }
+	record.waypointIndex = 1
+	record.legStartedAt = now
+	record.lastPos = nil
+	record.goal = { x = to.x, z = to.z }
+	self:_call("moveTo", record.id, record.waypoints[1])
+	record.issuedAt = now
+end
+
+-- CM2-G9c: the HQ computer's door, desk and facing point of the record's plot, or nil.
+function StaffNpcService:_computerStand(record)
+	local world = self._worldAdapter
+	if type(world) ~= "table" or type(world.computerStand) ~= "function" then
+		return nil
+	end
+	local raw = self:_call("computerStand", record.plotId)
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local desk = validPoint(raw.desk)
+	local face = validPoint(raw.face)
+	if desk == nil or face == nil then
+		return nil
+	end
+	local door = validPoint(raw.door) or { x = desk.x, z = Job.DoorFallbackZ }
+	return { door = door, desk = desk, face = face }
+end
+
 function StaffNpcService:_toPost(record, now: number)
+	-- CM2-G9c: the Lot Manager walks to the HQ door (or to its fallback post without an HQ computer).
+	if record.role == "LotManager" then
+		record.hq = self:_computerStand(record)
+		if record.hq ~= nil then
+			self:_walk(record, "WalkingToPost", record.hq.door, now)
+			record.hqExit = { x = record.goal.x, z = record.goal.z }
+		else
+			self:_walk(record, "WalkingToPost", Job.FallbackPost, now)
+		end
+		return
+	end
 	self:_walk(record, "WalkingToPost", postOf(record.role), now)
+end
+
+-- CM2-G9c: the Lot Manager stands at the computer; the first order attempt follows shortly.
+function StaffNpcService:_atComputer(record, at: Point, face: Point, now: number)
+	self:_stand(record, "AtComputer", at, face, now)
+	record.nextOrderAt = now + Job.FirstOrderSeconds
+end
+
+-- CM2-G9c: a Lot Manager inside the HQ walks out straight first; then (or else) the break.
+function StaffNpcService:_leave(record, now: number)
+	if record.hqExit ~= nil and record.hq ~= nil then
+		self:_walkDirect(record, "LeavingHQ", record.hqExit, now)
+	else
+		self:_toBreak(record, now)
+	end
 end
 
 function StaffNpcService:_toBreak(record, now: number)
@@ -389,6 +457,15 @@ function STEP.WalkingToPost(self, record, now: number)
 		return
 	end
 	if self:_legDone(record, now) then
+		-- CM2-G9c: the Lot Manager goes inside to the desk (or works at its fallback post).
+		if record.role == "LotManager" then
+			if record.hq ~= nil then
+				self:_walkDirect(record, "EnteringHQ", record.hq.desk, now)
+			else
+				self:_atComputer(record, Job.FallbackPost, Job.FallbackFacing, now)
+			end
+			return
+		end
 		local state = if record.role == "Cashier" then "OnDuty" else "Idle"
 		self:_stand(record, state, postOf(record.role), postFacing(record.role), now)
 	end
@@ -543,6 +620,35 @@ function STEP.CarryingToSpot(self, record, now: number)
 	self:_afterJob(record, now)
 end
 
+-- CM2-G9c: the straight leg from the door to the desk.
+function STEP.EnteringHQ(self, record, now: number)
+	if Staff.isTired(record.energy) then
+		self:_leave(record, now)
+		return
+	end
+	if self:_legDone(record, now) then
+		self:_atComputer(record, record.hq.desk, record.hq.face, now)
+	end
+end
+
+-- CM2-G9c: one order attempt every OrderIntervalSeconds through the company service.
+function STEP.AtComputer(self, record, now: number)
+	if Staff.isTired(record.energy) then
+		self:_leave(record, now)
+	elseif now >= record.nextOrderAt - EPSILON then
+		local ok, code = self._companies:staffOrderTrees(record.companyId)
+		record.lastOrderCode = if ok then "Ok" else tostring(code)
+		record.nextOrderAt = now + Job.OrderIntervalSeconds
+	end
+end
+
+-- CM2-G9c: out of the HQ, then the normal route to the break area.
+function STEP.LeavingHQ(self, record, now: number)
+	if self:_legDone(record, now) then
+		self:_toBreak(record, now)
+	end
+end
+
 function STEP.WalkingToBreak(self, record, now: number)
 	if self:_legDone(record, now) then
 		self:_stand(record, "Resting", Staff.restPoint(record.area, record.role), areaCentre(record.area), now)
@@ -630,6 +736,11 @@ local function newRecord(id: string, plotId: string, role: string, area, at: Poi
 		job = nil :: any,
 		netterHired = false, -- CM2-NET3
 		electric = false, -- CM2-NET4
+		-- CM2-G9c
+		hq = nil :: any,
+		hqExit = nil :: Point?,
+		nextOrderAt = 0,
+		lastOrderCode = nil :: string?,
 	}
 end
 
@@ -842,6 +953,7 @@ function StaffNpcService:snapshot()
 			job = if type(job) == "table" then job.kind else nil,
 			orderNumber = if type(job) == "table" then job.orderNumber else nil,
 			snaps = record.snaps,
+			lastOrder = record.lastOrderCode, -- CM2-G9c
 		})
 	end
 	return { count = #staff, snaps = self._snaps, loadSnaps = self._loadSnaps, staff = staff }

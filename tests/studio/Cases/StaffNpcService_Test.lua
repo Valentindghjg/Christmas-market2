@@ -643,7 +643,7 @@ return function(t)
 				expect.truthy(entry.timeout ~= nil and entry.timeout > 0)
 			end
 		end
-		expect.equal(legs, 9) -- CM2-NET1: CarryingToMachine; CM2-NET3: CarryingToPickup; CM2-NET4: CarryingToRack
+		expect.equal(legs, 11) -- CM2-NET1: CarryingToMachine; CM2-NET3: CarryingToPickup; CM2-NET4: CarryingToRack; CM2-G9c: EnteringHQ, LeavingHQ
 		expect.truthy((StaffNpcService.Fsm.Resting.timeout :: number) > 0)
 		expect.truthy((StaffNpcService.Fsm.LoadLoop.timeout :: number) > 0)
 		local h = harness()

@@ -233,6 +233,48 @@ function StaffNpcWorld:despawn(staffId: string)
 	self._plots[staffId] = nil
 end
 
+-- CM2-G9c: where the Lot Manager works in the plot's HQ, in the lot frame: the HQ door (the
+-- `Entrance` attachment; nil without one), the desk point DeskOffset * FitScale in front of the
+-- `ComputerSpot` and the spot itself to face. Nil without a plot, an HQ or a ComputerSpot.
+function StaffNpcWorld:computerStand(plotId: string): { door: Point?, desk: Point, face: Point }?
+	local plot = findPlot(plotId)
+	local _, c = centerPoint(plotId)
+	if plot == nil or c == nil then
+		return nil
+	end
+	local hq: Model? = nil
+	for _, child in plot:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("HqLevel") ~= nil then
+			hq = child
+			break
+		end
+	end
+	if hq == nil then
+		return nil
+	end
+	local spot = hq:FindFirstChild("ComputerSpot", true)
+	if spot == nil or not spot:IsA("BasePart") then
+		return nil
+	end
+	local pivot = hq:GetPivot()
+	local fitScale = hq:GetAttribute("FitScale")
+	local scale = if type(fitScale) == "number" then fitScale else 1
+	local deskW = spot.Position + pivot.LookVector * (GameConfig.LotManagerJob.DeskOffset * scale)
+	local door: Point? = nil
+	for _, descendant in hq:GetDescendants() do
+		if descendant:IsA("Attachment") and descendant.Name == "Entrance" then
+			local wp = descendant.WorldPosition
+			door = NpcPath.fromWorld(c, wp.X, wp.Z)
+			break
+		end
+	end
+	return {
+		door = door,
+		desk = NpcPath.fromWorld(c, deskW.X, deskW.Z),
+		face = NpcPath.fromWorld(c, spot.Position.X, spot.Position.Z),
+	}
+end
+
 -- Break area (Parts, small decor) ---------------------------------------------------------------
 
 local function paletteColor(key: string): Color3

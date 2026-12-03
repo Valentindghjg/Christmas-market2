@@ -299,3 +299,13 @@ Source: owner via the base chat, 2026-12-03 ~11:35: „wir hatten ja den Layout 
 - R2 (planner): CM2-32/33 is split. **32/33a** Layout tile + layout mode for decor and the Cocoa Machine (reuses `decorPlacements` and DECO3 validation; no schema bump; does not need CM2-35c, which only reads placements) is in CM2-RC10 if done and green by the freeze. **32/33b** free HQ move (checkout, queue, cashier post and the HQ computer move with it; blocked by other structures; server-validated; persisted; schema 30, or 31 if CM2-STAFF2 takes 30) is in RC10 only if done and green by the freeze; the planner rates its risk high (customer paths, queue, keep-clear zones, every staff route, save schema) and expects it in the first update after the ad. **32/33c** the rest of the old entry (decorate inventory with search, clear all, stock zones with filters and priority) is after the ad.
 - R3 (planner): the netting machine and its racks stay fixed for now (owner addendum 2 to "tree netting machine" ties them to the right of the bays and the delivery lane); moving them is not in 32/33a or b.
 - Open (relayed by the base chat): display trees are assumed NOT movable (CM2-V2-MOVE was dropped about an hour earlier, same day); if the owner wants trees, or the netting machine, movable in layout mode, the planner files a follow-up.
+
+## 2026-12-03 — CM2-G9c Lot Manager job (planner-high)
+PROVISIONAL gameplay rulings of `docs/plans/CM2-G9c.md`:
+- R1 The Lot Manager orders exactly `SupplierStockService.recommend(state).lines` and places it with `BusinessState.placeCart` (same path and prices).
+- R2 It orders only while `BusinessState.storageUsed(state) < ReorderBelowTrees` (6), at most once per `OrderIntervalSeconds` (20 s) at the computer.
+- R3 Order ID `"lotmanager:" .. state.revision .. ":" .. math.floor(clock)`; `placeCart` dedupes (`DuplicateOrder`); no client request-ledger entry.
+- R4 Its orders count like player orders (history `OrderPlaced`, `spent`, quest "OrderTrees", SalesStats, Tutorial).
+- R5 No cash reserve and no pause toggle (recommend never exceeds cash).
+- R6 Walk: routed to the HQ door (`Entrance` attachment), then a straight leg to the desk; leaving is the reverse straight leg, then the normal route to the break area; without an HQ computer it stands at `FallbackPost`.
+- R7 Desk point = `ComputerSpot.Position + hqPivot.LookVector * DeskOffset * FitScale` (DeskOffset 1.4), facing the `ComputerSpot`; checked in step 98 (e).

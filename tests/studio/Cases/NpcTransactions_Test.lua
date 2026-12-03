@@ -206,7 +206,7 @@ return function(t)
 		expect.equal(view.token, service:sessionToken(COMPANY))
 		expect.falsy(view.hired.Cashier)
 		expect.falsy(view.hired.LotWorker)
-		expect.equal(view.hired.LotManager, nil)
+		expect.falsy(view.hired.LotManager) -- CM2-G9c: LotManager is a working role
 		expect.equal(view.energy.Cashier, 100)
 		expect.equal(view.breakArea.x, state.breakArea.x)
 		expect.equal(view.breakArea.z, state.breakArea.z)

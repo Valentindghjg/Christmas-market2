@@ -62,6 +62,7 @@ for name, path in pairs({
 	CustomerNpcService = "src/server/Services/CustomerNpcService.lua",
 	CustomerService = "src/server/Services/CustomerService.lua",
 	SupplierStockService = "src/server/Services/SupplierStockService.lua",
+	LotManagerJob = "src/server/Services/LotManagerJob.lua", -- CM2-G9c
 	CustomerSimulationService = "src/server/Services/CustomerSimulationService.lua",
 	DailyRewardService = "src/server/Services/DailyRewardService.lua",
 	EmployeeService = "src/server/Services/EmployeeService.lua",

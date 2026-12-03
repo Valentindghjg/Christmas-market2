@@ -535,6 +535,18 @@ function GameConfig.wholesaleFor(species: unknown, size: unknown): number?
 	return tree and tree.wholesale[size] or nil
 end
 
+-- CM2-G9c: the Lot Manager's computer job (docs/plans/CM2-G9c.md); all PROVISIONAL.
+GameConfig.LotManagerJob = {
+	OrderIntervalSeconds = 20, -- one order attempt per 20 s at the computer
+	FirstOrderSeconds = 2, -- first attempt this long after reaching the computer
+	ReorderBelowTrees = 6, -- orders only while bays + open orders hold fewer trees
+	DeskOffset = 1.4, -- studs in front of the ComputerSpot (CM2-13D keep-clear), times FitScale
+	DoorFallbackZ = 12, -- lot-frame z of the door when the HQ has no Entrance attachment
+	FallbackPost = { x = 12, z = 4 }, -- no HQ computer: stands here (outside every NpcPath obstacle)
+	FallbackFacing = { x = 0, z = 4 },
+	RequestPrefix = "lotmanager:",
+}
+
 GameConfig.Employees = {
 	Cashier = { hireCost = 1200, role = "Checkout", maxCount = 1, evidence = GameConfig.Evidence.Observed },
 	LotWorker = {
@@ -560,7 +572,7 @@ GameConfig.Employees = {
 -- toward the road). No wages: staff cost only the one-time hire.
 GameConfig.Staff = {
 	Roles = { "Cashier", "LotWorker", "LotManager", "Netter" }, -- index = rest seat
-	WorkingRoles = { "Cashier", "LotWorker", "Netter" },
+	WorkingRoles = { "Cashier", "LotWorker", "Netter", "LotManager" }, -- LotManager: CM2-G9c
 	-- CM2-NET3: saved only once hired or refilled; nil = 0 hired, full energy; no schema bump.
 	OptionalRoles = { Netter = true },
 	-- The Lot Worker's carrier ID on customer orders; Roblox UserIds are >= 1 live, Studio test

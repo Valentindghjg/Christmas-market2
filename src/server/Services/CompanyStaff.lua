@@ -17,6 +17,9 @@ local CompanyNetting = require(script.Parent:WaitForChild("CompanyNetting"))
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 local EmployeeService = require(script.Parent:WaitForChild("EmployeeService"))
 local PlacementService = require(script.Parent:WaitForChild("PlacementService"))
+local BusinessState = require(Shared:WaitForChild("BusinessState")) -- CM2-G9c
+local SupplierStockService = require(script.Parent:WaitForChild("SupplierStockService")) -- CM2-G9c
+local LotManagerJob = require(script.Parent:WaitForChild("LotManagerJob")) -- CM2-G9c
 
 local StaffConfig = GameConfig.Staff
 
@@ -388,6 +391,43 @@ function CompanyStaff.install(CompanyStateService)
 			self:_notifyReceiving(companyId, session)
 		end
 		return ok, code
+	end
+
+	-- CM2-G9c: the Lot Manager orders the supplier's recommended cart with company cash through
+	-- the player's order path (placeCart: one debit per order ID). Server-trusted, StaffNpcService
+	-- only; no client input reaches it. A refusal changes nothing but a due supplier refresh.
+	function CompanyStateService:staffOrderTrees(companyId: string): (boolean, any)
+		local entered, ok, result = withLive(self, companyId, function(state, session)
+			local now = self._clock()
+			if SupplierStockService.refreshIfDue(state, now, self._randomRoll) then
+				session.dirty = true
+			end
+			local lines, code = LotManagerJob.cart(state)
+			if lines == nil then
+				return false, code
+			end
+			local requestId = GameConfig.LotManagerJob.RequestPrefix .. state.revision .. ":" .. math.floor(now)
+			local placed, placeResult = BusinessState.placeCart(
+				state,
+				requestId,
+				lines,
+				now,
+				BusinessState.deliverySecondsFor(state, self:perksOf(companyId).instantDelivery == true)
+			)
+			if not placed then
+				return false, placeResult
+			end
+			state.revision += 1
+			session.dirty = true
+			return true, placeResult
+		end)
+		if not entered then
+			return false, "CompanyUnavailable"
+		end
+		if ok then
+			self:_notifyReceiving(companyId, self._sessions[companyId])
+		end
+		return ok, result
 	end
 
 	-- Studio test instrument only (StudioTestService; moved from CompanyStateService in CM2-G12a):
