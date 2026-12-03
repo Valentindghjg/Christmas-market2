@@ -778,6 +778,69 @@ function SaveSlotService:setWelcomeGiftForTest(userId: number, at: number?): boo
 	return updated ~= nil
 end
 
+-- Community boost (CM2-COMMBOOST) --------------------------------------------------------------
+
+-- The open profile's community-boost guard: (true, communityBoostAt) with a cached profile,
+-- else (false, nil). A nil second value means not claimed.
+function SaveSlotService:communityBoostOf(userId: number): (boolean, number?)
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return false, nil
+	end
+	return true, cached.communityBoostAt
+end
+
+-- Sets `communityBoostAt = now` in the stored profile while it is unclaimed (the atomic
+-- once-per-player guard across saves and servers). Returns (now, nil) or (nil, errorCode).
+function SaveSlotService:markCommunityBoost(userId: number, now: number): (number?, string?)
+	local updated, updateError = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.communityBoostAt ~= nil then
+			return nil, false, "AlreadyClaimed"
+		end
+		current.communityBoostAt = now
+		return current, true
+	end)
+	if updated == nil then
+		return nil, updateError
+	end
+	return now, nil
+end
+
+-- Undoes exactly this claim: clears the field only while it equals `at`. True when the store
+-- answered.
+function SaveSlotService:revertCommunityBoost(userId: number, at: number): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.communityBoostAt ~= at then
+			return current, false
+		end
+		current.communityBoostAt = nil
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Studio test instrument only (StudioTestService): writes the `communityBoostAt` field (nil
+-- clears it).
+function SaveSlotService:setCommunityBoostForTest(userId: number, at: number?): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		current.communityBoostAt = at
+		return current, true
+	end)
+	return updated ~= nil
+end
+
 -- Player settings (CM2-MUSIC, CM2-G18) ---------------------------------------------------------
 
 -- The open profile's music volume: (true, volume) with a cached profile, else (false, DEFAULT).

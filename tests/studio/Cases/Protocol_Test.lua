@@ -230,6 +230,22 @@ return function(t)
 		expect.equal(reason, "UnexpectedField")
 	end)
 
+	-- CM2-COMMBOOST
+	t.test("validates Community.Claim payloads", function()
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "community_1234",
+				action = Protocol.Actions.CommunityClaim,
+				payload = payload,
+			})
+		end
+		expect.truthy(check({}))
+		local ok, reason = check({ a = 1 })
+		expect.falsy(ok)
+		expect.equal(reason, "UnexpectedField")
+	end)
+
 	t.test("validates Daily.Claim payloads", function()
 		local function check(payload)
 			return Protocol.validateRequest({

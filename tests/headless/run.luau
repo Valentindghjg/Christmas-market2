@@ -88,6 +88,7 @@ for name, path in pairs({
 	SaveSlotTeam = "src/server/Services/SaveSlotTeam.lua",
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StudioTestService = "src/server/Services/StudioTestService.lua",
+	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
 	WelcomeGiftService = "src/server/Services/WelcomeGiftService.lua",
 }) do
 	child(services, name, path)
@@ -132,6 +133,7 @@ local sourcePaths = {
 	NetSlide = "src/shared/NetSlide.lua", -- CM2-NETANIM
 	NpcLook = "src/shared/NpcLook.lua",
 	NpcPath = "src/shared/NpcPath.lua",
+	CommunityBoost = "src/shared/CommunityBoost.lua",
 	OfferRotation = "src/shared/OfferRotation.lua",
 	OrderStatus = "src/shared/OrderStatus.lua",
 	ParkingArt = "src/shared/ParkingArt.lua",

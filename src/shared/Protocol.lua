@@ -46,6 +46,8 @@ Protocol.Actions = {
 	DailyClaim = "Daily.Claim",
 	-- CM2-A1: open one Advent calendar door (main.server.lua -> AdventService, never companies:handle).
 	AdventOpen = "Advent.Open",
+	-- CM2-COMMBOOST: main.server.lua -> CommunityBoostService, never companies:handle
+	CommunityClaim = "Community.Claim",
 	-- CM2-MUSIC: set the player's music volume (main.server.lua -> PlayerSettingsService, never companies:handle).
 	SettingsSetMusicVolume = "Settings.SetMusicVolume",
 	-- CM2-G18: set the player's effects volume (main.server.lua -> PlayerSettingsService, never companies:handle).
@@ -88,6 +90,7 @@ local actionSet = {
 	[Protocol.Actions.TutorialSkip] = true,
 	[Protocol.Actions.DailyClaim] = true,
 	[Protocol.Actions.AdventOpen] = true,
+	[Protocol.Actions.CommunityClaim] = true, -- CM2-COMMBOOST
 	[Protocol.Actions.SettingsSetMusicVolume] = true,
 	[Protocol.Actions.SettingsSetEffectsVolume] = true,
 	[Protocol.Actions.SettingsSetMusicTrack] = true, -- CM2-RADIO1
@@ -544,6 +547,12 @@ function Protocol.validateRequest(request)
 		return true, nil
 	end
 	if request.action == Protocol.Actions.DailyClaim then
+		if next(request.payload) ~= nil then
+			return false, "UnexpectedField"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.CommunityClaim then
 		if next(request.payload) ~= nil then
 			return false, "UnexpectedField"
 		end

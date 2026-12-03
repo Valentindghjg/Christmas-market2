@@ -2,6 +2,7 @@
 -- Pure player-profile schema (CM2-S1): the saves a player can choose from. The profile is
 -- lock-free; SaveSlotService applies every change as one UpdateAsync transform.
 local AdventCalendar = require(script.Parent.AdventCalendar)
+local CommunityBoost = require(script.Parent.CommunityBoost)
 local DailyRewards = require(script.Parent.DailyRewards)
 local GameConfig = require(script.Parent.GameConfig)
 local MusicSettings = require(script.Parent.MusicSettings)
@@ -236,6 +237,10 @@ function SaveProfile.validate(profile): boolean
 	end
 	-- CM2-ONB6: nil = not granted (no version bump)
 	if not WelcomeGift.isGuard(profile.welcomeGiftAt) then
+		return false
+	end
+	-- CM2-COMMBOOST: nil = not claimed (no version bump)
+	if not CommunityBoost.isGuard(profile.communityBoostAt) then
 		return false
 	end
 	return true

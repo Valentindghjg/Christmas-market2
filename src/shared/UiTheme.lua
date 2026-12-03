@@ -357,6 +357,16 @@ export type OfferPopupLayout = {
 	showDescription: boolean,
 }
 
+-- CM2-COMMBOOST: the community pop-up's boxes (close .. claim relative to the padded frame).
+export type CommunityPopupLayout = {
+	frame: Box,
+	close: Box,
+	title: Box,
+	body: Box,
+	join: Box,
+	claim: Box,
+}
+
 -- UI colours as RGB tuples; they stay separate from ArtPalette (3D materials).
 UiTheme.Colors = {
 	-- CM2-VIBE4c: Figma v2 palette (PROVISIONAL look values).
@@ -1990,13 +2000,9 @@ UiTheme.OfferPopup = {
 	buyWidth = 140,
 }
 
--- The offer popup under the toast row, centred. nil where the frame (grown by the festive outset) leaves the
--- screen or touches the rail, the sign, the toast row or the reminder cards.
-function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
-	local spec = UiTheme.OfferPopup
-	local w = if m.compact then spec.compactWidth else spec.width
-	local h = if m.compact then spec.compactHeight else spec.height
-	local pic = if m.compact then spec.compactPicture else spec.picture
+-- A popup frame of w x h under the toast row, centred. nil where the frame (grown by the festive outset)
+-- leaves the screen or touches the rail, the sign, the toast row or the reminder cards.
+local function popupFrame(m: Metrics, w: number, h: number): Box?
 	local o = UiTheme.festiveOutset(m)
 	local toast = UiTheme.hudLayout(m, 0).toast
 	local frame = box(math.floor((m.width - w) / 2), toast.y + toast.h + GAP + o, w, h)
@@ -2023,6 +2029,20 @@ function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
 			return nil
 		end
 	end
+	return frame
+end
+
+-- The offer popup under the toast row, centred. nil where the frame (grown by the festive outset) leaves the
+-- screen or touches the rail, the sign, the toast row or the reminder cards.
+function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
+	local spec = UiTheme.OfferPopup
+	local w = if m.compact then spec.compactWidth else spec.width
+	local h = if m.compact then spec.compactHeight else spec.height
+	local pic = if m.compact then spec.compactPicture else spec.picture
+	local frame = popupFrame(m, w, h)
+	if frame == nil then
+		return nil
+	end
 	local pad = spec.pad
 	local cw = w - 2 * pad
 	local ch = h - 2 * pad
@@ -2039,6 +2059,39 @@ function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
 		showDescription = description.h >= 18,
 		price = box(0, ch - 44, cw - spec.buyWidth - 8, 44),
 		buy = box(cw - spec.buyWidth, ch - 44, spec.buyWidth, 44),
+	}
+end
+
+-- CM2-COMMBOOST: the community pop-up, placed like the offer popup.
+UiTheme.CommunityPopup = {
+	width = 360,
+	height = 150,
+	compactWidth = 340,
+	compactHeight = 128,
+	pad = 10,
+	buttonWidth = 150,
+	compactButtonWidth = 140,
+}
+
+-- The community pop-up under the toast row, centred; nil where popupFrame finds no room.
+function UiTheme.communityPopupLayout(m: Metrics): CommunityPopupLayout?
+	local spec = UiTheme.CommunityPopup
+	local w = if m.compact then spec.compactWidth else spec.width
+	local h = if m.compact then spec.compactHeight else spec.height
+	local bw = if m.compact then spec.compactButtonWidth else spec.buttonWidth
+	local frame = popupFrame(m, w, h)
+	if frame == nil then
+		return nil
+	end
+	local cw = w - 2 * spec.pad
+	local ch = h - 2 * spec.pad
+	return {
+		frame = frame,
+		close = box(cw - 44, 0, 44, 44),
+		title = box(0, 0, cw - 52, 24),
+		body = box(0, 26, cw, ch - 74),
+		join = box(0, ch - 44, bw, 44),
+		claim = box(cw - bw, ch - 44, bw, 44),
 	}
 end
 

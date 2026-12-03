@@ -2479,6 +2479,29 @@ return function(t)
 		expect.equal(UiTheme.offerPopupLayout(UiTheme.metrics(400, 200)), nil)
 	end)
 
+	-- CM2-COMMBOOST: the community pop-up on the PC frame and the phone.
+	t.test("community popup fits", function()
+		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local placed = assert(UiTheme.communityPopupLayout(m), "community popup layout")
+			local o = UiTheme.festiveOutset(m)
+			local frame = placed.frame
+			local grown = { x = frame.x - o, y = frame.y - o, w = frame.w + 2 * o, h = frame.h + 2 * o }
+			expect.truthy(UiTheme.inside(grown, m.width, m.height))
+			for _, button in ipairs({ placed.join, placed.claim, placed.close }) do
+				expect.truthy(button.h >= 44)
+			end
+			expect.falsy(UiTheme.overlaps(placed.join, placed.claim))
+			expect.falsy(UiTheme.overlaps(placed.join, placed.close))
+			expect.falsy(UiTheme.overlaps(placed.claim, placed.close))
+			expect.falsy(UiTheme.overlaps(placed.title, placed.close))
+			expect.falsy(UiTheme.overlaps(placed.body, placed.join))
+			expect.falsy(UiTheme.overlaps(placed.body, placed.claim))
+			expect.truthy(placed.body.h >= 30)
+			expect.truthy(placed.title.w >= 200)
+		end
+	end)
+
 	t.test("snow cap spans the tile", function()
 		local box = UiTheme.snowCapBox(44, 0, 0, 2)
 		expect.equal(box.x, -46)

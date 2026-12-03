@@ -115,10 +115,18 @@ GameConfig.DailyRewards = {
 		{ cash = 2500, reputation = 0 },
 	},
 	DaySeconds = 86400, -- UTC day (DECISION_LOG 2026-11-21)
-	GroupId = 0, -- supplied by the owner; 0 hides the group bonus
+	GroupId = 140777119, -- NugatIndustries (PC-38, owner 2026-12-03); also CM2-COMMBOOST
 	GroupMultiplier = 2, -- OWNER DECIDED (PRODUCT_SPEC "2x daily rewards")
 	ClaimLimit = { limit = 5, window = 60 }, -- PROVISIONAL
 	RefreshSeconds = 30, -- PROVISIONAL attribute refresh
+}
+-- Community boost (CM2-COMMBOOST, docs/plans/CM2-COMMBOOST.md, shared/CommunityBoost.lua): once
+-- per player profile, a member of the group (DailyRewards.GroupId) claims Cash Rush in the active
+-- save; the client pop-up offers it after PopupAfterSeconds of play.
+GameConfig.CommunityBoost = {
+	PopupAfterSeconds = 12 * 60, -- OWNER DECIDED 2026-12-03
+	BoostSeconds = 1800, -- OWNER DECIDED 2026-12-03: x2 cash for 30 minutes
+	ClaimLimit = { limit = 3, window = 60 }, -- PROVISIONAL
 }
 -- Advent calendar per player (CM2-A1, docs/plans/CM2-A1.md, shared/AdventCalendar.lua): one
 -- door per UTC day Dec 1-24, only today's door; a missed door lapses (owner 2026-12-03); each

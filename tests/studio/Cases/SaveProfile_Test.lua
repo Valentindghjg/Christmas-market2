@@ -272,4 +272,17 @@ return function(t)
 		expect.equal(migrated.welcomeGiftAt, nil)
 		expect.truthy(SaveProfile.validate(migrated))
 	end)
+
+	-- CM2-COMMBOOST: communityBoostAt, nil = not claimed, no version bump.
+	t.test("communityBoostAt guard", function()
+		local profile = profileWith(1)
+		expect.equal(profile.communityBoostAt, nil)
+		expect.truthy(SaveProfile.validate(profile))
+		profile.communityBoostAt = 1733200000 :: any
+		expect.truthy(SaveProfile.validate(profile))
+		for _, bad in { -1, 1.5 } :: { any } do
+			profile.communityBoostAt = bad
+			expect.falsy(SaveProfile.validate(profile))
+		end
+	end)
 end

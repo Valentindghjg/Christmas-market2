@@ -166,3 +166,19 @@ Required now (money and save). Smoke run plus these steps, on a test save with t
 ## Out of scope
 - The daily bonus keeps the per-server cached `IsInGroup`: a join during the session doubles the daily reward only after a rejoin. A possible follow-up moves it to `GetGroupsAsync`.
 - No detection of likes or favourites and no reward for them. `cashMultiplier` and Golden Till are unchanged.
+
+## Amendment 1 (2026-12-03, planner-high)
+Answers the implementer's stop report. Everything not named here stays as above.
+
+1. **Compact pop-up height.** `UiTheme.CommunityPopup.compactHeight = 128` (was 120). At 844x390 that gives `ch` 108 and `body.h` 34; the body formula `ch-74` and the UiTheme_Test row (`body.h ≥ 30`) stay unchanged. Checked with `communityPopupLayout`: the frame still fits at 844x390 (room up to 220), 740x360 and 667x375. 34 px holds two lines of `TextSize.Small` (13 px); the new body text (item 2) is one line or two at width 320.
+2. **`communityBody` shortened** to the default 8-word class. `Localization_Test` stays unchanged (no `ALLOW` entry, no new class):
+
+   | Key | English | de |
+   |---|---|---|
+   | communityBody | "Like the game? Get x2 cash for 30 minutes!" | "Gefällt dir das Spiel? 30 Minuten x2 Geld!" |
+
+   Counted words: en 8, de 7 ("30" has no letter). The title "Join our community!" and the "Join group" button carry the community part. No text promises a reward for a like (skill check 7): the reward comes from the group join.
+3. **Playtest step 1** also checks `TextFits` on Body at 844x390.
+4. **Accepted implementer changes:**
+   - `tests/headless/run.luau` is added to Files: it registers `CommunityBoostService` (services) and `CommunityBoost` (shared sources). Without it the runner crashes.
+   - `CommunityBoost.lua` does not require `GameConfig`. The helpers get `groupId` and `threshold` as arguments, so it requires only `OfferRotation`. This replaces "requires GameConfig and OfferRotation" in step 2.

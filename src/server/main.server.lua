@@ -2,6 +2,7 @@
 -- Server bootstrap. Every business mutation enters through the validated RemoteFunction
 -- or a server-side ProximityPrompt that is checked exactly like a remote call.
 local DataStoreService = game:GetService("DataStoreService")
+local GroupService = game:GetService("GroupService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
@@ -24,6 +25,7 @@ local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sto
 local PersistenceService = require(script.Parent.Services:WaitForChild("PersistenceService"))
 local AirSpawn = require(script.Parent.Services:WaitForChild("AirSpawn"))
 local AdventService = require(script.Parent.Services:WaitForChild("AdventService"))
+local CommunityBoostService = require(script.Parent.Services:WaitForChild("CommunityBoostService"))
 local CompanyStateService = require(script.Parent.Services:WaitForChild("CompanyStateService"))
 local CustomerNpcService = require(script.Parent.Services:WaitForChild("CustomerNpcService"))
 local CustomerNpcWorld = require(script.Parent.Services:WaitForChild("CustomerNpcWorld"))
@@ -1191,6 +1193,17 @@ local welcomeGift = WelcomeGiftService.new({
 		end
 	end,
 })
+-- Community boost (CM2-COMMBOOST): once per player, group members claim Cash Rush in the active
+-- save. GetGroupsAsync (not the server-cached IsInGroup) sees a join made in this session.
+local communityBoost = CommunityBoostService.new({
+	saveSlots = saveSlots,
+	companies = companies,
+	clock = os.time,
+	groupsOf = function(userId: number)
+		return GroupService:GetGroupsAsync(userId)
+	end,
+	setAttribute = setPlayerAttribute,
+})
 -- Player settings (CM2-MUSIC): the saved music volume as the MusicVolume attribute.
 local playerSettings = PlayerSettingsService.new({
 	saveSlots = saveSlots,
@@ -1517,6 +1530,9 @@ local function onPlayerAdded(player: Player)
 	task.spawn(function()
 		advent:onPlayerJoined(player.UserId)
 	end)
+	task.spawn(function()
+		communityBoost:onPlayerJoined(player.UserId)
+	end)
 	local arrival = crossServerJoin(player)
 	if arrival then
 		local arrived, arriveError = saveSlots:arrive(player.UserId, arrival)
@@ -1582,6 +1598,7 @@ Players.PlayerRemoving:Connect(function(player)
 	monetization:forgetUser(player.UserId)
 	dailyRewards:forgetUser(player.UserId)
 	advent:forgetUser(player.UserId)
+	communityBoost:forgetUser(player.UserId)
 	playerSettings:forgetUser(player.UserId)
 	task.spawn(function()
 		leaderboards:flushUser(userId)
@@ -1632,6 +1649,9 @@ local function handleBusinessAction(player: Player, request)
 	end
 	if type(request) == "table" and request.action == Protocol.Actions.AdventOpen then
 		return advent:handle(player.UserId, request)
+	end
+	if type(request) == "table" and request.action == Protocol.Actions.CommunityClaim then
+		return communityBoost:handle(player.UserId, request)
 	end
 	if
 		type(request) == "table"
@@ -1717,6 +1737,7 @@ if RunService:IsStudio() then
 			dailyRewards = dailyRewards,
 			advent = advent,
 			welcomeGift = welcomeGift,
+			communityBoost = communityBoost,
 			publishEvent = publishEvent,
 			ledger = ledger,
 			leaderboards = leaderboards,

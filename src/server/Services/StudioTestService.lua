@@ -1548,6 +1548,31 @@ function StudioTestService.install(context)
 		return success({ granted = granted, code = code })
 	end
 
+	-- Community boost (CM2-COMMBOOST): overrides the group ID and membership ({groupId?,
+	-- member?}; {} clears the override).
+	function commands.communityGroup(arg)
+		if
+			type(arg) ~= "table"
+			or (arg.groupId ~= nil and not isWhole(arg.groupId, 0, 2 ^ 53))
+			or (arg.member ~= nil and type(arg.member) ~= "boolean")
+		then
+			return failure("BadArgument")
+		end
+		context.communityBoost:setGroupForTest(arg.groupId, arg.member)
+		context.communityBoost:refreshAll(saveSlots:activeUserIds())
+		return success(true)
+	end
+
+	-- Clears the player's community-boost guard ({userId}) in the profile.
+	function commands.communityClear(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local written = saveSlots:setCommunityBoostForTest(arg.userId, nil)
+		context.communityBoost:refresh(arg.userId)
+		return success(written)
+	end
+
 	-- Event shop (CM2-45): overrides the event clock only ({at >= 0}) or clears the override
 	-- ({clear = true}), then republishes EventId and EventEndsIn.
 	function commands.eventNow(arg)
