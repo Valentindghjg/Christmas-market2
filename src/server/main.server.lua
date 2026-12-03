@@ -82,6 +82,8 @@ end
 -- Studio playtests can fast-forward the business clock and pause random customers through
 -- StudioTestHook (below). Outside Studio both stay at their neutral values.
 local clockOffset = 0
+-- The client animation (NettingFx) compares CycleStart, which is business time, with its own clock.
+workspace:SetAttribute("BusinessClockOffset", 0)
 local customersPaused = false
 
 local function businessClock(): number
@@ -1734,6 +1736,7 @@ if RunService:IsStudio() then
 			businessClock = businessClock,
 			advanceClock = function(seconds: number): number
 				clockOffset += seconds
+				workspace:SetAttribute("BusinessClockOffset", clockOffset)
 				return clockOffset
 			end,
 			setCustomersPaused = function(paused: boolean)

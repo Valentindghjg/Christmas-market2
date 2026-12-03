@@ -86,3 +86,18 @@ New art or attachments (Mouth/Exit suffice; no MODEL follow-up); moving the mach
 
 ## Overlap
 None with GOALPOP, SHOPART6, PCSETICONS, SHOPSCROLL, LAYOUTCAM. Possible: lane-1 CM2-STAFF2 if it edits `NettingWorld.lua` (second to merge rebases).
+
+## Amendment 1 (planner-high, 2026-12-03, `main` 014737b + b897b8a; wins over the text above)
+**Root cause of E1 "d=0.00, no net" (confirmed in code, not yet in Studio).** The server queue runs on `businessClock() = os.time() + clockOffset` (`main.server.lua` 87); `netStartedAt`, hence `CycleStart`, is business time. The client compares it with `GetServerTimeNow()`, which has no offset. Step 94 calls `advance(DELIVERY_WAIT)` before the drops, so `CycleStart` lies ≥ `DELIVERY_WAIT` s in the client's future, `cycleAlpha` clamps to 0 for the whole cycle: the tree stays at PathIn and never gets the net. The server cycle is unaffected (step 94 PASS). Live (`clockOffset = 0`) this does not apply; the owner's report may be the never-verified manual slide (M1 below).
+**Steps**
+| # | File | Change |
+|---|---|---|
+| A1 | `src/server/main.server.lua` | After `local clockOffset = 0`: `workspace:SetAttribute("BusinessClockOffset", 0)`. In `advanceClock`, after `clockOffset += seconds`: `workspace:SetAttribute("BusinessClockOffset", clockOffset)`. |
+| A2 | `src/shared/NetSlide.lua` | `NetSlide.businessNow(serverNow: number, offset: any): number` returns `serverNow + offset` when `offset` is a number, else `serverNow`. |
+| A3 | `src/client/NettingFx.client.lua` | `serverNow = NetSlide.businessNow(workspace:GetServerTimeNow(), workspace:GetAttribute("BusinessClockOffset"))`; rename the local to `businessNow`. |
+**Test** (`NetSlide_Test.lua`, new case "business now"): (100, 30)→130; (100, nil)→100; (100, "x")→100; (100.25, 0)→100.25. Expected count: base + 1.
+**Studio re-check** (playtester):
+- E0 (Server and Client datamodels): `workspace:GetAttribute("BusinessClockOffset")` is equal on both and > 0 after any runner advance.
+- E1: run step 94's setup up to the first drop. In the **Server** datamodel read once `rest = MachineTree:GetPivot().Position` (server never moves it) and `CycleStart`. In the **Client** datamodel take `machine = workspace.ChristmasMarketWorld.Plots[<R plotId>].NettingMachine`, `tree = machine:FindFirstChild("MachineTree")` (direct child), set `tree:SetAttribute("E1Probe", true)` locally, then sample at client elapsed `e = GetServerTimeNow() + offset − CycleStart` ≈ 0.5 / 2.5 / 4.5: `d = (tree:GetPivot().Position − rest).Magnitude` ≈ 0.48 / 2.4 / 4.32 (±0.7); `TreeNet`/`NetOverlay` child absent for e < 2.5, present after; `E1Probe` still true (else note "re-created", resample). No movement: FAIL with E0's values.
+- M1 (replaces the key hold): carry a bare tree to within reach of the manual `NetTree` prompt; in the **Client** datamodel call `prompt:InputHoldBegin()`; at ~1 s `workspace.NettingFxLocal` holds one `NetSlideTree` and the CarriedTree BaseParts have Transparency 1; after the trigger the steps of M1 apply. No `NetSlideTree`: FAIL, noting whether `PromptButtonHoldBegan` fired. M2: `InputHoldEnd()` at ~1 s.
+**Acceptance delta:** check green with base + 1; E0, E1, M1, M2 PASS; NET1 steps 88/89 and step 94 still PASS. Out of scope: the 1 s granularity of `netStartedAt` (≤ 0.96-stud jump at cycle start).

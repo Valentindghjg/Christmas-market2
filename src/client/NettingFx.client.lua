@@ -264,7 +264,9 @@ RunService.RenderStepped:Connect(function()
 	if current ~= nil then
 		stepSlide(current)
 	end
-	local serverNow = workspace:GetServerTimeNow()
+	-- CycleStart is business time (server clock plus the runner's offset), so compare in business time.
+	local businessNow =
+		NetSlide.businessNow(workspace:GetServerTimeNow(), workspace:GetAttribute("BusinessClockOffset"))
 	local clockNow = os.clock()
 	for _, plot in plots() do
 		local machine = plot:FindFirstChild("NettingMachine")
@@ -272,7 +274,7 @@ RunService.RenderStepped:Connect(function()
 			local working = machine:GetAttribute("Working") == true
 			if working then
 				local alpha = NetSlide.cycleAlpha(
-					serverNow,
+					businessNow,
 					machine:GetAttribute("CycleStart"),
 					machine:GetAttribute("CycleSeconds")
 				)

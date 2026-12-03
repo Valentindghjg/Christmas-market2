@@ -25,6 +25,13 @@ return function(t)
 		expect.equal(NetSlide.cycleAlpha(1, 100, 0), nil)
 	end)
 
+	t.test("business now", function()
+		expect.equal(NetSlide.businessNow(100, 30), 130)
+		expect.equal(NetSlide.businessNow(100, nil), 100)
+		expect.equal(NetSlide.businessNow(100, "x"), 100)
+		expect.equal(NetSlide.businessNow(100.25, 0), 100.25)
+	end)
+
 	t.test("net switch", function()
 		expect.equal(NetSlide.isNetted(0.49), false)
 		expect.equal(NetSlide.isNetted(0.5), true)

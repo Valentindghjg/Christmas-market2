@@ -23,6 +23,15 @@ function NetSlide.cycleAlpha(now: number, start: any, seconds: any): number?
 	return math.clamp((now - start) / seconds, 0, 1)
 end
 
+-- The server's business time (queue and CycleStart) from the server time and the business clock offset
+-- the server publishes (a number, or anything else when absent).
+function NetSlide.businessNow(serverNow: number, offset: any): number
+	if type(offset) == "number" then
+		return serverNow + offset
+	end
+	return serverNow
+end
+
 function NetSlide.isNetted(alpha: number): boolean
 	return alpha >= NetSlide.NET_AT
 end
