@@ -83,3 +83,9 @@ Archived 2026-12-03 (entries CM2-35c, CM2-35c Studio run, CM2-TOASTFIT, CM2-G9d-
 - Studio: deferred (batch), queued in "Studio-Test ausstehend" (plan steps 1-7; replaces SHOPVIS steps 1-5; covers SHOPART6 (d) once uploaded).
 - Own decisions of the implementer (accepted, minor): private helpers setScroll, cancelJump, insetTop; sections built once; applyGrid resets the header text size.
 - Reviewer note: a refetch rebuilds the rows in one Lua step, so the canvas never collapses between layout passes and the listener is not expected to clear `pinned`; if it does, only the highlight follows the scroll position instead of the tapped tab (queued check in step 3).
+
+## 2026-12-03 CM2-G9d-c Part C2 commit C2a HQ 3 species config (tier S, plan `docs/plans/CM2-G9d-c.md` Part C2; branch `wip/CM2-G9d-c`; code in the commit titled "(CM2-G9d-c C2a)")
+- Four HQ 3 species in `GameConfig` (E1 order, E2 wholesale and rarity, `requiredHqLevel` 3, Serbian short name "Serb. Spruce"); purchase code and server gate unchanged; the new species are refused and hidden below HQ 3 by the existing gate.
+- Tests: 4 new, existing ones adjusted per plan; two consequences the plan did not list (species-gate helper loop over the first 8, SupplierStockService wholesale count 24 to 36) are count effects only, no behaviour change. Steps 99 (3b: pricing lists 12 at HQ 3, back to HQ 2) and 64 (12 species block layout, 38 trees) extended.
+- Reviewed: `CHECK PASS stylua=ok selene=ok tests=1424/1424 rojo=ok` (baseline 1420 + 4).
+- Studio: deferred (batch): steps 99 and 64 not run (money/purchase gating: must pass before this branch merges to main; C2b and the 12 HQ 4 models still open, so CM2-G9d-c is not ticked).
