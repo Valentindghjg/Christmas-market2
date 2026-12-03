@@ -61,20 +61,8 @@ Archived 2026-12-03 (entry CM2-FIRSMALL reviewed): [archive/PROGRESS_2026-12-03_
 Archived 2026-12-03 (entry CM2-50 full Studio regression on 17c40bf): [archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-50-run1.md](archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-50-run1.md).
 Archived 2026-12-03 (entry CM2-97FIX reviewed, CM2-FIRSMALL step 64): [archive/PROGRESS_2026-12-03_to_2026-12-03_97FIX-FIRSMALL.md](archive/PROGRESS_2026-12-03_to_2026-12-03_97FIX-FIRSMALL.md).
 Archived 2026-12-03 (entry CM2-GOALPOP Amendment b and CM2-SHOPSCROLL Amendments 1-2 reviewed): [archive/PROGRESS_2026-12-03_to_2026-12-03_GOALPOP-SHOPSCROLL-review.md](archive/PROGRESS_2026-12-03_to_2026-12-03_GOALPOP-SHOPSCROLL-review.md).
-
-## 2026-12-03 CM2-41CASH Studio result, ticked; CM2-HUDTILE10 plan filed (reviewer, main; plan `docs/plans/CM2-41CASH.md`, code 1d80368)
-- Check: `CHECK PASS stylua=ok selene=ok tests=1460/1460 rojo=ok` on the tree with the HUDTILE10 plan.
-- Studio (playtester, synced): R1 smoke x3 all 13/13 PASS, step 41 PASS "+$70 +$70, sales +2". R0 snapshot after run 1: `quests.claimed` {1,2,3,4} all true (150x3 + 550 bonus = $1000), goalStep 6, `historyTail` 12 entries, all smoke activity. Verdict confirmed: the earlier +1000 was player claims, not an automatic grant, no money bug.
-- R2 (step 41 alone, holdSeconds 20) PASS, but nothing was claimable, so the `NOTE 41 cash outside the checkouts` line was not seen: open, queued as a residual (headless covers `historyTail`).
-- Ticked CM2-41CASH (the earlier review filed no backlog entry; added ticked); queue line and index updated. CM2-HUDTILE10 plan, backlog and index edits committed with a DECISION_LOG line (desktop x1.1, phones +5 % per side within the UIHALF cap). Old PROGRESS entries archived (c6c40b0).
-
-## 2026-12-03 Studio batch at 49ed9e3: CM2-ADVRULES, CM2-ADVREVEAL, CM2-WBCARD, CM2-HUDTILE10 ticked (reviewer, main; code 03a1da3, e0ef52a, 152d21d, 7b4fa3b)
-- Check at 49ed9e3 (reviewed earlier): PASS 1464/1464, ui_scan 0. Studio (playtester, 1564x730): smoke 13/13 PASS.
-- ADVRULES step 71 14/14 PASS; board Missed 1,2,4,5, Opened 3,6, Locked 7-24, doors 13 and 20 active; crate LimitedTag on AdventSnowman and AdventGingerbreadHut. Not tested: grey tint colour, no Limited on Market items (RC10 live).
-- ADVREVEAL steps 1-3 PASS (count-up $437 to $500 at 1.6 s, closes 4.0 s; tap closes at once; double demo gives one card); step 4 PASS by substitute (door 6 already opened: doors 13 and 20 revealed, closed by 5.1 s); step 5 phone BLOCKED (RC10 phone).
-- WBCARD desktop 520x260, title, "Let's go!", Row_Stock and Row_Goal 20 px PASS; Row_Quests 15 px is by design (rail row = UiKit.button, plan: rail rows unchanged); phone BLOCKED (RC10 phone).
-- HUDTILE10 Shop 70x79, wide 147x57, probe 0 PASS; centring PASS after plan amendment ae488e6 (gui 306.5 + rise 58 = 364.5 vs 365); this also closes the rail-centre part of the UIFIX1 R3 queue item.
-- Studio-only test data: save "Reveal Test" (id 4584569287_ae357a0eaa13adca) remains (Save.Delete refused: SaveActive). The four tasks ticked, residuals queued, index renumbered 1..36.
+Archived 2026-12-03 (entry CM2-41CASH Studio result, ticked; CM2-HUDTILE10 plan filed): [archive/PROGRESS_2026-12-03_to_2026-12-03_41CASH-review.md](archive/PROGRESS_2026-12-03_to_2026-12-03_41CASH-review.md).
+Archived 2026-12-03 (entry Studio batch at 49ed9e3: CM2-ADVRULES, CM2-ADVREVEAL, CM2-WBCARD, CM2-HUDTILE10 ticked): [archive/PROGRESS_2026-12-03_to_2026-12-03_StudioBatch-49ed9e3.md](archive/PROGRESS_2026-12-03_to_2026-12-03_StudioBatch-49ed9e3.md).
 
 ## 2026-12-03 CM2-DECOPICS part 1 reviewed: sheets 8-11 cut (tier S, no plan; reviewer, main; commit 9621acf)
 - Scope: step (1) only (cut + manifest) plus registering the images for the owner upload; steps (3) and (4) (generate, wiring) follow after the upload, task not ticked.

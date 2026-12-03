@@ -1,0 +1,5 @@
+## 2026-12-03 CM2-41CASH Studio result, ticked; CM2-HUDTILE10 plan filed (reviewer, main; plan `docs/plans/CM2-41CASH.md`, code 1d80368)
+- Check: `CHECK PASS stylua=ok selene=ok tests=1460/1460 rojo=ok` on the tree with the HUDTILE10 plan.
+- Studio (playtester, synced): R1 smoke x3 all 13/13 PASS, step 41 PASS "+$70 +$70, sales +2". R0 snapshot after run 1: `quests.claimed` {1,2,3,4} all true (150x3 + 550 bonus = $1000), goalStep 6, `historyTail` 12 entries, all smoke activity. Verdict confirmed: the earlier +1000 was player claims, not an automatic grant, no money bug.
+- R2 (step 41 alone, holdSeconds 20) PASS, but nothing was claimable, so the `NOTE 41 cash outside the checkouts` line was not seen: open, queued as a residual (headless covers `historyTail`).
+- Ticked CM2-41CASH (the earlier review filed no backlog entry; added ticked); queue line and index updated. CM2-HUDTILE10 plan, backlog and index edits committed with a DECISION_LOG line (desktop x1.1, phones +5 % per side within the UIHALF cap). Old PROGRESS entries archived (c6c40b0).
