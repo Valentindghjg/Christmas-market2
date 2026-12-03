@@ -82,3 +82,12 @@ Archived 2026-12-03 (entries CM2-NET4, CM2-45c, CM2-DECO2d): [archive/PROGRESS_2
 - RC10 live checks queued in "Studio-Test ausstehend" as "RC10 live": by-ear track and rotation audibility on a real device; two-client visitor check; picker phone readings.
 - Owner: the owner's Studio save sits at radio Off (`MusicTrack` 0); pick a track at the radio (no reset to the rotation exists, out of scope). Follow-up not filed (plan: "not filed here"): 3 own radio icons (bells, snowflake, crossed speaker) to replace `music`, `tree`, `close`.
 - Docs: backlog RADIO1 ticked, index row removed and renumbered.
+
+## 2026-12-03 CM2-LMTABS Catalog and Analytics tiles in the Lot Manager (tier M, plan `docs/plans/CM2-LMTABS.md`; code `b98b792`)
+- Six tiles in the OBSERVED order (Supplier, Catalog, Pricing, Employees, Land, Analytics); `LotStatsView` (pure texts from `Company.GetSummary`, nil-safe, de+en keys), `StatGrid` (pooled cells, `UiTheme.statGridLayout`), thin `CatalogTab`/`AnalyticsTab`; no remote, save or server change.
+- Check (reviewer rerun): `CHECK PASS stylua=ok selene=ok tests=1311/1311 rojo=ok` (plan expected 1311); ui_scan 0 (implementer).
+- Studio (playtester, run early): smoke 13/13; `openmanager Catalog` and `Analytics` ok; Catalog prices and Analytics 6 values equal the summary (0 diffs); desktop UI probe 0 problems (22 checked); tab column 6 tiles 228x68.4 px.
+- BLOCKED: screenshots (`screen_capture` timeout); 1920x1022, 844x390 and 667x317 (no window-size emulation); queued in "Studio-Test ausstehend" (phone part in the RC10 phone check).
+- Own decisions accepted: `num` also rejects +-inf; Catalog falls back to the "tree" icon (no `icon_catalog` in UiAssets); `run.luau` maps `LotStatsView` (needed for the headless require).
+- Owner note: the Studio console showed "Assistant plugin version changed ... Please restart Roblox Studio".
+- Docs: backlog LMTABS ticked, queue and index updated (row removed, rows renumbered 1..45; duplicate and missing numbers fixed); PROGRESS archived NET4, 45c, DECO2d (`935df22`).
