@@ -87,6 +87,12 @@ function Staff.checkBreakArea(input: Stocking.LayoutInput, x: number, z: number)
 			return false, "KeepClear"
 		end
 	end
+	-- CM2-DECO3: the break area may not cover placed decor.
+	for _, decor in ipairs(input.decor or {}) do
+		if overlaps(box, decor) then
+			return false, "KeepClear"
+		end
+	end
 	for _, tree in ipairs(input.trees) do
 		if hitsBox(tree.x, tree.z, Stocking.radius(tree.sizeId), box) then
 			return false, "TooClose"

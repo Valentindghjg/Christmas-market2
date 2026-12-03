@@ -15,6 +15,7 @@ local TreeArt = require(Shared:WaitForChild("TreeArt"))
 local TreeHeight = require(Shared:WaitForChild("TreeHeight"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local VehicleArt = require(Shared:WaitForChild("VehicleArt"))
+local DecorWorld = require(script.Parent:WaitForChild("DecorWorld")) -- CM2-DECO3
 local LotArtWorld = require(script.Parent:WaitForChild("LotArtWorld"))
 local LotFenceWorld = require(script.Parent:WaitForChild("LotFenceWorld"))
 local LotGateWorld = require(script.Parent:WaitForChild("LotGateWorld"))
@@ -1531,6 +1532,16 @@ end
 -- holdBegan, holdEnded and triggered get (player, plotId) from the machine prompt's server events.
 function WorldService.setNettingHandlers(handlers: { [string]: (Player, string) -> () }?)
 	nettingHandlers = handlers or {}
+end
+
+-- Placed decor (CM2-DECO3) -----------------------------------------------------------------
+
+-- Rebuilds the plot's Decor folder from the save's decorPlacements ({} clears it).
+function WorldService.syncDecor(plotId: string, placements)
+	local plot = findPlot(plotId)
+	if plot then
+		DecorWorld.sync(plot, placements, ART_CTX)
+	end
 end
 
 -- Walking customers (CM2-N1) ----------------------------------------------------------------

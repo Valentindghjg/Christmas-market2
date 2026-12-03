@@ -142,6 +142,12 @@ local function localizePrompt(prompt: ProximityPrompt)
 		prompt.ActionText = UiKit.localized("promptNet")
 		prompt.ObjectText = ""
 		return
+	elseif kind == "DecorPickUp" then
+		-- CM2-DECO3: placed decor on a lot.
+		prompt.ActionText = UiKit.localized("decorPickUp")
+		local itemId = prompt:GetAttribute("ItemId")
+		prompt.ObjectText = if type(itemId) == "string" then UiKit.localized("decorName" .. itemId) else ""
+		return
 	else
 		return
 	end

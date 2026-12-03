@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local Staff = require(Shared:WaitForChild("Staff"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -46,6 +47,7 @@ type Session = {
 	pointer: { x: number, z: number },
 	rotation: number,
 	trees: { Stocking.Tree },
+	decor: { Stocking.Box }, -- CM2-DECO3
 	level: number,
 	valid: boolean,
 	code: string?,
@@ -147,6 +149,24 @@ local function exit(reason: string)
 	current.gui:Destroy()
 end
 
+-- CM2-DECO3: the footprint boxes of the placed decor in the plot's Decor folder.
+local function decorBoxes(plot: Model): { Stocking.Box }
+	local boxes: { Stocking.Box } = {}
+	local folder = plot:FindFirstChild("Decor")
+	if folder then
+		for _, model in folder:GetChildren() do
+			local x, z, yaw = model:GetAttribute("LotX"), model:GetAttribute("LotZ"), model:GetAttribute("Yaw")
+			if type(x) == "number" and type(z) == "number" and type(yaw) == "number" then
+				local box = DecorFootprint.box(model:GetAttribute("ItemId"), x, z, yaw)
+				if box then
+					table.insert(boxes, box)
+				end
+			end
+		end
+	end
+	return boxes
+end
+
 -- Preview --------------------------------------------------------------------------------------
 
 local function refreshTrees(current: Session)
@@ -163,6 +183,7 @@ local function refreshTrees(current: Session)
 	current.trees = trees
 	local level = current.plot:GetAttribute("LotExpansionLevel")
 	current.level = if type(level) == "number" then level else 0
+	current.decor = decorBoxes(current.plot) -- CM2-DECO3
 end
 
 local function reasonText(code: unknown): string
@@ -181,7 +202,7 @@ local function setButton(button: TextButton, text: string, enabled: boolean?)
 end
 
 local function render(current: Session)
-	local input: Stocking.LayoutInput = { lotExpansion = current.level, trees = current.trees }
+	local input: Stocking.LayoutInput = { lotExpansion = current.level, trees = current.trees, decor = current.decor } -- CM2-DECO3: + decor
 	local valid, code = Staff.checkBreakArea(input, current.pointer.x, current.pointer.z)
 	current.valid = valid
 	current.code = code
@@ -374,6 +395,7 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 		rotation = if type(areaRotation) == "number" then areaRotation % 360 else 0,
 		trees = {},
 		level = 0,
+		decor = {}, -- CM2-DECO3
 		valid = false,
 		code = nil,
 		lastPreviewAt = 0,

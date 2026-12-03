@@ -1,6 +1,7 @@
 --!strict
 local AdventCalendar = require(script.Parent.AdventCalendar)
 local DayCycle = require(script.Parent.DayCycle)
+local DecorPlacement = require(script.Parent.DecorPlacement) -- CM2-DECO3
 local EventCalendar = require(script.Parent.EventCalendar)
 local GameConfig = require(script.Parent.GameConfig)
 local GoalLadder = require(script.Parent.GoalLadder)
@@ -18,7 +19,7 @@ local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 26
+BusinessState.SCHEMA_VERSION = 27 -- CM2-DECO3: decorPlacements
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -192,6 +193,7 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		-- Schema 25 (CM2-ONB3): only PersistenceService grants the starter trees.
 		-- Schema 26 (CM2-NET1): netHintDone until the first tree is netted.
 		onboarding = { starterGranted = false, firstDeliveryInstant = false, netHintDone = false, goalStep = 0 },
+		decorPlacements = {}, -- Schema 27 (CM2-DECO3): placed decor in the lot frame
 	}
 end
 
@@ -457,6 +459,11 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		end
 		BusinessState.clearNettingBox(state)
 	end
+	if state.schemaVersion == 26 then
+		state.schemaVersion = 27
+		-- Schema 27 (CM2-DECO3): decor placed from the crate on the own lot.
+		state.decorPlacements = {}
+	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
@@ -469,6 +476,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		Purchases.normalize(state)
 		DayCycle.normalize(state)
 		GoalLadder.normalize(state)
+		DecorPlacement.normalize(state) -- CM2-DECO3 R5: invalid placements go back into the crate
 		return validated(state)
 	end
 	if not isValidLegacyV1(state) then
@@ -508,6 +516,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.decorInventory = {}
 	state.eventPurchases = {}
 	state.onboarding = { starterGranted = true, firstDeliveryInstant = false, netHintDone = false }
+	state.decorPlacements = {} -- CM2-DECO3
 	GoalLadder.normalize(state)
 	return validated(state)
 end
@@ -905,6 +914,9 @@ function BusinessState.validate(state)
 		return false
 	end
 	if not AdventCalendar.isDecorInventory(state.decorInventory) then
+		return false
+	end
+	if not DecorPlacement.isPlacements(state.decorPlacements) then -- CM2-DECO3
 		return false
 	end
 	if not EventCalendar.isPurchases(state.eventPurchases) then

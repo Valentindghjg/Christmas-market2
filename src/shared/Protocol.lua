@@ -1,5 +1,6 @@
 --!strict
 -- Shared validation for untrusted client actions. The server owns all prices and state changes.
+local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-DECO3
 local GameConfig = require(script.Parent.GameConfig)
 local SaveProfile = require(script.Parent.SaveProfile)
 local ShopConfig = require(script.Parent.ShopConfig)
@@ -24,6 +25,9 @@ Protocol.Actions = {
 	GoalClaim = "Goal.Claim", -- CM2-ONB4
 	-- CM2-DECO1: buy a cash decoration (companies:handle)
 	DecorBuy = "Decor.Buy",
+	-- CM2-DECO3 (companies:handle): place decor from the crate and pick it up again
+	DecorPlace = "Decor.Place",
+	DecorPickUp = "Decor.PickUp",
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
 	OrderRelease = "Order.Release",
@@ -67,6 +71,8 @@ local actionSet = {
 	[Protocol.Actions.QuestClaim] = true,
 	[Protocol.Actions.GoalClaim] = true,
 	[Protocol.Actions.DecorBuy] = true, -- CM2-DECO1
+	[Protocol.Actions.DecorPlace] = true, -- CM2-DECO3
+	[Protocol.Actions.DecorPickUp] = true, -- CM2-DECO3
 	[Protocol.Actions.LotLike] = true,
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
@@ -232,6 +238,34 @@ local function validStockPlace(payload): (boolean, string?)
 	local count = payload.count
 	if not isFiniteInteger(count) or count < 1 or count > config.RowMax then
 		return false, "InvalidQuantity"
+	end
+	return true, nil
+end
+
+-- CM2-DECO3: Decor.Place {itemId, x, z, yaw}: a known crate id, x/z on the decor Grid within the
+-- coordinate bound, yaw an integer step of YawStep in [0, 360).
+local DECOR_PLACE_KEYS = { itemId = true, x = true, z = true, yaw = true }
+
+local function validDecorPlace(payload): (boolean, string?)
+	if not hasExactKeys(payload, DECOR_PLACE_KEYS) then
+		return false, "UnexpectedField"
+	end
+	if DecorFootprint.size(payload.itemId) == nil then
+		return false, "UnknownItem"
+	end
+	local decor = GameConfig.DecorPlacement
+	for _, value in { payload.x, payload.z } do
+		if not isFiniteNumber(value) or math.abs(value) > GameConfig.Placement.CoordinateLimit then
+			return false, "InvalidPlacement"
+		end
+		local steps = value / decor.Grid
+		if steps ~= math.floor(steps) then
+			return false, "InvalidPlacement"
+		end
+	end
+	local yaw = payload.yaw
+	if not isFiniteInteger(yaw) or yaw < 0 or yaw >= 360 or yaw % decor.YawStep ~= 0 then
+		return false, "InvalidPlacement"
 	end
 	return true, nil
 end
@@ -525,6 +559,21 @@ function Protocol.validateRequest(request)
 		end
 		if not ShopConfig.isKey(request.payload.itemId) then
 			return false, "UnknownItem"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.DecorPlace then
+		-- CM2-DECO3: exactly { itemId, x, z, yaw }; crate, limit and the spot are the server's check.
+		return validDecorPlace(request.payload)
+	end
+	if request.action == Protocol.Actions.DecorPickUp then
+		-- CM2-DECO3: exactly { placementId }.
+		if not hasExactKeys(request.payload, { placementId = true }) then
+			return false, "UnexpectedField"
+		end
+		local placementId = request.payload.placementId
+		if type(placementId) ~= "string" or #placementId < 1 or #placementId > 96 then
+			return false, "InvalidPlacementId"
 		end
 		return true, nil
 	end

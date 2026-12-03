@@ -20,6 +20,9 @@ local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScr
 local QuestPanel = require(script.Parent:WaitForChild("QuestPanel") :: ModuleScript)
 local AdventPanel = require(script.Parent:WaitForChild("AdventPanel") :: ModuleScript)
 local DecorShopPanel = require(script.Parent:WaitForChild("DecorShopPanel") :: ModuleScript) -- CM2-DECO1
+-- CM2-DECO3
+local DecorCratePanel = require(script.Parent:WaitForChild("DecorCratePanel") :: ModuleScript)
+local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
 local EventShopPanel = require(script.Parent:WaitForChild("EventShopPanel") :: ModuleScript)
 
 local localized = UiKit.localized
@@ -223,6 +226,9 @@ AdventPanel.new(context)
 -- Event shop (CM2-45) renders summary.event from the same summary poll.
 local eventPanel = EventShopPanel.new(context)
 local decorPanel = DecorShopPanel.new(context) -- CM2-DECO1
+-- CM2-DECO3: the Decorate tile renders summary.decorCrate; the own plot's pick-up prompts.
+local decorCratePanel = DecorCratePanel.new(context)
+DecorPlaceMode.bindPickUp(context.request, context.refresh)
 
 local goalLine: string? = nil
 local hintBar: GuiObject? = nil
@@ -640,6 +646,7 @@ refreshSummary = function()
 	questPanel.render(response.data)
 	eventPanel.render(response.data)
 	decorPanel.render(response.data) -- CM2-DECO1
+	decorCratePanel.render(response.data) -- CM2-DECO3
 	ladderGoal = response.data.goal
 	computeGoal()
 end
@@ -653,6 +660,7 @@ player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 	questPanel.render(nil)
 	eventPanel.render(nil)
 	decorPanel.render(nil) -- CM2-DECO1
+	decorCratePanel.render(nil) -- CM2-DECO3
 	refreshSummary()
 end)
 

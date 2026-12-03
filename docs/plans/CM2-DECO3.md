@@ -97,3 +97,23 @@ Studio **now** (schema, inventory, world). Smoke + 91 + 92 + 92b + UI. `Steps/De
 
 ## Out of scope
 Move, clear all (CM2-32/33); arch collider split; NPCs avoiding decor; 35c; COCOA1; models.
+
+## Amendment 1 (2026-12-03, planner-high): Studio failures
+1. **Unit runner (3 FAIL, Studio only).** Cause: they treat "no override" as closed, but in Studio Enabled is true (R6) and the art exists, so nil means open. Fix:
+   - `CompanyDecor_Test` "closed gate sells nothing": `service:setDecorGateForTest(false)` first.
+   - `CompanyDecor_Test` "test override clears": after `setDecorGateForTest(nil)` assert `service._decorGateOverride == nil`; then `setDecorGateForTest(false)`: `decorOnSale(GIFT)` falsy, buy → `UnknownItem`, cash 10000.
+   - `CompanyDecorPlace_Test` "closed gate places nothing": `service:setDecorGateForTest(false)` first.
+2. **Step 92b `FrostCrystalFir place failed: UnknownItem`.** Not the grant (`decorCrate` returned true for all 25; Protocol passes). `UnknownItem` from `DecorPlacement.place` means `isPlaceable` was false: with `decorGate {clear=true}` that means `ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), "Decor/FrostCrystalFir")` returned nil in that Studio session. The repo `.rbxm` is valid (PrimaryPart `ArtRoot`, same structure as `FrostIgloo`): a Studio art gap, not DECO3 code; the gate refuses correctly. Fix (`Steps/DecorPlace.lua` only):
+   - Before granting, preflight every `DecorFootprint.ids()` entry with `ArtLibrary.find` on `ArtLibrary.root(ReplicatedStorage)`. Fail once with `missing art: <id>=<code>, …` plus the `ArtAssets` folder count.
+   - Place and look loops collect failures per id and `check` once at the end (all 25 reported).
+   - Keep `decorGate {clear=true}`; never force `open` in 92b (that would hide missing art).
+   - Playtester on `missing art`: report `ArtAssets.Decor.FrostCrystalFir` presence, `ArtAssets` folder count, Rojo state; reconnect `rojo serve` at HEAD, rerun `{only={"92b"}}`; still missing → art fix task.
+3. **Version asserts 26 → 27** in the BusinessState, DayCycle, DecorShop, Onboarding, Tutorial and SaveMigration tests: confirmed correct (`SCHEMA_VERSION` is 27).
+4. **Expected:** headless 1214/1214 (no new tests); Studio unit runner 1204/1204; smoke 16/16; full 96/96 with 92b reporting all 25 models.
+5. **DECISION_LOG text** (heading "2026-12-03 — planner: CM2-DECO3 rulings"):
+   - R1: placeable only with a known footprint and `Decor/<id>` in ArtAssets (override `decorGate` for tests only); no placeholder goes live.
+   - R2: footprint = envelope box turned by yaw (45°: halves (hx+hz)·√½; 90° swaps), inside the lot at its level, clear of KeepClear boxes, the netting zone, the break area, trees and other decor.
+   - R3: customers walk through decor (stand's collision group); players collide with `Collider_Body`; the Light Arch stays solid until a later split.
+   - R4: a placement id is `"decor:" .. requestId`, so a replay never places twice.
+   - R5: on load, invalid or no-longer-valid placements go back to the crate (capped at 999); an owned item is never deleted.
+   - R6: DECO3 sets `GameConfig.DecorShop.Enabled = true` (DECO1 R2). Numbers `MaxPlaced` 40, yaw 45°, ghost distance 4 are PROVISIONAL (CM2-28).

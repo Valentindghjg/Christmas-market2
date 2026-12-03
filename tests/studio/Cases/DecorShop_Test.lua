@@ -125,7 +125,7 @@ return function(t)
 		end
 		expect.truthy(AdventCalendar.isDecorInventory(crate))
 		expect.falsy(AdventCalendar.isDecorInventory({ Nope = 1 }))
-		expect.equal(BusinessState.SCHEMA_VERSION, 26)
+		expect.equal(BusinessState.SCHEMA_VERSION, 27)
 		local fresh = BusinessState.new("personal:42", 42)
 		local copy = BusinessState.migrate(deepCopy(fresh), "personal:42", 42)
 		expect.truthy(copy)

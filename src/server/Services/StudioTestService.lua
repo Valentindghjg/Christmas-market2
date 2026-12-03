@@ -1544,6 +1544,38 @@ function StudioTestService.install(context)
 		return success(true)
 	end
 
+	-- CM2-DECO3: sets one crate count of a user's active save ({itemId, count 0..999, userId?};
+	-- 0 removes the key). Studio only.
+	function commands.decorCrate(arg)
+		if type(arg) ~= "table" or (arg.userId ~= nil and type(arg.userId) ~= "number") then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(if arg.userId ~= nil then arg.userId else shadowUserId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		if not companies:setDecorCrateForTest(companyId, arg.itemId, arg.count) then
+			return failure("BadArgument")
+		end
+		return success(true)
+	end
+
+	-- CM2-DECO3: removes every placed decor of a user's active save ({userId?}); the crate stays.
+	function commands.decorClear(arg)
+		if arg ~= nil and (type(arg) ~= "table" or (arg.userId ~= nil and type(arg.userId) ~= "number")) then
+			return failure("BadArgument")
+		end
+		local userId = if type(arg) == "table" and arg.userId ~= nil then arg.userId else shadowUserId
+		local companyId = companyIdFor(userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		if not companies:clearDecorForTest(companyId) then
+			return failure("BadArgument")
+		end
+		return success(true)
+	end
+
 	-- Snowstorm (CM2-STORM): {mode} "calm" holds the storm off, "auto" clears the override, and
 	-- "start", "warning" and "end" shift the storm clock (ReplicatedStorage StormTestOffset) to
 	-- 0.5 s into the storm, 0.5 s into the warning and 3 s before the storm ends.

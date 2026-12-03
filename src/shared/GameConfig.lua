@@ -164,7 +164,7 @@ GameConfig.Advent = {
 -- only while Enabled is true AND its model ArtAssets/<ArtFolder>/<id> exists (R1). Prices
 -- PROVISIONAL (DECISION_LOG 2026-11-30); sizeX/sizeZ/height = PROVISIONAL art envelope in studs (R4).
 GameConfig.DecorShop = {
-	Enabled = false, -- R2: CM2-DECO3 sets true
+	Enabled = true, -- R2: CM2-DECO3 sets true (CM2-DECO3 R6)
 	ArtFolder = "Decor",
 	Items = {
 		{ id = "MarketGiftPile", price = 250, sizeX = 4, sizeZ = 4, height = 3 },
@@ -177,6 +177,37 @@ GameConfig.DecorShop = {
 		{ id = "MarketCarouselHorse", price = 4500, sizeX = 4, sizeZ = 6, height = 8 },
 		{ id = "MarketChristmasPyramid", price = 7500, sizeX = 6, sizeZ = 6, height = 12 },
 	},
+}
+-- CM2-DECO3: placing decor from the crate on the own lot (docs/plans/CM2-DECO3.md,
+-- shared/DecorFootprint.lua, shared/DecorPlacement.lua). Lot frame; x/z on Grid studs, yaw in
+-- degrees on YawStep. MaxPlaced, YawStep, GhostDistance PROVISIONAL (DECISION_LOG 2026-11-30).
+-- Footprints: the 16 non-shop crate ids, binding "DECO3 envelopes" of MODEL_INTEGRATION DECO4a,
+-- 4b, 4c (X x Z x H studs); the Market ids use DecorShop.Items.
+GameConfig.DecorPlacement = {
+	MaxPlaced = 40, -- PROVISIONAL
+	YawStep = 45, -- PROVISIONAL
+	Grid = 0.5,
+	EdgeTolerance = 0.01,
+	GhostDistance = 4, -- PROVISIONAL
+	PreviewSeconds = 0.1,
+	Footprints = {
+		{ id = "AdventWreath", sizeX = 3, sizeZ = 2, height = 5 },
+		{ id = "AdventStarLantern", sizeX = 3, sizeZ = 3, height = 8 },
+		{ id = "AdventCandyLamp", sizeX = 3, sizeZ = 2, height = 8 },
+		{ id = "AdventSnowman", sizeX = 3, sizeZ = 3, height = 4 },
+		{ id = "AdventGingerbreadHut", sizeX = 5, sizeZ = 5, height = 5 },
+		{ id = "AdventReindeerSleigh", sizeX = 3, sizeZ = 10, height = 6 },
+		{ id = "CandleArch", sizeX = 6, sizeZ = 2, height = 4 },
+		{ id = "CandleLanternPost", sizeX = 2, sizeZ = 2, height = 8 },
+		{ id = "CandleWreathStand", sizeX = 3, sizeZ = 3, height = 4 },
+		{ id = "CandleMiniFir", sizeX = 3, sizeZ = 3, height = 6 },
+		{ id = "CandleStarSled", sizeX = 3, sizeZ = 5, height = 5 },
+		{ id = "FrostSnowflakeArch", sizeX = 6, sizeZ = 2, height = 6 },
+		{ id = "FrostIceLantern", sizeX = 2, sizeZ = 2, height = 6 },
+		{ id = "FrostIgloo", sizeX = 5, sizeZ = 5, height = 3 },
+		{ id = "FrostPolarBear", sizeX = 3, sizeZ = 5, height = 3 },
+		{ id = "FrostCrystalFir", sizeX = 3, sizeZ = 3, height = 7 },
+	} :: { { id: string, sizeX: number, sizeZ: number, height: number } },
 }
 -- Welcome gift (CM2-ONB6, docs/plans/CM2-ONB6.md, shared/WelcomeGift.lua): one cosmetic decor for
 -- players whose profile was created inside the ad window. Times: server UTC Unix seconds.

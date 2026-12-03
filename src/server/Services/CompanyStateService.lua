@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
+local DecorPlacement = require(Shared:WaitForChild("DecorPlacement")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
@@ -24,6 +25,7 @@ local Tutorial = require(Shared:WaitForChild("Tutorial"))
 local AnalyticsService = require(script.Parent:WaitForChild("AnalyticsService"))
 local CompanyDayCycle = require(script.Parent:WaitForChild("CompanyDayCycle"))
 local CompanyDecor = require(script.Parent:WaitForChild("CompanyDecor")) -- CM2-DECO1
+local CompanyDecorPlace = require(script.Parent:WaitForChild("CompanyDecorPlace")) -- CM2-DECO3
 local CompanyEvents = require(script.Parent:WaitForChild("CompanyEvents"))
 local CompanyProgression = require(script.Parent:WaitForChild("CompanyProgression"))
 local CompanyPurchases = require(script.Parent:WaitForChild("CompanyPurchases"))
@@ -54,6 +56,7 @@ CompanyDayCycle.install(CompanyStateService)
 CompanyQuests.install(CompanyStateService)
 CompanyEvents.install(CompanyStateService)
 CompanyDecor.install(CompanyStateService) -- CM2-DECO1: cash decor shop
+CompanyDecorPlace.install(CompanyStateService) -- CM2-DECO3: place decor from the crate
 
 -- Persistence results that mean this server no longer owns a valid writable session.
 local FAIL_CLOSED_SAVE_ERRORS = { SessionLocked = true, NotLoaded = true }
@@ -881,6 +884,9 @@ local MEMBER_ACTIONS = {
 	[Protocol.Actions.TutorialSkip] = true,
 	[Protocol.Actions.EventBuy] = true,
 	[Protocol.Actions.DecorBuy] = true, -- CM2-DECO1
+	-- CM2-DECO3
+	[Protocol.Actions.DecorPlace] = true,
+	[Protocol.Actions.DecorPickUp] = true,
 }
 
 local function canPerformAction(state, userId: number, action: string): boolean
@@ -1001,6 +1007,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 				goal = self:goalView(state), -- CM2-ONB4
 				event = CompanyEvents.summary(state, self:eventNow()), -- CM2-45
 				decorShop = self:decorShopView(state), -- CM2-DECO1
+				decorCrate = self:decorCrateView(state), -- CM2-DECO3
 			},
 		}
 	end
@@ -1085,6 +1092,10 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = CompanyEvents.buy(state, payload, self:eventNow())
 	elseif action == Protocol.Actions.DecorBuy then -- CM2-DECO1
 		succeeded, result = self:_buyDecor(state, payload)
+	elseif action == Protocol.Actions.DecorPlace then -- CM2-DECO3
+		succeeded, result = self:_placeDecor(state, payload, request.requestId)
+	elseif action == Protocol.Actions.DecorPickUp then -- CM2-DECO3
+		succeeded, result = self:_pickUpDecor(state, payload)
 	end
 	Protocol.finishRequest(record, succeeded and "Success" or tostring(result))
 	-- The request record changed even when the action was rejected.
@@ -1102,6 +1113,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		receivingChanged = RECEIVING_ACTIONS[action] == true,
 		breakAreaChanged = action == Protocol.Actions.StaffMoveBreakArea,
 		progressionChanged = CompanyProgression.ACTIONS[action] == true, -- CM2-G9a
+		-- CM2-DECO3
+		decorChanged = action == Protocol.Actions.DecorPlace or action == Protocol.Actions.DecorPickUp,
 	}
 end
 
@@ -1144,11 +1157,15 @@ function CompanyStateService:handle(companyId: string, userId: number, request)
 	if response.breakAreaChanged then
 		self:_notifyBreakArea(companyId, session)
 	end
+	if response.decorChanged then -- CM2-DECO3
+		self:_notifyDecor(companyId, session)
+	end
 	self:_syncProgression(companyId, session, response)
 	response.placementsChanged = nil
 	response.ordersChanged = nil
 	response.receivingChanged = nil
 	response.breakAreaChanged = nil
+	response.decorChanged = nil -- CM2-DECO3
 	return response
 end
 
@@ -1727,6 +1744,7 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 		},
 		decorInventory = table.clone(state.decorInventory), -- CM2-A1
 		eventPurchases = eventPurchasesCopy(state.eventPurchases), -- CM2-45
+		decorPlacements = DecorPlacement.copy(state.decorPlacements), -- CM2-DECO3
 	}
 end
 

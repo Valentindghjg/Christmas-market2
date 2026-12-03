@@ -471,4 +471,18 @@ return function(t)
 		expect.equal(first.target, 2)
 		expect.equal(first.rewardCash, 150)
 	end)
+
+	-- CM2-DECO3: decor placement limits and the 16 non-shop footprints; the decor shop is on (R6).
+	t.test("decor placement config", function()
+		local config = GameConfig.DecorPlacement
+		expect.equal(config.MaxPlaced, 40)
+		expect.equal(config.YawStep, 45)
+		expect.equal(config.Grid, 0.5)
+		expect.equal(config.EdgeTolerance, 0.01)
+		expect.equal(#config.Footprints, 16)
+		for _, entry in ipairs(config.Footprints) do
+			expect.truthy(entry.sizeX > 0 and entry.sizeZ > 0 and entry.height > 0)
+		end
+		expect.equal(GameConfig.DecorShop.Enabled, true)
+	end)
 end

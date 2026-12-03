@@ -2,6 +2,7 @@
 -- Stocking spot rules (CM2-G14, docs/archive/plans/CM2-G14.md), shared by the client preview and the
 -- server. Positions use the lot frame: x is the offset from the plot centre, z the depth toward
 -- the road (+ = toward the road). Each tree is a circle with radius FootprintRadius[size].
+local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-DECO3
 local GameConfig = require(script.Parent.GameConfig)
 
 local Stocking = {}
@@ -9,8 +10,9 @@ local Stocking = {}
 export type Tree = { x: number, z: number, sizeId: string }
 export type Position = { x: number, z: number }
 -- breakArea (CM2-25/26): the centre of the staff break area; trees may not stand in it.
-export type LayoutInput = { lotExpansion: number, trees: { Tree }, breakArea: Position? }
 export type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
+-- decor (CM2-DECO3): the footprint boxes of the placed decor; trees may not reach into them.
+export type LayoutInput = { lotExpansion: number, trees: { Tree }, breakArea: Position?, decor: { Box }? }
 
 -- Error codes of stocking actions and the localization key that explains each one.
 Stocking.ErrorKeys = {
@@ -87,7 +89,20 @@ function Stocking.layoutInput(state): LayoutInput
 	if type(area) == "table" and finite(area.x) and finite(area.z) then
 		breakArea = { x = area.x, z = area.z }
 	end
-	return { lotExpansion = level, trees = trees, breakArea = breakArea }
+	-- CM2-DECO3: the placed decor's footprint boxes.
+	local decor: { Box } = {}
+	local placed = state.decorPlacements
+	if type(placed) == "table" then
+		for _, entry in ipairs(placed) do
+			if type(entry) == "table" and finite(entry.x) and finite(entry.z) and finite(entry.yaw) then
+				local box = DecorFootprint.box(entry.itemId, entry.x, entry.z, entry.yaw)
+				if box ~= nil then
+					table.insert(decor, box)
+				end
+			end
+		end
+	end
+	return { lotExpansion = level, trees = trees, breakArea = breakArea, decor = decor }
 end
 
 -- The break area's square (CM2-25/26) for a table with finite x and z, else nil.
@@ -153,6 +168,12 @@ function Stocking.check(input: LayoutInput, x: number, z: number, sizeId: string
 	end
 	for _, tree in ipairs(input.trees) do
 		if tooClose(x, z, r, tree.x, tree.z, Stocking.radius(tree.sizeId)) then
+			return false, "TooClose"
+		end
+	end
+	-- CM2-DECO3: a tree may not reach into placed decor.
+	for _, box in ipairs(input.decor or {}) do
+		if hitsBox(x, z, r, box) then
 			return false, "TooClose"
 		end
 	end

@@ -552,6 +552,14 @@ companies:setBreakAreaChangedHandler(function(companyId: string, area)
 	end
 end)
 
+-- CM2-DECO3: the plot's Decor folder follows Decor.Place and Decor.PickUp.
+companies:setDecorChangedHandler(function(companyId: string, placements)
+	local plotId = plots:getPlot(companyId)
+	if plotId then
+		WorldService.syncDecor(plotId, placements)
+	end
+end)
+
 -- The stand, lot pad, fence, reserve and parking follow the saved ladder (CM2-G9a): a purchase
 -- by any member of the save, or the Studio test setter, updates the save's plot.
 companies:setProgressionChangedHandler(function(companyId: string, progression)
@@ -1175,6 +1183,7 @@ local function syncPlotWorld(plotId: string, companyId: string, state)
 	WorldService.setNetHint(plotId, type(orders) == "table" and orders.netHint == true) -- CM2-NET1
 	WorldService.syncReceiving(plotId, companies:getReceivingView(companyId))
 	StaffNpcWorld.syncBreakArea(plotId, state.breakArea)
+	WorldService.syncDecor(plotId, state.decorPlacements) -- CM2-DECO3
 end
 
 local function clearPlotVisuals(plotId: string)
@@ -1187,6 +1196,7 @@ local function clearPlotVisuals(plotId: string)
 	WorldService.syncReceiving(plotId, nil)
 	WorldService.setLotSign(plotId, nil)
 	StaffNpcWorld.syncBreakArea(plotId, nil)
+	WorldService.syncDecor(plotId, {}) -- CM2-DECO3
 end
 
 -- A played save mirrors into its plot and marks the player ready. A player joining a live

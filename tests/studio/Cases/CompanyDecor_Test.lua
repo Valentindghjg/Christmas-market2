@@ -163,6 +163,7 @@ return function(t)
 
 	t.test("closed gate sells nothing", function()
 		local service, state = setup(10000)
+		service:setDecorGateForTest(false) -- CM2-DECO3 Amendment 1: in Studio nil means open
 		local response = buy(service, 42, { itemId = GIFT })
 		expect.falsy(response.ok)
 		expect.equal(response.errorCode, "UnknownItem")
@@ -229,6 +230,8 @@ return function(t)
 		service:setDecorGateForTest(true)
 		expect.truthy(service:decorOnSale(GIFT))
 		service:setDecorGateForTest(nil)
+		expect.equal(service._decorGateOverride, nil) -- CM2-DECO3 Amendment 1
+		service:setDecorGateForTest(false)
 		expect.falsy(service:decorOnSale(GIFT))
 		expect.equal(buy(service, 42, { itemId = GIFT }).errorCode, "UnknownItem")
 		expect.equal(state.cash, 10000)

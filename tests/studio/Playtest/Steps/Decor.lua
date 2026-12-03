@@ -2,7 +2,8 @@
 -- Playtest step 91 (full mode): the cash decor shop (CM2-DECO1, docs/plans/CM2-DECO1.md). Installed
 -- by RunPlaytest.execute right after Steps/Events. Drives the real player R through Decor.Buy with
 -- the shop gate forced by `decorGate` (Studio only); prices and the crate cap come from the server.
--- `91 DECOR_SHOP` (needs 03): (a) customers paused, gate cleared: summary `decorShop.items` empty,
+-- `91 DECOR_SHOP` (needs 03): (a) customers paused, gate closed (CM2-DECO3: `decorGate {open = false}`,
+-- since with Enabled true and the art present a cleared gate is open): summary `decorShop.items` empty,
 -- GiftPile `UnknownItem`, cash unchanged. (b) gate open: 9 rows in config order. (c) cash 249:
 -- GiftPile `InsufficientFunds`, cash 249. (d) cash 10000: GiftPile bought (cash 9750, crate +1);
 -- the same request ID is `DuplicateRequest`; Pyramid bought (cash 2250, crate +1). (e) an extra
@@ -76,11 +77,11 @@ return function(ctx: any)
 	local function body(): string
 		-- (a) gate closed: nothing listed, nothing sold.
 		call("pauseCustomers", true)
-		gate({ clear = true })
-		check(#rows() == 0, string.format("summary lists %d decor rows with the gate cleared", #rows()))
+		gate({ open = false }) -- CM2-DECO3: Enabled is true, so a cleared gate with art is open
+		check(#rows() == 0, string.format("summary lists %d decor rows with the gate closed", #rows()))
 		local before = cash()
-		refused(buy({ itemId = GIFT }), "UnknownItem", "buy with the gate cleared")
-		check(cash() == before, "cash moved with the gate cleared")
+		refused(buy({ itemId = GIFT }), "UnknownItem", "buy with the gate closed")
+		check(cash() == before, "cash moved with the gate closed")
 
 		-- (b) gate open: the 9 rows in config order.
 		gate({ open = true })
@@ -123,7 +124,7 @@ return function(ctx: any)
 		check(cash() == 2250, string.format("cash %d after rejoin, expected 2250", cash()))
 		check(crate(GIFT) == giftBefore + 1, "GiftPile crate count lost on rejoin")
 		check(crate(PYRAMID) == pyramidBefore + 1, "Pyramid crate count lost on rejoin")
-		return "gate cleared: 0 rows, UnknownItem; open: 9 rows; $249 refused; GiftPile -$250 once, "
+		return "gate closed: 0 rows, UnknownItem; open: 9 rows; $249 refused; GiftPile -$250 once, "
 			.. "Pyramid -$7500, price refused, kept after rejoin"
 	end
 

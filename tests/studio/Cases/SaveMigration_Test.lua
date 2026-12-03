@@ -369,7 +369,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 26)
+		expect.equal(migrated.schemaVersion, 27)
 		expect.equal(migrated.cash, 777)
 		expect.equal(#migrated.purchases.receipts, 0)
 		expect.equal(next(migrated.purchases.owned), nil)
@@ -388,7 +388,7 @@ return function(t)
 		}
 		local fromV1 = BusinessState.migrate(v1, "personal:42", 42)
 		expect.truthy(fromV1)
-		expect.equal(fromV1.schemaVersion, 26)
+		expect.equal(fromV1.schemaVersion, 27)
 		expect.equal(fromV1.purchases.boosts.CashX2, 0)
 		expect.truthy(BusinessState.validate(fromV1))
 		local broken = BusinessState.new("save:" .. SAVE_ID, 42)
@@ -430,7 +430,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 26)
+		expect.equal(migrated.schemaVersion, 27)
 		for index = 1, 2 do
 			local order = migrated.customerOrders[tostring(index)]
 			expect.equal(order.netStage, "netted")
@@ -520,5 +520,75 @@ return function(t)
 			expect.equal(migrated.onboarding.goalStep, 1)
 			expect.equal(migrated.cash, cash)
 		end
+	end)
+
+	-- CM2-DECO3: schema 27 adds decorPlacements; invalid entries go back into the crate on load.
+	t.test("schema 27 adds decor placements", function()
+		local record = BusinessState.new("save:" .. SAVE_ID, 42)
+		record.schemaVersion = 26
+		record.decorPlacements = nil
+		record.decorInventory = { MarketGiftPile = 3, AdventSnowman = 1 }
+		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
+		expect.equal(reason, nil)
+		expect.truthy(migrated)
+		expect.equal(migrated.schemaVersion, 27)
+		expect.equal(type(migrated.decorPlacements), "table")
+		expect.equal(next(migrated.decorPlacements), nil)
+		expect.equal(migrated.decorInventory.MarketGiftPile, 3)
+		expect.equal(migrated.decorInventory.AdventSnowman, 1)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
+
+	t.test("placements round-trip", function()
+		local record = BusinessState.new("save:" .. SAVE_ID, 42)
+		record.decorPlacements = {
+			{ id = "decor:a_000001", itemId = "MarketGiftPile", x = -30, z = 0, yaw = 0 },
+			{ id = "decor:b_000001", itemId = "AdventSnowman", x = -30, z = 6, yaw = 45 },
+			{ id = "decor:c_000001", itemId = "FrostIgloo", x = -30, z = 20.5, yaw = 270 },
+		}
+		expect.truthy(BusinessState.validate(record))
+		local migrated = BusinessState.migrate(deepCopy(record), "save:" .. SAVE_ID, 42)
+		expect.truthy(migrated)
+		expect.equal(#migrated.decorPlacements, 3)
+		for index, entry in ipairs(record.decorPlacements) do
+			local loaded = migrated.decorPlacements[index]
+			for key, value in pairs(entry) do
+				expect.equal(loaded[key], value)
+			end
+		end
+		local corrupt = deepCopy(record)
+		table.insert(
+			corrupt.decorPlacements,
+			{ id = "decor:d_000001", itemId = "FrostIgloo", x = 1.25, z = 0, yaw = 0 }
+		)
+		local fixed = BusinessState.migrate(corrupt, "save:" .. SAVE_ID, 42)
+		expect.truthy(fixed)
+		expect.equal(#fixed.decorPlacements, 3)
+		expect.equal(fixed.decorInventory.FrostIgloo, 1)
+		expect.truthy(BusinessState.validate(fixed))
+	end)
+
+	t.test("validate rejects bad placements", function()
+		local function withPlacements(list)
+			local record = BusinessState.new("save:" .. SAVE_ID, 42)
+			record.decorPlacements = list
+			return BusinessState.validate(record)
+		end
+		local good = { id = "decor:a_000001", itemId = "MarketGiftPile", x = -30, z = 0, yaw = 0 }
+		expect.truthy(withPlacements({ good }))
+		local many = {}
+		for index = 1, 41 do
+			table.insert(many, { id = "decor:m" .. index, itemId = "MarketGiftPile", x = -30, z = 0, yaw = 0 })
+		end
+		expect.falsy(withPlacements(many))
+		local nan = table.clone(good)
+		nan.x = 0 / 0
+		expect.falsy(withPlacements({ nan }))
+		local turned = table.clone(good)
+		turned.yaw = 30
+		expect.falsy(withPlacements({ turned }))
+		expect.falsy(withPlacements({ good, table.clone(good) }))
+		expect.falsy(withPlacements("none"))
+		expect.falsy(withPlacements({ a = good }))
 	end)
 end

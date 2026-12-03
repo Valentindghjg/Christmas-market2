@@ -665,4 +665,50 @@ return function(t)
 		local missingOk = check({})
 		expect.falsy(missingOk)
 	end)
+
+	-- CM2-DECO3: Decor.Place {itemId, x, z, yaw} and Decor.PickUp {placementId}.
+	t.test("decor actions validate", function()
+		local function check(action: string, payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "decor_request",
+				action = action,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.Actions.DecorPlace, "Decor.Place")
+		expect.equal(Protocol.Actions.DecorPickUp, "Decor.PickUp")
+		local place = Protocol.Actions.DecorPlace
+		expect.truthy(check(place, { itemId = "MarketGiftPile", x = -30, z = 0.5, yaw = 315 }))
+		expect.truthy(check(place, { itemId = "FrostIgloo", x = 200, z = -200, yaw = 0 }))
+		local codes = {
+			{ { itemId = "MarketGiftPile", x = 0, z = 0, yaw = 0, extra = 1 }, "UnexpectedField" },
+			{ { itemId = "MarketGiftPile", x = 0, z = 0 }, "UnexpectedField" },
+			{ { itemId = "Nope", x = 0, z = 0, yaw = 0 }, "UnknownItem" },
+			{ { itemId = 5, x = 0, z = 0, yaw = 0 }, "UnknownItem" },
+			{ { itemId = "MarketGiftPile", x = 0.3, z = 0, yaw = 0 }, "InvalidPlacement" },
+			{ { itemId = "MarketGiftPile", x = 0, z = 0 / 0, yaw = 0 }, "InvalidPlacement" },
+			{ { itemId = "MarketGiftPile", x = 200.5, z = 0, yaw = 0 }, "InvalidPlacement" },
+			{ { itemId = "MarketGiftPile", x = math.huge, z = 0, yaw = 0 }, "InvalidPlacement" },
+			{ { itemId = "MarketGiftPile", x = 0, z = 0, yaw = 30 }, "InvalidPlacement" },
+			{ { itemId = "MarketGiftPile", x = 0, z = 0, yaw = 360 }, "InvalidPlacement" },
+			{ { itemId = "MarketGiftPile", x = 0, z = 0, yaw = -45 }, "InvalidPlacement" },
+			{ { itemId = "MarketGiftPile", x = 0, z = 0, yaw = 45.5 }, "InvalidPlacement" },
+		}
+		for _, case in ipairs(codes) do
+			local ok, code = check(place, case[1])
+			expect.falsy(ok)
+			expect.equal(code, case[2])
+		end
+		local pickUp = Protocol.Actions.DecorPickUp
+		expect.truthy(check(pickUp, { placementId = "decor:decor_request" }))
+		local _, extra = check(pickUp, { placementId = "decor:x", itemId = "MarketGiftPile" })
+		expect.equal(extra, "UnexpectedField")
+		local _, missing = check(pickUp, {})
+		expect.equal(missing, "UnexpectedField")
+		local _, number = check(pickUp, { placementId = 5 })
+		expect.equal(number, "InvalidPlacementId")
+		local _, long = check(pickUp, { placementId = string.rep("a", 97) })
+		expect.equal(long, "InvalidPlacementId")
+	end)
 end

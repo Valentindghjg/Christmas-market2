@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -48,6 +49,7 @@ type Session = {
 	trees: { Stocking.Tree },
 	level: number,
 	breakArea: Stocking.Position?,
+	decor: { Stocking.Box }, -- CM2-DECO3
 	lastPreviewAt: number,
 	inFlight: boolean,
 	closing: boolean,
@@ -226,6 +228,24 @@ local function exit()
 	current.gui:Destroy()
 end
 
+-- CM2-DECO3: the footprint boxes of the placed decor in the plot's Decor folder.
+local function decorBoxes(plot: Model): { Stocking.Box }
+	local boxes: { Stocking.Box } = {}
+	local folder = plot:FindFirstChild("Decor")
+	if folder then
+		for _, model in folder:GetChildren() do
+			local x, z, yaw = model:GetAttribute("LotX"), model:GetAttribute("LotZ"), model:GetAttribute("Yaw")
+			if type(x) == "number" and type(z) == "number" and type(yaw) == "number" then
+				local box = DecorFootprint.box(model:GetAttribute("ItemId"), x, z, yaw)
+				if box then
+					table.insert(boxes, box)
+				end
+			end
+		end
+	end
+	return boxes
+end
+
 -- Preview --------------------------------------------------------------------------------------
 
 local function refreshTrees(current: Session)
@@ -245,6 +265,7 @@ local function refreshTrees(current: Session)
 	-- CM2-25/26: trees may not stand in the staff break area.
 	local areaX, areaZ = current.plot:GetAttribute("BreakAreaX"), current.plot:GetAttribute("BreakAreaZ")
 	current.breakArea = if type(areaX) == "number" and type(areaZ) == "number" then { x = areaX, z = areaZ } else nil
+	current.decor = decorBoxes(current.plot) -- CM2-DECO3
 end
 
 local function nearestTree(current: Session): Model?
@@ -351,8 +372,12 @@ local function render(current: Session)
 			end
 		end
 	elseif available > 0 then
-		local input: Stocking.LayoutInput =
-			{ lotExpansion = current.level, trees = current.trees, breakArea = current.breakArea }
+		local input: Stocking.LayoutInput = {
+			lotExpansion = current.level,
+			trees = current.trees,
+			breakArea = current.breakArea,
+			decor = current.decor, -- CM2-DECO3
+		}
 		local wanted = if current.rowOn then math.min(available, PLACEMENT.RowMax) else 1
 		local positions = Stocking.rowPositions(
 			current.pointer.x,
@@ -768,6 +793,7 @@ local function start(prompt: ProximityPrompt)
 		pointer = pointer,
 		trees = {},
 		level = 0,
+		decor = {}, -- CM2-DECO3
 		breakArea = nil,
 		lastPreviewAt = 0,
 		inFlight = false,
