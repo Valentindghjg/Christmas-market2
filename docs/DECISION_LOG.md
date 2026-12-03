@@ -427,3 +427,12 @@ Rulings of `docs/plans/CM2-GOALPOP.md` (goal banner only when a goal is new; "!"
 
 ## 2026-12-03 — owner: the experience stays on the owner's user account for RC10 and the ad (CM2-GROUPXFER)
 - Owner (base chat, evening, verbatim): „Ok dann lassen wir es erstmal bei mir“. The transfer to the community NugatIndustries (group 140777119) waits until after the ad (from Thu 2026-12-10 09:00 CET); filed as `later` task CM2-GROUPXFER. Nothing changes before the code freeze; GroupId 140777119 for the daily bonus and CM2-COMMBOOST is unaffected (group membership works for a user-owned experience).
+
+## 2026-12-03 — owner: season pass later, rolls and gift dropped, cars in RC10 (CM2-G17, CM2-ROLLS, CM2-V2-GIFT, CM2-TRAFFIC)
+- Owner (~22:15, relayed by the base chat, verbatim): „Ja, also bei 2 passt es, was du gesagt hast. 3, nein, das will ich noch vor Release machen, wir haben genug Zeit dafür. Geschenkknopf machen wir weg. Also die verschenken Funktion“. He answered the base chat's advice: (1) season pass yes, design doc only after the ad, premium track off until he approves; (2) paid rolls drop; (3) cars later; (4) gift right after the ad.
+- Meaning (OWNER DECIDED):
+  1. **CM2-G17 season pass**: approved as a design doc only, after the ad; status `later`. No paid product; the premium track and any Robux product stay off until the owner approves them separately.
+  2. **CM2-ROLLS paid random rolls**: dropped.
+  3. **CM2-TRAFFIC customer cars on the village road**: in RC10 scope, before CM2-50 (Launch order item 1e), so CM2-50's release full run covers it. Behind `GameConfig.Traffic.Enabled` (ships true; false keeps today's 2-s drive exactly). A phone frame-time check is required (RC10 live check (8)); for this task it overrides the 2026-11-25 rule "FPS measurements gate no tick". Freeze rule: not green by Sat 2026-12-05 12:00 CET (risky-work cutoff) means it ships with the switch off and the rest moves after the ad.
+  4. **CM2-V2-GIFT gift button**: dropped; there is no gifting feature.
+- Planner rulings for TRAFFIC (plan Amendment 2, PROVISIONAL): with traffic on, the passers-by Square loop moves north of the car ring (`Passersby.Square.trafficPoints`); Studio budget gate mean server Hz >= 55, min >= 40, send <= 200 kbps, else tick 1/20 once; `Npc.MaxVisitSeconds` 450.

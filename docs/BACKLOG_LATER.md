@@ -79,11 +79,11 @@ Owner requests 2026-11-26 (chat), order in N6. Common rules: the MODEL tasks fol
 32. [ ] **CM2-R4 Strict Luau types for all of `src/shared`** · S · Depends: the Roblox definitions file in CI. Accept: `luau-lsp analyze` passes for all `src/shared` modules in CI.
 33. [ ] **CM2-GAMEPAD Gamepad support** (PRODUCT_SPEC: after launch) · M.
 34–35. CM2-LANG and CM2-XSERVER dropped by the owner 2026-12-03 (DECISION_LOG "drop language switch, tree moving and cross-server"); text in `docs/archive/BACKLOG_DONE_2026-12-03_DROPPED.md`.
-36. [ ] **CM2-G17 Season pass** (design first; not in the launch shop list) · S · Depends: owner approval for any paid feature. A free and a premium track fed by sales and quests. Accept: design doc only; the premium track and Robux products stay disabled (PRODUCT_SPEC) until the owner explicitly approves.
-37. [ ] **CM2-ROLLS Paid random rolls (version 2)** with disclosed odds and `PolicyService` restrictions · L · needs an owner decision at the time.
+36. [ ] **CM2-G17 Season pass** (design first; not in the launch shop list; status `later` since owner 2026-12-03 ~22:15, design doc only after the ad) · S · Depends: after the ad; owner approval for any paid feature. A free and a premium track fed by sales and quests. Accept: design doc only; the premium track and Robux products stay disabled (PRODUCT_SPEC) until the owner explicitly approves.
+37. CM2-ROLLS Paid random rolls dropped by the owner 2026-12-03 ~22:15 (DECISION_LOG "season pass later, rolls and gift dropped, cars in RC10").
 37a. [ ] **CM2-47D1 Confirm gamepass ownership before granting** (optional hardening, low priority; planner 2026-11-28) · L (purchases; `planner-high`) · Depends: CM2-50. Full entry: archive "Archived by CM2-BLIDX".
 37b. [ ] **CM2-LOC13 Add the remaining Roblox auto-translation languages** (owner OK 2026-11-28, "Ja, später") · S (Creator Hub only, docs) · Depends: the launch; run with RELEASE_CHECKLIST B5.5. Full entry with languages, Accept and executor hint: `docs/archive/BACKLOG_DONE_2026-11-28.md` ("37b, 37c, 37d").
-37c. [ ] **CM2-TRAFFIC Customer cars drive the village road; ambient traffic** (deferred by the owner 2026-11-28 ~15:10; needs the owner's OK to schedule, hasseln never picks it before) · L · plan `docs/plans/CM2-TRAFFIC.md`. Full entry: archive ("37b, 37c, 37d").
+37c. CM2-TRAFFIC moved to RC10 Launch order item 1e (owner 2026-12-03 ~22:15); entry in `docs/CLAUDE_BACKLOG.md`. Old text: (deferred by the owner 2026-11-28 ~15:10) · L · plan `docs/plans/CM2-TRAFFIC.md`. Full entry: archive ("37b, 37c, 37d").
 37d. [ ] **CM2-NPCSNAP Customer snaps at the queue corner** (planner 2026-11-28, RC4 step-37 flake; after launch, low priority) · L (cause unknown; `planner-high`) · Depends: CM2-RC4. Evidence, candidates and Accept (a)-(d): archive ("37b, 37c, 37d").
 
 **Unapproved owner ideas** (recorded only; no tier, no order; hasseln never picks them; each needs the owner's explicit OK, then the planner files a task)
@@ -94,7 +94,7 @@ Owner requests 2026-11-26 (chat), order in N6. Common rules: the MODEL tasks fol
 39. [ ] **CM2-V2-PDC Premium decor works** · L + MODEL · Depends: CM2-32/33a. Full entry: archive.
 40. CM2-V2-MOVE dropped by the owner 2026-12-03 (same DECISION_LOG entry); text in `docs/archive/BACKLOG_DONE_2026-12-03_DROPPED.md`.
 41–43. CM2-V2-ORD, V2-SNOW, V2-HIDE moved to launch item 0c and done (2026-11-28).
-44. [ ] **CM2-V2-GIFT Gift button in the shop** · L (Robux, other player; the owner creates gift products) · Depends: CM2-46. Full entry: archive.
+44. CM2-V2-GIFT Gift button dropped by the owner 2026-12-03 ~22:15 (same DECISION_LOG entry); no gifting feature.
 45. [ ] **CM2-V2-QSKIP Skip a quest for 5 Robux** · M (Robux) · Depends: CM2-G11. Full entry: archive.
 
 ## Open tasks that start after CM2-RC9, from launch items 0d, 0e, 0f, 0i and Gate B (moved whole)
