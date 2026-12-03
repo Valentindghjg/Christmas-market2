@@ -1057,4 +1057,41 @@ return function(t)
 		end
 		expect.truthy(left)
 	end)
+
+	-- CM2-TRAFFIC: the world reports whether the visit car is parked yet.
+	t.test("a customer walks in only once its car is parked", function()
+		local h = harness()
+		addCompany(h, A, PLOT_1, 1)
+		local parked = false
+		function h.world:carParked(_visitId)
+			return parked
+		end
+		local visitId = spawn(h, A, 8)
+		run(h, Npc.CarArriveSeconds)
+		expect.equal(stateOf(h, visitId), "Arriving")
+		run(h, 10 - Npc.CarArriveSeconds)
+		expect.equal(stateOf(h, visitId), "Arriving")
+		parked = true
+		run(h, 0.2)
+		expect.equal(stateOf(h, visitId), "WalkingIn")
+	end)
+
+	t.test("the arrival cap force-parks the car", function()
+		local h = harness()
+		addCompany(h, A, PLOT_1, 1)
+		local forced = 0
+		function h.world:carParked(_visitId)
+			return false
+		end
+		function h.world:forceParkCar(_plotId, _visitId)
+			forced += 1
+		end
+		local visitId = spawn(h, A, 8)
+		run(h, Npc.CarArriveCapSeconds - 0.2)
+		expect.equal(stateOf(h, visitId), "Arriving")
+		run(h, 0.2)
+		expect.equal(stateOf(h, visitId), "WalkingIn")
+		run(h, 1)
+		expect.equal(forced, 1)
+	end)
 end

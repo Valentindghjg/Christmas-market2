@@ -213,10 +213,13 @@ return function(t)
 					+ patience
 					+ Npc.CashierCheckoutSeconds
 		)
-		-- CM2-N2, CM2-BROWSE: the visit cap outlasts the longest regular visit (403.5 <= 420).
+		-- CM2-N2, CM2-BROWSE: the visit cap outlasts the longest regular visit; CM2-TRAFFIC: Arriving lasts
+		-- up to CarArriveCapSeconds (431 <= 450).
+		expect.truthy(Npc.CarArriveCapSeconds >= Npc.CarArriveSeconds)
+		expect.truthy(GameConfig.Traffic.LoadSpawnSeconds > 0) -- CM2-TRAFFIC Amendment 3
 		expect.truthy(
 			Npc.MaxVisitSeconds
-				>= Npc.CarArriveSeconds
+				>= Npc.CarArriveCapSeconds
 					+ 4 * Npc.LegTimeoutSeconds
 					+ Npc.BrowseMaxSeconds
 					+ Npc.PickUpSeconds

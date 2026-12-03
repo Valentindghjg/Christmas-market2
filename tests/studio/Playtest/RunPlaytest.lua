@@ -83,7 +83,7 @@ do
 end
 
 function RunPlaytest.hookTimeout(command: string): number
-	if command == "npcLoadTest" then
+	if command == "npcLoadTest" or command == "trafficLoad" then -- CM2-TRAFFIC A4: 60 s load + 120 s drain
 		return 400
 	end
 	if QUICK_HOOK_COMMANDS[command] == true then

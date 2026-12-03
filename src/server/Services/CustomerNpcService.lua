@@ -796,8 +796,34 @@ local function timedOut(visit, now: number): boolean
 	return elapsed(now, visit.enteredAt, Fsm[visit.state].timeout)
 end
 
+-- CM2-TRAFFIC: an optional world call; a missing method or an error counts as parked, never warns.
+function CustomerNpcService:_carParked(visit): boolean
+	local world = self._worldAdapter
+	local fn = if type(world) == "table" then world.carParked else nil
+	if type(fn) ~= "function" then
+		return true
+	end
+	local ok, result = pcall(fn, world, visit.id)
+	if not ok then
+		return true
+	end
+	return result ~= false
+end
+
+-- CM2-TRAFFIC: the customer gets out once the car is parked; at CarArriveCapSeconds the car is
+-- force-parked (optional world call) and the customer walks in anyway.
 function STEP.Arriving(self, visit, now: number)
-	if timedOut(visit, now) then
+	if not timedOut(visit, now) then
+		return
+	end
+	if self:_carParked(visit) then
+		self:_enter(visit, Fsm.Arriving.onTimeout)
+	elseif elapsed(now, visit.enteredAt, Npc.CarArriveCapSeconds) then
+		local world = self._worldAdapter
+		local forcePark = if type(world) == "table" then world.forceParkCar else nil
+		if type(forcePark) == "function" then
+			pcall(forcePark, world, visit.plotId, visit.id)
+		end
 		self:_enter(visit, Fsm.Arriving.onTimeout)
 	end
 end

@@ -344,6 +344,9 @@ GameConfig.Passersby = {
 	Square = { -- closed loop
 		y = 0.35,
 		points = { { x = 214, z = 28 }, { x = 256, z = 28 }, { x = 256, z = -28 }, { x = 214, z = -28 } },
+		-- CM2-TRAFFIC Amendment 2: `points` crosses the car ring at (214, 0) and (256, 0); this loop runs
+		-- north of it and is used while GameConfig.Traffic.Enabled.
+		trafficPoints = { { x = 212, z = 27 }, { x = 258, z = 27 }, { x = 258, z = 31 }, { x = 212, z = 31 } },
 	},
 	Order = { "Square", "N2", "S3", "N4", "S1", "N3", "S2", "N1", "S4" },
 }
@@ -962,6 +965,7 @@ GameConfig.Customers = {
 		CounterClearance = 1.5, -- keeps queue slot 1 (z 19.5) outside the counter box (maxZ 17.5)
 		CornerRadius = 1, -- intermediate waypoints advance within this radius (Fix round 1)
 		CarArriveSeconds = 2.5,
+		CarArriveCapSeconds = 30, -- CM2-TRAFFIC: the longest Arriving (the car is force-parked then)
 		LegTimeoutSeconds = 20,
 		BrowseStopsMin = 2, -- PROVISIONAL (CM2-BROWSE, owner Addendum 2 ruling 4)
 		BrowseStopsMax = 4, -- PROVISIONAL (CM2-BROWSE, owner Addendum 2 ruling 4)
@@ -977,7 +981,8 @@ GameConfig.Customers = {
 		CheckoutMinIntervalSeconds = 0.25, -- per-player checkout prompt interval (CM2-N2)
 		WaitAtCarExtraSeconds = 10,
 		DepartSeconds = 2.5,
-		MaxVisitSeconds = 420, -- >= 2.5 + 4 x 20 + 70 + 1 + 117 + 3 + 120 + 10 = 403.5 (CM2-BROWSE)
+		-- >= 30 + 4 x 20 + 70 + 1 + 117 + 3 + 120 + 10 = 431 (CM2-BROWSE; CM2-TRAFFIC: Arriving up to CarArriveCapSeconds)
+		MaxVisitSeconds = 450,
 		-- >= 70 + 2 x 20 + 1 + 117 + 3 = 231: held from the browse start, HQ 4 patience (CM2-G9a, CM2-BROWSE)
 		ReservationSeconds = 235,
 		ThanksSeconds = 3, -- the "Thanks so much!" text is OBSERVED
@@ -1017,6 +1022,46 @@ GameConfig.Customers = {
 			Structure = "LotStructure", -- stand, counter and receiving bays (Fix round 1)
 		},
 	},
+}
+
+-- Road traffic (CM2-TRAFFIC, docs/plans/CM2-TRAFFIC.md; shared/TrafficPath.lua, TrafficSim.lua): customer
+-- cars drive the village road into their space and back out; ambient cars drive the loop.
+-- Behaviour OWNER DECIDED 2026-11-28 (d); values PROVISIONAL. Enabled = false gives the old 2-s drive.
+GameConfig.Traffic = {
+	Enabled = true,
+	SpawnX = -480, -- loop start (E lane) and end (W lane)
+	QueueRoom = 75, -- spawn queue behind SpawnX
+	LaneZ = 5, -- keep right: eastbound z +5, westbound z -5
+	RingJoinX = 190,
+	RingCenterX = 235, -- round the village tree
+	RingRadius = 21,
+	CruiseSpeed = 45,
+	RingSpeed = 20,
+	TurnSpeed = 15,
+	ParkSpeed = 8,
+	ReverseSpeed = 8,
+	Accel = 20,
+	Decel = 30,
+	CarLength = 9,
+	CarHalfWidth = 2.5,
+	Gap = 4,
+	Lookahead = 80,
+	RightTurnRadius = 10,
+	LeftTurnRadius = 20,
+	StraightDepth = 60, -- lot depth where a leg's arc ends and its straight starts
+	CrossWindow = 70,
+	MergeWindow = 60,
+	GrantTimeoutSeconds = 10,
+	ExitWaitCapSeconds = 30, -- CM2-TRAFFIC Amendment 4: longest WaitExit in total (a queued wait restarts GrantTimeout)
+	StuckSeconds = 15,
+	MaxMovingCars = 28,
+	AmbientCount = 4,
+	AmbientSpawnSeconds = 8,
+	AmbientHeadroom = 8,
+	TickSeconds = 1 / 30,
+	SampleStep = 1,
+	-- CM2-TRAFFIC Amendment 3 (PROVISIONAL): one load arrival per this many seconds (busy test, trafficLoad).
+	LoadSpawnSeconds = 3.3,
 }
 
 -- Lot appeal (CM2-35a, docs/plans/CM2-35a.md; shared/Appeal.lua): builds only while the save is loaded.

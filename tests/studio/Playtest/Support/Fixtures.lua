@@ -282,6 +282,8 @@ return function(ctx: any)
 		call("shopPasses", { userId = R.userId, passes = {} })
 		-- CM2-STORM: no snowstorm doubles sale cash in a full run; the soak runs inside one.
 		call("stormNow", { mode = if soak then "start" else "calm" })
+		-- CM2-TRAFFIC Amendment 4: every step but 101 runs the traffic-off path (the old 2-s drive).
+		call("trafficEnable", { enabled = false })
 		local staffReset = if soak then "skipped" else resetPlayerStaff()
 		-- CM2-G12a: every run starts in the morning; call() checks each response is ok.
 		call("setDay", { userId = R.userId, elapsed = 0 })

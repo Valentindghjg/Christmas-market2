@@ -90,6 +90,28 @@ function VehicleWorld.truck(parent: Instance, pose: CFrame, ctx: Ctx): Model
 	return model
 end
 
+-- CM2-TRAFFIC: a car moves by its root CFrame alone. The PrimaryPart stays anchored; every other
+-- part is unanchored, massless and welded to it ("CarWeld"); the model streams atomically.
+function VehicleWorld.rig(model: Model)
+	local root = model.PrimaryPart
+	if root == nil then
+		return
+	end
+	root.Anchored = true
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant ~= root then
+			descendant.Anchored = false
+			descendant.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Name = "CarWeld"
+			weld.Part0 = root
+			weld.Part1 = descendant
+			weld.Parent = descendant
+		end
+	end
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+end
+
 local function primitiveCar(parent: Instance, name: string, pose: CFrame, color: Color3, ctx: Ctx): Model
 	local model = Instance.new("Model")
 	model.Name = name
@@ -129,6 +151,7 @@ local function primitiveCar(parent: Instance, name: string, pose: CFrame, color:
 	model.PrimaryPart = body
 	body.PivotOffset = CFrame.new(0, -1.6, 0)
 	model:PivotTo(pose)
+	VehicleWorld.rig(model)
 	model.Parent = parent
 	return model
 end
@@ -160,6 +183,7 @@ function VehicleWorld.car(parent: Instance, name: string, pose: CFrame, n: numbe
 		ctx.reportMissing(path .. "/Paint", "InvalidArtAsset")
 	end
 	model:PivotTo(pose)
+	VehicleWorld.rig(model)
 	model.Parent = parent
 	mark(model, "Car", "Art", path)
 	return model

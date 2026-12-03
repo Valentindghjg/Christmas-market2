@@ -10,6 +10,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local LotArt = require(Shared:WaitForChild("LotArt"))
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
+local TrafficPath = require(Shared:WaitForChild("TrafficPath")) -- CM2-TRAFFIC
 local TreeArt = require(Shared:WaitForChild("TreeArt"))
 local TreeHeight = require(Shared:WaitForChild("TreeHeight"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -21,6 +22,7 @@ local LotGateWorld = require(script.Parent:WaitForChild("LotGateWorld"))
 local MapWorld = require(script.Parent:WaitForChild("MapWorld"))
 local NettingWorld = require(script.Parent:WaitForChild("NettingWorld"))
 local ParkingWorld = require(script.Parent:WaitForChild("ParkingWorld"))
+local TrafficService = require(script.Parent:WaitForChild("TrafficService")) -- CM2-TRAFFIC
 local VehicleWorld = require(script.Parent:WaitForChild("VehicleWorld"))
 
 local WorldService = {}
@@ -30,7 +32,7 @@ local BAY_X = 35
 local BAY_FIRST_DEPTH = -22
 local BAY_DEPTH_STEP = 6
 local TRUCK_X = 46
-local TRUCK_START_DEPTH = 66
+local TRUCK_START_DEPTH = 58 -- CM2-TRAFFIC: truck depth 51.5..64.5, off the near lane (67.5..72.5) and every leg
 local MAX_BUNDLES = 9
 local STRUCTURE_GROUP = GameConfig.Customers.Npc.CollisionGroups.Structure
 
@@ -40,6 +42,7 @@ local checkoutHandler: ((Player, string) -> ())? = nil
 -- The netting machine prompt's handlers (CM2-NET1): main.server validates plot and reach.
 local nettingHandlers: { [string]: (Player, string) -> () } = {}
 
+-- The old 2-s drive between the road and the pad; only while GameConfig.Traffic.Enabled is false.
 local CAR_DRIVE_SECONDS = 2
 
 local function part(
@@ -1177,6 +1180,41 @@ local function parkedAt(plot: Model, space: number): CFrame
 		* CFrame.Angles(0, VehicleArt.carYaw(plotFacing(plot)), 0)
 end
 
+-- CM2-TRAFFIC: road traffic runs while GameConfig.Traffic.Enabled (else the old 2-s drive).
+local function trafficOn(): boolean
+	return GameConfig.Traffic.Enabled == true
+end
+
+-- The plot as TrafficPath sees it.
+local function trafficPlot(plot: Model): TrafficPath.Plot
+	local center = (plot.PrimaryPart :: BasePart).Position
+	return {
+		id = plot.Name,
+		cx = center.X,
+		cz = center.Z,
+		facing = plotFacing(plot),
+		padY = lotTop(plot) + VehicleArt.PARKING_RISE,
+	}
+end
+
+-- Where a customer car appears: the loop start (west end of the approach road, east lane).
+local function trafficSpawn(): CFrame
+	local first = TrafficPath.loop().samples[1]
+	local at = Vector3.new(first.x, first.y, first.z)
+	return CFrame.lookAt(at, at + Vector3.new(first.lookX, 0, first.lookZ))
+end
+
+-- Starts road traffic under the world folder (after build()); no-op while Traffic.Enabled is false.
+function WorldService.startTraffic()
+	local world = workspace:FindFirstChild("ChristmasMarketWorld")
+	if world == nil then
+		return
+	end
+	TrafficService.start(world, function(parent: Instance, name: string, pose: CFrame, n: number): Model
+		return VehicleWorld.car(parent, name, pose, n, VEHICLE_CTX)
+	end)
+end
+
 -- The "#n HERE" billboard and the LoadOrder prompt of an order car; added only when missing,
 -- so an adopted visit car (CM2-N1) is decorated once.
 local function decorateCar(carModel: Model, orderNumber: number, callbacks)
@@ -1268,6 +1306,13 @@ local function attachRoofTree(carModel: Model, artRoot: Instance?)
 	end
 	settleOnRoof(roof, top.Y)
 	weldToCar(roof, carModel)
+	-- CM2-TRAFFIC: the roof tree rides on the car's root CFrame like the car's own parts.
+	for _, descendant in roof:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = false
+			descendant.Massless = true
+		end
+	end
 end
 
 -- CM2-NET4: the electric machine's trees: a squeezed RackTree_<n> (no prompt) on each input slot and
@@ -1378,10 +1423,14 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 						warn(string.format("[ART] RoofBuildFailed %s #%d: %s", plotId, orderNumber, tostring(roofErr)))
 					end
 				end
-				local parked = child:GetPivot()
-				drive(child, parked, roadEntry(parked), CAR_DRIVE_SECONDS, function()
-					child:Destroy()
-				end)
+				if trafficOn() then
+					TrafficService.depart(child)
+				else
+					local parked = child:GetPivot()
+					drive(child, parked, roadEntry(parked), CAR_DRIVE_SECONDS, function()
+						child:Destroy()
+					end)
+				end
 			else
 				child:Destroy()
 			end
@@ -1398,12 +1447,18 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 			decorateCar(carModel, orderNumber, callbacks)
 		elseif not carModel then
 			local parked = parkedAt(plot, order.parkingSpace)
-			local newCar = VehicleWorld.car(folder, carName, roadEntry(parked), orderNumber, VEHICLE_CTX)
+			local start = if trafficOn() then parked else roadEntry(parked)
+			local newCar = VehicleWorld.car(folder, carName, start, orderNumber, VEHICLE_CTX)
 			newCar:SetAttribute("OrderNumber", orderNumber)
 			newCar:SetAttribute("TreeSpeciesId", order.speciesId)
 			newCar:SetAttribute("TreeSizeId", order.sizeId)
 			decorateCar(newCar, orderNumber, callbacks)
-			drive(newCar, roadEntry(parked), parked, CAR_DRIVE_SECONDS)
+			if trafficOn() then
+				-- CM2-TRAFFIC: an order car without a visit car is built on its pad (no drive).
+				TrafficService.parked(newCar, trafficPlot(plot), order.parkingSpace)
+			else
+				drive(newCar, roadEntry(parked), parked, CAR_DRIVE_SECONDS)
+			end
 		end
 
 		local treeName = "PickupTree_" .. orderNumber
@@ -1818,16 +1873,41 @@ local function ordersFolder(plot: Model): Folder
 	return folder :: Folder
 end
 
--- A walking customer's car `VisitCar_<seq>` drives onto parking space `space`.
+-- A walking customer's car `VisitCar_<seq>` drives onto parking space `space`: with traffic on
+-- from the west end of the road (refused: placed on the pad at once), else the old 2-s drive.
 function WorldService.spawnVisitCar(plotId: string, seq: number, space: number): Model?
 	local plot = findPlot(plotId)
 	if not plot then
 		return nil
 	end
 	local parked = parkedAt(plot, space)
+	if trafficOn() then
+		local visitCar = VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, trafficSpawn(), seq, VEHICLE_CTX)
+		local where = trafficPlot(plot)
+		if not TrafficService.arrive(visitCar, where, space) then
+			visitCar:PivotTo(parked)
+			TrafficService.parked(visitCar, where, space)
+		end
+		return visitCar
+	end
 	local visitCar = VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, roadEntry(parked), seq, VEHICLE_CTX)
 	drive(visitCar, roadEntry(parked), parked, CAR_DRIVE_SECONDS)
 	return visitCar
+end
+
+-- CM2-TRAFFIC: true once the visit car stands on its pad (traffic off or an unknown car: true).
+function WorldService.visitCarParked(visitCar: Model): boolean
+	if not trafficOn() then
+		return true
+	end
+	return TrafficService.isParked(visitCar)
+end
+
+-- CM2-TRAFFIC: puts a visit car that is still driving in on its pad at once.
+function WorldService.forceParkVisitCar(visitCar: Model)
+	if trafficOn() then
+		TrafficService.forcePark(visitCar)
+	end
 end
 
 -- At the sale the visit car becomes the order's car; syncCustomerOrders then decorates it
@@ -1846,6 +1926,10 @@ function WorldService.dismissVisitCar(visitCar: Model)
 		return
 	end
 	visitCar.Name = "LeavingCar"
+	if trafficOn() then
+		TrafficService.depart(visitCar)
+		return
+	end
 	local parked = visitCar:GetPivot()
 	drive(visitCar, parked, roadEntry(parked), CAR_DRIVE_SECONDS, function()
 		visitCar:Destroy()

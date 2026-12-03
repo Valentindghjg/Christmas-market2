@@ -111,6 +111,8 @@ NpcAvatar.registerCollisionGroups()
 -- Static template figures of the client-side passers-by (CM2-PEDS): built once, no logic.
 PassersbyTemplates.build()
 WorldService.build()
+-- Customer and ambient cars on the village road (CM2-TRAFFIC); no-op while Traffic.Enabled is false.
+WorldService.startTraffic()
 
 -- Visible staff (CM2-25/26): the Cashier serves the counter, the Lot Worker loads cars and
 -- restocks; both rest at the break area. No wages.

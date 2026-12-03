@@ -1123,6 +1123,173 @@ function StudioTestService.install(context)
 		return false
 	end
 
+	-- CM2-TRAFFIC: road traffic. The services load on first use (the headless runner never calls these).
+	local function trafficModules(): (any, any)
+		local services = script.Parent
+		return require(services:WaitForChild("TrafficService")) :: any,
+			require(services:WaitForChild("WorldService")) :: any
+	end
+
+	-- CM2-TRAFFIC Amendment 4: the shipped switch, read once at install (server start).
+	local shippedTraffic = GameConfig.Traffic.Enabled == true
+
+	-- Turns road traffic on or off for this server (sets Traffic.Enabled, then TrafficService.setEnabled);
+	-- `shipped` is the value the server started with.
+	function commands.trafficEnable(arg)
+		if type(arg) ~= "table" or type(arg.enabled) ~= "boolean" then
+			return failure("BadArgument")
+		end
+		local traffic = trafficModules()
+		GameConfig.Traffic.Enabled = arg.enabled
+		local enabled = traffic.setEnabled(arg.enabled) and arg.enabled
+		if not enabled then
+			GameConfig.Traffic.Enabled = false
+		end
+		return success({ enabled = enabled, shipped = shippedTraffic })
+	end
+
+	-- "road" (customer cars from the west end) or "direct" (from just before the turn).
+	function commands.trafficMode(arg)
+		if type(arg) ~= "table" or (arg.mode ~= "road" and arg.mode ~= "direct") then
+			return failure("BadArgument")
+		end
+		if GameConfig.Traffic.Enabled ~= true then
+			return success({ disabled = true })
+		end
+		local traffic = trafficModules()
+		traffic.setMode(arg.mode)
+		return success({ mode = arg.mode })
+	end
+
+	function commands.trafficSnapshot()
+		if GameConfig.Traffic.Enabled ~= true then
+			return success({ disabled = true })
+		end
+		local traffic = trafficModules()
+		return success({ cars = traffic.snapshot(), stats = traffic.stats() })
+	end
+
+	-- One visit car every Traffic.LoadSpawnSeconds, plots round-robin, on the plot's lowest free space
+	-- (seq 900000 + n), dismissed 20 s after it parks (CM2-TRAFFIC Amendment 3); Heartbeat Hz and Stats.DataSendKbps in 5-s windows. Then up to 120 s for the cars to
+	-- leave (same 20-s rule, Amendment 4), the rest is destroyed.
+	local DISMISS_AFTER_SECONDS = 20
+	local DRAIN_SECONDS = 120 -- Amendment 4
+	function commands.trafficLoad(arg)
+		local seconds = 60
+		if type(arg) == "table" and type(arg.seconds) == "number" and arg.seconds == arg.seconds then
+			seconds = math.clamp(math.floor(arg.seconds), 10, 120)
+		end
+		if GameConfig.Traffic.Enabled ~= true then
+			return success({ disabled = true })
+		end
+		if npc:count() > 0 then
+			return failure("Busy")
+		end
+		local traffic, world = trafficModules()
+		local before = traffic.stats()
+		local fallbacksBefore = before.fallbacks
+		local logBefore = #(before.fallbackLog or {})
+		type Entry = { car: Model, parkedAt: number?, dismissed: boolean }
+		local cars: { Entry } = {}
+		local spawned, n, maxMoving = 0, 0, 0
+		local frames = 0
+		local connection = RunService.Heartbeat:Connect(function()
+			frames += 1
+		end)
+		local minHz, hzSum, kbpsSum, windows = math.huge, 0, 0, 0
+		local started = os.clock()
+		local windowStart, windowFrames = started, 0
+		local nextSpawn = started
+		local turn = 0
+		local function service(now: number)
+			for _, entry in cars do
+				if not entry.dismissed and entry.car.Parent ~= nil then
+					if entry.parkedAt == nil and world.visitCarParked(entry.car) then
+						entry.parkedAt = now
+					end
+					if entry.parkedAt ~= nil and now - (entry.parkedAt :: number) >= DISMISS_AFTER_SECONDS then
+						entry.dismissed = true
+						world.dismissVisitCar(entry.car)
+					end
+				end
+			end
+			maxMoving = math.max(maxMoving, traffic.stats().moving)
+		end
+		local ok, err = pcall(function()
+			while os.clock() - started < seconds do
+				local now = os.clock()
+				if now >= nextSpawn then
+					-- Amendment 3: one car per LoadSpawnSeconds, plots round-robin; a full plot skips its turn.
+					nextSpawn += GameConfig.Traffic.LoadSpawnSeconds
+					turn += 1
+					local plotIds = GameConfig.PersonalPlotIds
+					local plotId = plotIds[(turn - 1) % #plotIds + 1]
+					for space = 1, GameConfig.Customers.Npc.MaxPerPlot do
+						if traffic.padFree(plotId, space) then
+							n += 1
+							local car = world.spawnVisitCar(plotId, 900000 + n, space)
+							if car ~= nil then
+								spawned += 1
+								table.insert(cars, { car = car, parkedAt = nil, dismissed = false })
+							end
+							break
+						end
+					end
+				end
+				service(now)
+				if now - windowStart >= 5 then
+					local hz = (frames - windowFrames) / (now - windowStart)
+					minHz = math.min(minHz, hz)
+					hzSum += hz
+					kbpsSum += stat("DataSendKbps")
+					windows += 1
+					windowStart, windowFrames = now, frames
+				end
+				task.wait(0.25)
+			end
+			local deadline = os.clock() + DRAIN_SECONDS
+			while os.clock() < deadline do
+				local alive = false
+				for _, entry in cars do
+					if entry.car.Parent ~= nil then
+						alive = true
+					end
+				end
+				if not alive then
+					break
+				end
+				service(os.clock())
+				task.wait(0.25)
+			end
+		end)
+		connection:Disconnect()
+		local left = 0
+		for _, entry in cars do
+			if entry.car.Parent ~= nil then
+				left += 1
+				entry.car:Destroy()
+			end
+		end
+		if not ok then
+			error(err, 0)
+		end
+		local after = traffic.stats()
+		local fallbackLog = {}
+		for index = logBefore + 1, #(after.fallbackLog or {}) do
+			table.insert(fallbackLog, after.fallbackLog[index])
+		end
+		return success({
+			spawned = spawned,
+			maxMoving = maxMoving,
+			fallbacks = after.fallbacks - fallbacksBefore,
+			fallbackLog = fallbackLog,
+			minHz = if windows > 0 then minHz else 0,
+			meanHz = if windows > 0 then hzSum / windows else 0,
+			meanSendKbps = if windows > 0 then kbpsSum / windows else 0,
+			left = left,
+		})
+	end
+
 	function commands.npcRouteProbe(arg)
 		local plotIds: { string }
 		if arg == nil then

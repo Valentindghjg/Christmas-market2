@@ -73,7 +73,9 @@ function Passersby.paths(): { Path }
 		end
 	end
 	local points: { Point } = {}
-	for _, p in ipairs(cfg.Square.points) do
+	-- CM2-TRAFFIC Amendment 2: with road traffic on, the square loop stays north of the car ring.
+	local corners = if GameConfig.Traffic.Enabled then cfg.Square.trafficPoints else cfg.Square.points
+	for _, p in ipairs(corners) do
 		table.insert(points, { x = p.x, z = p.z })
 	end
 	table.insert(list, { id = "Square", points = points, loop = true, y = cfg.Square.y })

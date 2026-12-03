@@ -92,6 +92,26 @@ function CustomerNpcWorld:spawnCar(plotId: string, visitId: string, space: numbe
 	return true
 end
 
+-- CM2-TRAFFIC: true once the visit car stands on its pad (traffic off, no car or a removed car: true).
+function CustomerNpcWorld:carParked(visitId: string): boolean
+	if GameConfig.Traffic.Enabled ~= true then
+		return true
+	end
+	local visitCar = self._cars[visitId]
+	if visitCar == nil or visitCar.Parent == nil then
+		return true
+	end
+	return WorldService.visitCarParked(visitCar)
+end
+
+-- CM2-TRAFFIC: the arrival cap ran out; the visit car is put on its pad at once.
+function CustomerNpcWorld:forceParkCar(_plotId: string, visitId: string)
+	local visitCar = self._cars[visitId]
+	if visitCar ~= nil and visitCar.Parent ~= nil then
+		WorldService.forceParkVisitCar(visitCar)
+	end
+end
+
 function CustomerNpcWorld:adoptCar(_plotId: string, visitId: string, orderNumber: number)
 	local visitCar = self._cars[visitId]
 	if visitCar then

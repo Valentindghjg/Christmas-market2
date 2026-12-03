@@ -101,7 +101,8 @@ return function(t)
 		local square = byId("Square")
 		expect.equal(square.loop, true)
 		expect.equal(square.y, Config.Square.y)
-		expect.equal(Passersby.length(square), 196)
+		-- CM2-TRAFFIC Amendment 2: the square loop by the traffic switch.
+		expect.equal(Passersby.length(square), if GameConfig.Traffic.Enabled then 100 else 196)
 		expect.equal(Passersby.length(byId("S2")), 31)
 	end)
 
@@ -166,12 +167,14 @@ return function(t)
 
 	t.test("loop wraps and heading", function()
 		local path = byId("Square")
-		local walker = { pathId = "Square", distance = 190, direction = 1, pause = 0 }
+		-- CM2-TRAFFIC Amendment 2: traffic on walks the 100-stud loop north of the car ring.
+		local traffic = GameConfig.Traffic.Enabled
+		local walker = { pathId = "Square", distance = if traffic then 94 else 190, direction = 1, pause = 0 }
 		Passersby.step(walker, path, 2)
 		expect.equal(walker.distance, 6)
 		local x, z, hx, hz, walking = Passersby.pose(walker, path)
-		expect.equal(x, 220)
-		expect.equal(z, 28)
+		expect.equal(x, if traffic then 218 else 220)
+		expect.equal(z, if traffic then 27 else 28)
 		expect.equal(hx, 1)
 		expect.equal(hz, 0)
 		expect.equal(walking, true)
