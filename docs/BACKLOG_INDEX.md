@@ -18,17 +18,17 @@ Updated: 2026-12-03 (planner: owner decision 2026-12-03 (DECISION_LOG "the Layou
 | 11 | CM2-UI | M | readings | UIP, UI3 | PC-14 | 22a Final UI redesign |
 | 12 | CM2-VIBE4 | plans | readings | UIP | PC-14 | Full UI redesign (merged; Studio and tablet readings) |
 | 13 | CM2-ARTREF | MODEL | pc | PC-1 | PC-1 | Look check of the art against the reference screenshots |
-| 14 | CM2-35a | L | ready | CM2-N2 (RC8 hold lifted 2026-12-02) | — | 26a Lot appeal and server sales stats (plan `docs/plans/CM2-35a.md`; next free schema number, 29 on; Gate C) |
-| 15 | CM2-35b | M | deps | 35a, LMTABS | — | 26b Analytics tab (fills the LMTABS tile) |
-| 16 | CM2-35c | L | deps | 35a, 35b, DECO3 (done) | — | 26c Decor appeal, sightseers and tips |
-| 17 | CM2-32/33a | L | ready | DECO3, COCOA1 (both done); lane 2 after SHOPVIS | — | 27 Layout tile back (key L) and layout mode: move, turn, put away decor and the Cocoa Machine; `Decor.Move`, no schema bump (owner 2026-12-03; lane 2, before G9c; in RC10 if done by the freeze) |
-| 18 | CM2-G9c | L | ready | G9a, G9b | — | 27a Lot Manager at the HQ computer |
-| 19 | CM2-G9d | L | ready | G9a, G9b | — | 27b HQ unlock content (+ MODEL) |
-| 20 | CM2-32/33b | L | deps | 32/33a, G9c, G9d, STAFF2 (schema 30, or 31 if STAFF2 takes 30) | — | 27c Free HQ move in layout mode: checkout, queue, cashier post and HQ computer move with it (lane 1; freeze risk HIGH, expected after the ad; not started after Sat 2026-12-05 12:00 CET) |
-| 21 | CM2-28 | M | deps | CM2-35a, CM2-35c | — | 29 Balance pass and anti-exploit economy tests |
-| 22 | CM2-50 | S | deps | all before | — | 31 Final integration and regression |
-| 23 | CM2-RC10 | S | deps | ONB6WIN; time: starts at the code freeze Sun 2026-12-06 ~12:00 CET ahead of any row | — | Release before the ad (replaces RC8 publish and RC9; publish by ~17:00 CET; PC entry with live checks) |
-| 24 | CM2-BREAKART2 | MODEL | ready | RC10 (after the release; no blocker) | — | 4th seat (stool or log) at RestPoints[4] in `Props/BreakCampfire` so the Netter sits |
+| 14 | CM2-35b | M | deps | 35a, LMTABS | — | 26b Analytics tab (fills the LMTABS tile) |
+| 15 | CM2-35c | L | deps | 35a, 35b, DECO3 (done) | — | 26c Decor appeal, sightseers and tips |
+| 16 | CM2-32/33a | L | ready | DECO3, COCOA1 (both done); lane 2 after SHOPVIS | — | 27 Layout tile back (key L) and layout mode: move, turn, put away decor and the Cocoa Machine; `Decor.Move`, no schema bump (owner 2026-12-03; lane 2, before G9c; in RC10 if done by the freeze) |
+| 17 | CM2-G9c | L | ready | G9a, G9b | — | 27a Lot Manager at the HQ computer |
+| 18 | CM2-G9d | L | ready | G9a, G9b | — | 27b HQ unlock content (+ MODEL) |
+| 19 | CM2-32/33b | L | deps | 32/33a, G9c, G9d, STAFF2 (schema 30, or 31 if STAFF2 takes 30) | — | 27c Free HQ move in layout mode: checkout, queue, cashier post and HQ computer move with it (lane 1; freeze risk HIGH, expected after the ad; not started after Sat 2026-12-05 12:00 CET) |
+| 20 | CM2-28 | M | deps | CM2-35a, CM2-35c | — | 29 Balance pass and anti-exploit economy tests |
+| 21 | CM2-50 | S | deps | all before | — | 31 Final integration and regression |
+| 22 | CM2-RC10 | S | deps | ONB6WIN; time: starts at the code freeze Sun 2026-12-06 ~12:00 CET ahead of any row | — | Release before the ad (replaces RC8 publish and RC9; publish by ~17:00 CET; PC entry with live checks) |
+| 23 | CM2-BREAKART2 | MODEL | ready | RC10 (after the release; no blocker) | — | 4th seat (stool or log) at RestPoints[4] in `Props/BreakCampfire` so the Netter sits |
+| 24 | CM2-FIRSMALL | MODEL | ready | none | — | Small model for the Frostcrown Fir (console MissingArtAsset since RC8) |
 | 25 | CM2-SPLIT-a | M | later | CM2-50a | — | 25a Split Localization and WorldService |
 | 26 | CM2-SPLIT-b | M | later | SPLIT-a | — | 25b Split main.server, CustomerNpcService, StudioTestService |
 | 27 | CM2-SPLIT-c | L | later | SPLIT-b | — | 25c Split CompanyStateService, BusinessState, tests |
