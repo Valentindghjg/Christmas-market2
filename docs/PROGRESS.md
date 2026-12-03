@@ -76,3 +76,10 @@ Archived 2026-12-03 (entries CM2-ONB4, CM2-ONB5, CM2-SLIM run 16, CM2-ONB7): [ar
 - Studio (playtester): smoke + steps 72, 72b, 72c, 72d `steps=17 pass=17` (72c "Fair pack -$5000 +5x3 once ... closed on Dec 20"; 72d "Eve pack -$8500 +4x1 once ... closed on Dec 27").
 - Studio not run: the two panel screenshots BLOCKED (capture timeout); queued in "Studio-Test ausstehend".
 - Docs: GAME_DESIGN, DECISION_LOG R1-R5, backlog 45c ticked, queue and index updated.
+
+## 2026-12-03 CM2-DECO2d Hot chocolate machine and cocoa cup models (MODEL, plan `docs/plans/CM2-DECO2d.md`; commit `de50959`)
+- `Decor/CocoaMachine` (tier A, 1172 tris, 10 MeshParts, asset 111798077711898) and `Props/CocoaCup` (tier B, 168 tris, 2 MeshParts, asset 134086181476217); `Collider_Body` 3.6 x 6.6 x 2.6 at (0, 3.3, 1.6), mat outside it, attachments CupSpot (0,0,-1.5), Dispenser (0,3.2,0.1), Grip (0,0.3,0), Neon only `Glow`.
+- Reviewer: previews checked against the quality reference (front reads as a vending machine with a lit panel and a cup in the nook; cup reads as a cocoa cup); no code references the models yet; modeler self-review 7/7.
+- Check: `CHECK PASS stylua=ok selene=ok tests=1261/1261 rojo=ok` (the tree also holds the uncommitted CM2-PEDS code); `art.luau verify` 99 integrated, 0 pending, 0 failed.
+- Studio: deferred (batch); look check in COCOA1 step 96 (g), queued in "Studio-Test ausstehend".
+- Docs: MODEL_INTEGRATION "Cocoa machine art (CM2-DECO2d)", plan COCOA1 committed, backlog status line and index row (readings, ticked by COCOA1).

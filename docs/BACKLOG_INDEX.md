@@ -10,7 +10,7 @@ Updated: 2026-12-02 (planner, owner decision "one release before the ad", DECISI
 | 3 | CM2-G18 | L | readings | G18S | PC-24 | 21 Audio: effects, volume (radio moved to RADIO1); code on `main` 2a540a8, SoundIds empty, ticked by G18S |
 | 4 | CM2-PEDS | M | ready | NET4 (done) | — | 0g Passers-by on the village sidewalks (owner addendum 3) |
 | 5 | CM2-COCOA1 | L | ready | DECO3 (done) | — | 0h Hot chocolate vending machine (schema 28) |
-| 6 | CM2-DECO2d | MODEL | deps | COCOA1 | — | 0h Hot chocolate vending machine model |
+| 6 | CM2-DECO2d | MODEL | readings | COCOA1 | — | 0h Hot chocolate vending machine model (models done 2026-12-03, `de50959`; Studio look in COCOA1 step 96, ticked by COCOA1) |
 | 7 | CM2-RADIO1 | L | ready | DECO4b (done) | — | 0h HQ radio picks the music (4 tracks or Off, per player, saved) |
 | 8 | CM2-LMTABS | M | deps | UIREF-LMb | — | Catalog and Analytics tiles in the Lot Manager |
 | 9 | CM2-HQFX | M | deps | pick order (was RC9) | — | 0i Chimney smoke and warm interior light at the HQs (world wiring) |
