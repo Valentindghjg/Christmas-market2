@@ -45,6 +45,7 @@ for name, path in pairs({
 	AirSpawn = "src/server/Services/AirSpawn.lua",
 	AnalyticsService = "src/server/Services/AnalyticsService.lua",
 	CompanyDayCycle = "src/server/Services/CompanyDayCycle.lua",
+	CompanyDecor = "src/server/Services/CompanyDecor.lua", -- CM2-DECO1
 	CompanyEvents = "src/server/Services/CompanyEvents.lua",
 	CompanyMilestones = "src/server/Services/CompanyMilestones.lua",
 	CompanyNetting = "src/server/Services/CompanyNetting.lua",
@@ -96,6 +97,7 @@ local sourcePaths = {
 	CustomerSelection = "src/shared/CustomerSelection.lua",
 	DailyRewards = "src/shared/DailyRewards.lua",
 	DayCycle = "src/shared/DayCycle.lua",
+	DecorShop = "src/shared/DecorShop.lua", -- CM2-DECO1
 	Demand = "src/shared/Demand.lua",
 	Economy = "src/shared/Economy.lua",
 	EventCalendar = "src/shared/EventCalendar.lua",

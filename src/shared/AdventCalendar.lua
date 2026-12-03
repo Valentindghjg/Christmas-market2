@@ -3,6 +3,7 @@
 -- field `advent = { year, opened }` (bit d-1 = door d) and the save's `decorInventory`. Dates
 -- come from integer maths on the server's UTC time, never os.date/os.time(table), whose time
 -- zone differs between Roblox and Lune.
+local DecorShop = require(script.Parent.DecorShop) -- CM2-DECO1
 local EventConfig = require(script.Parent.EventConfig)
 local GameConfig = require(script.Parent.GameConfig)
 
@@ -32,7 +33,9 @@ end
 
 local function isDecorItem(value: unknown): boolean
 	-- CM2-45: event decor shares the crate
-	return type(value) == "string" and table.find(Config.DecorItems, value) ~= nil or EventConfig.isDecorItem(value)
+	return type(value) == "string" and table.find(Config.DecorItems, value) ~= nil
+		or EventConfig.isDecorItem(value)
+		or DecorShop.isItem(value) -- CM2-DECO1: cash shop decor shares the crate
 end
 
 local function doorBit(door: number): number
@@ -153,6 +156,7 @@ function AdventCalendar.isValid(advent: any): boolean
 end
 
 -- Schema 22: { [DecorItems id]: integer 1..DecorMaxCount }.
+-- CM2-DECO1: + GameConfig.DecorShop ids, no bump.
 function AdventCalendar.isDecorInventory(value: unknown): boolean
 	if type(value) ~= "table" then
 		return false

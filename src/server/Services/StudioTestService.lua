@@ -1534,6 +1534,16 @@ function StudioTestService.install(context)
 		return success(companies:clearEventPurchasesForTest(companyId))
 	end
 
+	-- CM2-DECO1 (R6): forces the decor shop gate open ({open = true}) or closed ({open = false}),
+	-- or restores config + art ({clear = true}). Studio only; the release build has no override.
+	function commands.decorGate(arg)
+		if type(arg) ~= "table" or (arg.open ~= true and arg.open ~= false and arg.clear ~= true) then
+			return failure("BadArgument")
+		end
+		companies:setDecorGateForTest(if arg.clear == true then nil else arg.open)
+		return success(true)
+	end
+
 	-- Snowstorm (CM2-STORM): {mode} "calm" holds the storm off, "auto" clears the override, and
 	-- "start", "warning" and "end" shift the storm clock (ReplicatedStorage StormTestOffset) to
 	-- 0.5 s into the storm, 0.5 s into the warning and 3 s before the storm ends.

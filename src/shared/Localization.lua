@@ -671,6 +671,21 @@ Localization.Strings = {
 		-- CM2-STORM: the snowstorm banner
 		stormWarning = "Snowstorm in %ds!",
 		stormActive = "Snowstorm! %dx $ · %s",
+		-- CM2-DECO1: cash decor shop
+		decorButton = "Decor",
+		decorShopTitle = "Decor shop",
+		decorOwned = "Own: %d",
+		decorBought = "In your crate!",
+		decorErrorFull = "Crate is full",
+		decorNameMarketGiftPile = "Gift Pile",
+		decorNameMarketSnowyBench = "Snowy Bench",
+		decorNameMarketFirewoodStack = "Firewood Stack",
+		decorNameMarketSkateSign = "Ice-Skate Sign",
+		decorNameMarketSantaMailbox = "Santa Mailbox",
+		decorNameMarketLanternRow = "Lantern Row",
+		decorNameMarketLightArch = "String-Light Arch",
+		decorNameMarketCarouselHorse = "Carousel Horse",
+		decorNameMarketChristmasPyramid = "Christmas Pyramid",
 	},
 	de = {
 		cash = "Geld",
@@ -1335,6 +1350,21 @@ Localization.Strings = {
 		decorNameFrostCrystalFir = "Raureif-Tanne",
 		stormWarning = "Schneesturm in %d s!",
 		stormActive = "Schneesturm! %dx $ · %s",
+		-- CM2-DECO1: cash decor shop
+		decorButton = "Deko",
+		decorShopTitle = "Deko-Laden",
+		decorOwned = "Hast: %d",
+		decorBought = "In der Kiste!",
+		decorErrorFull = "Kiste ist voll",
+		decorNameMarketGiftPile = "Geschenkeberg",
+		decorNameMarketSnowyBench = "Schneebank",
+		decorNameMarketFirewoodStack = "Holzstapel",
+		decorNameMarketSkateSign = "Schlittschuh-Schild",
+		decorNameMarketSantaMailbox = "Weihnachtsbriefkasten",
+		decorNameMarketLanternRow = "Laternenreihe",
+		decorNameMarketLightArch = "Lichterbogen",
+		decorNameMarketCarouselHorse = "Karussellpferd",
+		decorNameMarketChristmasPyramid = "Weihnachtspyramide",
 	},
 }
 

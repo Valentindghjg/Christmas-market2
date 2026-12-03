@@ -160,6 +160,24 @@ GameConfig.Advent = {
 		{ cash = 10000, reputation = 1000, decor = "AdventReindeerSleigh" },
 	} :: { { cash: number?, reputation: number?, boostSeconds: number?, decor: string? } },
 }
+-- CM2-DECO1: cash decor shop (docs/plans/CM2-DECO1.md, shared/DecorShop.lua). An item is on sale
+-- only while Enabled is true AND its model ArtAssets/<ArtFolder>/<id> exists (R1). Prices
+-- PROVISIONAL (DECISION_LOG 2026-11-30); sizeX/sizeZ/height = PROVISIONAL art envelope in studs (R4).
+GameConfig.DecorShop = {
+	Enabled = false, -- R2: CM2-DECO3 sets true
+	ArtFolder = "Decor",
+	Items = {
+		{ id = "MarketGiftPile", price = 250, sizeX = 4, sizeZ = 4, height = 3 },
+		{ id = "MarketSnowyBench", price = 400, sizeX = 6, sizeZ = 3, height = 4 },
+		{ id = "MarketFirewoodStack", price = 600, sizeX = 5, sizeZ = 3, height = 4 },
+		{ id = "MarketSkateSign", price = 900, sizeX = 3, sizeZ = 2, height = 8 },
+		{ id = "MarketSantaMailbox", price = 1400, sizeX = 3, sizeZ = 3, height = 6 },
+		{ id = "MarketLanternRow", price = 2000, sizeX = 10, sizeZ = 2, height = 7 },
+		{ id = "MarketLightArch", price = 3000, sizeX = 10, sizeZ = 3, height = 12 },
+		{ id = "MarketCarouselHorse", price = 4500, sizeX = 4, sizeZ = 6, height = 8 },
+		{ id = "MarketChristmasPyramid", price = 7500, sizeX = 6, sizeZ = 6, height = 12 },
+	},
+}
 -- Welcome gift (CM2-ONB6, docs/plans/CM2-ONB6.md, shared/WelcomeGift.lua): one cosmetic decor for
 -- players whose profile was created inside the ad window. Times: server UTC Unix seconds.
 GameConfig.WelcomeGift = {

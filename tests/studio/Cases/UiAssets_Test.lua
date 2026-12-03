@@ -95,7 +95,7 @@ return function(t)
 			expect.equal(piece.size[2], 64)
 			count += 1
 		end
-		expect.equal(count, 54) -- CM2-STORM: + storm; CM2-PLACEICONS: + 7 bar icons; CM2-ADVTILE: + 2 HUD tiles; CM2-ADVART: + wreath
+		expect.equal(count, 55) -- CM2-STORM: + storm; CM2-PLACEICONS: + 7 bar icons; CM2-ADVTILE: + 2 HUD tiles; CM2-ADVART: + wreath; CM2-DECO1: + decorshop
 	end)
 
 	-- CM2-UIREF-ICONS3: the nine later-feature icons are uploaded but not wired (no ArtIcons entry).

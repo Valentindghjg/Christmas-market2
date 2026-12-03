@@ -22,6 +22,8 @@ Protocol.Actions = {
 	CompanyGetSummary = "Company.GetSummary",
 	QuestClaim = "Quest.Claim",
 	GoalClaim = "Goal.Claim", -- CM2-ONB4
+	-- CM2-DECO1: buy a cash decoration (companies:handle)
+	DecorBuy = "Decor.Buy",
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
 	OrderRelease = "Order.Release",
@@ -64,6 +66,7 @@ local actionSet = {
 	[Protocol.Actions.CompanyGetSummary] = true,
 	[Protocol.Actions.QuestClaim] = true,
 	[Protocol.Actions.GoalClaim] = true,
+	[Protocol.Actions.DecorBuy] = true, -- CM2-DECO1
 	[Protocol.Actions.LotLike] = true,
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
@@ -512,6 +515,16 @@ function Protocol.validateRequest(request)
 		end
 		if not ShopConfig.isKey(request.payload.eventId) or not ShopConfig.isKey(request.payload.itemKey) then
 			return false, "InvalidItem"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.DecorBuy then
+		-- CM2-DECO1: exactly { itemId }; price, on-sale state and cap come from the server.
+		if not hasOnlyKeys(request.payload, { itemId = true }) then
+			return false, "UnexpectedField"
+		end
+		if not ShopConfig.isKey(request.payload.itemId) then
+			return false, "UnknownItem"
 		end
 		return true, nil
 	end

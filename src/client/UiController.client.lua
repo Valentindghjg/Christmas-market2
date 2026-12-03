@@ -19,6 +19,7 @@ local FirstSaleBurst = require(script.Parent:WaitForChild("FirstSaleBurst") :: M
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 local QuestPanel = require(script.Parent:WaitForChild("QuestPanel") :: ModuleScript)
 local AdventPanel = require(script.Parent:WaitForChild("AdventPanel") :: ModuleScript)
+local DecorShopPanel = require(script.Parent:WaitForChild("DecorShopPanel") :: ModuleScript) -- CM2-DECO1
 local EventShopPanel = require(script.Parent:WaitForChild("EventShopPanel") :: ModuleScript)
 
 local localized = UiKit.localized
@@ -221,6 +222,7 @@ local questPanel = QuestPanel.new(context)
 AdventPanel.new(context)
 -- Event shop (CM2-45) renders summary.event from the same summary poll.
 local eventPanel = EventShopPanel.new(context)
+local decorPanel = DecorShopPanel.new(context) -- CM2-DECO1
 
 local goalLine: string? = nil
 local hintBar: GuiObject? = nil
@@ -637,6 +639,7 @@ refreshSummary = function()
 	manager.render(response.data)
 	questPanel.render(response.data)
 	eventPanel.render(response.data)
+	decorPanel.render(response.data) -- CM2-DECO1
 	ladderGoal = response.data.goal
 	computeGoal()
 end
@@ -649,6 +652,7 @@ player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 	manager.render(nil)
 	questPanel.render(nil)
 	eventPanel.render(nil)
+	decorPanel.render(nil) -- CM2-DECO1
 	refreshSummary()
 end)
 

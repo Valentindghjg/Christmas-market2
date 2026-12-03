@@ -1062,6 +1062,17 @@ UiTheme.Dialogs = {
 		widthScale = 0.94,
 		heightScale = 0.86,
 	},
+	-- CM2-DECO1: decor shop panel, title only above the grid (PROVISIONAL).
+	Decor = {
+		plaque = true,
+		listTop = 40,
+		footerHeight = 52,
+		minList = 120,
+		maxWidth = 560,
+		maxHeight = 600,
+		widthScale = 0.94,
+		heightScale = 0.86,
+	},
 	-- Sound panel (CM2-MUSIC, CM2-G18): title, a Music row and an Effects row (value line plus buttons each).
 	Music = {
 		plaque = true,
@@ -1146,6 +1157,21 @@ end
 -- Bottom padding of the card text while the bar is shown.
 function UiTheme.goalTextBottom(): number
 	return UiTheme.GoalBar.height + UiTheme.GoalBar.bottom + 2
+end
+
+-- CM2-DECO1: the Decor tile on the lot computer's main page, its art icon (tinted fallback
+-- "decor") and the decor shop grid (PROVISIONAL): cell / compactCell / gap in px, pictureShare
+-- of the cell height for the model picture, at most maxCols columns.
+UiTheme.ComputerPage.DecorButton = "Main"
+UiTheme.ArtIcons.decorshop = "art_icon_decor_shop"
+UiTheme.IconFallback.decorshop = "decor"
+UiTheme.DecorShopGrid = { cell = 168, compactCell = 120, gap = 10, pictureShare = 0.5, maxCols = 3 }
+
+-- Columns of the decor shop grid for a grid `width` in px.
+function UiTheme.decorShopColumns(width: number, compact: boolean): number
+	local grid = UiTheme.DecorShopGrid
+	local cell = if compact then grid.compactCell else grid.cell
+	return math.clamp(math.floor((width + grid.gap) / (cell + grid.gap)), 1, grid.maxCols)
 end
 
 UiTheme.TutorialTrail = { -- CM2-ONB3B, PROVISIONAL

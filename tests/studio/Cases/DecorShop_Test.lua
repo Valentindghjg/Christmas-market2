@@ -1,0 +1,135 @@
+--!strict
+-- CM2-DECO1: the cash decor catalog, its gate (switch AND model) and the crate whitelist.
+return function(t)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
+	local BusinessState = require(Shared:WaitForChild("BusinessState"))
+	local DecorShop = require(Shared:WaitForChild("DecorShop"))
+	local EventConfig = require(Shared:WaitForChild("EventConfig"))
+	local GameConfig = require(Shared:WaitForChild("GameConfig"))
+	local Localization = require(Shared:WaitForChild("Localization"))
+	local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+	local expect = t.expect
+
+	local IDS = {
+		"MarketGiftPile",
+		"MarketSnowyBench",
+		"MarketFirewoodStack",
+		"MarketSkateSign",
+		"MarketSantaMailbox",
+		"MarketLanternRow",
+		"MarketLightArch",
+		"MarketCarouselHorse",
+		"MarketChristmasPyramid",
+	}
+	local PRICES = { 250, 400, 600, 900, 1400, 2000, 3000, 4500, 7500 }
+
+	-- A fake instance with the members ArtLibrary reads (as ArtLibrary_Test).
+	local function node(className: string): any
+		local value: any = { children = {} }
+		function value:FindFirstChild(name)
+			return self.children[name]
+		end
+		function value:IsA(name)
+			return name == className
+		end
+		function value:GetAttribute(_name)
+			return nil
+		end
+		return value
+	end
+
+	local function artRoot(id: string?): any
+		local root = node("Folder")
+		local folder = node("Folder")
+		if id then
+			folder.children[id] = node("Model")
+		end
+		root.children.Decor = folder
+		return root
+	end
+
+	local function deepCopy(value: any): any
+		if type(value) ~= "table" then
+			return value
+		end
+		local copy = {}
+		for key, inner in pairs(value) do
+			copy[key] = deepCopy(inner)
+		end
+		return copy
+	end
+
+	local function deepEqual(a: any, b: any): boolean
+		if type(a) ~= "table" or type(b) ~= "table" then
+			return a == b
+		end
+		for key, value in pairs(a) do
+			if not deepEqual(value, b[key]) then
+				return false
+			end
+		end
+		for key in pairs(b) do
+			if a[key] == nil then
+				return false
+			end
+		end
+		return true
+	end
+
+	t.test("catalog matches the decision", function()
+		local items = GameConfig.DecorShop.Items
+		expect.equal(#items, 9)
+		for index, id in ipairs(IDS) do
+			local item = items[index]
+			expect.equal(item.id, id)
+			expect.equal(item.price, PRICES[index])
+			expect.truthy(item.sizeX > 0 and item.sizeZ > 0 and item.height > 0)
+			expect.equal(DecorShop.item(id), item)
+			expect.equal(DecorShop.artPath(id), "Decor/" .. id)
+			expect.equal(table.find(GameConfig.Advent.DecorItems, id), nil)
+			expect.falsy(EventConfig.isDecorItem(id))
+			expect.equal(ShopConfig.byKey(id), nil)
+			expect.truthy(Localization.Strings.en[DecorShop.nameKey(id)], id)
+			expect.truthy(Localization.Strings.de[DecorShop.nameKey(id)], id)
+		end
+		expect.equal(DecorShop.nameKey("MarketGiftPile"), "decorNameMarketGiftPile")
+		expect.falsy(DecorShop.isItem("Nope"))
+		expect.falsy(DecorShop.isItem(5))
+	end)
+
+	t.test("gate needs switch and model", function()
+		local config = GameConfig.DecorShop :: any
+		local enabled = config.Enabled
+		local id = "MarketGiftPile"
+		local ok, err = pcall(function()
+			config.Enabled = false
+			expect.falsy(DecorShop.isOnSale(id, artRoot(id)))
+			config.Enabled = true
+			expect.truthy(DecorShop.isOnSale(id, artRoot(id)))
+			expect.falsy(DecorShop.isOnSale(id, artRoot(nil)))
+			expect.falsy(DecorShop.isOnSale(id, nil))
+			expect.truthy(DecorShop.isOnSale(id, nil, true))
+			expect.falsy(DecorShop.isOnSale(id, artRoot(id), false))
+			expect.falsy(DecorShop.isOnSale("Nope", artRoot("Nope"), true))
+			expect.falsy(DecorShop.isOnSale("Nope", artRoot("Nope")))
+		end)
+		config.Enabled = enabled
+		expect.truthy(ok, err)
+	end)
+
+	t.test("crate takes shop ids, old save unchanged", function()
+		local crate = {}
+		for _, id in ipairs(IDS) do
+			crate[id] = 1
+		end
+		expect.truthy(AdventCalendar.isDecorInventory(crate))
+		expect.falsy(AdventCalendar.isDecorInventory({ Nope = 1 }))
+		expect.equal(BusinessState.SCHEMA_VERSION, 26)
+		local fresh = BusinessState.new("personal:42", 42)
+		local copy = BusinessState.migrate(deepCopy(fresh), "personal:42", 42)
+		expect.truthy(copy)
+		expect.truthy(deepEqual(copy, fresh))
+		expect.equal(copy.schemaVersion, fresh.schemaVersion)
+	end)
+end

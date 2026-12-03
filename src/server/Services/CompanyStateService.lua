@@ -23,6 +23,7 @@ local SupplierCatalog = require(Shared:WaitForChild("SupplierCatalog"))
 local Tutorial = require(Shared:WaitForChild("Tutorial"))
 local AnalyticsService = require(script.Parent:WaitForChild("AnalyticsService"))
 local CompanyDayCycle = require(script.Parent:WaitForChild("CompanyDayCycle"))
+local CompanyDecor = require(script.Parent:WaitForChild("CompanyDecor")) -- CM2-DECO1
 local CompanyEvents = require(script.Parent:WaitForChild("CompanyEvents"))
 local CompanyProgression = require(script.Parent:WaitForChild("CompanyProgression"))
 local CompanyPurchases = require(script.Parent:WaitForChild("CompanyPurchases"))
@@ -52,6 +53,7 @@ CompanyProgression.install(CompanyStateService)
 CompanyDayCycle.install(CompanyStateService)
 CompanyQuests.install(CompanyStateService)
 CompanyEvents.install(CompanyStateService)
+CompanyDecor.install(CompanyStateService) -- CM2-DECO1: cash decor shop
 
 -- Persistence results that mean this server no longer owns a valid writable session.
 local FAIL_CLOSED_SAVE_ERRORS = { SessionLocked = true, NotLoaded = true }
@@ -878,6 +880,7 @@ local MEMBER_ACTIONS = {
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
 	[Protocol.Actions.EventBuy] = true,
+	[Protocol.Actions.DecorBuy] = true, -- CM2-DECO1
 }
 
 local function canPerformAction(state, userId: number, action: string): boolean
@@ -997,6 +1000,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 				quests = self:questView(state), -- CM2-G11
 				goal = self:goalView(state), -- CM2-ONB4
 				event = CompanyEvents.summary(state, self:eventNow()), -- CM2-45
+				decorShop = self:decorShopView(state), -- CM2-DECO1
 			},
 		}
 	end
@@ -1079,6 +1083,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = self:_skipTutorial(state)
 	elseif action == Protocol.Actions.EventBuy then
 		succeeded, result = CompanyEvents.buy(state, payload, self:eventNow())
+	elseif action == Protocol.Actions.DecorBuy then -- CM2-DECO1
+		succeeded, result = self:_buyDecor(state, payload)
 	end
 	Protocol.finishRequest(record, succeeded and "Success" or tostring(result))
 	-- The request record changed even when the action was rejected.

@@ -3020,6 +3020,7 @@ local MODAL_RAIL: { [string]: string } = {
 	Team = "TeamButton",
 	Finder = "FinderButton",
 	Music = "MusicButton",
+	Decor = "DecorButton", -- CM2-DECO1
 }
 local railActiveState: { [TextButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 

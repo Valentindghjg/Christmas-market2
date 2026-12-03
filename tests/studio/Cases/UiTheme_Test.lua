@@ -34,6 +34,7 @@ return function(t)
 			Advent = { 651, 301 },
 			DeleteConfirm = { 651, 301 },
 			Event = { 651, 301 },
+			Decor = { 651, 301 }, -- CM2-DECO1
 			Finder = { 651, 301 },
 			Music = { 466, 253 },
 			Picker = { 651, 301 },
@@ -56,6 +57,7 @@ return function(t)
 			Advent = { 760, 286 },
 			DeleteConfirm = { 760, 286 },
 			Event = { 760, 286 },
+			Decor = { 760, 286 }, -- CM2-DECO1
 			Finder = { 760, 286 },
 			Music = { 546, 241 },
 			Picker = { 760, 286 },
@@ -78,6 +80,7 @@ return function(t)
 			Advent = { 734, 316 },
 			DeleteConfirm = { 734, 316 },
 			Event = { 734, 316 },
+			Decor = { 734, 316 }, -- CM2-DECO1
 			Finder = { 734, 316 },
 			Music = { 525, 265 },
 			Picker = { 734, 316 },
@@ -100,6 +103,7 @@ return function(t)
 			Advent = { 650, 358 },
 			DeleteConfirm = { 650, 358 },
 			Event = { 650, 358 },
+			Decor = { 650, 358 }, -- CM2-DECO1
 			Finder = { 650, 358 },
 			Music = { 466, 299 },
 			Picker = { 650, 358 },
@@ -122,6 +126,7 @@ return function(t)
 			Advent = { 760, 265 },
 			DeleteConfirm = { 760, 265 },
 			Event = { 760, 265 },
+			Decor = { 760, 265 }, -- CM2-DECO1
 			Finder = { 760, 265 },
 			Music = { 546, 224 },
 			Picker = { 760, 265 },
@@ -2370,6 +2375,7 @@ return function(t)
 		expect.equal(
 			joined,
 			"ComputerBackButton=Settings,ComputerSettingsButton=Main,"
+				.. "DecorButton=Main," -- CM2-DECO1
 				.. "FinderButton=Settings,LotManagerButton=Main,MusicButton=Settings,"
 				.. "SavesButton=Settings,TeamButton=Settings"
 		)
@@ -3189,5 +3195,24 @@ return function(t)
 			expect.equal(UiTheme.goalTextBottom(), 13)
 			expect.truthy(card.h - UiTheme.goalTextBottom() >= 28)
 		end
+	end)
+
+	-- CM2-DECO1
+	t.test("decor shop tile and grid", function()
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		expect.equal(UiTheme.ComputerPage.DecorButton, "Main")
+		expect.truthy(UiAssets.Pieces[UiTheme.ArtIcons.decorshop])
+		expect.truthy(UiAssets.Pieces["icon_" .. UiTheme.IconFallback.decorshop])
+		for _, size in ipairs({ { 844, 390 }, { 1920, 1080 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local list = UiTheme.dialogLayout(m, UiTheme.Dialogs.Decor).list
+			expect.truthy(list)
+			local columns = UiTheme.decorShopColumns((list :: any).w - 6, m.compact)
+			expect.truthy(columns >= 1 and columns <= 3)
+		end
+		expect.equal(UiTheme.decorShopColumns(844, true), 3)
+		expect.equal(UiTheme.decorShopColumns(100, true), 1)
+		expect.equal(UiTheme.decorShopColumns(1920, false), 3)
+		expect.equal(UiTheme.decorShopColumns(346, false), 2)
 	end)
 end
