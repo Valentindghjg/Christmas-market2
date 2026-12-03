@@ -32,6 +32,7 @@ local InviteCodeService = require(script.Parent.Services:WaitForChild("InviteCod
 local LeaderboardService = require(script.Parent.Services:WaitForChild("LeaderboardService"))
 local MonetizationService = require(script.Parent.Services:WaitForChild("MonetizationService"))
 local NpcAvatar = require(script.Parent.Services:WaitForChild("NpcAvatar"))
+local PassersbyTemplates = require(script.Parent.Services:WaitForChild("PassersbyTemplates"))
 local OnboardingFunnel = require(script.Parent.Services:WaitForChild("OnboardingFunnel"))
 local PlayerSettingsService = require(script.Parent.Services:WaitForChild("PlayerSettingsService"))
 local PlotService = require(script.Parent.Services:WaitForChild("PlotService"))
@@ -103,6 +104,8 @@ local funnel = OnboardingFunnel.new({
 })
 -- Walking customers pass through each other, lot trees and players (CM2-N1).
 NpcAvatar.registerCollisionGroups()
+-- Static template figures of the client-side passers-by (CM2-PEDS): built once, no logic.
+PassersbyTemplates.build()
 WorldService.build()
 
 -- Visible staff (CM2-25/26): the Cashier serves the counter, the Lot Worker loads cars and
@@ -1729,6 +1732,7 @@ game:BindToClose(function()
 	npc:shutdown()
 	-- Staff avatars go too (CM2-25/26).
 	staff:shutdown()
+	PassersbyTemplates.shutdown()
 	-- Refuse new save work first, so no save can start loading after this point.
 	saveSlots:beginShutdown()
 	-- Unload in parallel: sequential saves with retry backoff can exceed the shutdown budget.

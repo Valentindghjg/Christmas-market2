@@ -126,6 +126,7 @@ local sourcePaths = {
 	OfferRotation = "src/shared/OfferRotation.lua",
 	OrderStatus = "src/shared/OrderStatus.lua",
 	ParkingArt = "src/shared/ParkingArt.lua",
+	Passersby = "src/shared/Passersby.lua", -- CM2-PEDS
 	PricingView = "src/shared/PricingView.lua",
 	QuestBoard = "src/shared/QuestBoard.lua",
 	Progression = "src/shared/Progression.lua",

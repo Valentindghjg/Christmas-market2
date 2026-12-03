@@ -284,6 +284,30 @@ GameConfig.Storm = {
 		Lighting = { ExposureCompensation = -0.3 },
 	},
 }
+-- Passers-by on the sidewalks and around the square (CM2-PEDS, shared/Passersby.lua): client-only
+-- scenery. MaxCount, LowQualityCount and WalkSpeed are from DECISION_LOG addendum 3; the rest is PROVISIONAL.
+GameConfig.Passersby = {
+	Enabled = true,
+	MaxCount = 6,
+	LowQualityCount = 3,
+	LowQualityBelow = 4, -- 1 <= q < 4 -> low, as Snow
+	WalkSpeed = 6,
+	EndPauseSeconds = 2,
+	TemplateCount = 4,
+	LookSeeds = { 101, 202, 303, 404 },
+	SidewalkZ = 18, -- sidewalk slabs z 16-20
+	SidewalkY = 0.45, -- top of the sidewalk
+	SpanX = 188,
+	Clearance = 2,
+	MinPathLength = 20,
+	WalkerHalfWidth = 1,
+	CullDistance = 300,
+	Square = { -- closed loop
+		y = 0.35,
+		points = { { x = 214, z = 28 }, { x = 256, z = 28 }, { x = 256, z = -28 }, { x = 214, z = -28 } },
+	},
+	Order = { "Square", "N2", "S3", "N4", "S1", "N3", "S2", "N1", "S4" },
+}
 GameConfig.AutoPricing = {
 	TargetDisplayStock = 5,
 	MaxDiscountFraction = 0.15,
