@@ -99,3 +99,11 @@ Moved verbatim to `docs/archive/BACKLOG_DONE_2026-12-03_SLIM16.md` (findable by 
 - Studio (playtester): smoke + steps 88, 89, 93, 45, 94 `steps=20 pass=20` (94: "bought $10,000, 4 trees netted in turn, bonus $17 with 5 stars"); full run `steps=98 pass=98 fail=0 seconds=1608` (unit 1241/1241); soak `steps=8 pass=8` (03b HQ2_MIRROR 0.000).
 - Studio not run: Land card look and UI probe BLOCKED (capture timeout); phone 844x390 probe needs PC-14; queued in "Studio-Test ausstehend".
 - Docs: GAME_DESIGN, TEST_PLAN row + step 94, MODEL_INTEGRATION "wired", DECISION_LOG R1-R6, backlog NET4 and NET2 ticked, queue and index updated.
+
+## 2026-12-03 CM2-45c 3rd and 4th Advent event content (tier L, plan `docs/plans/CM2-45c.md`; code `2e2ee5c`)
+- `EventConfig.Events` gets Advent3 "Winter Fair" (2026-12-13 to 12-20 UTC, Fair Pack $5,000, 5 market ids x3) and Advent4 "Christmas Eve Market" (12-20 to 12-27, Christmas Eve Pack $8,500, 4 premium market ids x1), once per save, no Robux rows, no new decor ids; 6 en/de keys. `Event.Buy`, Protocol, schema and EventShopPanel unchanged (diff checked); Unix windows verified with `date -u`.
+- Tests: EventCalendar 3 assertions fixed + 1 test, CompanyEvents 2 tests fixed + 1 test, DecorShop `isDecorItem` now truthy for the 9 shop ids; steps 72 and 72b close on Dec 27, new 72c and 72d.
+- Check: `CHECK PASS stylua=ok selene=ok tests=1253/1253 rojo=ok` (reviewer rerun); ui_scan 0.
+- Studio (playtester): smoke + steps 72, 72b, 72c, 72d `steps=17 pass=17` (72c "Fair pack -$5000 +5x3 once ... closed on Dec 20"; 72d "Eve pack -$8500 +4x1 once ... closed on Dec 27").
+- Studio not run: the two panel screenshots BLOCKED (capture timeout); queued in "Studio-Test ausstehend".
+- Docs: GAME_DESIGN, DECISION_LOG R1-R5, backlog 45c ticked, queue and index updated.
