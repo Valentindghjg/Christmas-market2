@@ -76,8 +76,7 @@ Owner requests 2026-11-26 (chat), order in N6. Common rules: the MODEL tasks fol
 **After launch**
 32. [ ] **CM2-R4 Strict Luau types for all of `src/shared`** · S · Depends: the Roblox definitions file in CI. Accept: `luau-lsp analyze` passes for all `src/shared` modules in CI.
 33. [ ] **CM2-GAMEPAD Gamepad support** (PRODUCT_SPEC: after launch) · M.
-34. [ ] **CM2-LANG In-game language switch (DE, ES, …)** · M.
-35. [ ] **CM2-XSERVER Cross-server teammate matchmaking** · L.
+34–35. CM2-LANG and CM2-XSERVER dropped by the owner 2026-12-03 (DECISION_LOG "drop language switch, tree moving and cross-server"); text in `docs/archive/BACKLOG_DONE_2026-12-03_DROPPED.md`.
 36. [ ] **CM2-G17 Season pass** (design first; not in the launch shop list) · S · Depends: owner approval for any paid feature. A free and a premium track fed by sales and quests. Accept: design doc only; the premium track and Robux products stay disabled (PRODUCT_SPEC) until the owner explicitly approves.
 37. [ ] **CM2-ROLLS Paid random rolls (version 2)** with disclosed odds and `PolicyService` restrictions · L · needs an owner decision at the time.
 37a. [ ] **CM2-47D1 Confirm gamepass ownership before granting** (optional hardening, low priority; planner 2026-11-28) · L (purchases; `planner-high`) · Depends: CM2-50. Full entry: archive "Archived by CM2-BLIDX".
@@ -91,7 +90,7 @@ Owner requests 2026-11-26 (chat), order in N6. Common rules: the MODEL tasks fol
 **Version 2 update** (owner decision 2026-11-26: the reference features found missing in the comparison of 2026-11-26 come in the first update after launch, not before release). Not in the launch order; hasseln takes them only after line 31 CM2-50 and the launch, in this order. Robux items: the owner creates the products; engineering wires them by ID with idempotent receipts (as CM2-46).
 38. [ ] **CM2-V2-SPT Robux special trees orderable** · L · Depends: CM2-SUP, CM2-G9d. Full entry: archive "Archived by CM2-BLIDX".
 39. [ ] **CM2-V2-PDC Premium decor works** · L + MODEL · Depends: CM2-32/33. Full entry: archive.
-40. [ ] **CM2-V2-MOVE Move a display tree** · M · Depends: CM2-G14. Full entry: archive.
+40. CM2-V2-MOVE dropped by the owner 2026-12-03 (same DECISION_LOG entry); text in `docs/archive/BACKLOG_DONE_2026-12-03_DROPPED.md`.
 41–43. CM2-V2-ORD, V2-SNOW, V2-HIDE moved to launch item 0c and done (2026-11-28).
 44. [ ] **CM2-V2-GIFT Gift button in the shop** · L (Robux, other player; the owner creates gift products) · Depends: CM2-46. Full entry: archive.
 45. [ ] **CM2-V2-QSKIP Skip a quest for 5 Robux** · M (Robux) · Depends: CM2-G11. Full entry: archive.

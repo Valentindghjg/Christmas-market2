@@ -292,6 +292,11 @@ N7. **Owner actions outside a task**: the friends test (line 15, `docs/archive/F
 - [ ] **CM2-SLIM11 Protocol actions no code sends** · L · Depends: launch. Full entry: `docs/BACKLOG_LATER.md`.
 
 **Gate C — December scope by Sun 2026-12-06, in CM2-RC10** (owner 2026-12-02, second decision; 12-13 briefly): notes and full entries in `docs/BACKLOG_LATER.md` (CM2-SLIM run 13, 2026-12-02).
+- [ ] **CM2-STAFF2 Two all-round Lot Workers, more staff earlier** (owner 2026-12-03, DECISION_LOG "drop language switch, tree moving and cross-server; two Lot Workers before release"; OWNER DECIDED) · L (`planner-high`; save shape, staff state, money on hire) · Depends: CM2-35a (shares BusinessState and CompanyStateService; schema: next free is **30** if the plan needs a bump, 35a takes 29). Pick order: after CM2-STORMWIND and CM2-G18S, before CM2-35b/35c. In CM2-RC10 if done and green by the freeze Sun 2026-12-06 ~12:00 CET, else in the first update after the ad. Confirmed by the owner 2026-12-03 („Ja“, via the base chat): „einbetten“ means „einnetzen“, so Lot Workers also net trees.
+  - Goal: the player can hire more staff earlier; a lot can have **2 Lot Workers**; each Lot Worker does every lot job: unload deliveries, carry, stock, load customer cars and net sold trees.
+  - Base-chat suggestions, the planner-high decides each and records it as a ruling: (1) `GameConfig.Employees.LotWorker.maxCount` 1 → 2 with its own hire cost for the 2nd (PROVISIONAL); (2) Lot Workers take netting jobs as all-rounders, the Netter stays optional (hire stays possible; no refund or removal for saves that have one); (3) `employeeCapacity` first HQ tier 2 → 3, second 3 → 4 (these changed OBSERVED numbers become **OWNER DECIDED**); tiers 3 and 4 (5, 6) already fit all 5 hires, shift only with a reason; (4) energy and NPC records per worker instead of per role (`staffEnergy`, the carrier ID, today one `CarrierUserId = 0`, so each Lot Worker needs a distinct reserved ID); `Staff.MaxPerPlot` 4 → 5, `MaxPerServer` 24 → 30; (5) a 5th rest seat or a shared-seat rule (the campfire has 4 RestPoints; CM2-BREAKART2 adds the 4th seat model); (6) the Employees tab shows a 2nd Lot Worker card, text only through `Localization` keys (en + de, kid-simple rules).
+  - MODEL part: none needed if the plan takes a shared-seat or stand-to-rest rule; a 5th seat model, if chosen, joins CM2-BREAKART2 (after the release), never a Part placeholder live.
+  - Accept: (a) headless: hiring a 2nd Lot Worker succeeds once, idempotent on a repeated request id, charges the configured cost exactly once, refused with the existing error codes when over `maxCount` or the HQ `employeeCapacity`; (b) the new capacities per HQ tier in `GameConfig` with OWNER DECIDED markers, GAME_DESIGN staff lines updated; (c) save round trip and migration from schema 29 (or the plan's no-bump proof) keep both workers and their energy; old saves with 1 Lot Worker and/or a Netter load unchanged; (d) two Lot Workers never take the same job (delivery, stocking, loading, netting claim is exclusive) in a headless job-claim test; (e) Studio playtest (save + money, so it runs now, not batched): hire both, a delivery is unloaded and stocked, a sold tree is netted and loaded by a Lot Worker without a Netter, both rest and return; standard checks green.
 26a. [ ] **CM2-35a Lot appeal and server sales stats** · L · Depends: CM2-N2 (RC8 hold lifted 2026-12-02). Full entry: `docs/BACKLOG_LATER.md`.
 26b. [ ] **CM2-35b Analytics tab** · M · Depends: 35a, LMTABS. Full entry: `docs/BACKLOG_LATER.md`.
 26c. [ ] **CM2-35c Decor appeal, sightseers and tips** · L · Depends: 35a, 35b, DECO3. Full entry: `docs/BACKLOG_LATER.md`.
@@ -310,8 +315,7 @@ N7. **Owner actions outside a task**: the friends test (line 15, `docs/archive/F
 **After launch**, unapproved owner ideas and the **Version 2 update**: full text in `docs/BACKLOG_LATER.md`.
 32. [ ] **CM2-R4 Strict Luau types for all of `src/shared`** · S · Depends: the Roblox definitions file in CI. Accept: `luau-lsp analyze` passes for all `src/shared` modules in CI.
 33. [ ] **CM2-GAMEPAD Gamepad support** (PRODUCT_SPEC: after launch) · M.
-34. [ ] **CM2-LANG In-game language switch (DE, ES, …)** · M.
-35. [ ] **CM2-XSERVER Cross-server teammate matchmaking** · L.
+34–35. CM2-LANG and CM2-XSERVER dropped by the owner 2026-12-03 (DECISION_LOG "drop language switch, tree moving and cross-server"); text in `docs/archive/BACKLOG_DONE_2026-12-03_DROPPED.md`.
 36. [ ] **CM2-G17 Season pass** · S · Depends: owner OK (paid). Full entry: `docs/BACKLOG_LATER.md`.
 37. [ ] **CM2-ROLLS Paid random rolls (version 2)** with disclosed odds and `PolicyService` restrictions · L · needs an owner decision at the time.
 37a. [ ] **CM2-47D1 Confirm gamepass ownership before granting** (optional hardening, low priority; planner 2026-11-28) · L (purchases; `planner-high`) · Depends: CM2-50. Full entry: archive "Archived by CM2-BLIDX".
@@ -320,7 +324,7 @@ N7. **Owner actions outside a task**: the friends test (line 15, `docs/archive/F
 37d. [ ] **CM2-NPCSNAP Customer snaps at the queue corner** · L · Depends: CM2-RC4. Full entry: `docs/BACKLOG_LATER.md`.
 38. [ ] **CM2-V2-SPT Robux special trees orderable** · L · Depends: CM2-SUP, CM2-G9d. Full entry: archive "Archived by CM2-BLIDX".
 39. [ ] **CM2-V2-PDC Premium decor works** · L + MODEL · Depends: CM2-32/33. Full entry: archive.
-40. [ ] **CM2-V2-MOVE Move a display tree** · M · Depends: CM2-G14. Full entry: archive.
+40. CM2-V2-MOVE dropped by the owner 2026-12-03 (same DECISION_LOG entry); text in `docs/archive/BACKLOG_DONE_2026-12-03_DROPPED.md`.
 44. [ ] **CM2-V2-GIFT Gift button in the shop** · L (Robux, other player; the owner creates gift products) · Depends: CM2-46. Full entry: archive.
 45. [ ] **CM2-V2-QSKIP Skip a quest for 5 Robux** · M (Robux) · Depends: CM2-G11. Full entry: archive.
 
