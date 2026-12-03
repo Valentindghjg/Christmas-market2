@@ -8,8 +8,10 @@
 -- (b) `setProgression { lotExpansion = 5, hqLevel = 4, cash = 50000, lotManager = 1 }`, HQ 4 visual,
 -- supplier restocked; cash0 and analytics.spent remembered. (c) `Staff_LotManager` within 20 s; R's
 -- summary unaffected. (d) S's Lot Manager `AtComputer` within 60 s, snaps <= 1, summary row "Working".
--- (e) root <= 3 studs from the HQ `ComputerSpot`, in front of it along the HQ pivot's LookVector, no
--- CanCollide HQ part in a 1x4x1 box at the root, feet within 1 stud of the floor. (f) within 30 s one
+-- (e) root <= 3 studs from the HQ `ComputerSpot`, in front of it along the HQ pivot's LookVector, root in
+-- the NPC collision group, distance along LookVector within 0.5 of DeskOffset * FitScale, every CanCollide
+-- HQ part in a 1x4x1 box at the root non-collidable with the root's group, feet within 1 stud of the
+-- floor. (f) within 30 s one
 -- `order:lotmanager:` delivery group; cash drop and spent rise both equal its summed cost. (g) after
 -- DeliverySeconds + 1 the group is no longer pending within 8 s and S's bays hold its trees. (h) over
 -- 25 s no second `order:lotmanager:` group; lastOrder "Stocked". (i) energy 21 -> LeavingHQ or
@@ -179,11 +181,30 @@ return function(ctx: any)
 		check(horizontal <= 3, string.format("root %.2f studs from the ComputerSpot", horizontal))
 		local look = (hq :: Model):GetPivot().LookVector
 		check(offset:Dot(look) > 0, "the Lot Manager stands behind the ComputerSpot")
+		check(
+			root.CollisionGroup == ctx.GameConfig.Customers.Npc.CollisionGroups.Npc,
+			"Lot Manager root not in the NPC collision group"
+		)
+		local fitScale = (hq :: Model):GetAttribute("FitScale")
+		local scale = if type(fitScale) == "number" then fitScale else 1
+		local along = Vector3.new(offset.X, 0, offset.Z):Dot(look)
+		check(
+			math.abs(along - ctx.GameConfig.LotManagerJob.DeskOffset * scale) <= 0.5,
+			string.format("desk point %.2f studs in front of the ComputerSpot", along)
+		)
+		-- Merged art MeshParts have house-wide boxes and the HQ's solid collider blocks players only, so
+		-- each CanCollide HQ part in the box must not collide with the Lot Manager's group.
+		local PhysicsService = game:GetService("PhysicsService")
 		local params = OverlapParams.new()
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = { hq :: Model }
 		for _, part in workspace:GetPartBoundsInBox(CFrame.new(root.Position), Vector3.new(1, 4, 1), params) do
-			check(not part.CanCollide, "CanCollide HQ part " .. part:GetFullName() .. " at the Lot Manager")
+			if part.CanCollide then
+				check(
+					not PhysicsService:CollisionGroupsAreCollidable(root.CollisionGroup, part.CollisionGroup),
+					"HQ part " .. part:GetFullName() .. " collides with the Lot Manager"
+				)
+			end
 		end
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		check(humanoid ~= nil, "Staff_LotManager has no Humanoid")
