@@ -54,12 +54,7 @@ Archived 2026-12-03 (entries CM2-SHOPART6 and CM2-PCSETICONS, CM2-SHOPSCROLL): [
 Archived 2026-12-03 (entries CM2-NETANIM, CM2-LAYOUTCAM): [archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-LAYOUTCAM.md](archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-LAYOUTCAM.md).
 Archived 2026-12-03 (entries CM2-G9d-c C2a, CM2-28, CM2-G9d-c Part M2 batch 2): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2a-28-M2b2.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2a-28-M2b2.md).
 Archived 2026-12-03 (entry CM2-SHOPART6 and CM2-PCSETICONS owner upload committed): [archive/PROGRESS_2026-12-03_to_2026-12-03_SHOPART6-PCSETICONS-upload.md](archive/PROGRESS_2026-12-03_to_2026-12-03_SHOPART6-PCSETICONS-upload.md).
-
-## 2026-12-03 Studio batch at 014737b (playtesters; Studio 931473d7, place 92354134900807, Rojo serving main)
-- PASS: runner 88 NET_FLOW and 89 NET_REJOIN; 99 incl. HQ 3 part 3b; 94; CM2-28 Land tab ($28,000 HQ 3, $2,800 lot 2, $230,000 HQ 4, $38,000 lot 4); LAYOUTCAM steps 1-4 and 6 and 92c full 16/16; smoke step 64 re-run 14/14 (display, pickup, roof, carried, npc, 38 art).
-- Step 64 first FAIL `missing art Trees/SerbianSpruce/Small`: the 12 HQ 3 tree models synced live by Rojo had PrimaryPart nil (the rbxm files carry it; Rojo live-sync drops the Ref), so ArtLibrary.find rejected them. PrimaryPart set to ArtRoot by hand in Studio Edit; follow-up CM2-ARTPP filed. Console: `[ART] MissingArtAsset Trees/FrostcrownFir/Small` (specials exist only Large).
-- FAIL: CM2-NETANIM E1 (electric MachineTree d=0.00, no net). Root cause: the client compares `CycleStart` (business clock) with `GetServerTimeNow()` without the offset, so a runner advance puts the cycle start in the future; Amendment 1 (tier M) in `docs/plans/CM2-NETANIM.md` is next. BLOCKED: NETANIM M1-M3 (key hold), LAYOUTCAM step 5 (real mouse click) and the phone check (to the RC10 live check (8)).
-- Ticked: CM2-28 and CM2-LAYOUTCAM; CM2-G9d-c C2a Studio PASS (C2b and the 12 HQ 4 models open, not ticked). Index 38 rows. `CHECK PASS stylua=ok selene=ok tests=1450/1450 rojo=ok` on main.
+Archived 2026-12-03 (entry Studio batch at 014737b): [archive/PROGRESS_2026-12-03_to_2026-12-03_StudioBatch-014737b.md](archive/PROGRESS_2026-12-03_to_2026-12-03_StudioBatch-014737b.md).
 
 ## 2026-12-03 CM2-NETANIM Amendment 1 reviewed and ticked (reviewer; electric slide uses the business clock offset)
 - Fix: the client compared `CycleStart` (business clock, `os.time()` plus the runner offset) with `GetServerTimeNow()` without the offset; the server now publishes `workspace` attribute `BusinessClockOffset` (0 outside runner advances) and `NetSlide.businessNow` adds it in `NettingFx`. Client only plus one attribute, no remote, no money or save change.
