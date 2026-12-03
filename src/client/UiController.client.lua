@@ -6,12 +6,14 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AvatarEditorService = game:GetService("AvatarEditorService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessAction") :: RemoteFunction
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FavoritePrompt = require(Shared:WaitForChild("FavoritePrompt"))
 local GoalLadder = require(Shared:WaitForChild("GoalLadder"))
 local GoalPop = require(Shared:WaitForChild("GoalPop"))
 local Localization = require(Shared:WaitForChild("Localization"))
@@ -335,6 +337,26 @@ local ladderGoal: any = nil
 local pendingFirstSale: number? = nil
 local goalClaiming = false
 
+-- CM2-FAVPROMPT: after goal 2 is collected, ask once per session to favorite the experience (no reward).
+-- It waits while the tutorial is active and fires when that ends; the flag is set before the call.
+local favoritePrompted = false
+local favoritePending = false
+local function tutorialActive(): boolean
+	local step = player:GetAttribute("TutorialStep")
+	return step ~= "Done" and step ~= "Skipped"
+end
+local function tryFavoritePrompt()
+	if not favoritePending or favoritePrompted or tutorialActive() then
+		return
+	end
+	favoritePending = false
+	favoritePrompted = true
+	pcall(AvatarEditorService.PromptSetFavorite, AvatarEditorService, game.PlaceId, Enum.AvatarItemType.Asset, true)
+end
+player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
+	task.delay(3, tryFavoritePrompt)
+end)
+
 local function computeGoal()
 	if type(ladderGoal) == "table" then
 		if ladderGoal.complete == true then
@@ -492,8 +514,13 @@ UiKit.onActivated(goalSlot, function()
 			return
 		end
 		goalClaiming = true
+		local collectedStep = ladderGoal.step
 		local response = UiKit.request(remote, "Goal.Claim", { step = ladderGoal.step })
 		if response.ok and type(response.data) == "table" then
+			if FavoritePrompt.shouldPrompt(collectedStep, favoritePrompted or favoritePending) then
+				favoritePending = true
+				task.delay(3, tryFavoritePrompt)
+			end
 			-- The next summary rolls the cash figure up, as at the first sale.
 			pendingFirstSale = response.data.cash
 			FirstSaleBurst.burst(gui, cashPill.frame)

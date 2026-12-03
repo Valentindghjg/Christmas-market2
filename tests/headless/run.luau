@@ -113,6 +113,7 @@ local sourcePaths = {
 	Economy = "src/shared/Economy.lua",
 	EventCalendar = "src/shared/EventCalendar.lua",
 	EventConfig = "src/shared/EventConfig.lua",
+	FavoritePrompt = "src/shared/FavoritePrompt.lua", -- CM2-FAVPROMPT
 	GameConfig = "src/shared/GameConfig.lua",
 	GoalLadder = "src/shared/GoalLadder.lua",
 	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
