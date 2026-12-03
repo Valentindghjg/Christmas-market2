@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Inventory = require(Shared:WaitForChild("Inventory"))
+local Progression = require(Shared:WaitForChild("Progression")) -- CM2-G9d
 local Receiving = require(Shared:WaitForChild("Receiving"))
 
 local SupplierStockService = {}
@@ -54,13 +55,15 @@ end
 
 -- Per species: the observed shape (1 small, 2 medium) limited by stock, storage, cash and bays:
 -- one species per free bay (CM2-SUP). An empty recommendation carries a reason code.
+-- Only species unlocked at the company's HQ level are recommended (CM2-G9d).
 function SupplierStockService.recommend(state)
+	local unlocked = GameConfig.unlockedSpecies(Progression.hqLevel(state))
 	local lines = {}
 	local quantity, cost = 0, 0
 	local freeBays = GameConfig.Receiving.BayCount - Receiving.usedCount(state)
 	local storageFree = BusinessState.storageCapacity(state) - BusinessState.storageUsed(state)
 	local usedSpecies = 0
-	for _, speciesId in ipairs(sortedSpecies()) do
+	for _, speciesId in ipairs(unlocked) do
 		if usedSpecies >= freeBays then
 			break
 		end
@@ -93,7 +96,7 @@ function SupplierStockService.recommend(state)
 			recommendation.reason = "StorageFull"
 		else
 			local anyStock = false
-			for _, speciesId in ipairs(sortedSpecies()) do
+			for _, speciesId in ipairs(unlocked) do
 				for _, sizeId in ipairs({ "Small", "Medium" }) do
 					if Inventory.count(state.supplier.stock, Inventory.key(speciesId, sizeId)) > 0 then
 						anyStock = true

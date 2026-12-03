@@ -4,6 +4,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local CustomerProfile = require(Shared:WaitForChild("CustomerProfile"))
 local CustomerSelection = require(Shared:WaitForChild("CustomerSelection"))
+local Progression = require(Shared:WaitForChild("Progression")) -- CM2-G9d
 local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
 local Tutorial = require(Shared:WaitForChild("Tutorial"))
 local CustomerService = require(script.Parent:WaitForChild("CustomerService"))
@@ -33,7 +34,7 @@ function CustomerSimulationService.beginVisit(
 		return false, "InvalidRoll"
 	end
 	state.customerVisits += 1
-	local profile = CustomerProfile.create(customerNumber)
+	local profile = CustomerProfile.create(customerNumber, Progression.hqLevel(state))
 	if not profile then
 		state.abandonedCustomers += 1
 		return false, "InvalidCustomer"

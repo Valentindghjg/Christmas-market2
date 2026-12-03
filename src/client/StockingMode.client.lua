@@ -110,8 +110,7 @@ local function count(bay: BasePart, sizeId: string): number
 end
 
 local function speciesName(speciesId: unknown): string
-	local tree = type(speciesId) == "string" and GameConfig.Trees[speciesId]
-	return if tree then tree.displayName else ""
+	return GameConfig.speciesShortName(speciesId) -- CM2-G9d D10
 end
 
 local function errorText(code: unknown): string

@@ -94,6 +94,7 @@ local ERROR_KEYS = {
 	InvalidQuantity = "orderUnavailable",
 	DuplicateLine = "orderUnavailable",
 	TooManyOpenOrders = "orderUnavailable",
+	SpeciesLocked = "supplierSpeciesLocked", -- CM2-G9d
 }
 
 function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandle
@@ -578,9 +579,14 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 
 		-- The list: suggested order band and one card per species.
 		local listWidth = TabLayout.listWidth(header, frame)
+		-- CM2-G9d: species locked at the company's HQ level are hidden in the buy view.
+		local progression = summaryPart("progression")
+		local hq = if type(progression) == "table" then progression.hq else nil
+		local level = if type(hq) == "table" and type(hq.level) == "number" then hq.level else 1
+		local unlocked = GameConfig.unlockedSpecies(level)
 		local shownCards: { Card } = {}
 		for _, card in ipairs(cards) do
-			local visible = buy or cardHasSellable(card)
+			local visible = if buy then table.find(unlocked, card.speciesId) ~= nil else cardHasSellable(card)
 			card.frame.Visible = visible
 			if visible then
 				table.insert(shownCards, card)

@@ -16,13 +16,26 @@ local function positiveInteger(value: unknown): boolean
 	return type(value) == "number" and value == math.floor(value) and value > 0
 end
 
-function CustomerProfile.create(customerNumber: number)
+-- CM2-G9d: the starter cycle, then each HQ level's new species (2..hqLevel) in supplier order;
+-- at HQ 1 the cycle is unchanged.
+local function speciesCycle(hqLevel: number?): { string }
+	local list = table.clone(species)
+	for level = 2, hqLevel or 1 do
+		for _, speciesId in GameConfig.speciesAtHqLevel(level) do
+			table.insert(list, speciesId)
+		end
+	end
+	return list
+end
+
+function CustomerProfile.create(customerNumber: number, hqLevel: number?)
 	if not positiveInteger(customerNumber) then
 		return nil
 	end
-	local speciesIndex = ((customerNumber - 1) % #species) + 1
-	local sizeIndex = ((math.floor((customerNumber - 1) / #species)) % #sizes) + 1
-	local preferredSpeciesId = species[speciesIndex]
+	local list = speciesCycle(hqLevel)
+	local speciesIndex = ((customerNumber - 1) % #list) + 1
+	local sizeIndex = ((math.floor((customerNumber - 1) / #list)) % #sizes) + 1
+	local preferredSpeciesId = list[speciesIndex]
 	local preferredSizeId = sizes[sizeIndex]
 	local Budget = GameConfig.Pricing.BudgetPercent
 	local percent = Budget.Min + ((customerNumber * 17) % (Budget.Max - Budget.Min + 1))

@@ -328,3 +328,16 @@ Rulings of `docs/plans/CM2-32-33a.md` (layout mode for decor and the Cocoa Machi
 - R4: L opens layout mode; the NOLAYOUT "L starts stocking" shortcut goes; inside stocking L still toggles the row (its modal blocks layout mode).
 - R5: a cocoa visit under way keeps its old stand spot; the cup pays while the machine is placed (COCOA1 R5).
 - R6: gamepad selection in layout mode is out of scope (gamepad keeps the DECO3 hold-E pick-up); follow-up in CM2-32/33c.
+
+## 2026-12-03 — planner: CM2-G9d-a rulings
+PROVISIONAL gameplay rulings of `docs/plans/CM2-G9d.md` (slice G9d-a: the HQ 2 species):
+- D1: each `GameConfig.Trees` entry has `requiredHqLevel` (starters 1, the four HQ 2 species 2); one generic gate `GameConfig.speciesUnlocked`.
+- D2: `SpeciesOrder` = the 4 starters, then BalsamFir, NorwaySpruce, EasternWhitePine, ConcolorFir (reference order); supplier stock rolls for all 8, locked ones are never shown or orderable.
+- D3: wholesale S/M/L (PROVISIONAL): Balsam Fir Common 34/45/66, Norway Spruce Uncommon 36/48/70, Eastern White Pine Uncommon 38/51/74, Concolor Fir Rare 42/56/81; typical M = 5 x M wholesale (225/240/255/280).
+- D4: locked species are hidden (supplier cards, pricing cards, catalog cells), not greyed; the Land tab's HQ 2 line "4 new tree species" tells the player.
+- D5: `placeCart` refuses a locked species with `SpeciesLocked` before any change (also blocks the Lot Manager; `recommend` never proposes locked species); setting a price for a locked species stays allowed (no money).
+- D6: the customer preference cycle is the starters (old order), then the unlocked new species; at HQ 1 every profile is unchanged.
+- D7: the `NewSpecies` unlock is active when the config holds at least `newSpecies` species for that HQ level (HQ 2 yes; HQ 3/4 stay "coming soon" until G9d-c).
+- D8: no schema bump (stays 29): prices and supplier stock of new species are backfilled on every load; pre-G9d servers fail closed on a save holding a new species, so they are shut down on release.
+- D9: no species icons yet; the existing `"tree"` fallback is used (icons are a later owner image task).
+- D10: the placement bar title uses short names (`GameConfig.SpeciesShortNames`, Eastern White Pine = "White Pine") so "Placing …" fits the 264 px plaque.

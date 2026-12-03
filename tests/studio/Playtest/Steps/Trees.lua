@@ -1,9 +1,9 @@
 --!strict
 -- Playtest step 64 (full mode): tree art in the world (CM2-12W, docs/archive/plans/CM2-12W.md).
 -- Installed by RunPlaytest.execute after Steps/Leaderboards. Builds display trees, pickup trees
--- with their cars, roof trees, carried and walking-customer trees for 12 sale trees and the 2
--- specials (Large) (CM2-RC5FIX: the four species in three sizes plus FrostcrownFir and
--- HollyberrySpruce Large, 14 each) on a free plot, and checks art mode, size, ground contact and
+-- with their cars, roof trees, carried and walking-customer trees for 24 sale trees and the 2
+-- specials (Large) (CM2-RC5FIX, CM2-G9d: the eight species in three sizes plus FrostcrownFir and
+-- HollyberrySpruce Large, 26 each) on a free plot, and checks art mode, size, ground contact and
 -- label height; then the primitive fallback and the forest.
 return function(ctx: any)
 	local R = ctx.R
@@ -17,7 +17,16 @@ return function(ctx: any)
 
 	local TreeArt = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeArt") :: ModuleScript) :: any
 
-	local SPECIES = { "DouglasFir", "FrasierFir", "NobleFir", "BlueSpruce" }
+	local SPECIES = {
+		"DouglasFir",
+		"FrasierFir",
+		"NobleFir",
+		"BlueSpruce",
+		"BalsamFir",
+		"NorwaySpruce",
+		"EasternWhitePine",
+		"ConcolorFir",
+	}
 	local SPECIALS = { "FrostcrownFir", "HollyberrySpruce" }
 	local TOLERANCE = 0.06
 	local NPC_HEIGHTS: { [string]: number } = { Small = 0.35, Medium = 0.4, Large = 0.45 }
@@ -39,7 +48,7 @@ return function(ctx: any)
 				})
 			end
 		end
-		-- CM2-RC5FIX: the specials in size Large only (index 13, 14; species 5, 6).
+		-- CM2-RC5FIX: the specials in size Large only (index 25, 26; species 9, 10).
 		local largeIndex = table.find(TreeArt.SIZES, "Large") :: number
 		for k, speciesId in SPECIALS do
 			table.insert(combos, {
@@ -184,7 +193,8 @@ return function(ctx: any)
 					local k = combo.species - #SPECIES
 					transform = { x = -30 + 20 * (k - 1), z = 4, rotation = 0 }
 				else
-					transform = { x = -30 + 20 * (combo.species - 1), z = -20 + 8 * (combo.size - 1), rotation = 0 }
+					-- CM2-G9d: 8 species at 10-stud spacing stay inside the 80-stud lot (x -35..35).
+					transform = { x = -35 + 10 * (combo.species - 1), z = -20 + 8 * (combo.size - 1), rotation = 0 }
 				end
 				placements["TreeArt_" .. combo.index] = {
 					speciesId = combo.speciesId,

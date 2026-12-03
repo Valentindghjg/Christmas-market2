@@ -249,6 +249,22 @@ local function backfillMediumPrices(state)
 	end
 end
 
+-- CM2-G9d: a missing supplier stock key (a species added after the save) starts at the base stock.
+local function backfillSupplierStock(state)
+	if type(state.supplier) ~= "table" or type(state.supplier.stock) ~= "table" then
+		return
+	end
+	local stock = state.supplier.stock
+	for speciesId in pairs(GameConfig.Trees) do
+		for _, sizeId in ipairs(GameConfig.SizeIds) do
+			local key = Inventory.key(speciesId, sizeId)
+			if stock[key] == nil then
+				stock[key] = GameConfig.Supplier.BaseStock[sizeId]
+			end
+		end
+	end
+end
+
 -- Schema 13 (CM2-G14): stored stock and pending orders move into the receiving bays; trees
 -- and orders that do not fit are refunded at wholesale, so no tree value is lost.
 local function applyStockMigration(state)
@@ -317,6 +333,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	end
 	if state.schemaVersion ~= 1 then
 		backfillMediumPrices(state)
+		backfillSupplierStock(state)
 	end
 	if state.schemaVersion == 2 then
 		state.schemaVersion = 3
@@ -535,6 +552,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.reviews = Reviews.newReviews()
 	state.likes = Reviews.newLikes()
 	backfillMediumPrices(state)
+	backfillSupplierStock(state)
 	applyStockMigration(state)
 	state.staffEnergy = Staff.newEnergy()
 	state.breakArea = Staff.defaultBreakArea(state)
@@ -1090,6 +1108,13 @@ function BusinessState.placeCart(state, requestId: string, lines: unknown, times
 	end
 	if not isFiniteInteger(timestamp) or timestamp < 0 then
 		return false, "InvalidTime"
+	end
+	-- CM2-G9d: species locked at this HQ level are refused before anything changes.
+	local hq = Progression.hqLevel(state)
+	for _, line in ipairs(cart) do
+		if not GameConfig.speciesUnlocked(line.speciesId, hq) then
+			return false, "SpeciesLocked"
+		end
 	end
 	local orderId = "order:" .. requestId
 	if state.pendingOrders[orderId] then

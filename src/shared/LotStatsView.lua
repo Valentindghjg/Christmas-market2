@@ -116,7 +116,11 @@ function LotStatsView.catalog(summary: any, format: Format): Grid
 		grid.empty = format("lmStatsLoading")
 		return grid
 	end
-	for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+	-- CM2-G9d: only the species unlocked at the summary's HQ level.
+	local progression = summary.progression
+	local hq = if type(progression) == "table" then progression.hq else nil
+	local level = if type(hq) == "table" and type(hq.level) == "number" then hq.level else 1
+	for _, speciesId in ipairs(GameConfig.unlockedSpecies(level)) do
 		local tree = GameConfig.Trees[speciesId]
 		if tree ~= nil then
 			table.insert(grid.cells, {
