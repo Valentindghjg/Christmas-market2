@@ -1,0 +1,15 @@
+# Progress archive: CM2-ADVNEW and CM2-COMMBOOST reviewed (2026-12-03)
+
+## 2026-12-03 CM2-ADVNEW reviewed and committed (reviewer, main; plan `docs/plans/CM2-ADVNEW.md`, tier M)
+- Diff matches the plan: `AdventCalendar.firstDayOf`, `AdventFirstDay` attribute set beside `AdventOpened` in `AdventService.refresh` (read via `welcomeGiftOf`, no save write), test override and `adventFirstDay` hook, `UiTheme.adventDoorState` 4th arg and `AdventDoorArt.before`, `AdventPanel` state `before` (closed art, `%d`, not tappable), `adventDoorBefore` en and de. `Advent.Open` untouched. Own decisions: local names and one stylua reformat only.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1476/1476 (plan: previous 1474 + 2); ui_scan 0 (implementer).
+- Studio (playtester, desktop): smoke 13/13 PASS; step 71 with its needs 14/14 PASS incl. sub-step 8. Board reading at Dec 8, first day 6: doors 1-5 number on `art_advent_door_closed`, Active false; doors 6 and 7 "Missed" on `art_advent_door_missed`; door 8 "Open"; doors 9-24 "Locked"; overrides cleared PASS.
+- BLOCKED: screenshot (Advent panel stays closed without a click); the visual board check is a residual in the RC10 live check (8). Console: known 203785492 residual and DataStore queue info, no [ChristmasMarket2] errors.
+- Backlog: CM2-ADVNEW ticked, index row removed (39 rows), residual queued.
+
+## 2026-12-03 CM2-COMMBOOST reviewed and committed (reviewer, main; plan `docs/plans/CM2-COMMBOOST.md`, tier L, with Amendment 1)
+- Diff matches the plan and Amendment 1: GroupId 140777119 and `CommunityBoost` config, `CommunityBoost.lua` (pure, requires only OfferRotation), `communityBoostAt` validation, `Community.Claim` (payload exactly `{}`), `CommunityBoostService`, kind `CommunityBoost`, 2 Studio commands, `CommunityPopup.client.lua`, 7 keys (shortened body), `UiTheme` popup layout (compactHeight 128). Own decisions are minor (NoRoom state, hide on CompanyReady false, Join no-op at id 0, initial "Waiting", Studio override without group call).
+- Security read in the diff: membership by server `GetGroupsAsync` in pcall; BoostFull check before the guard; guard written only in `_updateProfile` (refuses `AlreadyClaimed`) before the grant; revert only while the field equals `at`, failure only warns; limiter 3/60 s per user and action, busy flag, `forgetUser`; grant only adds capped Cash Rush seconds.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1490/1490 (plan: 1476 + 14 new); ui_scan 0 (implementer).
+- Studio (playtester, desktop): smoke 13/13 PASS; steps 1, 2, 5, 6 PASS (Cash Rush 0 -> 1795, Cash unchanged, second claim `AlreadyClaimed`, `CommunityGroupId` 140777119, `DailyGroup` "Active", QuestPanel 2x line); step 3 in-session PASS; step 4 "Modal" PASS; Amendment item 3 numeric only (body 238x13 in 34 px). BLOCKED: real server rejoin, "Tutorial" state, 844x390 render. Seen: title partly under the garland strip at 1564x730 (readable). Console: no project errors.
+- Backlog: CM2-COMMBOOST ticked, index row removed (38 rows), residual entry queued for the RC10 live and phone checks.
