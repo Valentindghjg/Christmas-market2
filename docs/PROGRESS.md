@@ -53,11 +53,7 @@ Archived 2026-12-03 (entries CM2-G9d Part M, CM2-G9d-a Studio PASS, CM2-GOALPOP)
 Archived 2026-12-03 (entries CM2-SHOPART6 and CM2-PCSETICONS, CM2-SHOPSCROLL): [archive/PROGRESS_2026-12-03_to_2026-12-03_SHOPART6-PCSETICONS-SHOPSCROLL.md](archive/PROGRESS_2026-12-03_to_2026-12-03_SHOPART6-PCSETICONS-SHOPSCROLL.md).
 Archived 2026-12-03 (entries CM2-NETANIM, CM2-LAYOUTCAM): [archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-LAYOUTCAM.md](archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-LAYOUTCAM.md).
 Archived 2026-12-03 (entries CM2-G9d-c C2a, CM2-28, CM2-G9d-c Part M2 batch 2): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2a-28-M2b2.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2a-28-M2b2.md).
-
-## 2026-12-03 CM2-SHOPART6 and CM2-PCSETICONS owner upload committed (reviewer, main 0397c75)
-- The owner ran `ui_assets.luau upload`, `status`, `generate`; commit 0397c75 adds 14 `art_*` keys (12 shop: pass_cash_x2, pass_rep_x2, pass_instant, pass_vip, shop_starter, cash_pinecone/sleigh/cabin/village/mountain, boost_cash, boost_rested; 2 settings: settings_find_players, settings_sound), all with non-zero ids, in `assets/ui/uploads.json` and `src/shared/UiAssets.lua`; nothing else changed.
-- Checks: `ui_assets.luau check` ok (150 required pieces); `CHECK PASS stylua=ok selene=ok tests=1450/1450 rojo=ok`.
-- Both tasks ticked (acceptance (a)-(c) met). Studio: deferred (batch); the (d) checks stay in "Studio-Test ausstehend" (SHOPART6 with the SHOPSCROLL run, PCSETICONS settings menu). Index rows removed. Not pushed to main; backup branch wip/main-studio-pending only.
+Archived 2026-12-03 (entry CM2-SHOPART6 and CM2-PCSETICONS owner upload committed): [archive/PROGRESS_2026-12-03_to_2026-12-03_SHOPART6-PCSETICONS-upload.md](archive/PROGRESS_2026-12-03_to_2026-12-03_SHOPART6-PCSETICONS-upload.md).
 
 ## 2026-12-03 Studio batch at 014737b (playtesters; Studio 931473d7, place 92354134900807, Rojo serving main)
 - PASS: runner 88 NET_FLOW and 89 NET_REJOIN; 99 incl. HQ 3 part 3b; 94; CM2-28 Land tab ($28,000 HQ 3, $2,800 lot 2, $230,000 HQ 4, $38,000 lot 4); LAYOUTCAM steps 1-4 and 6 and 92c full 16/16; smoke step 64 re-run 14/14 (display, pickup, roof, carried, npc, 38 art).
