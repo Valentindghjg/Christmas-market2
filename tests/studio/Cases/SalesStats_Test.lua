@@ -47,6 +47,21 @@ return function(t)
 		expect.equal(state.salesStats.days[1].sold, 2)
 	end)
 
+	t.test("rollover starts today anew", function()
+		local state = newState(7)
+		SalesStats.noteSale(state, "FrasierFir", 10)
+		SalesStats.noteSale(state, "FrasierFir", 10)
+		state.dayCycle.day = 8
+		SalesStats.noteSale(state, "FrasierFir", 10)
+		local summary = SalesStats.summary(state)
+		expect.equal(summary.day, 8)
+		expect.equal(summary.soldToday, 1)
+		expect.equal(#state.salesStats.days, 2)
+		expect.equal(state.salesStats.days[1].sold, 2)
+		state.sales = 3
+		expect.equal(SalesStats.summary(state).totalSold, 3)
+	end)
+
 	t.test("summary", function()
 		local state = newState(10)
 		state.salesStats.days = {

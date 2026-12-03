@@ -17,7 +17,8 @@
 -- CM2-35a: `97 APPEAL_STATS` (needs 03, R): schema 29 with appeal and salesStats; two placed Medium
 -- Douglas Firs (ordered when no bay holds two) raise appeal within 35 s; setAppeal 100 shows 100 %
 -- and the +2 % cap; a customer served after polling adds its sales to today and a best seller;
--- a rejoin keeps appeal (>= 95) and the stats; appeal reset to 0.
+-- a rejoin keeps appeal (>= 95) and the stats; appeal reset to 0. R's clock is set to the morning
+-- first (CM2-97FIX).
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -528,6 +529,8 @@ return function(ctx: any)
 		check(first.schemaVersion == 29, "schemaVersion " .. tostring(first.schemaVersion) .. ", expected 29")
 		check(type(first.appeal.lot) == "number", "appeal.lot is not a number")
 		check(type(first.salesStats.days) == "table", "salesStats.days is not a table")
+		-- CM2-97FIX: the day runs on real time (1080 s); start at the morning so no rollover splits soldToday.
+		call("setDay", { userId = R.userId, elapsed = 0 })
 
 		-- Lowest allowed Douglas Fir price, as every NPC step sets it before a visit.
 		priceToSell(R.userId)
@@ -552,6 +555,7 @@ return function(ctx: any)
 			"appeal.maxBonusPercent " .. tostring(analytics.appeal.maxBonusPercent)
 		)
 		local soldBefore = analytics.stats.soldToday
+		local dayBefore = analytics.stats.day
 
 		-- serveCounter does not wait: a fresh visit still walks and browses, so poll until the sale
 		-- lands (a hired Cashier may serve instead of the prompt).
@@ -565,11 +569,24 @@ return function(ctx: any)
 		check(sold, string.format("no sale within %d s after npcVisit(8)", limit))
 		analytics = setAppeal(100)
 		local now = snap(R.userId)
+		check(
+			analytics.stats.day == dayBefore,
+			string.format(
+				"game day rolled over during the step: %s -> %s",
+				tostring(dayBefore),
+				tostring(analytics.stats.day)
+			)
+		)
 		-- A profile may buy more than one tree, so compare against the sales delta.
 		local delta = now.sales - salesBefore
 		check(
 			delta >= 1 and analytics.stats.soldToday == soldBefore + delta,
-			string.format("soldToday %s, expected %d", tostring(analytics.stats.soldToday), soldBefore + delta)
+			string.format(
+				"soldToday %s, expected %d (day %s)",
+				tostring(analytics.stats.soldToday),
+				soldBefore + delta,
+				tostring(analytics.stats.day)
+			)
 		)
 		local best = analytics.stats.bestSellers[1]
 		check(best ~= nil and best.sold >= 1, "no best seller after a sale")

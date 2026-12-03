@@ -146,6 +146,8 @@ return function(ctx: any)
 		-- (1) one LightArch at yaw 0.
 		call("pauseCustomers", true)
 		call("npcReset", nil)
+		-- CM2-97FIX: start at the morning so no day rollover resets the per-day counters mid-step.
+		call("setDay", { userId = R.userId, elapsed = 0 })
 		check(call("cocoaOwned", { userId = R.userId, owned = false }) == true, "cocoaOwned false")
 		call("decorClear", { userId = R.userId })
 		check(call("decorGate", { open = true }) == true, "decorGate open")
