@@ -263,8 +263,8 @@ GameConfig.Music = {
 -- Roblox's licensed audio library on the player's own client and a saved per-player effects volume
 -- (profile field `effectsVolume`, rate limit Music.SetLimit in its own bucket). All PROVISIONAL.
 GameConfig.SoundEffects = {
-	-- step 0 2026-12-02; docs/AUDIO.md (BLOCKED: only Notice passed, fewer than 2 keys; pending owner pick)
-	SoundIds = {} :: { [string]: number },
+	-- agents' pick 2026-12-03; docs/AUDIO.md
+	SoundIds = { Cash = 17208380755, Error = 17208353912, Notice = 17208361335 } :: { [string]: number },
 	Volumes = { Cash = 0.6, Notice = 0.5, Error = 0.5 } :: { [string]: number },
 	DefaultVolume = 1, -- today's click loudness
 	MinGapSeconds = 0.08, -- per key

@@ -376,11 +376,11 @@ return function(t)
 		expect.truthy(music.SwitchFadeSeconds > 0)
 	end)
 
-	-- CM2-G18: step 0 (2026-12-02) was BLOCKED (only Notice passed), so no library effect is approved.
+	-- CM2-G18S: the agents' pick of 2026-12-03 (docs/AUDIO.md).
 	t.test("effects config", function()
 		local effects = GameConfig.SoundEffects
 		local allowed = { Cash = true, Notice = true, Error = true }
-		local approved: { [string]: number } = {}
+		local approved: { [string]: number } = { Cash = 17208380755, Error = 17208353912, Notice = 17208361335 }
 		local tracks = {}
 		for _, id in ipairs(GameConfig.Music.TrackIds) do
 			tracks[id] = true

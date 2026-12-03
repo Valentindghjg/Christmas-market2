@@ -107,3 +107,9 @@ Archived 2026-12-03 (entries CM2-PEDS, CM2-NET4FIX): [archive/PROGRESS_2026-12-0
 - Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1310/1310 rojo=ok`.
 - Search: read-only Studio `search_asset` 2026-12-03 (playtester; creator and type via GetProductInfo). Length and load were not verifiable in Edit mode, so the row says "unverified".
 - Studio: deferred (batch): `TimeLength` and `PreloadAsync` of the ID, then `stormNow` warning/end/auto check (queued in "Studio-Test ausstehend"). Not claimed as run.
+
+## 2026-12-03 CM2-G18S Effect sound IDs picked by the agents (tier S, no plan; lane 2)
+- `GameConfig.SoundEffects.SoundIds` = Cash 17208380755 ("GUI - Purchase"), Error 17208353912 ("GUI - Negative"), Notice 17208361335 ("GUI - Notification High"), creator Roblox; `GameConfig_Test` approved table updated; `docs/AUDIO.md` rows and the rule line "0.1-3 s played (a PlaybackRegion slice counts)". No `Regions` or `Effects.lua` change (Cash and Error lengths unverified; Notice 1.5 s measured 2026-12-02).
+- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1310/1310 rojo=ok`; implementer: ui_scan 0.
+- Search: read-only Studio `search_asset` 2026-12-03 (playtester; creator and type via GetProductInfo); load and `TimeLength` not verifiable in Edit mode.
+- Studio: deferred (batch): `TimeLength` 0.1-3 s and load for Cash and Error (slice if over 3 s), then G18 playtest steps 1-8 (`docs/plans/CM2-G18.md`); queued, CM2-G18 stays open. Not claimed as run.
