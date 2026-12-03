@@ -93,3 +93,9 @@ Archived 2026-12-03 (entry CM2-50FIX reviewed, full run 108/108): [archive/PROGR
 - Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1490/1490 (plan: 1476 + 14 new); ui_scan 0 (implementer).
 - Studio (playtester, desktop): smoke 13/13 PASS; steps 1, 2, 5, 6 PASS (Cash Rush 0 -> 1795, Cash unchanged, second claim `AlreadyClaimed`, `CommunityGroupId` 140777119, `DailyGroup` "Active", QuestPanel 2x line); step 3 in-session PASS; step 4 "Modal" PASS; Amendment item 3 numeric only (body 238x13 in 34 px). BLOCKED: real server rejoin, "Tutorial" state, 844x390 render. Seen: title partly under the garland strip at 1564x730 (readable). Console: no project errors.
 - Backlog: CM2-COMMBOOST ticked, index row removed (38 rows), residual entry queued for the RC10 live and phone checks.
+## 2026-12-03 CM2-FAVPROMPT and CM2-INVITE reviewed and committed (reviewer, main; tier S, no plan; backlog entries)
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1492/1492 (+2 FavoritePrompt); ui_scan 0 (implementer).
+- FAVPROMPT: pure `FavoritePrompt.shouldPrompt` (step 2, not yet prompted), `UiController` sets pending after a successful claim of step 2, prompts 3 s later once the tutorial gate (TutorialStep Done/Skipped) is open, session flag set before the pcall; no remote, no reward.
+- INVITE: Team footer button at the top row, shown only when `CanSendGameInviteAsync` passes (checked on each open), `PromptGameInvite` in a pcall; no remote, no reward. Team `footerHeight` 96 to 148 (third row): phone footer is the right column beside the list (list 80 px, minList 56), desktop list 260 px at full size: accepted as a minor layout consequence.
+- Studio: deferred (batch); no money, save or world change. Steps queued in "Studio-Test ausstehend" (goal 2/3 prompt, tutorial wait, invite button visibility, dialog, desktop and 780x281 layout).
+- Backlog: both ticked, index rows removed (36 rows).
