@@ -92,3 +92,10 @@ Moved verbatim to `docs/archive/BACKLOG_DONE_2026-12-03_SLIM16.md` (findable by 
 - Studio (playtester): smoke 13/13; steps 47, 48 (4 roles), 93 ("Netter hired for $1,500, rested at seat 4, order #1888 netted and loaded"), 15, 16, 52 PASS; full run `steps=97 pass=97 fail=0 seconds=1474`. With the art break area the Netter rests on the ground patch at RestPoints[4] (no art seat; filed CM2-BREAKART2).
 - Studio not run: client look of the four Employees cards and the phone 844x390 probe (PC-14); queued in "Studio-Test ausstehend".
 - Docs: GAME_DESIGN §6, TEST_PLAN STF-03 and step 93, DECISION_LOG "CM2-NET3 Netter rulings", backlog ticked + CM2-BREAKART2 filed, queue and index updated.
+
+## 2026-12-03 CM2-NET4 Electric netting machine at HQ 2 (tier L, plan `docs/plans/CM2-NET4.md` + Amendment 1)
+- `Progression.BuyElectricNetter {level=1}` ($10,000, HQ 2, one debit, replay `DuplicateRequest`, `AlreadyOwned`); `Order.Drop` (members, exact payload, reach to the input rack) fills a 5-tree input rack; the machine nets one tree per 5 s on server time into a 5-tree output rack; rack time costs no stars; loading pays `floor(salePrice x 0.25)` once on the base price (never multiplied); Netter and Lot Worker use the racks. No schema bump (optional fields).
+- Check: `CHECK PASS stylua=ok selene=ok tests=1251/1251 rojo=ok` (reviewer rerun); ui_scan 0.
+- Studio (playtester): smoke + steps 88, 89, 93, 45, 94 `steps=20 pass=20` (94: "bought $10,000, 4 trees netted in turn, bonus $17 with 5 stars"); full run `steps=98 pass=98 fail=0 seconds=1608` (unit 1241/1241); soak `steps=8 pass=8` (03b HQ2_MIRROR 0.000).
+- Studio not run: Land card look and UI probe BLOCKED (capture timeout); phone 844x390 probe needs PC-14; queued in "Studio-Test ausstehend".
+- Docs: GAME_DESIGN, TEST_PLAN row + step 94, MODEL_INTEGRATION "wired", DECISION_LOG R1-R6, backlog NET4 and NET2 ticked, queue and index updated.
