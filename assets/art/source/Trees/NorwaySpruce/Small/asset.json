@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/NorwaySpruce/Small",
+	"displayName": "Norway Spruce Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "129877078292389",
+		"sourceSha256": "bc4b19530633529bf3494254c9eb30ff1a44760396f44dfa0f2d0d3a99880997",
+		"uploadedAt": "2026-12-03T14:16:36Z"
+	}
+}

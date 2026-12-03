@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/BalsamFir/Small",
+	"displayName": "Balsam Fir Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "113362787664788",
+		"sourceSha256": "1420136d0276190dfbb40517e472b1fef1fa7e8d0476dd37422b755e8873570d",
+		"uploadedAt": "2026-12-03T14:15:56Z"
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/ConcolorFir/Medium",
+	"displayName": "Concolor Fir Medium",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1000,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "94415178649799",
+		"sourceSha256": "4ba74436a11fc4baf9856b12a0a03e38d3accdf5a8f02111aa86bf76c37c70d3",
+		"uploadedAt": "2026-12-03T14:18:39Z"
+	}
+}

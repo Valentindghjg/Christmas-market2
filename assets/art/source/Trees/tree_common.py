@@ -1,4 +1,4 @@
-"""Shared builder for the CM2-12 trees (4 starter species x 3 sizes, 2 special trees).
+"""Shared builder for the CM2-12 trees (8 sale species x 3 sizes, 2 special trees; CM2-G9d adds the HQ 2 four).
 
 Each Trees/<Species>/<Size>/build.py calls build("<Species>", "<Size>") through K.run.
 Geometry: stacked star-rimmed cones (star_cone) with a dark inner core, a snow band on
@@ -53,6 +53,32 @@ SPECIES = {
         "tiers": {"Small": 8, "Medium": 9, "Large": 10},
         "t": 0.08, "taper": 0.82, "hf": 0.34, "p": 11, "inner": 0.86,
         "droop": 0.0, "snow": 0.35, "leader": 0.14, "trunk_top": None, "accent": None, "seed": 404,
+    },
+    # CM2-G9d part M: the four HQ 2 species (plan docs/plans/CM2-G9d.md).
+    "BalsamFir": {  # narrow, dense, dark
+        "needle": "NeedleLushBalsam", "core": "NeedleLushBalsamShade", "r": 0.80,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.10, "taper": 0.80, "hf": 0.34, "p": 9, "inner": 0.84,
+        "droop": 0.04, "snow": 0.35, "leader": 0.12, "trunk_top": None, "accent": None, "seed": 707,
+    },
+    "NorwaySpruce": {  # hanging tips
+        "needle": "NeedleLushNorway", "core": "NeedleLushNorwayShade", "r": 1.0,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.10, "taper": 0.78, "hf": 0.34, "p": 10, "inner": 0.86,
+        "droop": 0.14, "snow": 0.27, "leader": 0.10, "trunk_top": None, "accent": None, "seed": 808,
+    },
+    "EasternWhitePine": {  # soft, open
+        "needle": "NeedleLushPine", "core": "NeedleLushPineShade", "r": 1.05,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.16, "taper": 0.70, "hf": 0.30, "p": 7, "inner": 0.80,  # plan 0.66; G9d review (snow broke into shards)
+        "droop": 0.06, "snow": 0.42, "leader": 0.08, "trunk_top": None, "accent": None, "seed": 909,  # plan snow 0.30; G9d review (continuous bands)
+    },
+    "ConcolorFir": {  # silvery
+        "needle": "NeedleLushConcolor", "core": "NeedleLushConcolorShade", "r": 0.95,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.12, "taper": 0.76, "hf": 0.32, "p": 8, "inner": 0.78,
+        "droop": -0.03, "snow": 0.40, "p_size": {"Small": 7},  # budget fallback as Frasier: Small p 8 = 812 > 800 tris
+        "leader": 0.10, "trunk_top": None, "accent": "frost", "seed": 1010,
     },
     "FrostcrownFir": {
         "needle": "NeedleLushSilver", "core": "NeedleLushSilverShade", "r": "abs",

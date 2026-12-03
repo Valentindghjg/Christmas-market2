@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/BalsamFir/Large",
+	"displayName": "Balsam Fir Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "84303019582958",
+		"sourceSha256": "c75651df5d587046086933071913599168571008fd781e1f93e6373561f67fb3",
+		"uploadedAt": "2026-12-03T14:16:20Z"
+	}
+}

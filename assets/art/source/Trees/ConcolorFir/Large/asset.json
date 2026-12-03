@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/ConcolorFir/Large",
+	"displayName": "Concolor Fir Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "100724187994718",
+		"sourceSha256": "223904d82d112edc57effba936ec0836f0bf22ce03fc2497b094cef39389c6f5",
+		"uploadedAt": "2026-12-03T14:18:56Z"
+	}
+}

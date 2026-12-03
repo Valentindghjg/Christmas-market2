@@ -72,6 +72,15 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	NeedleLushSilverShade = { rgb = { 100, 152, 150 }, material = "SmoothPlastic" },
 	NeedleLushHolly = { rgb = { 26, 114, 62 }, material = "SmoothPlastic" },
 	NeedleLushHollyShade = { rgb = { 16, 80, 44 }, material = "SmoothPlastic" },
+	-- CM2-G9d: HQ 2 sale species (Balsam, Norway, Pine, Concolor), each with its Shade core
+	NeedleLushBalsam = { rgb = { 34, 100, 62 }, material = "SmoothPlastic" },
+	NeedleLushBalsamShade = { rgb = { 20, 70, 44 }, material = "SmoothPlastic" },
+	NeedleLushNorway = { rgb = { 40, 118, 58 }, material = "SmoothPlastic" },
+	NeedleLushNorwayShade = { rgb = { 24, 84, 42 }, material = "SmoothPlastic" },
+	NeedleLushPine = { rgb = { 70, 130, 84 }, material = "SmoothPlastic" },
+	NeedleLushPineShade = { rgb = { 46, 96, 60 }, material = "SmoothPlastic" },
+	NeedleLushConcolor = { rgb = { 120, 160, 150 }, material = "SmoothPlastic" },
+	NeedleLushConcolorShade = { rgb = { 84, 122, 116 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette
