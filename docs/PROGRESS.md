@@ -98,3 +98,8 @@ Archived 2026-12-03 (entries CM2-ADVNEW reviewed, CM2-COMMBOOST reviewed): [arch
 - Not run (stay in the RC10 live and phone checks): screenshots, phone, live, German and real-click items.
 - Console: DataStore queue warnings x5 (profile keys); `[ART] MissingArtAsset Trees/FallbackProbe/Small` in step 64 (expected probe); SessionLocked in step 28 (expected).
 - Queue: G18 entry rewritten (steps 5, 6c, 8 open), FAVPROMPT/INVITE entry marked BLOCKED to RC10, new entry for the step 67 FAIL; index row 9 and the queue line updated; no row added or removed.
+
+## 2026-12-03 CM2-BUSART and CM2-VIPCARART step 8 after the owner upload PC-40 (reviewer, main; art lane, docs and assets only)
+- Owner upload 2026-12-03 21:43Z: VillageBus modelAssetId 107942583601407, VipSportsCar 104187184516841, both `asset.json` version 2 with filled `upload` block; `assets/art/rbxm/Vehicles/VillageBus.rbxm` (21351 B) and `VipSportsCar.rbxm` (19922 B) committed in `64e74e8`; `model.blend1` not committed.
+- Check: fresh `rojo build release.project.json` then `art.luau verify release.rbxlx`: 137 integrated, 0 pending, 0 failed. `check.luau` not run (no code change; the TRAFFIC implementer was editing `src/` and `tests/` at the same time).
+- Studio: not run; the next batched smoke run's step 64 must still PASS (no duplicate ArtAssets). Both tasks ticked, PC-40 done, index rows removed (37 rows).
