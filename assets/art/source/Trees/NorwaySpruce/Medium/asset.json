@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/NorwaySpruce/Medium",
+	"displayName": "Norway Spruce Medium",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1000,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {}
+}

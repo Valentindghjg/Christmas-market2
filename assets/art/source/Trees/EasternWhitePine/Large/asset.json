@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/EasternWhitePine/Large",
+	"displayName": "Eastern White Pine Large",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {}
+}

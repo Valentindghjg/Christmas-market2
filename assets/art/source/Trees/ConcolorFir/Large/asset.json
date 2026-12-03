@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/ConcolorFir/Large",
+	"displayName": "Concolor Fir Large",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {}
+}
