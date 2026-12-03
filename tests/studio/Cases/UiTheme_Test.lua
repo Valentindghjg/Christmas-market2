@@ -3343,7 +3343,17 @@ return function(t)
 		expect.equal(UiTheme.adventDoorState(24, 24, 0), "ready")
 		expect.equal(UiTheme.adventDoorState(24, 24, bit32.lshift(1, 23)), "opened")
 		expect.equal(UiTheme.adventDoorState(24, 23, 0), "closed")
-		for _, state in ipairs({ "closed", "ready", "opened", "missed", "special" }) do
+		-- CM2-ADVNEW: doors before the profile's first day are plain past doors.
+		expect.equal(UiTheme.adventDoorState(2, 8, 0, 6), "before")
+		expect.equal(UiTheme.adventDoorState(5, 8, 0, 6), "before")
+		expect.equal(UiTheme.adventDoorState(6, 8, 0, 6), "missed")
+		expect.equal(UiTheme.adventDoorState(7, 8, 0, 6), "missed")
+		expect.equal(UiTheme.adventDoorState(8, 8, 0, 6), "ready")
+		expect.equal(UiTheme.adventDoorState(9, 8, 0, 6), "closed")
+		expect.equal(UiTheme.adventDoorState(2, 8, 2, 6), "opened")
+		expect.equal(UiTheme.adventDoorState(2, 8, 0, 0), "missed")
+		expect.equal(UiTheme.adventDoorState(2, 8, 0, nil), "missed")
+		for _, state in ipairs({ "closed", "ready", "opened", "missed", "before", "special" }) do
 			expect.truthy(UiAssets.Pieces[UiTheme.AdventDoorArt[state]], state)
 		end
 		expect.truthy(UiAssets.Pieces[UiTheme.AdventBoard.piece])

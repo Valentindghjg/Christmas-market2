@@ -31,6 +31,8 @@ function AdventService.new(deps)
 	self._busy = {}
 	-- Studio test override of the calendar's time only (never the business clock).
 	self._nowOverride = nil
+	-- Studio test override of the AdventFirstDay attribute only.
+	self._firstDayOverride = nil
 	return self
 end
 
@@ -113,17 +115,28 @@ function AdventService:handle(userId: number, request)
 	return response
 end
 
--- Sets AdventPhase, AdventToday, AdventOpened and AdventClaimable for a user with an open
--- profile; does nothing otherwise.
+-- Sets AdventPhase, AdventToday, AdventOpened, AdventFirstDay (display only, CM2-ADVNEW) and
+-- AdventClaimable for a user with an open profile; does nothing otherwise.
 function AdventService:refresh(userId: number)
 	local open, advent = self._saveSlots:adventOf(userId)
 	if not open then
 		return
 	end
-	local view = AdventCalendar.view(advent, self:_now())
+	local now = self:_now()
+	local view = AdventCalendar.view(advent, now)
 	self._setAttribute(userId, "AdventPhase", view.phase)
 	self._setAttribute(userId, "AdventToday", view.today)
 	self._setAttribute(userId, "AdventOpened", view.opened)
+	local _, facts = self._saveSlots:welcomeGiftOf(userId)
+	local firstDay = self._firstDayOverride
+	if firstDay == nil then
+		firstDay = AdventCalendar.firstDayOf(
+			if facts then facts.createdAt else nil,
+			if facts then facts.legacyState else nil,
+			now
+		)
+	end
+	self._setAttribute(userId, "AdventFirstDay", firstDay)
 	self._setAttribute(userId, "AdventClaimable", view.claimable)
 end
 
@@ -144,6 +157,11 @@ end
 -- Studio test instrument only (StudioTestService): overrides the calendar's time; nil clears it.
 function AdventService:setNowForTest(at: number?)
 	self._nowOverride = at
+end
+
+-- Studio test instrument only (StudioTestService): overrides AdventFirstDay; nil clears it.
+function AdventService:setFirstDayForTest(day: number?)
+	self._firstDayOverride = day
 end
 
 return AdventService

@@ -312,14 +312,17 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	local function renderDoors()
 		local today = if isOpenPhase() then numberAttribute("AdventToday") else 0
 		local opened = numberAttribute("AdventOpened")
+		local firstDay = numberAttribute("AdventFirstDay") -- CM2-ADVNEW
 		local badgeContent = UiSkins.content(UiTheme.AdventDoorArt.special)
 		for door, button in ipairs(doors) do
-			local state = UiTheme.adventDoorState(door, today, opened)
+			local state = UiTheme.adventDoorState(door, today, opened, firstDay)
 			local stateKey, color, active
 			if state == "opened" then
 				stateKey, color, active = "adventDoorOpened", SAND, false
 			elseif state == "ready" then
 				stateKey, color, active = "adventDoorOpen", PRIMARY, not inFlight
+			elseif state == "before" then
+				stateKey, color, active = "adventDoorBefore", ROW, false -- CM2-ADVNEW
 			elseif state == "missed" then
 				stateKey, color, active = "adventDoorMissed", ROW, false -- CM2-ADVRULES
 			else
@@ -474,7 +477,9 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		end
 	end
 
-	for _, attribute in { "CompanyReady", "AdventPhase", "AdventToday", "AdventOpened", "AdventClaimable" } do
+	for _, attribute in
+		{ "CompanyReady", "AdventPhase", "AdventToday", "AdventOpened", "AdventFirstDay", "AdventClaimable" }
+	do
 		player:GetAttributeChangedSignal(attribute):Connect(update)
 	end
 	update()

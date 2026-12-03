@@ -16,8 +16,9 @@
 -- (5) on a fresh save "Playtest Advent" door 6 is `AlreadyClaimed` with cash unchanged; on Dec 4
 -- door 4 gives Cash Rush >= 890 s; back on save A door 4 is `AlreadyClaimed`; the save is deleted.
 -- (6) Dec 13 12:00: door 13 pays +$4000, +350 reputation and one `AdventSnowman` in
--- `decorInventory`. (7) Dec 25: `Ended`, claimable 0, door 5 `CalendarClosed`. The override and
--- the mask are always cleared afterwards.
+-- `decorInventory`. (8) Dec 8 with `adventFirstDay` 6: `AdventFirstDay` 6, door 5 `DoorMissed`
+-- with cash unchanged; cleared → `AdventFirstDay` an integer 0..24 (CM2-ADVNEW). (7) Dec 25:
+-- `Ended`, claimable 0, door 5 `CalendarClosed`. The overrides and the mask are always cleared afterwards.
 return function(ctx: any)
 	local HttpService = ctx.HttpService
 	local R = ctx.R
@@ -181,17 +182,32 @@ return function(ctx: any)
 		)
 		check(snowmen() == snowmenBefore + 1, string.format("snowmen %d after door 13", snowmen()))
 
+		-- (8) CM2-ADVNEW: a new player's first day is display only; Advent.Open is unchanged.
+		check(call("adventFirstDay", { day = 6 }) == true, "adventFirstDay did not apply")
+		adventNow(DEC_6_NOON + 2 * DAY_SECONDS)
+		check(attribute("AdventFirstDay") == 6, "AdventFirstDay " .. tostring(attribute("AdventFirstDay")))
+		cash = money()
+		refused(5, "DoorMissed")
+		check(money() == cash, "cash moved on a door before the first day")
+		check(call("adventFirstDay", { clear = true }) == true, "adventFirstDay clear did not apply")
+		local firstDay = attribute("AdventFirstDay")
+		check(
+			type(firstDay) == "number" and firstDay == math.floor(firstDay) and firstDay >= 0 and firstDay <= 24,
+			"AdventFirstDay after clear: " .. tostring(firstDay)
+		)
+
 		-- (7) after Dec 24 the calendar is closed.
 		adventNow(DEC_25)
 		expectAttributes("Ended", 0, nil, 0)
 		refused(5, "CalendarClosed")
 		return "door 3 only on Dec 3, past doors missed, door 6 and 13 Sunday rewards, kept after rejoin, "
-			.. "once across saves, closed on Dec 25"
+			.. "once across saves, closed on Dec 25, new-player doors display only"
 	end
 
 	addStep("71", "ADVENT_CALENDAR", { "03" }, function()
 		local ok, result = pcall(body)
 		pcall(call, "adventNow", { clear = true })
+		pcall(call, "adventFirstDay", { clear = true })
 		pcall(call, "adventSet", { userId = R.userId, clear = true })
 		if not ok then
 			error(result, 0)

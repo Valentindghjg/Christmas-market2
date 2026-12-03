@@ -142,6 +142,31 @@ return function(t)
 		expect.equal(attributes.AdventClaimable, 0)
 	end)
 
+	-- CM2-ADVNEW: AdventFirstDay is display only; Advent.Open keeps its rules.
+	t.test("sets AdventFirstDay without changing Advent.Open", function()
+		local env = setup(true)
+		env.advent:refresh(USER)
+		expect.equal(env.attributes[USER].AdventFirstDay, 3)
+		env.now = DEC_6_NOON
+		env.advent:refresh(USER)
+		expect.equal(env.attributes[USER].AdventFirstDay, 3)
+		local before = snapshot(env).cash
+		local missed = openDoor(env, 1)
+		expect.falsy(missed.ok)
+		expect.equal(missed.errorCode, "DoorMissed")
+		expect.equal(snapshot(env).cash, before)
+		env.advent:setFirstDayForTest(6)
+		env.advent:refresh(USER)
+		expect.equal(env.attributes[USER].AdventFirstDay, 6)
+		local missedFive = openDoor(env, 5)
+		expect.falsy(missedFive.ok)
+		expect.equal(missedFive.errorCode, "DoorMissed")
+		expect.equal(snapshot(env).cash, before)
+		env.advent:setFirstDayForTest(nil)
+		env.advent:refresh(USER)
+		expect.equal(env.attributes[USER].AdventFirstDay, 3)
+	end)
+
 	t.test("rejects a future door and closes after Dec 24", function()
 		local env = setup(true)
 		local before = snapshot(env).cash

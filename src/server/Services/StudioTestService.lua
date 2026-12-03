@@ -1475,6 +1475,23 @@ function StudioTestService.install(context)
 		return success(true)
 	end
 
+	-- Advent (CM2-ADVNEW): overrides AdventFirstDay ({day 0..24}) or clears it ({clear = true}).
+	function commands.adventFirstDay(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local day = nil
+		if arg.clear ~= true then
+			if not isWhole(arg.day, 0, 24) then
+				return failure("BadArgument")
+			end
+			day = arg.day
+		end
+		context.advent:setFirstDayForTest(day)
+		context.advent:refreshAll(saveSlots:activeUserIds())
+		return success(true)
+	end
+
 	-- Clears ({userId, clear = true}) or sets ({userId, opened 0..2^24-1}) this calendar year's
 	-- opened doors in the profile, then refreshes the player's attributes.
 	function commands.adventSet(arg)

@@ -79,6 +79,21 @@ function AdventCalendar.dateOf(now: number): Date
 	return { year = year, month = month, day = day }
 end
 
+-- CM2-ADVNEW: the Dec day the profile began (0 = none); display only, Advent.Open is unchanged.
+function AdventCalendar.firstDayOf(createdAt: unknown, legacyState: unknown, now: number): number
+	if legacyState == "Done" then
+		return 0
+	end
+	if type(createdAt) ~= "number" or createdAt ~= createdAt or createdAt == math.huge or createdAt < 0 then
+		return 0
+	end
+	local created, current = AdventCalendar.dateOf(createdAt), AdventCalendar.dateOf(now)
+	if created.year == current.year and created.month == Config.Month and created.day <= Config.LastDay then
+		return created.day
+	end
+	return 0
+end
+
 -- The stored mask for this year; another year counts as empty.
 local function maskFor(advent: any, year: number): number
 	if type(advent) == "table" and advent.year == year and isInteger(advent.opened) then
