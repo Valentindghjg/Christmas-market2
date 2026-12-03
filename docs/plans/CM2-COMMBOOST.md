@@ -182,3 +182,21 @@ Answers the implementer's stop report. Everything not named here stays as above.
 4. **Accepted implementer changes:**
    - `tests/headless/run.luau` is added to Files: it registers `CommunityBoostService` (services) and `CommunityBoost` (shared sources). Without it the runner crashes.
    - `CommunityBoost.lua` does not require `GameConfig`. The helpers get `groupId` and `threshold` as arguments, so it requires only `OfferRotation`. This replaces "requires GameConfig and OfferRotation" in step 2.
+
+## Amendment 2 (2026-12-03, planner-high): playtest step 67 FAIL
+Full run at 1cc16de: 107/108, `FAIL 67 DAILY_REWARD | DailyGroup Active` (108/108 at ab097a4).
+
+**Cause.** In part (1), step 67 calls `dailyGroup {}`. That clears the override, so `DailyRewardService:_groupInfo` falls back to `Config.GroupId`. Before COMMBOOST that value was 0, so the state was "Hidden". Now it is 140777119, and the Studio test user is a member of that group, so the state is "Active". The game is correct: owner decision PC-38 sets the group, and playtest step 6 above expects "Join" or "Active" after `dailyGroup {}`. The step's expectation is out of date.
+
+**Implementer tier.** S: one test-only line, no game code and no money logic. The playtest change and the unit test below are test instruments only.
+
+**Change** (tests only; no `src/` change):
+| File | Change |
+|---|---|
+| `tests/studio/Playtest/Steps/Quests.lua` line 79 | `call("dailyGroup", {})` becomes `call("dailyGroup", { groupId = 0 })`. `setGroupForTest(0, nil)` then sets the override `{groupId = 0, member = false}`, and `DailyRewards.groupState(0, false)` returns "Hidden". Leave the clearing call at the end of the step (line 152, `dailyGroup {}`) as it is. |
+| same file, header comment line 10 | "with the group override and the streak cleared" becomes "with the group override `{groupId = 0}` and the streak cleared". |
+| `tests/studio/Cases/DailyRewardService_Test.lua` | Add a test after "owner group id": `t.test("test override group 0 hides the bonus", ...)`. Use `env = setup(true)` with `env.isInGroup` returning `groupId == 140777119`. Call `env.daily:setGroupForTest(0, nil)` and `env.daily:refresh(USER)`, then expect `DailyGroup == "Hidden"`. A `claim(env)` gives `data.cash == 400` and `doubled == false`. Then call `env.daily:setGroupForTest(nil, nil)` and `env.daily:refresh(USER)`, and expect `DailyGroup == "Active"`. |
+
+**Headless.** `lune run tools/check.luau` PASS with the previous count + 1, and ui_scan 0.
+
+**Studio re-run** (playtester). Run the smoke run, then `only = {"67"}` with the full-mode step. Expect PASS on 67: "Hidden" in part (1), "Active" with 1400 in part (5) and "Join" with 900 in part (6). No F9 errors from DailyRewardService. Record the result in PROGRESS. This clears the step 67 FAIL from the full run at 1cc16de; the other 107 steps are unaffected because only step 67 calls `dailyGroup`.

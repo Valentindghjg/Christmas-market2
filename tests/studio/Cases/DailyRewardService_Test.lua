@@ -283,4 +283,22 @@ return function(t)
 		expect.equal(cash(member), before + 800)
 		expect.equal(member.attributes[USER].DailyGroup, "Active")
 	end)
+
+	-- CM2-COMMBOOST amendment 2: a test override with group 0 hides the bonus again.
+	t.test("test override group 0 hides the bonus", function()
+		local env = setup(true)
+		env.isInGroup = function(_userId: number, groupId: number): boolean
+			return groupId == 140777119
+		end
+		env.daily:setGroupForTest(0, nil)
+		env.daily:refresh(USER)
+		expect.equal(env.attributes[USER].DailyGroup, "Hidden")
+		local response = claim(env)
+		expect.truthy(response.ok)
+		expect.equal(response.data.cash, 400)
+		expect.equal(response.data.doubled, false)
+		env.daily:setGroupForTest(nil, nil)
+		env.daily:onPlayerJoined(USER) -- refresh alone reads only the cached membership
+		expect.equal(env.attributes[USER].DailyGroup, "Active")
+	end)
 end
