@@ -91,3 +91,10 @@ Archived 2026-12-03 (entry CM2-FIRSMALL reviewed): [archive/PROGRESS_2026-12-03_
 - WBCARD desktop 520x260, title, "Let's go!", Row_Stock and Row_Goal 20 px PASS; Row_Quests 15 px is by design (rail row = UiKit.button, plan: rail rows unchanged); phone BLOCKED (RC10 phone).
 - HUDTILE10 Shop 70x79, wide 147x57, probe 0 PASS; centring PASS after plan amendment ae488e6 (gui 306.5 + rise 58 = 364.5 vs 365); this also closes the rail-centre part of the UIFIX1 R3 queue item.
 - Studio-only test data: save "Reveal Test" (id 4584569287_ae357a0eaa13adca) remains (Save.Delete refused: SaveActive). The four tasks ticked, residuals queued, index renumbered 1..36.
+
+## 2026-12-03 CM2-DECOPICS part 1 reviewed: sheets 8-11 cut (tier S, no plan; reviewer, main; commit 9621acf)
+- Scope: step (1) only (cut + manifest) plus registering the images for the owner upload; steps (3) and (4) (generate, wiring) follow after the upload, task not ticked.
+- 31 new 256x256 PNGs in `assets/ui/png/art/` (6 reveal/badge/door pieces, 25 `decor_<Id>`), 31 `art_*` manifest entries, 4 SOURCES entries in `tools/ui/cut_raw.py`.
+- Checks: `lune run tools/check.luau` PASS tests=1467/1467; `cut_raw.py` 127 pieces; `ui_assets check` ok (150); the 25 decor names match the GameConfig footprint ids and the prompt table; contact sheet of all 31 on magenta shows no backdrop left (0 opaque edge pixels).
+- Nothing under `src/` or `tests/` is part of this commit. Studio: not run (no code change).
+
