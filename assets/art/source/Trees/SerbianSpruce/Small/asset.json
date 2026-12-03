@@ -3,9 +3,13 @@
 	"artPath": "Trees/SerbianSpruce/Small",
 	"displayName": "Serbian Spruce Small",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 800,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "82769595831207",
+		"sourceSha256": "1cc835b06f0e1e743dd613625aac5ce5327573eca2ece5c09317257ef3579bae",
+		"uploadedAt": "2026-12-03T14:40:15Z"
+	}
 }

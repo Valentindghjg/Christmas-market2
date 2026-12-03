@@ -3,9 +3,13 @@
 	"artPath": "Trees/SpanishFir/Large",
 	"displayName": "Spanish Fir Large",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1200,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "83800021083612",
+		"sourceSha256": "a85198f4b36d7fc8fa981f73e3c6db590ac38354356d89f5c77abd601de98afd",
+		"uploadedAt": "2026-12-03T14:42:32Z"
+	}
 }

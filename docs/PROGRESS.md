@@ -87,7 +87,7 @@ Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive
 - Studio: not run (lane 2). Code reviewed 2026-12-03, Studio pending (step 92c and client checks a-h); queued in "Studio-Test ausstehend", run in the main checkout after a local fast-forward and before any push.
 
 ## 2026-12-03 CM2-G9d-c Part M2 batch 1 Four HQ 3 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d-c.md`; code in the commit titled "(CM2-G9d-c-M)")
-- Status: built, upload pending owner (owner upload loop batch 1 in the plan); no rbxm built, nothing uploaded, `Trees/<new>/<size>` not yet in the art library. HQ 4 (batch 2) not started.
+- Status: built and uploaded by the owner 2026-12-03 (12 model asset ids and 12 rbxm files committed); `art.luau verify` against a fresh place build: 123 integrated, 0 pending, 0 failed; art_pipeline 22/22; `CHECK PASS tests=1373/1373`. HQ 4 (batch 2) not started.
 - SerbianSpruce, NordmannFir, KoreanFir, SpanishFir x Small/Medium/Large: sources, `model.blend`, previews; 9 palette keys (4 `NeedleLush*` pairs, `ConeViolet`); accent `cones` (constants `CONE_TIERS`, `CONES_PER_TIER`, `CONE_RADIUS`) in `tree_common.py`; MODEL_INTEGRATION path list. Original geometry, no Toolbox assets. Defaults unchanged: DouglasFir Medium rebuilt at 708 triangles as before.
 - Triangles S/M/L (caps 800/1000/1200): SerbianSpruce 714/904/996 (6 MP, Small p 7 per plan), NordmannFir 704/782/860 (5), KoreanFir 700/762/824 (6), SpanishFir 770/856/942 (5).
 - Documented deviation (tree_common.py comment): cones sit at 0.9 x tier radius instead of 0.6 (at 0.6 they were under the next tier and showed only violet slivers). Caveat: Serbian Spruce reads close to Balsam Fir (slimmer, frosted underside).

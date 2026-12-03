@@ -3,9 +3,13 @@
 	"artPath": "Trees/SpanishFir/Medium",
 	"displayName": "Spanish Fir Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "120543719154516",
+		"sourceSha256": "8c7e8a0b0d0756f176aca46c5f394d8645c6e3f1a843d7ea0963a0d7f11e17fc",
+		"uploadedAt": "2026-12-03T14:42:12Z"
+	}
 }

@@ -3,9 +3,13 @@
 	"artPath": "Trees/NordmannFir/Small",
 	"displayName": "Nordmann Fir Small",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 800,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "124292020088295",
+		"sourceSha256": "badcfae4a895e129929f7d30728d83715dd4cebb0e750bbca58168ce86f75c27",
+		"uploadedAt": "2026-12-03T14:40:50Z"
+	}
 }

@@ -3,9 +3,13 @@
 	"artPath": "Trees/NordmannFir/Medium",
 	"displayName": "Nordmann Fir Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "101801094089609",
+		"sourceSha256": "61a2307bb11f9dc2bc2a138b7d41ff6e4114876bc5356139d3585b6612c68ed7",
+		"uploadedAt": "2026-12-03T14:41:04Z"
+	}
 }

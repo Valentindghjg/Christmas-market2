@@ -3,9 +3,13 @@
 	"artPath": "Trees/KoreanFir/Medium",
 	"displayName": "Korean Fir Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "80195751943423",
+		"sourceSha256": "80ad05ccd64b1aaa0449f38c263e50e39076b487740973819d9b71d721e4dc27",
+		"uploadedAt": "2026-12-03T14:41:39Z"
+	}
 }
