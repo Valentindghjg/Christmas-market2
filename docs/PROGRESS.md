@@ -93,6 +93,6 @@ Archived 2026-12-03 (entries CM2-35c, CM2-35c Studio run, CM2-TOASTFIT, CM2-G9d-
 - Studio: pending, runs after this commit (server look touched: NET1 steps 88/89 must still PASS, plus plan Playtest E1, M1-M3); the key hold is BLOCKED via the MCP.
 ## 2026-12-03 CM2-LAYOUTCAM Overhead camera in layout mode (tier M, plan `docs/plans/CM2-LAYOUTCAM.md`; lane 2 worktree; commit titled "(CM2-LAYOUTCAM)" on `worktree-agent-a8f9ebe6e924bb472`, rebased onto `e5c43b1`, not pushed)
 - Implemented (implementer-high): `LayoutView` (bounds, frame, project, state machine), `LayoutCamera` (camera and controls owner), LayoutMode tap-to-move (C1), pointer-mode ghost in DecorPlaceMode (C2), Studio hook `pick` and `ghost`; rulings C1-C4 in DECISION_LOG. No server, save, remote or Localization change.
-- Checks (after rebase): `CHECK PASS stylua=ok selene=ok tests=1429/1429 rojo=ok` (baseline 1420 + 9); ui_scan 0 hits.
+- Checks (after rebase): `CHECK PASS stylua=ok selene=ok tests=1429/1429 rojo=ok` (baseline 1420 + 9); ui_scan 0 hits. After the integration rebase onto aa113b5 (with NETANIM): `CHECK PASS ... tests=1434/1434` (1425 + 9).
 - Own decisions (accepted, minor): GameConfig reached through `script.Parent`; private `choose`; after the swing into Overhead the camera snaps to the current goal (covers a bar resize during the tween); a malformed `layout ghost` argument returns `NoGhost`.
 - Studio: deferred (batch with NETANIM), queued in "Studio-Test ausstehend" (plan playtest 1-6, phone in RC10). Code reviewed only; nothing claimed for Studio.
