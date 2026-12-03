@@ -2,7 +2,8 @@
 -- Visible staff at work (CM2-25/26, docs/archive/plans/CM2-25-26a.md): the director. A hired Cashier
 -- walks to the counter and serves the queue; a hired Lot Worker loads customer cars and
 -- restocks sold spots from the bays. Both get gently tired, rest at the break area and go back
--- to work. It requires only GameConfig, NpcPath and Staff and calls no game service itself:
+-- to work. CM2-NET3: a hired Netter carries each sold, un-netted tree to the netting machine,
+-- nets it and puts it back on its pickup spot; the Lot Worker then loads only netted trees. It requires only GameConfig, NpcPath and Staff and calls no game service itself:
 -- the company service (transactions), the plot lookup, the world adapter (avatar, carried
 -- tree) and the clock are injected, so it runs headless like CustomerNpcService.
 --
@@ -44,6 +45,8 @@ StaffNpcService.Fsm = {
 	-- CM2-NET1: an un-netted order goes through the netting machine first.
 	CarryingToMachine = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	Netting = { timeout = Npc.LegTimeoutSeconds, leg = false },
+	-- CM2-NET3: the Netter carries the netted tree back to its pickup spot.
+	CarryingToPickup = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	WalkingToBay = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	CarryingToSpot = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	WalkingToBreak = { timeout = Npc.LegTimeoutSeconds, leg = true },
@@ -60,6 +63,7 @@ local UI_STATUS: { [string]: string } = {
 	CarryingToCar = "Working",
 	CarryingToMachine = "Working",
 	Netting = "Working",
+	CarryingToPickup = "Working", -- CM2-NET3
 	WalkingToBay = "Working",
 	CarryingToSpot = "Working",
 	WalkingToPost = "OnTheWay",
@@ -86,12 +90,21 @@ local function postOf(role: string): Point
 	if role == "Cashier" then
 		return NpcPath.staffPoint()
 	end
+	-- CM2-NET3: the Netter waits at the machine.
+	if role == "Netter" then
+		return nettingApproach()
+	end
 	return { x = Config.LotWorkerPost.x, z = Config.LotWorkerPost.z }
 end
 
 local function postFacing(role: string): Point
 	if role == "Cashier" then
 		return NpcPath.queueSlot(1)
+	end
+	-- CM2-NET3
+	if role == "Netter" then
+		local machine = GameConfig.Netting.Machine
+		return { x = machine.x, z = machine.z }
 	end
 	return LOT_WORKER_FACING
 end
@@ -279,11 +292,15 @@ end
 -- The Lot Worker's next job from where it stands: tired -> break; else the oldest uncarried
 -- order; else a sold spot to restock. False when there is nothing to do.
 function StaffNpcService:_nextJob(record, now: number): boolean
+	if record.role == "Netter" then
+		return self:_nextNetJob(record, now) -- CM2-NET3
+	end
 	if Staff.isTired(record.energy) then
 		self:_toBreak(record, now)
 		return true
 	end
-	local order = self._companies:staffPeekOrder(record.companyId)
+	-- CM2-NET3: while a Netter is hired the Lot Worker loads only netted orders.
+	local order = self._companies:staffPeekOrder(record.companyId, if record.netterHired then "netted" else nil)
 	if type(order) == "table" then
 		record.job = {
 			kind = "Load",
@@ -305,6 +322,31 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 		return true
 	end
 	return false
+end
+
+-- CM2-NET3: the Netter's next job: tired -> break; else the oldest uncarried un-netted order.
+-- False when there is nothing to net (the Netter does not restock).
+function StaffNpcService:_nextNetJob(record, now: number): boolean
+	if Staff.isTired(record.energy) then
+		self:_toBreak(record, now)
+		return true
+	end
+	local order = self._companies:staffPeekOrder(record.companyId, "unnetted")
+	if type(order) ~= "table" then
+		return false
+	end
+	record.job = {
+		kind = "Net",
+		orderNumber = order.orderNumber,
+		space = order.parkingSpace,
+		sizeId = order.sizeId,
+		speciesId = order.speciesId,
+		netted = false,
+		claimed = false,
+		netSince = nil :: number?,
+	}
+	self:_walk(record, "WalkingToPickup", Staff.pickupApproach(order.parkingSpace), now)
+	return true
 end
 
 -- A job ended: the carried tree goes, then break, the next job or the post.
@@ -348,11 +390,16 @@ function STEP.WalkingToPickup(self, record, now: number)
 		return
 	end
 	local job = record.job
-	local ok = self._companies:staffClaimOrder(record.companyId, job.orderNumber)
+	-- CM2-NET3: a tired Netter claims nothing and goes to rest.
+	if record.role == "Netter" and Staff.isTired(record.energy) then
+		self:_afterJob(record, now)
+		return
+	end
+	local ok = self._companies:staffClaimOrder(record.companyId, job.orderNumber, record.role)
 	if ok then
 		job.claimed = true
 		self:_call("holdTree", record.id, job.sizeId, job.speciesId, job.netted)
-		if job.netted then
+		if job.netted and record.role ~= "Netter" then
 			self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
 		else
 			self:_walk(record, "CarryingToMachine", nettingApproach(), now)
@@ -364,6 +411,13 @@ end
 
 -- CM2-NET1: the Lot Worker stands at the machine to net the claimed tree.
 function STEP.CarryingToMachine(self, record, now: number)
+	-- CM2-NET3: a tired Netter releases the tree before the machine (it waits on its spot again).
+	if record.role == "Netter" and Staff.isTired(record.energy) then
+		self._companies:staffReleaseOrder(record.companyId, record.job.orderNumber, "Netter")
+		record.job.claimed = false
+		self:_afterJob(record, now)
+		return
+	end
 	if self:_legDone(record, now) then
 		local machine = GameConfig.Netting.Machine
 		self:_stand(record, "Netting", nettingApproach(), { x = machine.x, z = machine.z }, now)
@@ -375,7 +429,7 @@ end
 function STEP.Netting(self, record, now: number)
 	local job = record.job
 	local function giveUp()
-		self._companies:staffReleaseOrder(record.companyId, job.orderNumber)
+		self._companies:staffReleaseOrder(record.companyId, job.orderNumber, record.role)
 		job.claimed = false
 		self:_afterJob(record, now)
 	end
@@ -384,7 +438,7 @@ function STEP.Netting(self, record, now: number)
 		return
 	end
 	if job.netSince == nil then
-		if self._companies:staffNetBegin(record.companyId, job.orderNumber) then
+		if self._companies:staffNetBegin(record.companyId, job.orderNumber, record.role) then
 			job.netSince = now
 		end
 		return
@@ -392,10 +446,15 @@ function STEP.Netting(self, record, now: number)
 	if not elapsed(now, job.netSince, GameConfig.Netting.ManualPushSeconds) then
 		return
 	end
-	if self._companies:staffNetFinish(record.companyId, job.orderNumber) then
+	if self._companies:staffNetFinish(record.companyId, job.orderNumber, record.role) then
 		job.netted = true
 		self:_call("holdTree", record.id, job.sizeId, job.speciesId, true)
-		self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
+		if record.role == "Netter" then
+			-- CM2-NET3: the Netter puts the netted tree back on its pickup spot.
+			self:_walk(record, "CarryingToPickup", Staff.pickupApproach(job.space), now)
+		else
+			self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
+		end
 	else
 		giveUp()
 	end
@@ -408,6 +467,16 @@ function STEP.CarryingToCar(self, record, now: number)
 	local job = record.job
 	self._companies:staffLoadOrder(record.companyId, job.orderNumber)
 	job.claimed = false
+	self:_afterJob(record, now)
+end
+
+-- CM2-NET3: back at the pickup spot the Netter lets go; the tree reappears netted there.
+function STEP.CarryingToPickup(self, record, now: number)
+	if not self:_legDone(record, now) then
+		return
+	end
+	self._companies:staffReleaseOrder(record.companyId, record.job.orderNumber, "Netter")
+	record.job.claimed = false
 	self:_afterJob(record, now)
 end
 
@@ -515,6 +584,7 @@ local function newRecord(id: string, plotId: string, role: string, area, at: Poi
 		goal = { x = at.x, z = at.z },
 		snaps = 0,
 		job = nil :: any,
+		netterHired = false, -- CM2-NET3
 	}
 end
 
@@ -526,8 +596,13 @@ function StaffNpcService:_remove(record)
 	end
 	local job = record.job
 	record.job = nil
-	if not record.loadTest and type(job) == "table" and job.kind == "Load" and job.claimed then
-		self._companies:staffReleaseOrder(record.companyId, job.orderNumber)
+	if
+		not record.loadTest
+		and type(job) == "table"
+		and (job.kind == "Load" or job.kind == "Net") -- CM2-NET3
+		and job.claimed
+	then
+		self._companies:staffReleaseOrder(record.companyId, job.orderNumber, record.role)
 	end
 	if not record.loadTest and record.companyId ~= nil then
 		self._companies:noteStaff(record.companyId, record.role, nil, nil)
@@ -565,6 +640,7 @@ function StaffNpcService:_spawn(companyId: string, plotId: string, role: string,
 	record.companyId = companyId
 	record.token = view.token
 	record.level = if type(view.lotExpansion) == "number" then view.lotExpansion else 0
+	record.netterHired = type(view.hired) == "table" and view.hired.Netter == true -- CM2-NET3
 	self._records[id] = record
 	if Staff.isTired(energy) then
 		self:_stand(record, "Resting", at, areaCentre(area), now)
@@ -627,6 +703,7 @@ function StaffNpcService:tick()
 			else
 				self:_followArea(record, entry.view.breakArea, now)
 				record.level = if type(entry.view.lotExpansion) == "number" then entry.view.lotExpansion else 0
+				record.netterHired = entry.view.hired.Netter == true -- CM2-NET3
 			end
 		end
 	end
@@ -735,7 +812,7 @@ function StaffNpcService:setEnergyForTest(companyId: string, role: string, energ
 	return true
 end
 
--- Load-test staff: no company, no transaction. The i-th is a Cashier or Lot Worker in turn and
+-- Load-test staff: no company, no transaction. The i-th is a Cashier, Lot Worker or Netter in turn and
 -- walks between its post and its seat at break-area candidate 1 for `seconds`. Only
 -- MaxPerServer limits them. Returns the number spawned.
 function StaffNpcService:spawnLoad(plotId: string, count: number, seconds: number?): number

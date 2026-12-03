@@ -632,7 +632,7 @@ return function(t)
 		run(h, 2)
 		expect.equal(h.staff:count(), 1)
 		expect.equal(h.staff:spawnLoad(PLOT_1, 3, 10), 0)
-		expect.equal(GameConfig.Staff.MaxPerPlot, 3)
+		expect.equal(GameConfig.Staff.MaxPerPlot, 4) -- CM2-NET3
 	end)
 
 	t.test("every walking state has a timeout and a lost avatar releases its claim", function()
@@ -643,7 +643,7 @@ return function(t)
 				expect.truthy(entry.timeout ~= nil and entry.timeout > 0)
 			end
 		end
-		expect.equal(legs, 7) -- CM2-NET1: CarryingToMachine
+		expect.equal(legs, 8) -- CM2-NET1: CarryingToMachine; CM2-NET3: CarryingToPickup
 		expect.truthy((StaffNpcService.Fsm.Resting.timeout :: number) > 0)
 		expect.truthy((StaffNpcService.Fsm.LoadLoop.timeout :: number) > 0)
 		local h = harness()
@@ -806,5 +806,218 @@ return function(t)
 		expect.truthy(open ~= nil)
 		expect.equal(open.netStage, nil)
 		expect.equal(state.loadedOrders, 0)
+	end)
+
+	-- CM2-NET3: the Netter nets sold, un-netted trees and puts them back on their pickup spot.
+	local NETTER = A .. "|Netter"
+	local NETTER_ID = GameConfig.Staff.NetterCarrierUserId
+
+	local function netLockOf(h)
+		return (h.service :: any)._sessions[A].netLock
+	end
+
+	local function countFinishes(h)
+		local service: any = h.service
+		local counter = { finishes = 0 }
+		local finish = service.staffNetFinish
+		service.staffNetFinish = function(self, ...)
+			counter.finishes += 1
+			return finish(self, ...)
+		end
+		return counter
+	end
+
+	t.test("netter nets a sold tree and puts it back", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		local expiresAt = order.expiresAt
+		local counter = countFinishes(h)
+		hire(h, "Netter")
+		local seen: { string } = {}
+		local afterPickup = nil
+		for _ = 1, 120 * TICKS_PER_SECOND do
+			tick(h)
+			local current = stateOf(h, NETTER)
+			if current ~= nil and seen[#seen] ~= current then
+				if seen[#seen] == "CarryingToPickup" then
+					afterPickup = current
+				end
+				table.insert(seen, current)
+			end
+			if afterPickup ~= nil then
+				break
+			end
+		end
+		local path = table.concat(seen, ",")
+		expect.truthy(string.find(path, "WalkingToPickup,CarryingToMachine,Netting,CarryingToPickup", 1, true) ~= nil)
+		expect.truthy(afterPickup == "Idle" or afterPickup == "WalkingToPost")
+		local open = state.customerOrders[tostring(order.orderNumber)]
+		expect.equal(open.netStage, "netted")
+		expect.equal(open.netMethod, "manual")
+		expect.equal(open.carriedBy, nil)
+		expect.equal(open.expiresAt, expiresAt + GameConfig.Netting.ReviewAllowanceSeconds)
+		expect.equal(counter.finishes, 1)
+		expect.equal(state.loadedOrders, 0)
+	end)
+
+	t.test("lot worker waits for the netter", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		local key = tostring(order.orderNumber)
+		hire(h, "Netter")
+		hire(h, "LotWorker")
+		local workerAtMachine = false
+		local workerHeldUnnetted = false
+		for _ = 1, 180 * TICKS_PER_SECOND do
+			tick(h)
+			local open = state.customerOrders[key]
+			if open ~= nil and open.netStage ~= "netted" then
+				if open.carriedBy == GameConfig.Staff.CarrierUserId then
+					workerHeldUnnetted = true
+				end
+				local worker = entryOf(h, WORKER)
+				if worker ~= nil and worker.orderNumber == order.orderNumber then
+					workerHeldUnnetted = true
+				end
+			end
+			if stateOf(h, WORKER) == "CarryingToMachine" then
+				workerAtMachine = true
+			end
+			if state.loadedOrders >= 1 then
+				break
+			end
+		end
+		expect.falsy(workerHeldUnnetted)
+		expect.falsy(workerAtMachine)
+		expect.equal(state.loadedOrders, 1)
+		expect.equal(#h.reviews, 1)
+		expect.equal(h.reviews[1].orderNumber, order.orderNumber)
+		expect.equal(state.customerOrders[key], nil)
+	end)
+
+	t.test("netter claim is atomic", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		hire(h, "Netter")
+		runUntil(h, NETTER, "CarryingToMachine", 60)
+		local refused = ownerAct(h, "net3_carry_1", "Order.Carry", { orderNumber = order.orderNumber })
+		expect.falsy(refused.ok)
+		expect.equal(refused.errorCode, "AlreadyCarried")
+		local ok, code = h.service:staffClaimOrder(A, order.orderNumber)
+		expect.falsy(ok)
+		expect.equal(code, "AlreadyCarried")
+		expect.equal(state.customerOrders[tostring(order.orderNumber)].carriedBy, NETTER_ID)
+	end)
+
+	t.test("netter skips netted and carried orders", function()
+		local h = harness()
+		local state = addCompany(h)
+		local netted = addOrder(h, state, 1)
+		local carried = addOrder(h, state, 2, false)
+		local free = addOrder(h, state, 3, false)
+		local carry = ownerAct(h, "net3_carry_2", "Order.Carry", { orderNumber = carried.orderNumber })
+		expect.truthy(carry.ok)
+		local peeked = h.service:staffPeekOrder(A, "unnetted")
+		expect.equal(peeked.orderNumber, free.orderNumber)
+		expect.equal(h.service:staffPeekOrder(A, "netted").orderNumber, netted.orderNumber)
+		expect.equal(h.service:staffPeekOrder(A).orderNumber, netted.orderNumber)
+		local revision = state.revision
+		local ok, code = h.service:staffClaimOrder(A, netted.orderNumber, "Netter")
+		expect.falsy(ok)
+		expect.equal(code, "AlreadyNetted")
+		expect.equal(state.customerOrders[tostring(netted.orderNumber)].carriedBy, nil)
+		expect.equal(state.revision, revision)
+	end)
+
+	t.test("netter releases on despawn", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		hire(h, "Netter")
+		runUntil(h, NETTER, "Netting", 60)
+		tick(h)
+		expect.equal(netLockOf(h).userId, NETTER_ID)
+		expect.equal(state.customerOrders[tostring(order.orderNumber)].carriedBy, NETTER_ID)
+		expect.truthy(h.service:setStaffForTest(A, "Netter", 0))
+		tick(h)
+		expect.equal(entryOf(h, NETTER), nil)
+		expect.equal(state.customerOrders[tostring(order.orderNumber)].carriedBy, nil)
+		expect.equal(netLockOf(h), nil)
+		expect.equal(state.customerOrders[tostring(order.orderNumber)].netStage, nil)
+	end)
+
+	t.test("netter releases when tired before the machine", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		hire(h, "Netter")
+		runUntil(h, NETTER, "CarryingToMachine", 60)
+		expect.truthy(h.staff:setEnergyForTest(A, "Netter", GameConfig.Staff.Energy.TiredAt))
+		tick(h)
+		expect.equal(stateOf(h, NETTER), "WalkingToBreak")
+		expect.equal(state.customerOrders[tostring(order.orderNumber)].carriedBy, nil)
+		expect.equal(netLockOf(h), nil)
+		expect.equal(state.customerOrders[tostring(order.orderNumber)].netStage, nil)
+	end)
+
+	t.test("no double netting", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		local other = addOrder(h, state, 2, false)
+		local expiresAt = order.expiresAt
+		local counter = countFinishes(h)
+		hire(h, "Netter")
+		runUntil(h, NETTER, "Netting", 60)
+		tick(h)
+		expect.equal(netLockOf(h).userId, NETTER_ID)
+		local carry = ownerAct(h, "net3_carry_3", "Order.Carry", { orderNumber = other.orderNumber })
+		expect.truthy(carry.ok)
+		local begun, code = h.service:netHoldBegin(A, 42)
+		expect.falsy(begun)
+		expect.equal(code, "MachineBusy")
+		runUntil(h, NETTER, "CarryingToPickup", 30)
+		local open = state.customerOrders[tostring(order.orderNumber)]
+		expect.equal(open.netStage, "netted")
+		expect.equal(open.expiresAt, expiresAt + GameConfig.Netting.ReviewAllowanceSeconds)
+		expect.truthy(h.service:staffNetFinish(A, order.orderNumber, "Netter"))
+		expect.equal(open.netStage, "netted")
+		expect.equal(open.expiresAt, expiresAt + GameConfig.Netting.ReviewAllowanceSeconds)
+		expect.equal(counter.finishes, 2)
+		expect.equal(state.customerOrders[tostring(other.orderNumber)].netStage, nil)
+		expect.equal(state.customerOrders[tostring(other.orderNumber)].carriedBy, 42)
+	end)
+
+	t.test("netter rests at seat 4", function()
+		local h = harness()
+		local state = addCompany(h)
+		hire(h, "Netter")
+		runUntil(h, NETTER, "Idle", 30)
+		local post = GameConfig.Staff.NettingApproach
+		samePoint(h.world.positions[NETTER], post.x, post.z)
+		expect.truthy(h.staff:setEnergyForTest(A, "Netter", GameConfig.Staff.Energy.TiredAt))
+		runUntil(h, NETTER, "Resting", 30)
+		local seat = Staff.restPoint(state.breakArea, "Netter")
+		local fourth = Staff.toLot(state.breakArea, GameConfig.Staff.BreakArea.RestPoints[4])
+		samePoint(seat, fourth.x, fourth.z)
+		samePoint(h.world.positions[NETTER], seat.x, seat.z)
+	end)
+
+	t.test("netter round trip of staff state", function()
+		local h = harness()
+		local state = addCompany(h)
+		state.staff.Netter = nil
+		state.staffEnergy.Netter = nil
+		expect.truthy(BusinessState.validate(state))
+		expect.equal(h.service:getStaffView(A).hired.Netter, false)
+		hire(h, "Netter")
+		expect.equal(h.service:getStaffView(A).hired.Netter, true)
+		expect.truthy(h.service:setStaffEnergy(A, { Netter = 40.7 }))
+		expect.equal(state.staffEnergy.Netter, 40)
+		expect.equal(state.staffEnergy.Netter, math.floor(state.staffEnergy.Netter))
+		expect.truthy(BusinessState.validate(state))
 	end)
 end

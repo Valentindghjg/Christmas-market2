@@ -1581,4 +1581,58 @@ return function(t)
 		expect.equal(service:getLotSignView("personal:7").hqLevel, 3)
 		expect.equal(service:getLotSignView("personal:unknown"), nil)
 	end)
+
+	-- CM2-NET3: the Netter is hired through Employee.Hire like the other staff.
+	t.test("Employee.Hire Netter debits once", function()
+		local service, state = sharedService(copyingPersistence(), 5000)
+		state.staff.Netter = nil
+		state.staffEnergy.Netter = nil
+		local spent, history = state.spent, #state.history
+		local first = act(service, 42, "hire_netter_1", "Employee.Hire", { employeeId = "Netter" })
+		expect.truthy(first.ok)
+		expect.equal(state.cash, 5000 - 1500)
+		expect.equal(state.spent, spent + 1500)
+		expect.equal(state.staff.Netter, 1)
+		expect.equal(state.staffEnergy.Netter, 100)
+		expect.equal(#state.history, history + 1)
+		expect.equal(state.history[#state.history].kind, "EmployeeHired")
+		local replay = act(service, 42, "hire_netter_1", "Employee.Hire", { employeeId = "Netter" })
+		expect.falsy(replay.ok)
+		expect.equal(replay.errorCode, "DuplicateRequest")
+		expect.equal(replay.previousResult, "Success")
+		expect.equal(state.cash, 5000 - 1500)
+		local again = act(service, 42, "hire_netter_2", "Employee.Hire", { employeeId = "Netter" })
+		expect.falsy(again.ok)
+		expect.equal(again.errorCode, "AlreadyHired")
+		expect.equal(state.cash, 5000 - 1500)
+
+		local full, fullState = sharedService(copyingPersistence(), 5000)
+		expect.equal(fullState.progression.hqLevel, 1)
+		expect.truthy(act(full, 42, "hire_full_1", "Employee.Hire", { employeeId = "Cashier" }).ok)
+		expect.truthy(act(full, 42, "hire_full_2", "Employee.Hire", { employeeId = "LotWorker" }).ok)
+		local capped = act(full, 42, "hire_full_3", "Employee.Hire", { employeeId = "Netter" })
+		expect.falsy(capped.ok)
+		expect.equal(capped.errorCode, "EmployeeCapacity")
+		expect.equal(fullState.cash, 5000 - 1200 - 1800)
+		expect.equal(fullState.staff.Netter or 0, 0)
+	end)
+
+	t.test("summary lists the Netter", function()
+		local service, state = sharedService(copyingPersistence(), 5000)
+		state.staff.Netter = nil
+		state.staffEnergy.Netter = nil
+		local response = act(service, 42, "net3_summary_1", "Company.GetSummary", {})
+		expect.truthy(response.ok)
+		local roles = response.data.staff.roles
+		expect.equal(#roles, 4)
+		for index, role in ipairs(GameConfig.Staff.Roles) do
+			expect.equal(roles[index].id, role)
+		end
+		local netter = roles[4]
+		expect.equal(netter.id, "Netter")
+		expect.equal(netter.hireCost, 1500)
+		expect.equal(netter.locked, false)
+		expect.equal(netter.hired, false)
+		expect.equal(netter.energy, 100)
+	end)
 end

@@ -2063,7 +2063,7 @@ return function(t)
 			expect.truthy(UiTheme.ArtIcons[UiTheme.StaffIcons[role]], role)
 			staffCount += 1
 		end
-		expect.equal(staffCount, 3)
+		expect.equal(staffCount, 4) -- CM2-NET3
 		for key in pairs(UiTheme.StaffIcons) do
 			expect.truthy(table.find(GameConfig.Staff.Roles, key), key)
 		end

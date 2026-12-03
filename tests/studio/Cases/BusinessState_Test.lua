@@ -822,4 +822,54 @@ return function(t)
 			expect.falsy(BusinessState.validate(state))
 		end
 	end)
+
+	-- CM2-NET3: staff.Netter and staffEnergy.Netter are optional (nil = 0 hired, full energy).
+	t.test("optional netter fields", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.staff.Netter = nil
+		state.staffEnergy.Netter = nil
+		expect.truthy(BusinessState.validate(state))
+		for _, bad in ipairs({ 2, 1.5, -1 }) do
+			state.staff.Netter = bad
+			expect.falsy(BusinessState.validate(state))
+		end
+		state.staff.Netter = 1
+		expect.truthy(BusinessState.validate(state))
+		state.staffEnergy.Netter = 101
+		expect.falsy(BusinessState.validate(state))
+		state.staffEnergy.Netter = 100
+		expect.truthy(BusinessState.validate(state))
+		-- Amendment 1: every load fills a missing optional energy with Max; the count stays nil.
+		state.staff.Netter = nil
+		state.staffEnergy.Netter = nil
+		local migrated = BusinessState.migrate(state, "personal:42", 42)
+		expect.equal(migrated.staffEnergy.Netter, 100)
+		expect.equal(migrated.staff.Netter, nil)
+		local again = BusinessState.migrate(migrated, "personal:42", 42)
+		expect.equal(again.staffEnergy.Netter, 100)
+		expect.equal(again.staff.Netter, nil)
+		expect.truthy(BusinessState.validate(again))
+	end)
+
+	t.test("netter survives a save round trip", function()
+		local function deepCopy(value: any): any
+			if type(value) ~= "table" then
+				return value
+			end
+			local result = {}
+			for key, inner in pairs(value) do
+				result[key] = deepCopy(inner)
+			end
+			return result
+		end
+		local state = BusinessState.new("personal:42", 42)
+		state.staff.Netter = 1
+		state.staffEnergy.Netter = 40
+		expect.truthy(BusinessState.validate(state))
+		local migrated = BusinessState.migrate(deepCopy(state), "personal:42", 42)
+		expect.truthy(migrated ~= nil)
+		expect.equal(migrated.staff.Netter, 1)
+		expect.equal(migrated.staffEnergy.Netter, 40)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
 end

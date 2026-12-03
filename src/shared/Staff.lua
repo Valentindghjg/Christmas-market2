@@ -151,4 +151,12 @@ function Staff.bayApproach(bay: number): Point
 	return { x = config().BayApproachX, z = -22 + 6 * (bay - 1) }
 end
 
+-- CM2-NET3: the carrier ID a staff role uses on customer orders (the Netter has its own).
+function Staff.carrierOf(role: string?): number
+	if role == "Netter" then
+		return config().NetterCarrierUserId
+	end
+	return config().CarrierUserId
+end
+
 return Staff

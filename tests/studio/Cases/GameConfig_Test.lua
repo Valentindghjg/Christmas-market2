@@ -485,4 +485,24 @@ return function(t)
 		end
 		expect.equal(GameConfig.DecorShop.Enabled, true)
 	end)
+
+	-- CM2-NET3: the Netter employee (PROVISIONAL, DECISION_LOG 2026-11-30).
+	t.test("netter config", function()
+		local Staff = GameConfig.Staff
+		local netter = GameConfig.Employees.Netter
+		expect.equal(netter.hireCost, 1500)
+		expect.equal(netter.maxCount, 1)
+		expect.equal(netter.requiredHqTier, nil)
+		expect.equal(netter.evidence, GameConfig.Evidence.Provisional)
+		expect.truthy(Staff.NetterCarrierUserId ~= Staff.CarrierUserId)
+		expect.truthy(Staff.NetterCarrierUserId ~= -999999)
+		expect.truthy(Staff.NetterCarrierUserId < -8)
+		expect.truthy(table.find(Staff.WorkingRoles, "Netter") ~= nil)
+		expect.equal(Staff.OptionalRoles.Netter, true)
+		local blue = Staff.Uniform.Beanie.Netter
+		for _, role in ipairs({ "Cashier", "LotWorker", "LotManager" }) do
+			local other = Staff.Uniform.Beanie[role]
+			expect.truthy(other[1] ~= blue[1] or other[2] ~= blue[2] or other[3] ~= blue[3])
+		end
+	end)
 end

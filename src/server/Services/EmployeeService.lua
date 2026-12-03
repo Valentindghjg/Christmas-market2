@@ -12,7 +12,7 @@ function EmployeeService.capacity(state): number
 	return Progression.employeeCapacity(state)
 end
 
--- Hired employees: Cashier + LotWorker + LotManager.
+-- Hired employees: Cashier + LotWorker + LotManager + Netter (CM2-NET3).
 function EmployeeService.hiredCount(state): number
 	local count = 0
 	for _, role in ipairs(GameConfig.Staff.Roles) do
@@ -32,7 +32,8 @@ function EmployeeService.hire(state, employeeId: string)
 	if type(definition) ~= "table" then
 		return false, "UnknownEmployee"
 	end
-	if state.staff[employeeId] >= 1 then
+	-- CM2-NET3: optional roles (the Netter) may be absent from older saves.
+	if (state.staff[employeeId] or 0) >= 1 then
 		return false, "AlreadyHired"
 	end
 	-- CM2-G9a: an employee with requiredHqTier needs that HQ level (the Lot Manager needs 4).

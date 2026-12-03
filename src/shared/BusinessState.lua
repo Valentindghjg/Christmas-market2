@@ -470,6 +470,14 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		end
 		Receiving.normalize(state)
 		BusinessState.clearCarried(state)
+		-- CM2-NET3: a missing optional role energy (the Netter) loads as full energy.
+		if type(state.staffEnergy) == "table" then
+			for role in pairs(GameConfig.Staff.OptionalRoles) do
+				if state.staffEnergy[role] == nil then
+					state.staffEnergy[role] = GameConfig.Staff.Energy.Max
+				end
+			end
+		end
 		BusinessState.clearReservations(state)
 		normalizeSchema10(state)
 		Reviews.normalize(state)
@@ -535,6 +543,15 @@ local function validStaff(state): boolean
 	for _, role in ipairs(GameConfig.Staff.Roles) do
 		local count = state.staff[role]
 		local energy = state.staffEnergy[role]
+		-- CM2-NET3: optional roles may be absent (nil = 0 hired, full energy).
+		if GameConfig.Staff.OptionalRoles[role] then
+			if count == nil then
+				count = 0
+			end
+			if energy == nil then
+				energy = GameConfig.Staff.Energy.Max
+			end
+		end
 		if
 			not isFiniteInteger(count)
 			or count < 0

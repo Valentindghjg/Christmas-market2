@@ -23,7 +23,7 @@
 -- next run (CM2-G9a A2).
 -- PREFLIGHT (03) first ends every Cash Rush (`shopClearBoosts`) and clears R's test pass overrides
 -- (`shopPasses`), so manual shop checks before a run cannot double sale cash (CM2-UVF8). It also
--- sets R's Lot Worker and Cashier to 0 (`setStaff` with `userId`) and names the reset in its
+-- sets R's Lot Worker, Cashier and Netter (CM2-NET3) to 0 (`setStaff` with `userId`) and names the reset in its
 -- detail. CM2-STORM: PREFLIGHT holds the snowstorm calm (soak: starts it), CLEANUP sets `stormNow`
 -- mode auto.
 return function(ctx: any)
@@ -73,6 +73,7 @@ return function(ctx: any)
 		S.plotId = data.plotId
 		check(S.plotId ~= R.plotId, "shadow plot equals player plot " .. tostring(S.plotId))
 		call("setStaff", { employeeId = "LotWorker", count = lotWorker })
+		call("setStaff", { employeeId = "Netter", count = 0 }) -- CM2-NET3: clears a Netter left in S's save
 		priceToSell(S.userId)
 	end
 
@@ -240,11 +241,12 @@ return function(ctx: any)
 		return stored
 	end
 
-	-- CM2-UVF8 A1: sets R's Lot Worker and Cashier to 0 (manual checks may leave them) and names the reset.
+	-- CM2-UVF8 A1: sets R's Lot Worker, Cashier and Netter (CM2-NET3) to 0 (manual checks may leave
+	-- them) and names the reset.
 	local function resetPlayerStaff(): string
 		local before = snap(R.userId).staff
 		local notes: { string } = {}
-		for _, id in { "LotWorker", "Cashier" } do
+		for _, id in { "LotWorker", "Cashier", "Netter" } do
 			local count = before[id] or 0
 			if count ~= 0 then
 				call("setStaff", { userId = R.userId, employeeId = id, count = 0 })
@@ -255,7 +257,10 @@ return function(ctx: any)
 			check(
 				poll(function()
 					for _, entry in staffSnapshot().staff do
-						if entry.plotId == R.plotId and (entry.role == "LotWorker" or entry.role == "Cashier") then
+						if
+							entry.plotId == R.plotId
+							and (entry.role == "LotWorker" or entry.role == "Cashier" or entry.role == "Netter")
+						then
 							return false
 						end
 					end

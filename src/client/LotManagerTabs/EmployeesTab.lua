@@ -26,7 +26,7 @@ type TabHandle = {
 
 local EmployeesTab = {}
 
-local ROLES = { "Cashier", "LotWorker", "LotManager" }
+local ROLES = { "Cashier", "LotWorker", "Netter", "LotManager" } -- card order; Netter: CM2-NET3
 local CONFIRM_SECONDS = 4
 
 local STATUS_KEYS: { [string]: string } = {

@@ -158,4 +158,19 @@ return function(t)
 		-- The same spot again is fine.
 		expect.truthy(Staff.moveBreakArea(state, -32, -4, 90))
 	end)
+
+	-- CM2-NET3: the Netter's carrier ID and its seat 4 at the campfire.
+	t.test("carrier and seat of the netter", function()
+		expect.equal(Staff.carrierOf("Netter"), -999998)
+		expect.equal(Staff.carrierOf("LotWorker"), 0)
+		expect.equal(Staff.carrierOf(nil), 0)
+		local area = { x = -32, z = -20, rotation = 0 }
+		local half = GameConfig.Staff.BreakArea.HalfSize
+		local seat = Staff.restPoint(area, "Netter")
+		expect.truthy(math.abs(seat.x - area.x) <= half and math.abs(seat.z - area.z) <= half)
+		for _, role in ipairs({ "Cashier", "LotWorker", "LotManager" }) do
+			local other = Staff.restPoint(area, role)
+			expect.truthy(math.sqrt((seat.x - other.x) ^ 2 + (seat.z - other.z) ^ 2) >= 2)
+		end
+	end)
 end

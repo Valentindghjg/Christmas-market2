@@ -17,9 +17,9 @@
 -- unchanged); within 90 s at least one new `staff:` placement appears; every new `staff:` placement
 -- stands at a sold spot (step 44, 46 or an earlier run's `vacatedSpots`), no two share a spot, and
 -- bay Medium drops by their count), `47 STAFF_SAVE_CLEAN` (S's `staffEnergy` whole numbers 0..100,
--- `breakArea` a candidate with rotation 0; `setStaff` 0 for both removes every `Staff_*` model and
+-- `breakArea` a candidate with rotation 0; `setStaff` 0 for both (and the Netter, CM2-NET3) removes every `Staff_*` model and
 -- S's staff records within 3 s, no stray Humanoid), `48 EMPLOYEES_TAB` (CM2-25/26 part b, server
--- side: R's summary `staff` lists Cashier, Lot Worker, Lot Manager in order with the config costs,
+-- side: R's summary `staff` lists Cashier, Lot Worker, Lot Manager, Netter (CM2-NET3) in order with the config costs,
 -- `hiredCount` = R's hired staff, `capacity` 2 (or the HQ's), the Lot Manager `locked` and not
 -- hired, `breakArea` = the snapshot's; the playtester checks the tab in the client: "N / 2 hired",
 -- three cards, Lot Manager "Locked" and inactive with the locked line, the Cashier button "Hired",
@@ -403,6 +403,7 @@ return function(ctx: any)
 		check(candidate and area.rotation == 0, "breakArea is not a candidate spot with rotation 0")
 		call("setStaff", { employeeId = "LotWorker", count = 0 })
 		call("setStaff", { employeeId = "Cashier", count = 0 })
+		call("setStaff", { employeeId = "Netter", count = 0 }) -- CM2-NET3
 		local function leftover(): string?
 			local plot = plotFolder(S.plotId)
 			local folder = plot and plot:FindFirstChild("Staff")
@@ -437,7 +438,7 @@ return function(ctx: any)
 
 	-- Part b (CM2-25-26b) --------------------------------------------------------------------
 
-	local ROLE_ORDER = { "Cashier", "LotWorker", "LotManager" }
+	local ROLE_ORDER = { "Cashier", "LotWorker", "LotManager", "Netter" } -- CM2-NET3: Netter
 	local MOVE_SYNC_SECONDS = 2
 	local MOVE_REST_SECONDS = 20
 
@@ -490,7 +491,7 @@ return function(ctx: any)
 		local data = actOk(R.userId, "Company.GetSummary", {})
 		local staff = data.staff
 		check(type(staff) == "table" and type(staff.roles) == "table", "summary has no staff table")
-		check(#staff.roles == #ROLE_ORDER, #staff.roles .. " staff roles, expected 3")
+		check(#staff.roles == #ROLE_ORDER, #staff.roles .. " staff roles, expected 4")
 		for index, id in ROLE_ORDER do
 			local entry = staff.roles[index]
 			check(entry.id == id, string.format("staff role %d is %s, expected %s", index, tostring(entry.id), id))
@@ -517,10 +518,11 @@ return function(ctx: any)
 		)
 		check(sameArea(staff.breakArea, snapshot.breakArea), "summary breakArea differs from the snapshot")
 		return string.format(
-			"%d / %d hired, Cashier %s, Lot Manager locked (client UI checks by the playtester)",
+			"%d / %d hired, Cashier %s, Lot Manager locked (client UI checks by the playtester), %d roles",
 			hired,
 			capacity,
-			if cashier.hired then "hired" else "not hired"
+			if cashier.hired then "hired" else "not hired",
+			#staff.roles
 		)
 	end
 

@@ -1,6 +1,6 @@
 --!strict
 -- The manual netting machine of the company service (CM2-NET1, docs/plans/CM2-NET1.md): a mixin
--- that CompanyStateService installs. A player (or the Lot Worker) holds the machine's prompt for
+-- that CompanyStateService installs. A player (or the Lot Worker or Netter) holds the machine's prompt for
 -- ManualPushSeconds; the hold sets a runtime lock { userId, orderNumber, since } on the session,
 -- and Order.Net nets the carried order only for the lock holder after a completed hold. The lock
 -- is never saved; hold events never touch the save. Every method runs inside the company's
@@ -8,10 +8,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Staff = require(Shared:WaitForChild("Staff")) -- CM2-NET3: carrierOf
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 
 local Netting = GameConfig.Netting
-local StaffConfig = GameConfig.Staff
 
 local CompanyNetting = {}
 -- The foreign holder of netLockForTest: never a Studio local player (-1..-8) nor the staff carrier (0).
@@ -143,10 +143,14 @@ function CompanyNetting.install(CompanyStateService)
 		return true, result
 	end
 
-	-- The Lot Worker starts netting the order it carries (StaffNpcService).
-	function CompanyStateService:staffNetBegin(companyId: string, orderNumber: number): (boolean, string?)
+	-- The Lot Worker or Netter starts netting the order it carries (StaffNpcService); CM2-NET3: `role`.
+	function CompanyStateService:staffNetBegin(
+		companyId: string,
+		orderNumber: number,
+		role: string?
+	): (boolean, string?)
 		local entered, ok, code = withLive(self, companyId, function(state, session)
-			return beginHold(self, session, state, StaffConfig.CarrierUserId, orderNumber)
+			return beginHold(self, session, state, Staff.carrierOf(role), orderNumber)
 		end)
 		if not entered then
 			return false, "CompanyUnavailable"
@@ -154,10 +158,10 @@ function CompanyNetting.install(CompanyStateService)
 		return ok, code
 	end
 
-	-- The Lot Worker's hold is done: nets the order exactly once.
-	function CompanyStateService:staffNetFinish(companyId: string, orderNumber: number): (boolean, any)
+	-- The Lot Worker's or Netter's hold is done: nets the order exactly once; CM2-NET3: `role`.
+	function CompanyStateService:staffNetFinish(companyId: string, orderNumber: number, role: string?): (boolean, any)
 		local entered, ok, result = withLive(self, companyId, function(state, session)
-			local netted, value = self:_netOrder(session, state, StaffConfig.CarrierUserId, orderNumber)
+			local netted, value = self:_netOrder(session, state, Staff.carrierOf(role), orderNumber)
 			if not netted then
 				return false, value
 			end

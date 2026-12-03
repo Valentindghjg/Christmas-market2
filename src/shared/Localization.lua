@@ -362,6 +362,9 @@ Localization.Strings = {
 		staffCashierRole = "Handles customer checkout.",
 		staffLotWorkerRole = "Stocks trees and loads customer cars.",
 		staffLotManagerRole = "Orders trees and works at the lot computer.",
+		-- CM2-NET3
+		staffNetter = "Netter",
+		staffNetterRole = "Nets sold trees.",
 		staffCost = "One-time cost: $%s",
 		staffHire = "Hire",
 		staffHireConfirm = "Confirm $%s",
@@ -1061,6 +1064,9 @@ Localization.Strings = {
 		staffCashierRole = "Übernimmt das Kassieren.",
 		staffLotWorkerRole = "Stellt Bäume auf und belädt Kundenautos.",
 		staffLotManagerRole = "Bestellt Bäume und arbeitet am Platzcomputer.",
+		-- CM2-NET3
+		staffNetter = "Einnetzer",
+		staffNetterRole = "Netzt verkaufte Bäume ein.",
 		staffCost = "Einmalige Kosten: $%s",
 		staffHire = "Einstellen",
 		staffHireConfirm = "$%s bestätigen",

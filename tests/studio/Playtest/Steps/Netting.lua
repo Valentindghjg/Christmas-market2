@@ -15,6 +15,15 @@
 -- `89 NET_REJOIN` (needs 88): order A carried, netted and released with `Order.Release`, order B
 -- never netted; `rejoin` -> A netted, B not; `PickupTree_A.Netted` true and `PickupTree_B.Netted`
 -- false within 5 s; `NetHint` Enabled false (the save has netted a tree).
+-- CM2-NET3 `93 NET_NETTER` (needs 46, shadow S only): (a) S's staff 0, cash 5000, Cashier 1 rested.
+-- (b) `Employee.Hire` Netter ok, cash 3500; the same request ID again `DuplicateRequest`, cash 3500;
+-- a new one `AlreadyHired`. (c) `Staff_Netter` (StaffRole "Netter") within 20 s, `BreakArea.Seat_4`
+-- only for the fallback area (no `BreakArt`), the summary lists the Netter hired; (c2) energy 21 ->
+-- `Resting` within 30 s, root within 2 studs of rest point 4. (d) Lot Worker 1, energies 100, one customer (profile 8) buys.
+-- (e) the Netter's snapshot entry nets order N; no Lot Worker entry holds N while it is un-netted;
+-- N netted within 60 s of the sale. (f) N loaded within 90 s (loadedOrders +1, reviewCount +1,
+-- missedPickups unchanged). (g) staff 0, no `Staff_*` left within 3 s; it always runs (Amendment 2:
+-- pcall, cleanup, then the error is rethrown).
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -44,6 +53,14 @@ return function(ctx: any)
 	local teleport = ctx.teleport
 	local visit = ctx.visit
 	local withNpcCleanup = ctx.withNpcCleanup
+	-- CM2-NET3
+	local HttpService = ctx.HttpService
+	local S = ctx.S
+	local actOk = ctx.actOk
+	local findStaff = ctx.findStaff
+	local staffSnapshot = ctx.staffSnapshot
+	local Staff = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Staff")) :: any
+	local SEAT_RADIUS = 2
 
 	local Netting = GameConfig.Netting
 
@@ -225,6 +242,161 @@ return function(ctx: any)
 		return string.format("#%d netted and #%d bare after rejoin", a, b)
 	end
 
+	-- CM2-NET3: the Netter employee on the shadow S.
+	local function netterBody(): string
+		-- (a) fixtures.
+		for _, role in { "Netter", "LotWorker", "Cashier" } do
+			call("setStaff", { employeeId = role, count = 0 })
+		end
+		call("setProgression", { cash = 5000 })
+		call("setStaff", { employeeId = "Cashier", count = 1 })
+		call("setStaffEnergy", { employeeId = "Cashier", energy = 100 })
+		-- (b) the hire debits once.
+		local requestId = "net3-" .. HttpService:GenerateGUID(false)
+		local hired = act(S.userId, "Employee.Hire", { employeeId = "Netter" }, requestId)
+		check(type(hired) == "table" and hired.ok == true, "Employee.Hire Netter failed: " .. errorOf(hired))
+		check(snap(S.userId).cash == 3500, "cash after the hire is " .. tostring(snap(S.userId).cash))
+		local replay = act(S.userId, "Employee.Hire", { employeeId = "Netter" }, requestId)
+		check(errorOf(replay) == "DuplicateRequest", "hire replay returned " .. errorOf(replay))
+		check(snap(S.userId).cash == 3500, "cash after the replay is " .. tostring(snap(S.userId).cash))
+		local again =
+			act(S.userId, "Employee.Hire", { employeeId = "Netter" }, "net3-" .. HttpService:GenerateGUID(false))
+		check(errorOf(again) == "AlreadyHired", "second hire returned " .. errorOf(again))
+		-- (c) the avatar, seat 4 and the summary.
+		local appeared = poll(function()
+			local model = findStaff(S.plotId, "Netter")
+			return model ~= nil and model:GetAttribute("StaffRole") == "Netter"
+		end, 20)
+		check(appeared, "Staff_Netter with StaffRole Netter missing within 20 s")
+		local plot = plotFolder(S.plotId)
+		local area = plot and plot:FindFirstChild("BreakArea")
+		check(area ~= nil, "S has no BreakArea")
+		-- Amendment 2: the art campfire (BreakArt) has no Seat_N parts; only the fallback builds them.
+		if (area :: Instance):GetAttribute("BreakArt") ~= true then
+			check((area :: Instance):FindFirstChild("Seat_4", true) ~= nil, "S's BreakArea has no Seat_4")
+		end
+		local summary = actOk(S.userId, "Company.GetSummary", {})
+		local listed = false
+		for _, entry in summary.staff.roles do
+			if entry.id == "Netter" and entry.hired == true then
+				listed = true
+			end
+		end
+		check(listed, "the summary does not list the Netter hired")
+		-- (c2) the tired Netter rests at seat 4.
+		call("setStaffEnergy", { employeeId = "Netter", energy = 21 })
+		local seat = Staff.restPoint(snap(S.userId).breakArea, "Netter")
+		local center = ((plot :: Model).PrimaryPart :: BasePart).Position
+		local seatWorld = NpcPath.toWorld({ x = center.X, z = center.Z }, seat)
+		local seatDistance = math.huge
+		local rested = poll(function()
+			local resting = false
+			for _, entry in staffSnapshot().staff do
+				if entry.plotId == S.plotId and entry.companyId ~= nil and entry.role == "Netter" then
+					resting = entry.state == "Resting"
+				end
+			end
+			local model = findStaff(S.plotId, "Netter")
+			local root = model and model:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				local dx, dz = root.Position.X - seatWorld.x, root.Position.Z - seatWorld.z
+				seatDistance = math.sqrt(dx * dx + dz * dz)
+			end
+			return resting and seatDistance <= SEAT_RADIUS
+		end, 30)
+		check(rested, string.format("the Netter is not Resting within 2 studs of seat 4 (%.1f studs)", seatDistance))
+		-- (d) a sale.
+		call("setStaff", { employeeId = "LotWorker", count = 1 })
+		call("setStaffEnergy", { employeeId = "LotWorker", energy = 100 })
+		call("setStaffEnergy", { employeeId = "Netter", energy = 100 })
+		local before = snap(S.userId)
+		local known: { [number]: boolean } = {}
+		for _, order in before.customerOrders do
+			known[order.orderNumber] = true
+		end
+		call("npcVisit", { userId = S.userId, profile = 8 })
+		local saleWait = 90 + GameConfig.Customers.Npc.BrowseMaxSeconds
+		local orderNumber: number? = nil
+		local sold = poll(function()
+			local snapshot = snap(S.userId)
+			if snapshot.sales <= before.sales then
+				return false
+			end
+			for _, order in snapshot.customerOrders do
+				if not known[order.orderNumber] then
+					orderNumber = order.orderNumber
+				end
+			end
+			return orderNumber ~= nil
+		end, saleWait)
+		check(sold, string.format("no sale on S within %d s", saleWait))
+		local number = orderNumber :: number
+		local soldAt = os.clock()
+		-- (e) the Netter nets N; the Lot Worker never holds it un-netted. (f) N is loaded.
+		local netterSeen, workerEarly = false, false
+		local nettedAt: number? = nil
+		local loaded = poll(function()
+			local row = findOrder(snap(S.userId), number)
+			local bare = row ~= nil and row.netted ~= true
+			if row ~= nil and row.netted == true and nettedAt == nil then
+				nettedAt = os.clock()
+			end
+			for _, entry in staffSnapshot().staff do
+				if entry.plotId == S.plotId and entry.companyId ~= nil and entry.orderNumber == number then
+					if entry.role == "Netter" and entry.job == "Net" then
+						netterSeen = true
+					elseif entry.role == "LotWorker" and bare then
+						workerEarly = true
+					end
+				end
+			end
+			if row == nil and nettedAt == nil then
+				nettedAt = os.clock() -- loaded between two polls (a load needs a netted order)
+			end
+			return row == nil
+		end, 90) -- POLL_INTERVAL 0.25 s
+		check(netterSeen, "the Netter never took order #" .. number)
+		check(not workerEarly, "the Lot Worker held order #" .. number .. " un-netted")
+		check(nettedAt ~= nil and (nettedAt :: number) - soldAt <= 60, "order #" .. number .. " not netted within 60 s")
+		local after = snap(S.userId)
+		check(loaded, "order #" .. number .. " not loaded within 90 s")
+		check(after.loadedOrders == before.loadedOrders + 1, "loadedOrders did not rise by 1")
+		check(after.reviewCount == before.reviewCount + 1, "reviewCount did not rise by 1")
+		check(after.missedPickups == before.missedPickups, "missedPickups changed")
+		return string.format("Netter hired for $1,500, rested at seat 4, order #%d netted and loaded", number)
+	end
+
+	-- (g) cleanup: S keeps no staff (its save persists across Play sessions).
+	local function netterCleanup()
+		for _, role in { "Netter", "LotWorker", "Cashier" } do
+			call("setStaff", { employeeId = role, count = 0 })
+		end
+		local gone = poll(function()
+			local plot = plotFolder(S.plotId)
+			local folder = plot and plot:FindFirstChild("Staff")
+			if folder then
+				for _, child in folder:GetChildren() do
+					if string.sub(child.Name, 1, 6) == "Staff_" then
+						return false
+					end
+				end
+			end
+			return true
+		end, 3)
+		check(gone, "Staff_* left on S after cleanup")
+	end
+
+	-- Amendment 2: the cleanup always runs; a body failure is rethrown afterwards.
+	local function netterStep(): string
+		local ok, result = pcall(netterBody)
+		netterCleanup()
+		if not ok then
+			error(result, 0)
+		end
+		return result
+	end
+
 	addStep("88", "NET_FLOW", { "03" }, withNpcCleanup(netFlow))
 	addStep("89", "NET_REJOIN", { "88" }, withNpcCleanup(netRejoin))
+	addStep("93", "NET_NETTER", { "46" }, withNpcCleanup(netterStep)) -- CM2-NET3
 end

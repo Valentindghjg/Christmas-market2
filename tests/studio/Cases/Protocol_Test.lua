@@ -711,4 +711,23 @@ return function(t)
 		local _, long = check(pickUp, { placementId = string.rep("a", 97) })
 		expect.equal(long, "InvalidPlacementId")
 	end)
+
+	-- CM2-NET3: Employee.Hire accepts the Netter; the payload stays exactly { employeeId }.
+	t.test("Employee.Hire accepts the Netter", function()
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "hire_netter_1",
+				action = Protocol.Actions.EmployeeHire,
+				payload = payload,
+			})
+		end
+		expect.truthy(check({ employeeId = "Netter" }))
+		local lowerOk, lower = check({ employeeId = "netter" })
+		expect.falsy(lowerOk)
+		expect.equal(lower, "UnknownEmployee")
+		local extraOk, extra = check({ employeeId = "Netter", cost = 0 })
+		expect.falsy(extraOk)
+		expect.equal(extra, "UnknownEmployee")
+	end)
 end

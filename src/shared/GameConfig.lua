@@ -469,6 +469,8 @@ GameConfig.Employees = {
 		maxCount = 1,
 		evidence = GameConfig.Evidence.Observed,
 	},
+	-- CM2-NET3: nets sold trees at the manual machine; PROVISIONAL (DECISION_LOG 2026-11-30).
+	Netter = { hireCost = 1500, role = "NettingTrees", maxCount = 1, evidence = GameConfig.Evidence.Provisional },
 	-- CM2-25/26: hireable at HQ 4 since CM2-G9a; avatar and computer job come with CM2-G9c.
 	LotManager = {
 		hireCost = 1250000,
@@ -483,13 +485,18 @@ GameConfig.Employees = {
 -- values are PROVISIONAL unless marked. Points are in the lot frame (x from the plot centre, z
 -- toward the road). No wages: staff cost only the one-time hire.
 GameConfig.Staff = {
-	Roles = { "Cashier", "LotWorker", "LotManager" }, -- index = rest seat
-	WorkingRoles = { "Cashier", "LotWorker" },
+	Roles = { "Cashier", "LotWorker", "LotManager", "Netter" }, -- index = rest seat
+	WorkingRoles = { "Cashier", "LotWorker", "Netter" },
+	-- CM2-NET3: saved only once hired or refilled; nil = 0 hired, full energy; no schema bump.
+	OptionalRoles = { Netter = true },
 	-- The Lot Worker's carrier ID on customer orders; Roblox UserIds are >= 1 live, Studio test
 	-- players <= -1 and the playtest shadows 999999999001/2.
 	CarrierUserId = 0,
-	MaxPerPlot = 3,
-	MaxPerServer = 18, -- = 6 plots x 3
+	-- CM2-NET3: the Netter's carrier ID; never a live UserId, the Studio players -1..-8,
+	-- CompanyNetting.TEST_HOLDER -999999 or the playtest shadows.
+	NetterCarrierUserId = -999998,
+	MaxPerPlot = 4,
+	MaxPerServer = 24, -- = 6 plots x 4
 	TickSeconds = 0.25,
 	EnergySaveSeconds = 15,
 	RespawnSeconds = 5,
@@ -505,8 +512,8 @@ GameConfig.Staff = {
 	BreakArea = {
 		HalfSize = 4,
 		Candidates = { { x = -32, z = -20 }, { x = -32, z = -4 }, { x = 25.5, z = -22 }, { x = -32, z = 4 } },
-		Logs = { { x = 0, z = 2.4 }, { x = -2.4, z = 0 }, { x = 2.4, z = 0 } },
-		RestPoints = { { x = 0, z = 3.6 }, { x = -3.6, z = 0 }, { x = 3.6, z = 0 } },
+		Logs = { { x = 0, z = 2.4 }, { x = -2.4, z = 0 }, { x = 2.4, z = 0 }, { x = 0, z = -2.4 } }, -- 4th: CM2-NET3
+		RestPoints = { { x = 0, z = 3.6 }, { x = -3.6, z = 0 }, { x = 3.6, z = 0 }, { x = 0, z = -3.6 } },
 	},
 	-- Uniform in our palette (ArtPalette RoofGreen, MetalDark, GoldAccent, FabricCream, RoofRed).
 	Uniform = {
@@ -516,7 +523,12 @@ GameConfig.Staff = {
 		Apron = { 232, 220, 196 },
 		Boots = { 78, 50, 32 },
 		Skin = { 234, 184, 146 },
-		Beanie = { Cashier = { 214, 170, 72 }, LotWorker = { 170, 46, 46 }, LotManager = { 52, 58, 64 } },
+		Beanie = {
+			Cashier = { 214, 170, 72 },
+			LotWorker = { 170, 46, 46 },
+			LotManager = { 52, 58, 64 },
+			Netter = { 72, 112, 168 }, -- CM2-NET3: winter blue
+		},
 	},
 }
 

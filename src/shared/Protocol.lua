@@ -407,6 +407,7 @@ function Protocol.validateRequest(request)
 				request.payload.employeeId ~= "Cashier"
 				and request.payload.employeeId ~= "LotWorker"
 				and request.payload.employeeId ~= "LotManager"
+				and request.payload.employeeId ~= "Netter" -- CM2-NET3
 			)
 		then
 			return false, "UnknownEmployee"

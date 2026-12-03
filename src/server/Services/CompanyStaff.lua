@@ -11,6 +11,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Receiving = require(Shared:WaitForChild("Receiving"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
+local Staff = require(Shared:WaitForChild("Staff")) -- CM2-NET3: carrierOf
 local CompanyNetting = require(script.Parent:WaitForChild("CompanyNetting"))
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 local EmployeeService = require(script.Parent:WaitForChild("EmployeeService"))
@@ -196,12 +197,15 @@ function CompanyStaff.install(CompanyStateService)
 		return entered
 	end
 
-	-- The oldest order nobody carries, or nil.
-	function CompanyStateService:staffPeekOrder(companyId: string)
+	-- The oldest order nobody carries, or nil. CM2-NET3: filter "netted" keeps only netted orders,
+	-- "unnetted" only un-netted ones; nil or "any" keeps all.
+	function CompanyStateService:staffPeekOrder(companyId: string, filter: string?)
 		local _, peeked = withLive(self, companyId, function(state)
 			local best = nil
 			for _, order in pairs(state.customerOrders) do
-				if order.carriedBy == nil and (best == nil or order.orderNumber < best.orderNumber) then
+				local isNetted = order.netStage == "netted"
+				local skip = (filter == "netted" and not isNetted) or (filter == "unnetted" and isNetted)
+				if not skip and order.carriedBy == nil and (best == nil or order.orderNumber < best.orderNumber) then
 					best = order
 				end
 			end
@@ -219,9 +223,22 @@ function CompanyStaff.install(CompanyStateService)
 		return peeked
 	end
 
-	function CompanyStateService:staffClaimOrder(companyId: string, orderNumber: number): (boolean, string?)
+	-- CM2-NET3: `role` picks the carrier ID (Staff.carrierOf); the Netter never claims a netted order.
+	function CompanyStateService:staffClaimOrder(
+		companyId: string,
+		orderNumber: number,
+		role: string?
+	): (boolean, string?)
 		local entered, ok, code = withLive(self, companyId, function(state, session)
-			local carried, result = CustomerOrderService.carry(state, StaffConfig.CarrierUserId, orderNumber)
+			if role == "Netter" then
+				local existing = if type(orderNumber) == "number"
+					then state.customerOrders[tostring(orderNumber)]
+					else nil
+				if existing ~= nil and existing.netStage == "netted" then
+					return false, "AlreadyNetted"
+				end
+			end
+			local carried, result = CustomerOrderService.carry(state, Staff.carrierOf(role), orderNumber)
 			if not carried then
 				return false, result
 			end
@@ -268,10 +285,11 @@ function CompanyStaff.install(CompanyStateService)
 		return ok, result
 	end
 
-	function CompanyStateService:staffReleaseOrder(companyId: string, orderNumber: number): boolean
+	function CompanyStateService:staffReleaseOrder(companyId: string, orderNumber: number, role: string?): boolean
 		local entered, ok = withLive(self, companyId, function(state, session)
-			local released = CustomerOrderService.release(state, StaffConfig.CarrierUserId, orderNumber)
-			CompanyNetting.clearLockFor(session, StaffConfig.CarrierUserId)
+			local carrier = Staff.carrierOf(role) -- CM2-NET3
+			local released = CustomerOrderService.release(state, carrier, orderNumber)
+			CompanyNetting.clearLockFor(session, carrier)
 			if released then
 				state.revision += 1
 				session.dirty = true
