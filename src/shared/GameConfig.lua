@@ -100,6 +100,9 @@ GameConfig.ReturnHooks = {
 	NotifyDelaySeconds = 4,
 }
 
+-- CM2-SPAWNPOP: extra wait for windows that open by themselves after spawn (owner 2026-12-03).
+GameConfig.SpawnPopups = { ExtraDelaySeconds = 5 }
+
 -- Daily reward streak per player (CM2-G11, shared/DailyRewards.lua), paid into the active save.
 GameConfig.DailyRewards = {
 	Days = { -- OBSERVED (REFERENCE_GAME_LIVE_TEST §1.3)

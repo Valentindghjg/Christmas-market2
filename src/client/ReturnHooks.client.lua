@@ -11,6 +11,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local ReturnHooks = require(Shared:WaitForChild("ReturnHooks"))
+local SpawnPopups = require(Shared:WaitForChild("SpawnPopups"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local ReturnPanel = require(script.Parent:WaitForChild("ReturnPanel") :: ModuleScript)
 
@@ -50,7 +51,7 @@ local function tryWelcome()
 	welcomeToken += 1
 	local mine = welcomeToken
 	task.spawn(function()
-		task.wait(config.WelcomeDelaySeconds)
+		task.wait(SpawnPopups.delay(config.WelcomeDelaySeconds))
 		local waited = 0
 		while mine == welcomeToken and not ReturnPanel.screenFree() do
 			if waited >= config.WelcomeWaitSeconds then

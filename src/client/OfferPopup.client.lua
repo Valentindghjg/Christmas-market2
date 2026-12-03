@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local OfferRotation = require(Shared:WaitForChild("OfferRotation"))
+local SpawnPopups = require(Shared:WaitForChild("SpawnPopups"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local shopAction = remotes:WaitForChild("ShopAction") :: RemoteFunction
@@ -299,7 +300,7 @@ end
 
 local function updateReady()
 	if player:GetAttribute("CompanyReady") == true then
-		nextAt = os.clock() + interval()
+		nextAt = os.clock() + SpawnPopups.delay(interval())
 	else
 		nextAt = nil
 		hide()

@@ -148,6 +148,7 @@ local sourcePaths = {
 	SaveListSync = "src/shared/SaveListSync.lua",
 	SaveProfile = "src/shared/SaveProfile.lua",
 	SaveSummary = "src/shared/SaveSummary.lua",
+	SpawnPopups = "src/shared/SpawnPopups.lua", -- CM2-SPAWNPOP
 	ShopConfig = "src/shared/ShopConfig.lua",
 	ShopView = "src/shared/ShopView.lua", -- CM2-SHOPVIS
 	SkinPreload = "src/shared/SkinPreload.lua",

@@ -11,6 +11,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local GoalPop = require(Shared:WaitForChild("GoalPop"))
+local SpawnPopups = require(Shared:WaitForChild("SpawnPopups"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
@@ -560,6 +561,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		end
 	end)
 
+	-- CM2-SPAWNPOP: the auto-open waits until this moment after CompanyReady turns true.
+	local autoOpenAt = os.clock() + SpawnPopups.delay(0)
+
 	-- Opens once per save load in the own hub when no tutorial or window is open.
 	local function checkAutoOpen()
 		if autoOpened or panel.Visible then
@@ -573,6 +577,8 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 			autoOpenState = "NoLot"
 		elseif step ~= "Done" and step ~= "Skipped" then
 			autoOpenState = "Tutorial"
+		elseif os.clock() < autoOpenAt then
+			autoOpenState = "Waiting"
 		elseif UiKit.heldModal() ~= nil then
 			autoOpenState = "Modal"
 		elseif UiKit.baseLayerOpen() then
@@ -593,9 +599,16 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		end
 	end
 
+	local function scheduleAutoOpen()
+		autoOpenAt = os.clock() + SpawnPopups.delay(0)
+		task.delay(SpawnPopups.delay(0) + 0.1, checkAutoOpen)
+	end
+
 	player:GetAttributeChangedSignal("CompanyReady"):Connect(function()
 		if player:GetAttribute("CompanyReady") ~= true then
 			autoOpened = false
+		else
+			scheduleAutoOpen()
 		end
 		updateReady()
 		task.defer(checkAutoOpen)
@@ -621,6 +634,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	updateReady()
 	updateDaily()
 	renderBoard()
+	if player:GetAttribute("CompanyReady") == true then
+		scheduleAutoOpen()
+	end
 	task.defer(checkAutoOpen)
 
 	local function render(summary: any?)
