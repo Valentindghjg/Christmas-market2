@@ -37,4 +37,16 @@ return function(t)
 		expect.equal(summary.appeal.maxBonusPercent, 2)
 		expect.equal(summary.revenue, state.revenue)
 	end)
+
+	-- CM2-35c: the analytics carry the Decorations block.
+	t.test("summary carries decor", function()
+		local SalesStats = require(Shared:WaitForChild("SalesStats"))
+		local state = BusinessState.new("personal:42", 42)
+		table.insert(state.decorPlacements, { id = "decor:a", itemId = "MarketLightArch", x = 0, z = -30, yaw = 0 })
+		SalesStats.noteTip(state, 7)
+		local summary = AnalyticsService.summary(state)
+		expect.equal(summary.decor.percent, 16)
+		expect.equal(summary.decor.tipsTotal, 7)
+		expect.equal(summary.decor.tipsToday, 7)
+	end)
 end

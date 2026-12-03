@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Appeal = require(Shared:WaitForChild("Appeal"))
+local DecorAppeal = require(Shared:WaitForChild("DecorAppeal")) -- CM2-35c
 local SalesStats = require(Shared:WaitForChild("SalesStats"))
 
 local AnalyticsService = {}
@@ -26,6 +27,7 @@ function AnalyticsService.summary(state)
 		averageSale = sales == 0 and 0 or state.revenue / sales,
 		stats = SalesStats.summary(state), -- CM2-35a
 		appeal = Appeal.view(state), -- CM2-35a
+		decor = DecorAppeal.view(state), -- CM2-35c
 	}
 end
 

@@ -357,3 +357,14 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 - R6 netting machines: „man hat keine Animation, wie der Baum wirklich durchgeschoben wird“ → the tree visibly passes through the manual and the electric machine, bare in, netted out, synced to the existing cycle; client-side visual only. Task CM2-NETANIM.
 - R7 the owner delivered `assets/ui/raw/icon_sheet_6.png` (Batch 6); its background has a semi-transparent noisy glow to clean when cut. Task CM2-SHOPART6 (the SHOPVIS follow-up).
 - R8 (planner) status and order: all seven are ready, not started while the pause holds. Order: SHOPART6 → TOASTFIT → GOALPOP → SHOPSCROLL → LAYOUTCAM → NETANIM → PCSETICONS, in lane 2 beside the unchanged lane-1 resume order (PC-33 → G9d-a/M → G9d-c → 35c → CM2-28 → CM2-50 → RC10); with one lane only, after 35c and before CM2-28. Reasons: all seven are client UI or art (no save, money or server change), so they fit lane 2 and the RC10 freeze; the shop and the first-minute UI reach every ad player first; CM2-28 and CM2-50 must see the final build. Not green at the freeze Sun 2026-12-06 ~12:00 CET: ships after the ad.
+
+## 2026-12-03 — planner: CM2-35c rulings
+Rulings of `docs/plans/CM2-35c.md` (decor appeal, sightseers and tips):
+- R1: decor appeal is computed live from `decorPlacements` (no saved field); moves and pick-ups apply at once; the Cocoa Machine counts 0.
+- R2: item points = `Overrides[id]` or clamp(floor(sizeX × sizeZ × height / PointsDivisor + 0.5), MinPoints, MaxPoints) from `DecorFootprint.size` ("bigger decor = more appeal"). Percent = min(100, floor(points × 100 / Cap)).
+- R3: extra customers (added to the cocoa extra credit) and a separate sightseer credit; both × the day/night rate; none while paused, held or without room.
+- R4: a sightseer claims parking, gets customer number 0 (no sequence step), never calls `npcDecide`, never counts as visit, sale or walk-out.
+- R5: one tip roll per sightseer visit, at its first counted look; tip = TipMin + floor((TipMax − TipMin) × percent / 100), never multiplied; at most `MaxTipsPerMinute` per company per 60 s (session window); replays and lost claims pay nothing.
+- R6: no schema bump (29): optional day counters `sightseers`, `decorVisits`, `tips`, plus `salesStats.tipsTotal`; missing = 0; old servers ignore them; bounded by the 30-day window; nothing per visit is saved.
+- R7: kill switch `SightseersEnabled = false` stops sightseer arrivals only (RC10 fallback); appeal, extra customers and the Analytics block stay.
+- Cap 60, divisor 12, points 1-10, extra 0.15, sightseers 0.25, tip chance 0.5, tip $5-$20, 6 tips per minute: PROVISIONAL (CM2-28).

@@ -582,6 +582,16 @@ companies:setCocoaSoldHandler(function(companyId: string, amount: number)
 	end
 end)
 
+-- CM2-35c: every player of the save sees the sightseer's tip toast.
+companies:setDecorTipHandler(function(companyId: string, amount: number)
+	for _, userId in saveSlots:playersOn(companyId) do
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(player, "decorTipToast", UiTheme.formatMoney(amount))
+		end
+	end
+end)
+
 -- The stand, lot pad, fence, reserve and parking follow the saved ladder (CM2-G9a): a purchase
 -- by any member of the save, or the Studio test setter, updates the save's plot.
 companies:setProgressionChangedHandler(function(companyId: string, progression)

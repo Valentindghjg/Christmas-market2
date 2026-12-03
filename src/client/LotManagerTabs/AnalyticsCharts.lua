@@ -1,6 +1,6 @@
 --!strict
 -- CM2-35b: the Analytics tab's chart (trees sold per day), best sellers, more stats and lot appeal, below the
--- stat grid. Read-only: the texts come from LotStatsView.charts (the server summary), the boxes from
+-- stat grid; CM2-35c adds the Decorations block. Read-only: the texts come from LotStatsView.charts (the server summary), the boxes from
 -- LotStatsView.chartsLayout. Instances are pooled (bars and sellers by index, rows by id), so reopening the
 -- manager never grows the child count; the instance names are fixed for the Studio check "analyticsdiff".
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -98,6 +98,13 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 	local appealFill = fill(page, "AppealFill", colors.Gold, 2, panel)
 	local appealHint = scaled(page, "AppealHint", LEFT, false)
 	appealHint.label.TextColor3 = colors.Muted
+	-- CM2-35c: the Decorations block
+	local decorTitle = scaled(page, "DecorTitle", LEFT, true)
+	local decorValue = scaled(page, "DecorValue", RIGHT, true)
+	local decorTrack = fill(page, "DecorTrack", colors.Sand, 1, panel)
+	local decorFill = fill(page, "DecorFill", colors.Gold, 2, panel)
+	local decorHint = scaled(page, "DecorHint", LEFT, false)
+	decorHint.label.TextColor3 = colors.Muted
 
 	local rangeButtons: { [string]: TextButton } = {}
 	local rangeOrder: { string } = {}
@@ -115,6 +122,7 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 	local sellerPool: { SellerParts } = {}
 	local morePool: { [string]: RowParts } = {}
 	local appealPool: { [string]: RowParts } = {}
+	local decorPool: { [string]: RowParts } = {} -- CM2-35c
 
 	local function rowParts(pool: { [string]: RowParts }, id: string, labelName: string, valueName: string): RowParts
 		local parts = pool[id]
@@ -132,12 +140,14 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 		for _, lbl in ipairs({ chartTitle, chartEmpty, sellersTitle, sellersEmpty, moreTitle }) do
 			lbl.label.Visible = false
 		end
-		for _, lbl in ipairs({ appealTitle, appealValue, appealHint }) do
+		for _, lbl in ipairs({ appealTitle, appealValue, appealHint, decorTitle, decorValue, decorHint }) do
 			lbl.label.Visible = false
 		end
 		chart.Visible = false
 		appealTrack.Visible = false
 		appealFill.Visible = false
+		decorTrack.Visible = false
+		decorFill.Visible = false
 		for _, button in pairs(rangeButtons) do
 			button.Visible = false
 		end
@@ -151,7 +161,7 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 			parts.count.label.Visible = false
 			parts.bar.Visible = false
 		end
-		for _, pool in ipairs({ morePool, appealPool }) do
+		for _, pool in ipairs({ morePool, appealPool, decorPool }) do
 			for _, parts in pairs(pool) do
 				parts.label.label.Visible = false
 				parts.value.label.Visible = false
@@ -281,6 +291,20 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 			layout.textSize
 		)
 		put(appealHint, layout.appealHint, c.appealHint, layout.textSize)
+
+		put(decorTitle, layout.decorTitle, c.decorTitle, layout.titleSize)
+		put(decorValue, layout.decorValue, c.decorValue, layout.titleSize)
+		show(decorTrack, layout.decorTrack)
+		show(decorFill, layout.decorFill)
+		applyRows(
+			decorPool,
+			c.decor,
+			layout.decorLabels,
+			layout.decorValues,
+			{ "DecorLabel", "DecorRow" },
+			layout.textSize
+		)
+		put(decorHint, layout.decorHint, c.decorHint, layout.textSize)
 		return layout.height
 	end
 

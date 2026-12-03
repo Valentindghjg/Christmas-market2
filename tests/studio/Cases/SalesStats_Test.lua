@@ -142,4 +142,62 @@ return function(t)
 		state.salesStats.treesBought = 0 / 0
 		expect.falsy(BusinessState.validate(state))
 	end)
+
+	-- CM2-35c: the optional decor counters land on today; a tip is revenue, never a sale.
+	t.test("decor counters", function()
+		local state = newState(4)
+		SalesStats.noteSightseer(state)
+		SalesStats.noteSightseer(state)
+		SalesStats.noteDecorVisit(state)
+		SalesStats.noteTip(state, 12)
+		SalesStats.noteTip(state, 0)
+		local days = state.salesStats.days
+		expect.equal(#days, 1)
+		expect.equal(days[1].day, 4)
+		expect.equal(days[1].sightseers, 2)
+		expect.equal(days[1].decorVisits, 1)
+		expect.equal(days[1].tips, 12)
+		expect.equal(days[1].revenue, 12)
+		expect.equal(days[1].sold, 0)
+		expect.equal(days[1].saleValue, 0)
+		expect.equal(state.salesStats.tipsTotal, 12)
+		local today = SalesStats.decorToday(state)
+		expect.equal(today.sightseersToday, 2)
+		expect.equal(today.visitsToday, 1)
+		expect.equal(today.tipsToday, 12)
+		expect.equal(today.tipsTotal, 12)
+		state.dayCycle.day = 5
+		SalesStats.noteTip(state, 5)
+		today = SalesStats.decorToday(state)
+		expect.equal(today.sightseersToday, 0)
+		expect.equal(today.tipsToday, 5)
+		expect.equal(today.tipsTotal, 17)
+		expect.truthy(BusinessState.validate(state))
+	end)
+
+	t.test("optional fields validation", function()
+		local function stats(mutate)
+			local value = SalesStats.new()
+			value.days = { { day = 1, sold = 1, saleValue = 10, revenue = 10 } }
+			mutate(value)
+			return SalesStats.isValid(value)
+		end
+		expect.truthy(stats(function() end))
+		expect.truthy(stats(function(value)
+			value.days[1].sightseers = 3
+			value.days[1].decorVisits = 4
+			value.days[1].tips = 12
+			value.tipsTotal = 40
+		end))
+		for _, bad in ipairs({ -1, 1.5, 0 / 0 }) do
+			for _, field in ipairs({ "sightseers", "decorVisits", "tips" }) do
+				expect.falsy(stats(function(value)
+					value.days[1][field] = bad
+				end))
+			end
+			expect.falsy(stats(function(value)
+				value.tipsTotal = bad
+			end))
+		end
+	end)
 end
