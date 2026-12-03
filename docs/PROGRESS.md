@@ -89,3 +89,9 @@ Archived 2026-12-03 (entries CM2-COCOA1, owner phone reading RC7, CM2-RADIO1, CM
 - Checks (reviewer): `CHECK PASS stylua=ok selene=ok tests=1346/1346 rojo=ok` on base 90c729f (1340 + 6 new; 2 rewritten); after rebase onto main with SHOPVIS `tests=1355/1355`; implementer ui_scan 0.
 - Studio: deferred (batch); plan playtest steps 1-3 and the phone 666x374 check queued in "Studio-Test ausstehend".
 - Own decisions of the implementer (all minor): more than 7 bars show labels only first and last, row and card ids as listed, `Charts`/`ChartsLayout`/`Box` types in `LotStatsView`, integer bar boxes, ZIndex 2/3/4, `analyticsdiff` strings built from `summary.analytics` directly, local `TabContext` type.
+
+## 2026-12-03 CM2-G9c Amendment 2 and CM2-G18 Amendment 1 (Studio check corrections, lane 1 integration)
+- G9c: `Steps/LotManager.lua` step 98 (e) now checks the NPC collision group, the desk distance (DeskOffset * FitScale, 0.5 studs) and that no CanCollide HQ part in the box collides with the root's group; the old check failed because the HQ's solid `Collider_Body` blocks players only. Step 48 FAIL was playtest residue (R left at HQ 4). No game-code change.
+- G18: step 6 "Notice fail" was a test artefact (listener attached after the banner sound played); 6c Click and Error move to the CM2-RC10 live check (queued line added).
+- Checks (reviewer): `CHECK PASS stylua=ok selene=ok tests=1355/1355 rojo=ok`.
+- Studio: not run (step 98 re-run, client check B3 and G18 steps 2-6b stay queued in "Studio-Test ausstehend").
