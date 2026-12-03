@@ -49,6 +49,8 @@ export type DialogSpec = {
 	compactTop: number?,
 	-- CM2-UICENTER: the window straddles a title plaque that reaches plaqueOverhang px above the frame.
 	plaque: boolean?,
+	-- CM2-WBCARD: phone-only height cap of the frame (only specs that set it change).
+	compactMaxHeight: number?,
 }
 
 export type TabDef = { id: string, labelKey: string, module: string, icon: string? }
@@ -1073,6 +1075,18 @@ UiTheme.Dialogs = {
 		widthScale = 0.92,
 		heightScale = 0.86,
 	},
+	-- CM2-WBCARD: the Welcome back card, about half as tall as wide (phones capped at 200).
+	Return = {
+		plaque = true,
+		listTop = 40,
+		footerHeight = 52,
+		minList = 96,
+		maxWidth = 520,
+		maxHeight = 260,
+		widthScale = 0.92,
+		heightScale = 0.86,
+		compactMaxHeight = 200,
+	},
 	-- Advent calendar panel (CM2-A1): the Quests dialog with room for title and hint.
 	Advent = {
 		plaque = true,
@@ -1380,6 +1394,8 @@ end
 -- CM2-UIHALF: about half size on every device (tiles, pills, action tiles); HitMin / HudTextMin are the floors.
 UiTheme.HitMin = 44
 UiTheme.HudTextMin = 12
+-- CM2-WBCARD: text size of the non-rail rows of the Welcome back card.
+UiTheme.ReturnRows = { textSize = 20, compactTextSize = 16 }
 UiTheme.HudTiles = {
 	regular = {
 		tile = { w = 64, h = 72 },
@@ -2566,6 +2582,7 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 		-- Phones cap dialogs at 70 % x 80 % of the safe area (PRODUCT_SPEC "Compact on phone", 22a3b).
 		local w = math.min(m.width - 2 * m.margin, 760, math.floor(0.7 * m.width))
 		local h = math.min(m.height - 2 * m.margin, math.floor(0.8 * m.height))
+		h = math.min(h, spec.compactMaxHeight or h)
 		frame = box(math.floor((m.width - math.max(0, w)) / 2), math.floor((m.height - math.max(0, h)) / 2), w, h)
 	else
 		-- CM2-UICENTER: centred on both axes; a plaque that straddles the top edge counts into the window.
