@@ -3263,12 +3263,14 @@ return function(t)
 		expect.equal(L.cellH, 0)
 		-- opened wins over ready; door 24 is bit 23.
 		expect.equal(UiTheme.adventDoorState(1, 3, 1), "opened")
-		expect.equal(UiTheme.adventDoorState(2, 3, 1), "ready")
+		expect.equal(UiTheme.adventDoorState(2, 3, 1), "missed")
+		expect.equal(UiTheme.adventDoorState(3, 3, 1), "ready")
+		expect.equal(UiTheme.adventDoorState(1, 0, 0), "closed")
 		expect.equal(UiTheme.adventDoorState(4, 3, 1), "closed")
 		expect.equal(UiTheme.adventDoorState(24, 24, 0), "ready")
 		expect.equal(UiTheme.adventDoorState(24, 24, bit32.lshift(1, 23)), "opened")
 		expect.equal(UiTheme.adventDoorState(24, 23, 0), "closed")
-		for _, state in ipairs({ "closed", "ready", "opened", "special" }) do
+		for _, state in ipairs({ "closed", "ready", "opened", "missed", "special" }) do
 			expect.truthy(UiAssets.Pieces[UiTheme.AdventDoorArt[state]], state)
 		end
 		expect.truthy(UiAssets.Pieces[UiTheme.AdventBoard.piece])

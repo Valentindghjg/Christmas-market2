@@ -859,6 +859,7 @@ UiTheme.AdventDoorArt = {
 	closed = "art_advent_door_closed",
 	ready = "art_advent_door_ready",
 	opened = "art_advent_door_opened",
+	missed = "art_advent_door_closed", -- CM2-ADVRULES: the closed art, tinted grey
 	special = "art_advent_special",
 } :: { [string]: string }
 
@@ -877,6 +878,7 @@ UiTheme.AdventBoard = {
 	readyScale = 1.08,
 	pulseScale = 0.04,
 	pulseTime = 0.9,
+	missedTint = { 150, 150, 150 }, -- CM2-ADVRULES: RGB multiplied onto the closed-door art
 }
 
 export type AdventBoardLayout = {
@@ -889,12 +891,15 @@ export type AdventBoardLayout = {
 	canvasHeight: number,
 }
 
--- "opened" if bit door-1 of `opened` is set, "ready" if the door's day has come, else "closed".
+-- "opened" if bit door-1 of `opened` is set, "ready" if it is today's door, "missed" if its day
+-- has passed (CM2-ADVRULES), else "closed" (today 0 keeps every unopened door closed).
 function UiTheme.adventDoorState(door: number, today: number, opened: number): string
 	if bit32.band(opened, bit32.lshift(1, door - 1)) ~= 0 then
 		return "opened"
-	elseif door <= today then
+	elseif door == today then
 		return "ready"
+	elseif door < today then
+		return "missed"
 	end
 	return "closed"
 end

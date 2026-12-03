@@ -42,30 +42,37 @@ return function(t)
 		expect.equal(ended.today, 0)
 	end)
 
-	t.test("rejects a future door and opens missed doors", function()
+	t.test("rejects future and missed doors", function()
 		local locked, lockedError = AdventCalendar.open(nil, DEC_3_NOON, 4)
 		expect.equal(locked, nil)
 		expect.equal(lockedError, "DoorLocked")
-		local afterFirst, firstError = AdventCalendar.open(nil, DEC_3_NOON, 1)
-		expect.equal(firstError, nil)
-		local afterThird, thirdError = AdventCalendar.open(afterFirst, DEC_3_NOON, 3)
+		for _, door in { 1, 2 } do
+			local missed, missedError = AdventCalendar.open(nil, DEC_3_NOON, door)
+			expect.equal(missed, nil)
+			expect.equal(missedError, "DoorMissed")
+		end
+		expect.equal(AdventCalendar.view(nil, DEC_3_NOON).claimable, 1)
+		local afterThird, thirdError = AdventCalendar.open(nil, DEC_3_NOON, 3)
 		expect.equal(thirdError, nil)
 		expect.equal(afterThird.year, 2026)
-		expect.equal(afterThird.opened, 5)
+		expect.equal(afterThird.opened, 4)
+		local again, againError = AdventCalendar.open(afterThird, DEC_3_NOON, 3)
+		expect.equal(again, nil)
+		expect.equal(againError, "AlreadyClaimed")
 		local view = AdventCalendar.view(afterThird, DEC_3_NOON)
-		expect.equal(view.opened, 5)
-		expect.equal(view.claimable, 1)
+		expect.equal(view.opened, 4)
+		expect.equal(view.claimable, 0)
 	end)
 
 	t.test("opens each door once per year", function()
-		local opened = AdventCalendar.open(nil, DEC_3_NOON, 1)
-		local again, againError = AdventCalendar.open(opened, DEC_3_NOON, 1)
+		local opened = AdventCalendar.open(nil, DEC_3_NOON, 3)
+		local again, againError = AdventCalendar.open(opened, DEC_3_NOON, 3)
 		expect.equal(again, nil)
 		expect.equal(againError, "AlreadyClaimed")
-		local lastYear, lastYearError = AdventCalendar.open({ year = 2025, opened = 1 }, DEC_3_NOON, 1)
+		local lastYear, lastYearError = AdventCalendar.open({ year = 2025, opened = 4 }, DEC_3_NOON, 3)
 		expect.equal(lastYearError, nil)
 		expect.equal(lastYear.year, 2026)
-		expect.equal(lastYear.opened, 1)
+		expect.equal(lastYear.opened, 4)
 	end)
 
 	t.test("refuses everything outside the window", function()
@@ -85,14 +92,19 @@ return function(t)
 		local config = GameConfig.Advent
 		expect.equal(#config.Doors, 24)
 		local last = { cash = 0, reputation = 0, boostSeconds = 0 }
+		local lastSpecial = { cash = 0, reputation = 0 }
 		for door = 1, 24 do
 			local reward = AdventCalendar.rewardFor(door)
-			local special = door == 6 or door == 24
+			local special = AdventCalendar.isSpecialDoor(door)
 			if special then
 				expect.truthy(reward.cash > 0)
 				expect.truthy(reward.reputation > 0)
 				expect.equal(reward.boostSeconds, 0)
 				expect.truthy(reward.decor ~= nil)
+				expect.truthy(reward.cash > lastSpecial.cash)
+				expect.truthy(reward.reputation > lastSpecial.reputation)
+				lastSpecial.cash = reward.cash
+				lastSpecial.reputation = reward.reputation
 			else
 				local kinds = 0
 				for _, field in { "cash", "reputation", "boostSeconds" } do
@@ -112,6 +124,20 @@ return function(t)
 				expect.truthy(table.find(config.DecorItems, reward.decor) ~= nil)
 			end
 		end
+	end)
+
+	t.test("Advent Sundays give Limited decor", function()
+		local config = GameConfig.Advent
+		for _, door in config.SundayDoors do
+			local days = AdventCalendar.utcTime(2026, 12, door, 0) // 86400
+			expect.equal((days + 4) % 7, 0)
+			local reward = AdventCalendar.rewardFor(door)
+			expect.truthy(reward.decor ~= nil)
+			expect.truthy(AdventCalendar.isLimitedDecor(reward.decor))
+			expect.truthy(table.find(config.SpecialDoors, door) ~= nil)
+		end
+		expect.falsy(AdventCalendar.isLimitedDecor("MarketGiftPile"))
+		expect.falsy(AdventCalendar.isLimitedDecor(nil))
 	end)
 
 	t.test("validates the stored field and the decor inventory", function()

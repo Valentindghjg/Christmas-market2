@@ -96,12 +96,8 @@ function AdventCalendar.view(advent: any, now: number): View
 		phase = "Ended"
 	end
 	local opened = maskFor(advent, date.year)
-	local claimable = 0
-	for door = 1, today do
-		if bit32.band(opened, doorBit(door)) == 0 then
-			claimable += 1
-		end
-	end
+	-- CM2-ADVRULES: only today's door can be opened, so at most 1 is claimable.
+	local claimable = if today > 0 and bit32.band(opened, doorBit(today)) == 0 then 1 else 0
 	return { year = date.year, phase = phase, today = today, opened = opened, claimable = claimable }
 end
 
@@ -121,6 +117,9 @@ function AdventCalendar.open(advent: any, now: number, door: unknown): (any?, st
 	if bit32.band(current.opened, bit) ~= 0 then
 		return nil, "AlreadyClaimed"
 	end
+	if doorNumber < current.today then
+		return nil, "DoorMissed" -- CM2-ADVRULES: a door not opened on its day lapses
+	end
 	return { year = current.year, opened = bit32.bor(current.opened, bit) }, nil
 end
 
@@ -132,6 +131,16 @@ function AdventCalendar.rewardFor(door: number): Reward
 		boostSeconds = entry.boostSeconds or 0,
 		decor = entry.decor,
 	}
+end
+
+-- CM2-ADVRULES: Limited decor = the calendar-only Advent decor items.
+function AdventCalendar.isLimitedDecor(id: unknown): boolean
+	return type(id) == "string" and table.find(Config.DecorItems, id) ~= nil
+end
+
+-- CM2-ADVRULES: the Advent Sunday doors plus Christmas Eve.
+function AdventCalendar.isSpecialDoor(door: number): boolean
+	return table.find(Config.SpecialDoors, door) ~= nil
 end
 
 -- nil (never opened) or exactly { year: integer 2000..9999, opened: integer 0..2^24-1 }.
