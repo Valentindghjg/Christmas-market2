@@ -284,3 +284,11 @@ Source: owner via the base chat, 2026-12-03 ~11:05: „Lass sagen das mehrere Au
 - R5 Save schema numbers stay distinct across lanes: CM2-35a = 29; CM2-STAFF2 plans none and takes 30 only if a bump turns out to be needed (see 2026-12-03 STAFF2 entry); next free 31 after that.
 - R6 Before the freeze everything is on `main`; the RC10 full and soak run covers both lanes.
 - R7 Starting pairing: lane 1 CM2-35a, then CM2-STAFF2; lane 2 CM2-STORMWIND and CM2-G18S (sound search, config values), then CM2-G9c and CM2-G9d.
+
+## 2026-12-03 — owner: a much more appealing Robux shop before the ad (CM2-SHOPVIS)
+Source: owner via the base chat, 2026-12-03 ~11:20: „wir müssen den Shop 10 mal cooler machen weil wenn wir wollen das die Leute auch was kaufen muss es ihnen schmackhaft gemacht werden mit Bildern und so“; follow-up: „dann stehen da bei manchen auch das die runtergesetzt sind und so wenn du mir den prompt gibst erstellt Chat gpt die Bilder“. OWNER DECIDED.
+- R1: new task CM2-SHOPVIS (M, UI only) for CM2-RC10 if done and green by the freeze (Sun 2026-12-06 ~12:00 CET); lane 2, picked before CM2-G9c (the shop is what ad players see when they decide to pay).
+- R2: UI only. No price, product, ID, grant or server change; `ShopConfig` prices and IDs unchanged; no paid product created or enabled; no Roblox price lowered.
+- R3 (planner, honesty, 16+ audience and Roblox policy): no strike-through prices, no "was/now", no fake discount or timer. Value badges are computed in code from `ShopConfig` (cash per Robux against the Pinecone Purse): Sleigh +22 %, Cabin +26 %, Village +37 %, Mountain +45 % and "Best value"; Starter Pack "One-time offer" (it is one per player) with its real value (6x the cash per Robux). The Cash x2 pass carries "Our pick" (our recommendation), not "Popular" (no data behind it).
+- R4 (planner): a real sale (lower Roblox price) is the owner's own paid-product action and not part of this task; no sale ribbon or sale config is built now.
+- R5: pictures: the owner makes UI_ICON_BRIEF "Batch 6" (`assets/ui/raw/icon_sheet_6.png`, 4x3); until it is delivered and wired, the existing icons ship as the fallback. Delivered before ~Sat 2026-12-05 evening: a small follow-up wires the sheet (no code change, generated `UiAssets` only).

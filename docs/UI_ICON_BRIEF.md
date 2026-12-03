@@ -88,6 +88,23 @@ One sheet `assets/ui/raw/icon_sheet_5.png`, 3×3 grid in table order (row by row
 **Separate file `assets/ui/raw/advent_backdrop.png`** (same chat, after the sheet; not on the sheet), prompt:
 > Next, a separate image in landscape format, 1536×1024, not a square icon: a wide illustrated Advent calendar board for a game window. A sturdy warm wooden frame with carved rounded corners; a fir garland with red berries, pine cones and small warm lights along the top edge; a little snow on the top corners; inside the frame a large plain cream-coloured panel with a soft paper texture, left completely empty (no doors, no pictures, no text, no numbers), so the game can place its own doors on it. Same style as the icons, transparent outside the frame.
 
+## Batch 6 (owner 2026-12-03): Robux shop pictures
+One sheet `assets/ui/raw/icon_sheet_6.png`, **4×3 grid in table order (row by row)**, same chat and style prompt, no text, no numbers, no Robux or dollar symbols, transparent background (task CM2-SHOPVIS; DECISION_LOG "a much more appealing Robux shop before the ad"). Uses: the big picture on each shop card and the Starter Pack banner. The five cash packs must visibly grow from a small purse to a huge treasure. Until the sheet is delivered and wired, the shop shows the existing icons; delivered before ~Sat 2026-12-05 evening, a small follow-up cuts and wires it (generated `UiAssets` only, art keys `art_<file name>`).
+| File | Item prompt |
+|---|---|
+| `pass_cash_x2.png` | Two overlapping stacks of gold coins with a big glowing gold sparkle between them, a red ribbon around one stack |
+| `pass_rep_x2.png` | Two shiny gold stars side by side, one slightly bigger, with a soft glow and a holly sprig |
+| `pass_instant.png` | A small red sleigh loaded with fir trees racing forward with gold speed streaks and snow puffs behind it |
+| `pass_vip.png` | A gold crown with red gems resting on a dark green velvet cushion, a little snow on the cushion edge |
+| `shop_starter.png` | An open wooden crate overflowing with gold coins, a gold star and a small fir tree, a big red bow on the crate |
+| `cash_pinecone.png` | A small brown leather coin purse shaped like a pine cone with two gold coins peeking out |
+| `cash_sleigh.png` | A red sack tied with gold rope, full of gold coins, a few coins spilling out onto snow |
+| `cash_cabin.png` | A small wooden treasure chest with iron corners, lid open, filled to the brim with gold coins |
+| `cash_village.png` | A sturdy stone and wood vault door swung open, piles of gold coins and gold bars inside |
+| `cash_mountain.png` | A huge snowy mountain of gold coins and gold bars with sparkles and a small fir tree on top |
+| `boost_cash.png` | A golden hourglass with gold coins instead of sand, a small lightning spark beside it |
+| `boost_rested.png` | A steaming wooden mug of hot cider with a cinnamon stick and an orange slice, cosy steam swirls |
+
 ## Later (new features, same chat)
 | File | Item prompt |
 |---|---|
