@@ -312,3 +312,10 @@ Owner chat, OWNER DECIDED: in the HQ, next to the computer, a radio stands on a 
 - (R3) Value = lifetime revenue, ties by company ID, names only from the filtered `WorldService.lotSignName`; only live companies with a plot; top 5 plus the viewer's "You" row, refreshed every 10 s (PROVISIONAL).
 - (R4) No save field, schema bump, remote or DataStore write; `Village` stays out of `Leaderboards.Keys`.
 ## 2026-12-03 — planner: CM2-DECO1 cash decor shop rulings. R1 an item is on sale only when `GameConfig.DecorShop.Enabled` is true and its model `ArtAssets/Decor/<id>` exists; R2 `Enabled` ships `false` and CM2-DECO3 sets it `true` (nothing sold before it can be placed); R3 an id not on sale is refused as `UnknownItem`; R4 art path `Decor/<id>` and the per-item footprint/height envelope in `GameConfig.DecorShop` (PROVISIONAL) bind DECO2a-c and DECO3; R5 the shop picture is a ViewportFrame of the landed model (no new icon art); R6 the Studio-only command `decorGate` opens/closes/clears the gate for tests (absent from the release build). No schema bump: shop ids join the `decorInventory` whitelist.
+## 2026-12-03 — planner: CM2-DECO3 rulings
+- R1: placeable only with a known footprint and `Decor/<id>` in ArtAssets (override `decorGate` for tests only); no placeholder goes live.
+- R2: footprint = envelope box turned by yaw (45°: halves (hx+hz)·√½; 90° swaps), inside the lot at its level, clear of KeepClear boxes, the netting zone, the break area, trees and other decor.
+- R3: customers walk through decor (stand's collision group); players collide with `Collider_Body`; the Light Arch stays solid until a later split.
+- R4: a placement id is `"decor:" .. requestId`, so a replay never places twice.
+- R5: on load, invalid or no-longer-valid placements go back to the crate (capped at 999); an owned item is never deleted.
+- R6: DECO3 sets `GameConfig.DecorShop.Enabled = true` (DECO1 R2). Numbers `MaxPlaced` 40, yaw 45°, ghost distance 4 are PROVISIONAL (CM2-28).
