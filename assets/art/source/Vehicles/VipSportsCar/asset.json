@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Vehicles/VipSportsCar",
+	"displayName": "VIP Sports Car",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1800,
+	"maxMeshParts": 8,
+	"requiredAttachments": ["CargoAnchor"],
+	"upload": {}
+}

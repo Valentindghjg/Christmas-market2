@@ -101,6 +101,7 @@ Detail: `docs/archive/MODEL_INTEGRATION_2026-11-30.md`, same heading.
 - `carStyle(n)`: `m = max(1, floor(n))`, colour `(m-1) % 6 + 1`, body `((m-1) + (m-1) // 6) % 3 + 1` = 18 looks (the backlog's "n mod 3" would give 6). Car art parts do not collide (`CanCollide`, `CanTouch` false); `Paint` takes `CAR_COLORS[colour]`.
 - Label: art cars lift `CarNumber` by 1.6 so it sits where the primitive's did; label, `LoadOrder` prompt and reach check stay on `PrimaryPart` (`ArtRoot`).
 - Cargo: the truck brings `cargoCount(arriving)` (0..9) `Props/TreeBundle` in a Model `Cargo` at `CargoAnchor` (bundles lie along X: six in a row, three on top, rise 1.0, spacing 1.2 along the bed), removed when it leaves. The roof tree rests on `cargoTop(car)` (`CargoAnchor`, else the primitive's `RoofRack` top, else the pivot plus a fallback), settled so the lowest part is 0.05 above it and welded (`RoofWeld`) to `PrimaryPart` (CM2-14WR); `WorldService.carCargoTop` exports it.
+- VIP car (CM2-VIPCARART): `Vehicles/VipSportsCar` tier A, 8.98 x 4.9 footprint within 9 x 5, height 3.0, `Paint` (CarPaint), `CargoAnchor` on the gold roof rack (0, 3.0, 1.25 Roblox), collider `Body`; CM2-VIP wires it; mesh upload in the owner batch with VillageBus.
 
 ## Lot sign (CM2-G15)
 - Lot sign (CM2-G15): Parts at lot (23, 23), KeepClear `Sign`; art may replace the parts but keeps `LotSign.Board` with `SignFront`, `SignBack`, `LikePrompt`.
