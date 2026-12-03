@@ -30,7 +30,9 @@ return function(ctx: any)
 	local advance = ctx.advance
 	local call = ctx.call
 	local check = ctx.check
+	local freeSlot = ctx.freeSlot
 	local placeOne = ctx.placeOne
+	local stockPayload = ctx.stockPayload
 	local poll = ctx.poll
 	local snap = ctx.snap
 
@@ -190,7 +192,8 @@ return function(ctx: any)
 	-- (cash 1910) and after DELIVERY_WAIT a bay holds BalsamFir Medium 2. (5) one BalsamFir placed
 	-- from the bay is an art display tree (`Trees/BalsamFir/Medium`) whose label names "Balsam Fir".
 	-- (6) cleanup always runs (empty bays, sell back the placed tree, restore hqLevel and cash,
-	-- resume customers); a failure is rethrown after it.
+	-- restore the customer pause state); a failure is rethrown after it. Customers stay paused
+	-- (state before the step restored).
 	local BALSAM_LINES = { { speciesId = "BalsamFir", sizeId = "Medium", quantity = 2 } }
 
 	local function balsamLines(): { any }
@@ -229,6 +232,7 @@ return function(ctx: any)
 		local summary = actOk(S.userId, "Company.GetSummary", {})
 		local savedHq = summary.progression.hq.level
 		local savedCash = snap(S.userId).cash
+		local paused = call("customersPaused") == true
 		call("pauseCustomers", true)
 
 		local ok, result = pcall(function()
@@ -268,7 +272,19 @@ return function(ctx: any)
 			)
 
 			-- (5) one BalsamFir on the lot is an art display tree named "Balsam Fir".
-			placeOne(S.userId, bayIndex)
+			local balsamBay: any = nil
+			for _, candidate in snap(S.userId).bays do
+				if candidate.speciesId == "BalsamFir" and (candidate.counts.Medium or 0) >= 1 then
+					balsamBay = candidate
+					break
+				end
+			end
+			check(balsamBay ~= nil, "no BalsamFir bay before placing")
+			local slot = freeSlot(S.userId)
+			check(slot ~= nil, "no free stocking slot for BalsamFir")
+			local payload = stockPayload(balsamBay.index, (slot :: any).x, (slot :: any).z, 1)
+			payload.speciesId = "BalsamFir"
+			actOk(S.userId, "Stock.Place", payload)
 			check(placedBalsam(S.userId) == 1, "no BalsamFir placement after placing")
 			local model: Model? = nil
 			poll(function()
@@ -301,7 +317,7 @@ return function(ctx: any)
 			end
 			call("setProgression", { hqLevel = savedHq, cash = savedCash })
 		end)
-		call("pauseCustomers", false)
+		pcall(call, "pauseCustomers", paused)
 		if not ok then
 			error(result, 0)
 		end

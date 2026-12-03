@@ -145,3 +145,22 @@ Implementer decisions accepted: private `backfillSupplierStock` (0 stays 0, only
 Docs: DECISION_LOG CM2-G9d-a entry gets D10 (one line). GAME_DESIGN unchanged.
 
 New tests unchanged (10). Expected: `tests=1383/1383` (1373 + 10). Any further failure: stop and report.
+
+## Amendment 2 (2026-12-03, Studio playtest: step 99 HQ_SPECIES FAIL `Stock.Place failed: BayChanged`, customers left unpaused)
+Root cause (test defect, server correct): `ctx.placeOne` (`Support/Base.lua` 675) sends `stockPayload` (661), whose `speciesId` is hard-coded `SPECIES = "DouglasFir"`. The bay holds BalsamFir (step (4) check passed), so `PlacementService.stockFromBay` line 99 (`bay.speciesId ~= speciesId` → `BayChanged`) refuses correctly. The bay index from `placed.data.bays[1]` is not the problem. Second defect: the plan's Playtest bullet 6 said `pauseCustomers false`; the runner requires customers to stay paused from 02 until 23 CLEANUP (CM2-LEAK22). No `src/` change.
+
+Fix steps, all in `tests/studio/Playtest/Steps/Supplier.lua`:
+| # | Change |
+|---|---|
+| B1 | Add locals next to the others: `local freeSlot = ctx.freeSlot`, `local stockPayload = ctx.stockPayload`. Keep `placeOne` (step 70 uses it). |
+| B2 | Step 99 (5): replace `placeOne(S.userId, bayIndex)` with: re-read the bay on a fresh `snap(S.userId).bays` (first `bay` with `speciesId == "BalsamFir"` and `counts.Medium >= 1`, as step 97's `bayWith` does; `check` it is found, message `"no BalsamFir bay before placing"`); `local slot = freeSlot(S.userId)`; `check(slot ~= nil, "no free stocking slot for BalsamFir")`; `local payload = stockPayload(<that bay.index>, slot.x, slot.z, 1)`; `payload.speciesId = "BalsamFir"`; `actOk(S.userId, "Stock.Place", payload)`. Step (4)'s `bayIndex` check stays. |
+| B3 | Before `call("pauseCustomers", true)` (line ~232): `local paused = call("customersPaused") == true`. Replace the final `call("pauseCustomers", false)` with `pcall(call, "pauseCustomers", paused)` (as DecorPlace 586/588); it runs on every exit path because the body and cleanup are both in pcall. |
+| B4 | Step 99 header comment: "customers stay paused (state before the step restored)". |
+
+Playtest bullets 5 and 6 above are superseded by B2 and B3.
+
+`[ART] MissingArtAsset Trees/FrostcrownFir/Small` during step 64: expected, no follow-up. Step 64 (e) (`Steps/Trees.lua` 331-334) attaches a Small FrostcrownFir on purpose to test the primitive fallback; specials ship only `Large`.
+
+Supplier tab UI check (bullet "Manual") is drivable headlessly, desktop only (PC-22: UI readings work, world screenshots stay black). Playtester, after step 99 passes, in Play mode: server `execute_luau` `setProgression {userId = <the real player's UserId>, hqLevel = 1}` (save the old level first); client `execute_luau` `Players.LocalPlayer.StudioUiHook:Invoke("openmanager", "Supplier")`, then count visible descendants of `PlayerGui.ChristmasMarketUI` whose name starts with `Card_` (expect 4: starters only); repeat at `hqLevel = 2` (expect 8, in `GameConfig.SpeciesOrder`; `probe "ChristmasMarketUI"` reports 0 clipped texts); `screen_capture` of the open tab as evidence; then restore the saved level. Land tab line: `Invoke("openmanager", "Land")` and read the HQ 2 line text. If `openmanager` returns `NoSave`/`NoLot`, report BLOCKED with that code.
+
+Tier for this amendment: S (`implementer`): test-step only, no money/inventory/purchase code changes. Headless: `lune run tools/check.luau` stays at the Amendment 1 count. Studio: rerun smoke + `{"99"}`.
