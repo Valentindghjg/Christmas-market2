@@ -10,6 +10,56 @@ local LotStatsView = {}
 export type Format = (key: string, ...any) -> string
 export type Cell = { id: string, icon: string, label: string, value: string, note: string }
 export type Grid = { title: string, cells: { Cell }, empty: string? }
+-- CM2-35b: the Analytics tab's chart, best sellers, more stats and lot appeal (client only, no request).
+export type Range = { id: string, label: string }
+export type Bar = { label: string, text: string, value: number }
+export type Seller = { id: string, label: string, text: string, value: number }
+export type Row = { id: string, label: string, value: string }
+export type Charts = {
+	chartTitle: string,
+	ranges: { Range },
+	range: string,
+	bars: { Bar },
+	chartEmpty: string?,
+	sellersTitle: string,
+	sellers: { Seller },
+	sellersEmpty: string?,
+	moreTitle: string,
+	more: { Row },
+	appealTitle: string,
+	appealValue: string,
+	appealFill: number,
+	appeal: { Row },
+	appealHint: string,
+}
+export type Box = UiTheme.Box
+export type ChartsLayout = {
+	chartTitle: Box,
+	ranges: { Box },
+	chart: Box,
+	chartEmpty: Box,
+	bars: { Box },
+	barValues: { Box },
+	barLabels: { Box },
+	sellersTitle: Box,
+	sellerNames: { Box },
+	sellerCounts: { Box },
+	sellerBars: { Box },
+	sellersEmpty: Box?,
+	moreTitle: Box,
+	moreLabels: { Box },
+	moreValues: { Box },
+	appealTitle: Box,
+	appealValue: Box,
+	appealTrack: Box,
+	appealFill: Box,
+	appealLabels: { Box },
+	appealValues: { Box },
+	appealHint: Box,
+	height: number,
+	textSize: number,
+	titleSize: number,
+}
 
 -- A finite number (not NaN, not infinite).
 local function num(value: any): boolean
@@ -86,20 +136,307 @@ function LotStatsView.analytics(summary: any, format: Format): Grid
 	local title = if isTable and num(summary.day) then format("lmStatsDay", summary.day) else format("analytics")
 	local grid: Grid = { title = title, cells = {}, empty = nil }
 	local a: any = if isTable then summary.analytics else nil
-	if not isTable or type(a) ~= "table" then
+	if not isTable or type(a) ~= "table" or type(a.stats) ~= "table" then
 		grid.empty = format("lmStatsLoading")
 		return grid
 	end
+	local s = a.stats
 	local function add(id: string, icon: string, labelKey: string, value: string)
 		table.insert(grid.cells, { id = id, icon = icon, label = format(labelKey), value = value, note = "" })
 	end
-	add("onLot", "tree", "lmStatsOnLot", count(summary.placementCount, format))
-	add("sold", "analytics", "lmStatsSold", count(a.sales, format))
-	add("avgPrice", "pricing", "lmStatsAvgPrice", money(a.averageSale, format))
-	add("revenue", "cash", "lmStatsRevenue", money(a.revenue, format))
-	add("spent", "supplier", "lmStatsSpent", money(a.spent, format))
-	add("walkedOut", "team", "lmStatsWalkedOut", count(a.walkedOutCustomers, format))
+	add("onLot", "tree", "lmStatsOnLot", count(s.treesOnLot, format))
+	add("totalSold", "analytics", "lmStatsSold", count(s.totalSold, format))
+	add("soldToday", "analytics", "lmStatsToday", count(s.soldToday, format))
+	local avg = if num(s.soldToday) and s.soldToday > 0 then money(s.avgPriceToday, format) else format("lmStatsNone")
+	add("avgToday", "pricing", "lmStatsAvgPrice", avg)
+	add("dailyRevenue", "cash", "lmStatsDaily", money(s.revenueToday, format))
+	add("totalRevenue", "cash", "lmStatsRevenue", money(s.totalRevenue, format))
 	return grid
+end
+
+-- The floor of a finite number above 0, else 0.
+local function whole(value: any): number
+	if num(value) and value > 0 then
+		return math.floor(value)
+	end
+	return 0
+end
+
+local RANGE_IDS = { "today", "week", "all" }
+local RANGE_KEYS = { today = "lmChartToday", week = "lmChartWeek", all = "lmChartAll" }
+local LONG_CHART = 7
+
+-- The bars of one range; a long chart (more than 7 bars) keeps only the first and last label and no value texts.
+local function chartBars(s: any, range: string, day: number, format: Format): { Bar }
+	local bars: { Bar } = {}
+	local function push(label: string, value: number)
+		table.insert(bars, { label = label, text = tostring(value), value = value })
+	end
+	if range == "today" then
+		push(format("lmChartToday"), whole(s.soldToday))
+	elseif range == "week" then
+		local chartDays = GameConfig.SalesStats.ChartDays
+		local last7: any = if type(s.last7) == "table" then s.last7 else {}
+		for d = math.max(1, day - chartDays + 1), day do
+			push(format("lmChartDay", d), whole(last7[d - day + chartDays]))
+		end
+	else
+		local byDay: { [number]: number } = {}
+		local first = day
+		if type(s.days) == "table" then
+			for _, entry in ipairs(s.days) do
+				if type(entry) == "table" and num(entry.day) then
+					byDay[math.floor(entry.day)] = whole(entry.sold)
+				end
+			end
+			local head: any = s.days[1]
+			if type(head) == "table" and num(head.day) then
+				first = math.floor(head.day)
+			end
+		end
+		for d = math.max(1, day - GameConfig.SalesStats.MaxDays + 1, first), day do
+			push(format("lmChartDay", d), byDay[d] or 0)
+		end
+	end
+	if #bars > LONG_CHART then
+		for index, bar in ipairs(bars) do
+			bar.text = ""
+			if index ~= 1 and index ~= #bars then
+				bar.label = ""
+			end
+		end
+	end
+	return bars
+end
+
+function LotStatsView.charts(summary: any, range: string, format: Format): Charts?
+	if type(summary) ~= "table" or type(summary.analytics) ~= "table" then
+		return nil
+	end
+	local a: any = summary.analytics
+	local s: any = a.stats
+	if type(s) ~= "table" then
+		return nil
+	end
+	local current = if RANGE_KEYS[range] ~= nil then range else "week"
+	local day = if num(s.day) and s.day >= 1 then math.floor(s.day) else 1
+
+	local ranges: { Range } = {}
+	for _, id in ipairs(RANGE_IDS) do
+		table.insert(ranges, { id = id, label = format(RANGE_KEYS[id]) })
+	end
+	local bars = chartBars(s, current, day, format)
+	local anySold = false
+	for _, bar in ipairs(bars) do
+		if bar.value > 0 then
+			anySold = true
+		end
+	end
+
+	local sellers: { Seller } = {}
+	if type(s.bestSellers) == "table" then
+		for _, entry in ipairs(s.bestSellers) do
+			if #sellers >= GameConfig.SalesStats.BestSellers then
+				break
+			end
+			if type(entry) == "table" and type(entry.speciesId) == "string" then
+				local tree = GameConfig.Trees[entry.speciesId]
+				local sold = whole(entry.sold)
+				table.insert(sellers, {
+					id = entry.speciesId,
+					label = if tree ~= nil then tree.displayName else entry.speciesId,
+					text = tostring(sold),
+					value = sold,
+				})
+			end
+		end
+	end
+
+	local perDay = if num(s.avgSoldPerDay) then string.format("%.1f", s.avgSoldPerDay) else format("lmStatsNone")
+	local more: { Row } = {
+		{ id = "bought", label = format("lmStatsBought"), value = count(s.treesBought, format) },
+		{ id = "supplierSpent", label = format("lmStatsSpent"), value = money(s.supplierSpent, format) },
+		{ id = "perDay", label = format("lmStatsPerDay"), value = perDay },
+		{ id = "served", label = format("lmStatsServed"), value = count(s.customersServed, format) },
+		{ id = "walkedOut", label = format("lmStatsWalkedOut"), value = count(s.walkedOut, format) },
+	}
+
+	local view: any = if type(a.appeal) == "table" then a.appeal else {}
+	local percent = whole(view.percent)
+	local bonus = if num(view.maxBonusPercent) then whole(view.maxBonusPercent) else 2
+	local appeal: { Row } = {
+		{
+			id = "trees",
+			label = format("lmAppealTrees"),
+			value = format("lmAppealCount", whole(view.displayed), whole(view.displayCap)),
+		},
+		{
+			id = "kinds",
+			label = format("lmAppealKinds"),
+			value = format("lmAppealCount", whole(view.kinds), whole(view.kindsCap)),
+		},
+	}
+
+	return {
+		chartTitle = format("lmChartTitle"),
+		ranges = ranges,
+		range = current,
+		bars = bars,
+		chartEmpty = if anySold then nil else format("lmChartEmpty"),
+		sellersTitle = format("lmSellersTitle"),
+		sellers = sellers,
+		sellersEmpty = if #sellers == 0 then format("lmChartEmpty") else nil,
+		moreTitle = format("lmMoreTitle"),
+		more = more,
+		appealTitle = format("lmAppealTitle"),
+		appealValue = format("lmAppealPercent", percent),
+		appealFill = math.clamp(percent / 100, 0, 1),
+		appeal = appeal,
+		appealHint = format("lmAppealHint", bonus),
+	}
+end
+
+local function box(x: number, y: number, w: number, h: number): Box
+	return { x = x, y = y, w = math.max(0, w), h = math.max(0, h) }
+end
+
+-- CM2-35b: the boxes of the Analytics tab's charts under the stat grid, in page coordinates. `top` is the bottom
+-- of the grid; `height` is the bottom of the appeal hint. Desktop and compact (m.compact) sizes.
+function LotStatsView.chartsLayout(m: UiTheme.Metrics, W: number, top: number, c: Charts): ChartsLayout
+	local compact = m.compact
+	local g = if compact then 8 else 12
+	local titleH = if compact then 24 else 32
+	local rowH = if compact then 28 else 36
+	local chartH = if compact then 120 else 200
+	local valueH = if compact then 14 else 18
+	local labelH = if compact then 16 else 20
+	local rangeW = if compact then 88 else 120
+	local countW = if compact then 48 else 64
+	local trackH = if compact then 12 else 16
+
+	local y = top + 2 * g
+	local chartTitle = box(0, y, W, titleH)
+	y += titleH + g
+
+	local rw = math.min(rangeW, math.floor((W - 2 * g) / 3))
+	local ranges: { Box } = {}
+	for k = 1, 3 do
+		table.insert(ranges, box((k - 1) * (rw + g), y, rw, UiTheme.MinTouch))
+	end
+	y += UiTheme.MinTouch + g
+
+	local chart = box(0, y, W, chartH)
+	local slot = W / math.max(1, #c.bars)
+	local maxValue = 0
+	for _, bar in ipairs(c.bars) do
+		maxValue = math.max(maxValue, bar.value)
+	end
+	local bars: { Box } = {}
+	local barValues: { Box } = {}
+	local barLabels: { Box } = {}
+	local chartBottom = y + chartH
+	for i, bar in ipairs(c.bars) do
+		local barW = math.max(2, math.floor(0.6 * slot))
+		local barH = if maxValue > 0 then math.floor((chartH - valueH) * bar.value / maxValue) else 0
+		local slotX = math.floor((i - 1) * slot)
+		local slotW = math.floor(i * slot) - slotX
+		table.insert(bars, box(math.floor((i - 1) * slot + (slot - barW) / 2), chartBottom - barH, barW, barH))
+		table.insert(barValues, box(slotX, chartBottom - barH - valueH, slotW, valueH))
+		table.insert(barLabels, box(slotX, chartBottom + 4, slotW, labelH))
+	end
+	y = chartBottom + 4 + labelH + 2 * g
+
+	local sellersTitle = box(0, y, W, titleH)
+	y += titleH + g
+	local nameW = math.floor(0.35 * W)
+	local barLeft = nameW + g
+	local free = math.max(0, W - countW - g - barLeft)
+	local maxSold = 0
+	for _, seller in ipairs(c.sellers) do
+		maxSold = math.max(maxSold, seller.value)
+	end
+	local sellerNames: { Box } = {}
+	local sellerCounts: { Box } = {}
+	local sellerBars: { Box } = {}
+	local sellersEmpty: Box? = nil
+	if #c.sellers == 0 then
+		sellersEmpty = box(0, y, W, rowH)
+		y += rowH
+	else
+		local barH = math.floor(rowH / 2)
+		for i, seller in ipairs(c.sellers) do
+			local barW = if maxSold > 0 then math.floor(free * seller.value / maxSold) else 0
+			if seller.value > 0 then
+				barW = math.max(2, barW)
+			end
+			table.insert(sellerNames, box(0, y, nameW, rowH))
+			table.insert(sellerCounts, box(W - countW, y, countW, rowH))
+			table.insert(sellerBars, box(barLeft, y + math.floor((rowH - barH) / 2), barW, barH))
+			y += rowH
+			if i < #c.sellers then
+				y += g
+			end
+		end
+	end
+	y += 2 * g
+
+	local labelW = math.floor(0.6 * W)
+	local moreTitle = box(0, y, W, titleH)
+	y += titleH + g
+	local moreLabels: { Box } = {}
+	local moreValues: { Box } = {}
+	for i = 1, #c.more do
+		table.insert(moreLabels, box(0, y, labelW, rowH))
+		table.insert(moreValues, box(labelW, y, W - labelW, rowH))
+		y += rowH
+		if i < #c.more then
+			y += g
+		end
+	end
+	y += 2 * g
+
+	local appealTitle = box(0, y, labelW, titleH)
+	local appealValue = box(labelW, y, W - labelW, titleH)
+	y += titleH + g
+	local appealTrack = box(0, y, W, trackH)
+	local appealFill = box(0, y, math.floor(W * c.appealFill), trackH)
+	y += trackH + g
+	local appealLabels: { Box } = {}
+	local appealValues: { Box } = {}
+	for _ = 1, #c.appeal do
+		table.insert(appealLabels, box(0, y, labelW, rowH))
+		table.insert(appealValues, box(labelW, y, W - labelW, rowH))
+		y += rowH + g
+	end
+	local appealHint = box(0, y, W, rowH)
+
+	return {
+		chartTitle = chartTitle,
+		ranges = ranges,
+		chart = chart,
+		chartEmpty = chart,
+		bars = bars,
+		barValues = barValues,
+		barLabels = barLabels,
+		sellersTitle = sellersTitle,
+		sellerNames = sellerNames,
+		sellerCounts = sellerCounts,
+		sellerBars = sellerBars,
+		sellersEmpty = sellersEmpty,
+		moreTitle = moreTitle,
+		moreLabels = moreLabels,
+		moreValues = moreValues,
+		appealTitle = appealTitle,
+		appealValue = appealValue,
+		appealTrack = appealTrack,
+		appealFill = appealFill,
+		appealLabels = appealLabels,
+		appealValues = appealValues,
+		appealHint = appealHint,
+		height = appealHint.y + appealHint.h,
+		textSize = if compact then 14 else 18,
+		titleSize = if compact then 18 else 24,
+	}
 end
 
 return LotStatsView

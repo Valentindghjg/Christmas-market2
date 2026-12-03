@@ -15,6 +15,12 @@ type TabHandle = {
 	shown: ((visible: boolean) -> ())?,
 }
 type Build = (summary: any?, format: LotStatsView.Format) -> LotStatsView.Grid
+-- CM2-35b: more instances under the grid (the Analytics charts); apply returns the new page height.
+export type Extra = {
+	render: (summary: any?) -> (),
+	apply: (m: UiTheme.Metrics, W: number, top: number) -> number,
+	bind: (relayout: () -> ()) -> (),
+}
 type CellParts = {
 	frame: Frame,
 	icon: string,
@@ -51,7 +57,7 @@ local function scaledLabel(
 	return label, limit
 end
 
-function StatGrid.create(page: ScrollingFrame, build: Build): TabHandle
+function StatGrid.create(page: ScrollingFrame, build: Build, extra: Extra?): TabHandle
 	local colors = UiKit.Colors
 
 	local title = UiKit.label(page, "Title", "", UiTheme.TextSize.Title)
@@ -145,9 +151,16 @@ function StatGrid.create(page: ScrollingFrame, build: Build): TabHandle
 				pool[id] = nil
 			end
 		end
-		page.CanvasSize = UDim2.fromOffset(0, layout.height)
+		local height = layout.height
+		if extra ~= nil then
+			height = extra.apply(metrics, W, layout.height)
+		end
+		page.CanvasSize = UDim2.fromOffset(0, height)
 	end
 
+	if extra ~= nil then
+		extra.bind(apply)
+	end
 	TabLayout.onLayout(page, function(m: UiTheme.Metrics)
 		metrics = m
 		apply()
@@ -156,6 +169,9 @@ function StatGrid.create(page: ScrollingFrame, build: Build): TabHandle
 	return {
 		render = function(summary: any?)
 			grid = build(summary, UiKit.localizedFormat)
+			if extra ~= nil then
+				extra.render(summary)
+			end
 			apply()
 		end,
 	}
