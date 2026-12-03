@@ -58,11 +58,7 @@ Archived 2026-12-03 (entry Studio batch at 014737b): [archive/PROGRESS_2026-12-0
 Archived 2026-12-03 (entries CM2-NETANIM Amendment 1, CM2-ARTPP): [archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-A1-ARTPP.md](archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-A1-ARTPP.md).
 Archived 2026-12-03 (entries CM2-G9d-c C2b, CM2-G9d-c Amendment 3 with CM2-ARTPP and CM2-SPAWNPOP): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2b-A3-SPAWNPOP.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2b-A3-SPAWNPOP.md).
 Archived 2026-12-03 (entry CM2-FIRSMALL reviewed): [archive/PROGRESS_2026-12-03_to_2026-12-03_FIRSMALL-review.md](archive/PROGRESS_2026-12-03_to_2026-12-03_FIRSMALL-review.md).
-
-## 2026-12-03 CM2-50 full Studio regression on 17c40bf (playtesters; run record, CM2-50 not ticked)
-- `SUMMARY mode=full steps=108 pass=107 fail=1 skip=0 seconds=2065`; `FAIL 97 APPEAL_STATS | soldToday 1, expected 147`. Re-run of only step 97: PASS 14/14 (`appeal 48.10 after 35 s, sold today 15, kept across rejoin`), so it depends on state left by earlier steps. Unit tests in Studio 1446/1446.
-- Console: step 62 `DataStoreService: AccessForbidden ... UpdateAsync ... ChristmasMarket2_CompanyState_v1` (Studio API access), DataStore queue warnings x3, the expected test-case error lines, `[ART] MissingArtAsset Trees/FrostcrownFir/Small` (removed by CM2-FIRSMALL once step 64 re-runs). 9 HQ 4 ArtAssets models had PrimaryPart nil and still loaded (CM2-ARTPP).
-- CM2-50 stays open (acceptance is a full PASS on the release commit; CM2-RC10 repeats it at the freeze): status "full run 107/108 on 17c40bf (2026-12-03), step 97 under diagnosis (CM2-97FIX), repeat at the freeze". CM2-97FIX filed before CM2-50 (index row 1).
+Archived 2026-12-03 (entry CM2-50 full Studio regression on 17c40bf): [archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-50-run1.md](archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-50-run1.md).
 
 ## 2026-12-03 CM2-97FIX reviewed, Studio PASS, ticked; CM2-FIRSMALL step 64 PASS, ticked (reviewer, main; plan `docs/plans/CM2-97FIX.md`, tier S)
 - Cause (test bug, no game change, no stats lost): the day cycle runs on real time (1080 s), so the day rolled over during step 97's wait in the long full run and `soldToday` restarted at 1. Fix: steps 97 and 100 start with `setDay elapsed 0`; step 97 now fails with "game day rolled over during the step" if it ever happens; new headless case "rollover starts today anew". Diff matches the plan (3 test files), no own decisions.
@@ -97,4 +93,3 @@ Archived 2026-12-03 (entry CM2-FIRSMALL reviewed): [archive/PROGRESS_2026-12-03_
 - 31 new 256x256 PNGs in `assets/ui/png/art/` (6 reveal/badge/door pieces, 25 `decor_<Id>`), 31 `art_*` manifest entries, 4 SOURCES entries in `tools/ui/cut_raw.py`.
 - Checks: `lune run tools/check.luau` PASS tests=1467/1467; `cut_raw.py` 127 pieces; `ui_assets check` ok (150); the 25 decor names match the GameConfig footprint ids and the prompt table; contact sheet of all 31 on magenta shows no backdrop left (0 opaque edge pixels).
 - Nothing under `src/` or `tests/` is part of this commit. Studio: not run (no code change).
-
