@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Props/CocoaCup",
+	"displayName": "Cocoa Cup",
+	"tier": "B",
+	"version": 2,
+	"maxTriangles": 200,
+	"maxMeshParts": 2,
+	"requiredAttachments": ["Grip"],
+	"upload": {
+		"modelAssetId": "134086181476217",
+		"sourceSha256": "057e3e995373b5132b46e1cd2959a5b046097c03642900f599b56bc4f3cd991f",
+		"uploadedAt": "2026-12-03T05:22:54Z"
+	}
+}

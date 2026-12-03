@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/CocoaMachine",
+	"displayName": "Cocoa Machine",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2000,
+	"maxMeshParts": 10,
+	"requiredAttachments": ["CupSpot", "Dispenser"],
+	"upload": {
+		"modelAssetId": "111798077711898",
+		"sourceSha256": "99b67820df26d22ff1f18b11968d6f2a72f12d61cbe684ceb75b98608c93529b",
+		"uploadedAt": "2026-12-03T05:22:41Z"
+	}
+}
