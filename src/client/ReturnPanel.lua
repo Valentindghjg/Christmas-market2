@@ -81,7 +81,7 @@ local openSavesButton = footerButton("OpenSaves", GOLD)
 local stayButton = footerButton("Stay", CREAM)
 local okButton = footerButton("Ok", GOLD)
 
-UiKit.bindDialog(gui, { frame = panel, list = list, footer = footer, rightHeader = title }, UiTheme.Dialogs.Quests)
+UiKit.bindDialog(gui, { frame = panel, list = list, footer = footer, rightHeader = title }, UiTheme.Dialogs.Return)
 
 -- State -------------------------------------------------------------------------------------
 
@@ -107,7 +107,11 @@ local function hide()
 	UiKit.releaseModal(MODAL_ID)
 end
 
+local plainRows: { TextLabel } = {}
+local compactRows = false
+
 local function clearRows()
+	table.clear(plainRows)
 	for _, child in ipairs(list:GetChildren()) do
 		if not child:IsA("UIListLayout") then
 			child:Destroy()
@@ -132,6 +136,8 @@ local function addRow(line: ReturnHooks.Line, order: number)
 		row.Size = UDim2.new(1, -8, 0, ROW_HEIGHT)
 		row.TextWrapped = true
 		row.TextTruncate = Enum.TextTruncate.None
+		row.TextSize = if compactRows then UiTheme.ReturnRows.compactTextSize else UiTheme.ReturnRows.textSize
+		table.insert(plainRows, row)
 	end
 end
 
@@ -141,6 +147,14 @@ local function place(button: TextButton, text: string, left: number, widthScale:
 	button.Size = UDim2.new(widthScale, if widthScale < 1 then -SIDE_GAP else 0, 0, BUTTON_HEIGHT)
 	button.Visible = true
 end
+
+UiKit.onLayout(gui, function(m)
+	local size = if m.compact then UiTheme.ReturnRows.compactTextSize else UiTheme.ReturnRows.textSize
+	compactRows = m.compact
+	for _, row in ipairs(plainRows) do
+		row.TextSize = size
+	end
+end)
 
 function ReturnPanel.show(kind: "Welcome" | "Session", lines: { ReturnHooks.Line }, onContinue: (() -> ())?)
 	UiKit.claimModal(MODAL_ID, hide)

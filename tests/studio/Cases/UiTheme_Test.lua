@@ -40,6 +40,7 @@ return function(t)
 			Radio = { 466, 253 }, -- CM2-RADIO1
 			Picker = { 651, 301 },
 			Quests = { 651, 301 },
+			Return = { 651, 200 },
 			Shop = { 651, 301 },
 			Team = { 651, 301 },
 			plotPanel = { 520, 176 },
@@ -64,6 +65,7 @@ return function(t)
 			Radio = { 546, 241 }, -- CM2-RADIO1
 			Picker = { 760, 286 },
 			Quests = { 760, 286 },
+			Return = { 760, 200 },
 			Shop = { 760, 286 },
 			Team = { 760, 286 },
 			plotPanel = { 520, 176 },
@@ -88,6 +90,7 @@ return function(t)
 			Radio = { 525, 265 }, -- CM2-RADIO1
 			Picker = { 734, 316 },
 			Quests = { 734, 316 },
+			Return = { 734, 200 },
 			Shop = { 734, 316 },
 			Team = { 734, 316 },
 			plotPanel = { 520, 176 },
@@ -112,6 +115,7 @@ return function(t)
 			Radio = { 466, 299 }, -- CM2-RADIO1
 			Picker = { 650, 358 },
 			Quests = { 650, 358 },
+			Return = { 650, 200 },
 			Shop = { 650, 358 },
 			Team = { 650, 358 },
 			plotPanel = { 520, 176 },
@@ -136,6 +140,7 @@ return function(t)
 			Radio = { 546, 224 }, -- CM2-RADIO1
 			Picker = { 760, 265 },
 			Quests = { 760, 265 },
+			Return = { 760, 200 },
 			Shop = { 760, 265 },
 			Team = { 760, 265 },
 			plotPanel = { 520, 176 },
@@ -1314,6 +1319,31 @@ return function(t)
 		local hud = UiTheme.hudLayout(m, 0)
 		expectBox(hud.manager, 12, 12, 1540, 648)
 		expect.equal(hud.hud.y + 58, 20)
+	end)
+
+	-- CM2-WBCARD: the Welcome back card is 520 x 260 on desktop, capped at 200 on phones; Quests unchanged.
+	t.test("Welcome back card layout (CM2-WBCARD)", function()
+		local m = UiTheme.metrics(1564, 730)
+		local card = UiTheme.dialogLayout(m, UiTheme.Dialogs.Return).frame
+		expect.equal(card.w, 520)
+		expect.equal(card.h, 260)
+		expect.truthy(card.h <= 0.55 * card.w)
+		expect.equal(card.x, math.floor((m.width - card.w) / 2))
+		expect.equal(
+			UiTheme.dialogLayout(m, UiTheme.Dialogs.Quests).frame.h,
+			math.min(600, math.floor(m.height * 0.86), m.height - 2 * m.margin - UiTheme.Festive.plaqueOverhang)
+		)
+		for _, size in ipairs({ { 666, 374 }, { 844, 390 } }) do
+			local pm = UiTheme.metrics(size[1], size[2])
+			local frame = UiTheme.dialogLayout(pm, UiTheme.Dialogs.Return).frame
+			local quests = UiTheme.dialogLayout(pm, UiTheme.Dialogs.Quests).frame
+			expect.truthy(pm.compact)
+			expect.truthy(frame.h <= 200)
+			expect.truthy(frame.x >= pm.margin and frame.x + frame.w <= pm.width - pm.margin)
+			expect.truthy(frame.y >= pm.margin and frame.y + frame.h <= pm.height - pm.margin)
+			expect.equal(quests.h, math.min(pm.height - 2 * pm.margin, math.floor(0.8 * pm.height)))
+		end
+		expect.equal(UiTheme.ReturnRows.textSize, 20)
 	end)
 
 	-- CM2-UIFIX1: the desktop cash pill sits 6 px left of the corner close; phones keep today's boxes.
@@ -2674,10 +2704,10 @@ return function(t)
 	t.test("HUD follows #s3", function()
 		local m = UiTheme.metrics(1920, 1080)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide" })
-		expectBox(columns.column, 24, 474, 134, 132)
-		expectBox(columns.tiles[1], 0, 0, 64, 72)
-		expectBox(columns.tiles[2], 70, 0, 64, 72)
-		expectBox(columns.tiles[3], 0, 80, 134, 52)
+		expectBox(columns.column, 24, 467, 147, 145)
+		expectBox(columns.tiles[1], 0, 0, 70, 79)
+		expectBox(columns.tiles[2], 77, 0, 70, 79)
+		expectBox(columns.tiles[3], 0, 88, 147, 57)
 		local layout = UiTheme.hudLayout(m, 0)
 		expectBox(layout.hud, 1740, 20, 160, 153)
 		expectBox(layout.pills[1].box, 0, 0, 160, 42)
@@ -2691,7 +2721,7 @@ return function(t)
 		local m = UiTheme.metrics(844, 390)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide", "Square" })
 		expect.equal(columns.column.x, 10)
-		expectBox(columns.column, 10, 134, 92, 122)
+		expectBox(columns.column, 10, 133, 95, 124)
 		expectBox(UiTheme.hudLayout(m, 0).hud, 708, 8, 128, 95)
 		expectBox(UiTheme.actionTileLayout(m, 1)[1], 400, 347, 44, 33)
 	end)
@@ -2761,6 +2791,23 @@ return function(t)
 					check(b, 128, 128, "action")
 				end
 			end
+		end
+	end)
+
+	t.test("HUD tiles 10 % larger (CM2-HUDTILE10)", function()
+		for _, key in ipairs({ "regular", "compact" }) do
+			local cfg = UiTheme.HudTiles[key]
+			expect.equal(cfg.wide.w, 2 * cfg.tile.w + cfg.gap)
+		end
+		local regular = UiTheme.HudTiles.regular
+		expect.equal(regular.tile.w, 70)
+		expect.equal(regular.tile.h, 79)
+		expect.equal(regular.wide.w, 147)
+		expect.equal(regular.wide.h, 57)
+		for _, size in ipairs({ { 666, 374 }, { 844, 390 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local column = UiTheme.tileColumnLayout(m, HALF_SHAPES).column
+			expect.truthy(column.y + column.h <= UiTheme.actionTileLayout(m, 1)[1].y - 8)
 		end
 	end)
 

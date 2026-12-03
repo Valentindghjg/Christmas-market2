@@ -49,6 +49,8 @@ export type DialogSpec = {
 	compactTop: number?,
 	-- CM2-UICENTER: the window straddles a title plaque that reaches plaqueOverhang px above the frame.
 	plaque: boolean?,
+	-- CM2-WBCARD: phone-only height cap of the frame (only specs that set it change).
+	compactMaxHeight: number?,
 }
 
 export type TabDef = { id: string, labelKey: string, module: string, icon: string? }
@@ -1078,6 +1080,18 @@ UiTheme.Dialogs = {
 		widthScale = 0.92,
 		heightScale = 0.86,
 	},
+	-- CM2-WBCARD: the Welcome back card, about half as tall as wide (phones capped at 200).
+	Return = {
+		plaque = true,
+		listTop = 40,
+		footerHeight = 52,
+		minList = 96,
+		maxWidth = 520,
+		maxHeight = 260,
+		widthScale = 0.92,
+		heightScale = 0.86,
+		compactMaxHeight = 200,
+	},
 	-- Advent calendar panel (CM2-A1): the Quests dialog with room for title and hint.
 	Advent = {
 		plaque = true,
@@ -1438,21 +1452,24 @@ end
 -- The compact tile, badge, text and action sizes follow the phone rule "buttons 44-52 px" (PROVISIONAL, scaled from
 -- #p3).
 -- CM2-UIHALF: about half size on every device (tiles, pills, action tiles); HitMin / HudTextMin are the floors.
+-- CM2-HUDTILE10: tiles ×1.1 on desktop; phones +5 % per side (UIHALF area cap).
 UiTheme.HitMin = 44
 UiTheme.HudTextMin = 12
+-- CM2-WBCARD: text size of the non-rail rows of the Welcome back card.
+UiTheme.ReturnRows = { textSize = 20, compactTextSize = 16 }
 UiTheme.HudTiles = {
 	regular = {
-		tile = { w = 64, h = 72 },
-		wide = { w = 134, h = 52 },
-		gap = 6,
-		rowGap = 8,
+		tile = { w = 70, h = 79 },
+		wide = { w = 147, h = 57 },
+		gap = 7,
+		rowGap = 9,
 		left = 24,
-		badge = 40,
-		wideBadge = 36,
-		badgeTop = 6,
-		widePad = 8,
-		text = 13,
-		wideText = 15,
+		badge = 44,
+		wideBadge = 40,
+		badgeTop = 7,
+		widePad = 9,
+		text = 14,
+		wideText = 17,
 		action = 64,
 		actionHeight = 64,
 		actionGap = 12,
@@ -1462,13 +1479,13 @@ UiTheme.HudTiles = {
 		keyOffset = 7,
 	},
 	compact = {
-		tile = { w = 44, h = 34 },
-		wide = { w = 92, h = 32 },
-		gap = 4,
-		rowGap = 11,
+		tile = { w = 46, h = 36 },
+		wide = { w = 95, h = 34 },
+		gap = 3,
+		rowGap = 9,
 		left = 10,
-		badge = 16,
-		wideBadge = 20,
+		badge = 17,
+		wideBadge = 21,
 		badgeTop = 2,
 		widePad = 4,
 		text = 12,
@@ -2626,6 +2643,7 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 		-- Phones cap dialogs at 70 % x 80 % of the safe area (PRODUCT_SPEC "Compact on phone", 22a3b).
 		local w = math.min(m.width - 2 * m.margin, 760, math.floor(0.7 * m.width))
 		local h = math.min(m.height - 2 * m.margin, math.floor(0.8 * m.height))
+		h = math.min(h, spec.compactMaxHeight or h)
 		frame = box(math.floor((m.width - math.max(0, w)) / 2), math.floor((m.height - math.max(0, h)) / 2), w, h)
 	else
 		-- CM2-UICENTER: centred on both axes; a plaque that straddles the top edge counts into the window.
