@@ -6,6 +6,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local QuestBoard = require(Shared:WaitForChild("QuestBoard"))
+local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
 
 local CustomerService = {}
 
@@ -116,6 +117,7 @@ function CustomerService.completeReservedSale(state, placementId: string, custom
 	state.cash += salePrice
 	state.revenue += salePrice
 	state.sales += 1
+	SalesStats.noteSale(state, placement.speciesId, salePrice) -- CM2-35a
 	state.reputation += GameConfig.Customers.SaleReputation
 	BusinessState.record(state, "Sale", salePrice)
 	QuestBoard.noteSale(state, timestamp, salePrice, placement.sizeId)

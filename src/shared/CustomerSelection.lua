@@ -1,4 +1,5 @@
 --!strict
+local Appeal = require(script.Parent.Appeal) -- CM2-35a
 local Economy = require(script.Parent.Economy)
 local Demand = require(script.Parent.Demand)
 local GameConfig = require(script.Parent.GameConfig)
@@ -43,6 +44,7 @@ end
 -- the customer's interest.
 -- priceTolerance (CM2-46a, Evergreen VIP): the customer judges salePrice / priceTolerance
 -- against its budget and the Demand price ratio; the candidate keeps the real salePrice.
+-- CM2-35a: the lot appeal multiplies that tolerance (Appeal.priceTolerance); chooseGuaranteed has none.
 function CustomerSelection.choose(state, profile, priceTolerance: number?)
 	if type(state) ~= "table" or type(state.layout) ~= "table" or type(state.layout.placements) ~= "table" then
 		return nil
@@ -55,6 +57,7 @@ function CustomerSelection.choose(state, profile, priceTolerance: number?)
 	if type(priceTolerance) == "number" and priceTolerance > 0 and priceTolerance ~= math.huge then
 		tolerance = priceTolerance
 	end
+	tolerance *= Appeal.priceTolerance(state) -- CM2-35a: lot appeal stacks with the VIP tolerance
 	local best = nil
 	local bestScore = -1
 	for _, placementId in ipairs(candidateIds) do

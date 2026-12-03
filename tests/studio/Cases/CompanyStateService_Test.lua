@@ -1836,4 +1836,30 @@ return function(t)
 		expect.equal(h.state.supplier.refreshAt, h.clock + GameConfig.Supplier.RefreshSeconds)
 		expect.falsy(h.service:restockSupplierForTest("missing_company"))
 	end)
+
+	-- CM2-35a: lot appeal moves only in loaded server time, at most 5 s per tick.
+	t.test("appeal ticks only while loaded", function()
+		local service = Service.new(fakePersistence(), function()
+			return 100
+		end)
+		local state = service:loadCompany("personal:42", 42)
+		for index = 1, 4 do
+			state.layout.placements["p" .. index] = { speciesId = "FrasierFir", sizeId = "Medium" }
+		end
+		service:flushDirty(true)
+		expect.falsy(service:isDirty("personal:42"))
+		for _ = 1, 60 do
+			service:tickDayAll(1)
+		end
+		expect.truthy(math.abs(state.appeal.lot - 2) < 1e-9)
+		expect.truthy(service:isDirty("personal:42"))
+		local before = state.appeal.lot
+		service:tickDayAll(3600)
+		expect.truthy(math.abs(state.appeal.lot - (before + 1 / 6)) < 1e-9)
+		expect.truthy(service:setAppealForTest("personal:42", 100))
+		expect.equal(state.appeal.lot, 100)
+		expect.falsy(service:setAppealForTest("personal:42", 101))
+		expect.falsy(service:setAppealForTest("personal:42", 0 / 0))
+		expect.equal(service:analyticsForTest("personal:42").appeal.percent, 100)
+	end)
 end

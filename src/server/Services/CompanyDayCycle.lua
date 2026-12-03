@@ -6,7 +6,9 @@
 -- server code (main.server.lua) mirrors the clock into player attributes through the handler.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Appeal = require(Shared:WaitForChild("Appeal")) -- CM2-35a
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
+local AnalyticsService = require(script.Parent:WaitForChild("AnalyticsService")) -- CM2-35a
 
 local CompanyDayCycle = {}
 
@@ -35,6 +37,10 @@ function CompanyDayCycle.install(CompanyStateService)
 				local entered, added = self:_withSession(companyId, session, function(state)
 					local days = DayCycle.advance(state.dayCycle, seconds)
 					if days > 0 then
+						session.dirty = true
+					end
+					-- CM2-35a: lot appeal moves only while loaded; dirty without a revision bump.
+					if Appeal.advance(state, seconds) then
 						session.dirty = true
 					end
 					return days
@@ -98,6 +104,31 @@ function CompanyDayCycle.install(CompanyStateService)
 			self:_notifyDay(companyId, session)
 		end
 		return entered
+	end
+
+	-- Studio test instrument only (StudioTestService, CM2-35a): sets the save's lot appeal (0..100).
+	function CompanyStateService:setAppealForTest(companyId: string, lot: number): boolean
+		local session = self._sessions[companyId]
+		if not session or not session.healthy then
+			return false
+		end
+		if type(lot) ~= "number" or lot ~= lot or not (lot >= 0 and lot <= 100) then
+			return false
+		end
+		local entered = self:_withSession(companyId, session, function(state)
+			state.appeal.lot = lot
+			session.dirty = true
+			return true
+		end)
+		return entered
+	end
+
+	-- Studio test instrument only (CM2-35a): the analytics summary of an available session; nil otherwise.
+	function CompanyStateService:analyticsForTest(companyId: string)
+		if not self:isAvailable(companyId) then
+			return nil
+		end
+		return AnalyticsService.summary(self._sessions[companyId].state)
 	end
 end
 

@@ -14,7 +14,12 @@
 -- CM2-PARK: `79 PARKING_MIGRATION` (needs 02): S on tier 3 keeps it across a rejoin; S's save
 -- rewritten by `legacyParking` as schema 23 on tier 1 (then 2) loads as tier 2 (then 4), cash
 -- unchanged, and within 5 s S's plot shows 2 (then 4) Parking_; S's LotWorker restored.
+-- CM2-35a: `97 APPEAL_STATS` (needs 03, R): schema 29 with appeal and salesStats; two placed Medium
+-- Douglas Firs (ordered when no bay holds two) raise appeal within 35 s; setAppeal 100 shows 100 %
+-- and the +2 % cap; a customer served after polling adds its sales to today and a best seller;
+-- a rejoin keeps appeal (>= 95) and the stats; appeal reset to 0.
 return function(ctx: any)
+	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
 	local HttpService = ctx.HttpService
 	local NpcPath = ctx.NpcPath
@@ -22,12 +27,23 @@ return function(ctx: any)
 	local act = ctx.act
 	local actOk = ctx.actOk
 	local addStep = ctx.addStep
+	local advance = ctx.advance
+	local awaitDelivery = ctx.awaitDelivery
+	local bayWith = ctx.bayWith
 	local call = ctx.call
 	local check = ctx.check
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local shadowJoin = ctx.shadowJoin
 	local snap = ctx.snap
+	local R = ctx.R
+	local orderTrees = ctx.orderTrees
+	local placeOne = ctx.placeOne
+	local priceToSell = ctx.priceToSell
+	local npcVisit = ctx.npcVisit
+	local serveCounter = ctx.serveCounter
+	local rejoinUser = ctx.rejoin
+	local withNpcCleanup = ctx.withNpcCleanup
 
 	local Progression = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")) :: any
 	local LotArt = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LotArt")) :: any
@@ -499,7 +515,97 @@ return function(ctx: any)
 		return "rejoin 3, old 1 -> 2, old 2 -> 4, cash kept"
 	end
 
+	-- Step 97 (CM2-35a): lot appeal builds while loaded, sales stats count a served customer, and
+	-- both survive a rejoin.
+	local function appealStatsStep(): string
+		local function setAppeal(lot: number): any
+			return call("setAppeal", { userId = R.userId, lot = lot })
+		end
+		local first = snap(R.userId)
+		check(first.schemaVersion == 29, "schemaVersion " .. tostring(first.schemaVersion) .. ", expected 29")
+		check(type(first.appeal.lot) == "number", "appeal.lot is not a number")
+		check(type(first.salesStats.days) == "table", "salesStats.days is not a table")
+
+		-- Lowest allowed Douglas Fir price, as every NPC step sets it before a visit.
+		priceToSell(R.userId)
+		if bayWith(R.userId, 2) == nil then
+			local data = orderTrees(R.userId, 2)
+			advance(DELIVERY_WAIT)
+			awaitDelivery(R.userId, data.orderId)
+		end
+		for _ = 1, 2 do
+			local bay = bayWith(R.userId, 1)
+			check(bay ~= nil, "no bay with a Medium Douglas Fir")
+			placeOne(R.userId, bay :: number)
+		end
+		task.wait(35)
+		local grown = snap(R.userId).appeal.lot
+		check(grown > 0, "appeal after 35 s: " .. tostring(grown) .. ", expected > 0")
+
+		local analytics = setAppeal(100)
+		check(analytics.appeal.percent == 100, "appeal.percent " .. tostring(analytics.appeal.percent))
+		check(
+			analytics.appeal.maxBonusPercent == 2,
+			"appeal.maxBonusPercent " .. tostring(analytics.appeal.maxBonusPercent)
+		)
+		local soldBefore = analytics.stats.soldToday
+
+		-- serveCounter does not wait: a fresh visit still walks and browses, so poll until the sale
+		-- lands (a hired Cashier may serve instead of the prompt).
+		local salesBefore = snap(R.userId).sales
+		npcVisit(8)
+		local limit = 120 + GameConfig.Customers.Npc.BrowseMaxSeconds
+		local sold = poll(function()
+			serveCounter()
+			return snap(R.userId).sales > salesBefore
+		end, limit)
+		check(sold, string.format("no sale within %d s after npcVisit(8)", limit))
+		analytics = setAppeal(100)
+		local now = snap(R.userId)
+		-- A profile may buy more than one tree, so compare against the sales delta.
+		local delta = now.sales - salesBefore
+		check(
+			delta >= 1 and analytics.stats.soldToday == soldBefore + delta,
+			string.format("soldToday %s, expected %d", tostring(analytics.stats.soldToday), soldBefore + delta)
+		)
+		local best = analytics.stats.bestSellers[1]
+		check(best ~= nil and best.sold >= 1, "no best seller after a sale")
+		check(
+			analytics.stats.totalSold == now.sales,
+			string.format("totalSold %s, sales %s", tostring(analytics.stats.totalSold), tostring(now.sales))
+		)
+
+		local before = now
+		rejoinUser(R.userId)
+		local after = snap(R.userId)
+		check(after.appeal.lot >= 95, "appeal after rejoin " .. tostring(after.appeal.lot) .. ", expected >= 95")
+		check(
+			after.salesStats.treesBought == before.salesStats.treesBought,
+			string.format(
+				"treesBought %s, expected %s",
+				tostring(after.salesStats.treesBought),
+				tostring(before.salesStats.treesBought)
+			)
+		)
+		local beforeDays, afterDays = before.salesStats.days, after.salesStats.days
+		check(
+			#afterDays == #beforeDays,
+			string.format("%d stats days after rejoin, expected %d", #afterDays, #beforeDays)
+		)
+		local lastBefore, lastAfter = beforeDays[#beforeDays], afterDays[#afterDays]
+		check(
+			lastBefore ~= nil
+				and lastAfter ~= nil
+				and lastAfter.day == lastBefore.day
+				and lastAfter.sold == lastBefore.sold,
+			"last stats day changed across the rejoin"
+		)
+		setAppeal(0)
+		return string.format("appeal %.2f after 35 s, sold today %d, kept across rejoin", grown, soldBefore + delta)
+	end
+
 	addStep("58", "PROGRESSION_LADDER", { "02" }, ladderStep)
 	addStep("59", "HQ_FOOTPRINTS", { "02" }, footprintStep)
 	addStep("79", "PARKING_MIGRATION", { "02" }, parkingMigrationStep)
+	addStep("97", "APPEAL_STATS", { "03" }, withNpcCleanup(appealStatsStep)) -- CM2-35a
 end

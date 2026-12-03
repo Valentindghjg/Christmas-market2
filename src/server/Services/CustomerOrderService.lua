@@ -10,6 +10,7 @@ local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-N
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Reviews = require(Shared:WaitForChild("Reviews"))
+local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local TreeHeight = require(Shared:WaitForChild("TreeHeight"))
 
@@ -261,6 +262,7 @@ local function complete(state, order, timestamp: number, perks)
 		if netBonus > 0 then
 			state.cash += netBonus
 			state.revenue += netBonus
+			SalesStats.noteRevenue(state, netBonus) -- CM2-35a
 			BusinessState.record(state, "NetBonus", netBonus)
 		end
 	end

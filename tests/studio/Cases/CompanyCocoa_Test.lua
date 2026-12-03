@@ -237,4 +237,20 @@ return function(t)
 		expect.equal(service:cocoaArrivalBoost(COMPANY), 0.10)
 		expect.equal(service:cocoaArrivalBoost("personal:7"), 0)
 	end)
+
+	-- CM2-35a: a cocoa cup is revenue of the day, never a sold tree.
+	t.test("cocoa cup counts as revenue, not as a sale", function()
+		local service, state = setup()
+		placeMachine(state)
+		service:setCocoaRollForTest(0)
+		claim(service, "visit:1")
+		expect.truthy(service:npcCocoaRoll(COMPANY, "visit:1", 1))
+		expect.truthy(service:npcCocoaBuy(COMPANY, "visit:1"))
+		local today = state.salesStats.days[#state.salesStats.days]
+		expect.equal(today.revenue, CUP)
+		expect.equal(today.sold, 0)
+		expect.equal(today.saleValue, 0)
+		expect.equal(next(state.salesStats.soldBySpecies), nil)
+		expect.equal(state.sales, 0)
+	end)
 end

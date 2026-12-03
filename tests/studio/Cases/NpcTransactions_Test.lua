@@ -284,6 +284,28 @@ return function(t)
 		expect.equal(state.reviews.recent[1], 4)
 	end)
 
+	t.test("snapshotForTest copies schemaVersion, appeal and salesStats (CM2-35a)", function()
+		local service, state = setup(0)
+		state.appeal.lot = 12.5
+		state.salesStats.days = { { day = 1, sold = 2, saleValue = 80, revenue = 80 } }
+		state.salesStats.soldBySpecies = { fir = 2 }
+		state.salesStats.treesBought = 3
+		state.salesStats.supplierSpent = 90
+		local snapshot = service:snapshotForTest(COMPANY) :: any
+		expect.equal(snapshot.schemaVersion, BusinessState.SCHEMA_VERSION)
+		expect.equal(snapshot.appeal.lot, 12.5)
+		expect.equal(snapshot.salesStats.days[1].sold, 2)
+		expect.equal(snapshot.salesStats.soldBySpecies.fir, 2)
+		expect.equal(snapshot.salesStats.treesBought, 3)
+		expect.equal(snapshot.salesStats.supplierSpent, 90)
+		snapshot.appeal.lot = 0
+		snapshot.salesStats.days[1].sold = 9
+		snapshot.salesStats.soldBySpecies.fir = 9
+		expect.equal(state.appeal.lot, 12.5)
+		expect.equal(state.salesStats.days[1].sold, 2)
+		expect.equal(state.salesStats.soldBySpecies.fir, 2)
+	end)
+
 	-- CM2-SALE1: the tutorial customer ignores preference and roll; normal demand after Done.
 	t.test("npcDecide sells for sure on the tutorial's Checkout step (CM2-SALE1)", function()
 		local service, state = setup(1, 0.99)

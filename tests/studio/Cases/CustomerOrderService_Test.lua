@@ -569,4 +569,19 @@ return function(t)
 		expect.equal(stormResult.netBonus, 50)
 		expect.equal(storm.cash, stormCash + 50)
 	end)
+
+	-- CM2-35a: the electric net bonus is revenue of the day, not a sale.
+	t.test("electric net bonus counts as today's revenue", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.progression.electricNetter = 1
+		local order = electricLoad(state, 200)
+		local loaded, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, 110)
+		expect.truthy(loaded)
+		expect.equal(result.netBonus, 50)
+		local today = state.salesStats.days[#state.salesStats.days]
+		expect.equal(today.day, state.dayCycle.day)
+		expect.equal(today.revenue, 50)
+		expect.equal(today.sold, 0)
+		expect.equal(today.saleValue, 0)
+	end)
 end

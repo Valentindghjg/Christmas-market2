@@ -92,6 +92,7 @@ for name, path in pairs({
 end
 local sourcePaths = {
 	AdventCalendar = "src/shared/AdventCalendar.lua",
+	Appeal = "src/shared/Appeal.lua", -- CM2-35a
 	ArtLibrary = "src/shared/ArtLibrary.lua",
 	ArtPalette = "src/shared/ArtPalette.lua",
 	BusinessState = "src/shared/BusinessState.lua",
@@ -136,6 +137,7 @@ local sourcePaths = {
 	Purchases = "src/shared/Purchases.lua",
 	ReturnHooks = "src/shared/ReturnHooks.lua",
 	Reviews = "src/shared/Reviews.lua",
+	SalesStats = "src/shared/SalesStats.lua", -- CM2-35a
 	Receiving = "src/shared/Receiving.lua",
 	SaveListSync = "src/shared/SaveListSync.lua",
 	SaveProfile = "src/shared/SaveProfile.lua",

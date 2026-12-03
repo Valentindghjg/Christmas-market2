@@ -114,4 +114,19 @@ return function(t)
 			expect.equal(sale.stormMultiplier, 1)
 		end
 	end)
+
+	-- CM2-35a: cash-multiplier and storm bonuses count as today's revenue, not as sale value.
+	t.test("bonus counts as revenue", function()
+		local state, sale = stormSale(nil, 2)
+		local today = state.salesStats.days[#state.salesStats.days]
+		expect.equal(today.day, state.dayCycle.day)
+		expect.equal(today.sold, 1)
+		expect.equal(today.revenue, 2 * sale.salePrice)
+		expect.equal(today.saleValue, sale.salePrice)
+		local stormy, stormSaleResult = stormSale(2)
+		local stormToday = stormy.salesStats.days[#stormy.salesStats.days]
+		expect.equal(stormToday.revenue, 2 * stormSaleResult.salePrice)
+		expect.equal(stormToday.saleValue, stormSaleResult.salePrice)
+		expect.equal(stormy.salesStats.soldBySpecies.DouglasFir, 1)
+	end)
 end

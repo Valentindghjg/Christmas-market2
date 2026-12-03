@@ -18,4 +18,23 @@ return function(t)
 		expect.equal(summary.abandonedCustomers, 3)
 		expect.equal(summary.walkedOutCustomers, 2)
 	end)
+
+	-- CM2-35a: Company.GetSummary's analytics carry the sales stats and the lot appeal.
+	t.test("summary carries stats and appeal", function()
+		local SalesStats = require(Shared:WaitForChild("SalesStats"))
+		local state = BusinessState.new("personal:42", 42)
+		state.layout.placements.a = { speciesId = "FrasierFir", sizeId = "Small" }
+		SalesStats.noteSale(state, "FrasierFir", 50)
+		SalesStats.noteSale(state, "DouglasFir", 60)
+		state.appeal.lot = 42.5
+		state.progression.lotExpansion = 1
+		local summary = AnalyticsService.summary(state)
+		expect.equal(summary.stats.soldToday, 2)
+		expect.equal(summary.stats.soldToday, state.salesStats.days[1].sold)
+		expect.equal(summary.appeal.percent, 42)
+		expect.equal(summary.appeal.displayCap, 24)
+		expect.equal(summary.appeal.displayed, 1)
+		expect.equal(summary.appeal.maxBonusPercent, 2)
+		expect.equal(summary.revenue, state.revenue)
+	end)
 end

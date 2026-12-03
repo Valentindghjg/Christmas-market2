@@ -1761,6 +1761,16 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 	for _, spot in ipairs(session.vacatedSpots or {}) do
 		table.insert(vacatedSpots, { x = spot.x, z = spot.z, sizeId = spot.sizeId })
 	end
+	-- CM2-35a A2: step 97 compares saved sales stats across a rejoin.
+	local statDays = {}
+	for _, entry in ipairs(state.salesStats.days) do
+		table.insert(statDays, {
+			day = entry.day,
+			sold = entry.sold,
+			saleValue = entry.saleValue,
+			revenue = entry.revenue,
+		})
+	end
 	local clock = self._clock()
 	-- CM2-NET4FIX: step 94 checks the exact server cycle (rackOutAt - cycleStart)
 	local orderRows = CustomerOrderService.summary(state, session.npcClaims).orders
@@ -1813,6 +1823,15 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 		eventPurchases = eventPurchasesCopy(state.eventPurchases), -- CM2-45
 		decorPlacements = DecorPlacement.copy(state.decorPlacements), -- CM2-DECO3
 		cocoaMachine = state.cocoaMachine, -- CM2-COCOA1
+		-- CM2-35a A2: step 97
+		schemaVersion = state.schemaVersion,
+		appeal = { lot = state.appeal.lot },
+		salesStats = {
+			days = statDays,
+			soldBySpecies = table.clone(state.salesStats.soldBySpecies),
+			treesBought = state.salesStats.treesBought,
+			supplierSpent = state.salesStats.supplierSpent,
+		},
 	}
 end
 

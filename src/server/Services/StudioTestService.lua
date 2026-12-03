@@ -1403,6 +1403,21 @@ function StudioTestService.install(context)
 		return success(companies:dayView(companyId))
 	end
 
+	-- Lot appeal (CM2-35a): sets the save's appeal ({userId, lot}) and returns the analytics summary.
+	function commands.setAppeal(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.lot) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		if not companies:setAppealForTest(companyId, arg.lot) then
+			return failure("Refused")
+		end
+		return success(companies:analyticsForTest(companyId))
+	end
+
 	-- The save's day view ({day, elapsed, night, arrivalRate}) for a userId.
 	function commands.dayView(arg)
 		local companyId = if type(arg) == "number" then companyIdFor(arg) else nil

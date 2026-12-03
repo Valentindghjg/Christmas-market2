@@ -808,6 +808,22 @@ GameConfig.Customers = {
 	},
 }
 
+-- Lot appeal (CM2-35a, docs/plans/CM2-35a.md; shared/Appeal.lua): builds only while the save is loaded.
+GameConfig.Appeal = {
+	MaxToleranceBonus = 0.02, -- OBSERVED "+2 % higher" at 100 % appeal
+	DisplayCapBase = 16, -- OBSERVED "x/16" on the Starter Lot
+	DisplayCapPerLotLevel = 8, -- PROVISIONAL "more land makes room for more"
+	KindsCap = 8, -- OBSERVED "x/8"
+	DisplayWeight = 0.5, -- PROVISIONAL
+	KindsWeight = 0.5, -- PROVISIONAL
+	RisePerMinute = 2, -- PROVISIONAL percent points per loaded minute ("builds up slowly")
+	FallPerMinute = 4, -- PROVISIONAL
+	MaxStepSeconds = 5, -- one advance never counts more (no offline growth; matches DayCycle.MaxTickSeconds)
+}
+
+-- Saved sales stats (CM2-35a; shared/SalesStats.lua), bounded.
+GameConfig.SalesStats = { MaxDays = 30, MaxSpecies = 32, BestSellers = 5, ChartDays = 7 }
+
 -- Day/night per save (CM2-G12a, docs/archive/plans/CM2-G12a.md): an 18-minute game day that runs only
 -- while the save is loaded (shared/DayCycle.lua).
 GameConfig.DayCycle = {

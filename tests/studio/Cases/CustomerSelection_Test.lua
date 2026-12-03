@@ -84,6 +84,29 @@ return function(t)
 		expect.equal(CustomerSelection.choose(tooDear, profile, 1.15), nil)
 	end)
 
+	-- CM2-35a: full lot appeal lets the customer accept up to 2 % more; the sale price stays real.
+	t.test("appeal raises the accepted price", function()
+		local profile = CustomerProfile.create(8)
+		expect.truthy(profile.budget >= 100)
+		local price = profile.budget + 1
+		local state = douglasState(price, "Medium")
+		expect.equal(CustomerSelection.choose(state, profile), nil)
+		state.appeal.lot = 100
+		local candidate = CustomerSelection.choose(state, profile)
+		expect.truthy(candidate)
+		expect.equal(candidate.salePrice, price)
+	end)
+
+	t.test("appeal stacks with VIP", function()
+		local profile = CustomerProfile.create(8)
+		local state = douglasState(math.ceil(profile.budget * 1.16), "Medium")
+		expect.equal(CustomerSelection.choose(state, profile, 1.15), nil)
+		state.appeal.lot = 100
+		local candidate = CustomerSelection.choose(state, profile, 1.15)
+		expect.truthy(candidate)
+		expect.equal(candidate.salePrice, math.ceil(profile.budget * 1.16))
+	end)
+
 	-- CM2-SALE1: the tutorial customer takes the first unreserved tree without preference checks.
 	t.test("chooseGuaranteed takes the first unreserved priced tree (CM2-SALE1)", function()
 		local state = BusinessState.new("personal:42", 42)

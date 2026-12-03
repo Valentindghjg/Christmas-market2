@@ -11,6 +11,7 @@ local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local CocoaMachine = require(Shared:WaitForChild("CocoaMachine"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
 
 local CompanyCocoa = {}
 
@@ -158,6 +159,7 @@ function CompanyCocoa.install(CompanyStateService)
 			end
 			state.cash += cupPrice
 			state.revenue += cupPrice
+			SalesStats.noteRevenue(state, cupPrice) -- CM2-35a: revenue only, no sale
 			BusinessState.record(state, "CocoaCup", cupPrice)
 			visits[visitId] = "paid"
 			state.revision += 1

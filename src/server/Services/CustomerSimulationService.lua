@@ -4,6 +4,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local CustomerProfile = require(Shared:WaitForChild("CustomerProfile"))
 local CustomerSelection = require(Shared:WaitForChild("CustomerSelection"))
+local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
 local Tutorial = require(Shared:WaitForChild("Tutorial"))
 local CustomerService = require(script.Parent:WaitForChild("CustomerService"))
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
@@ -103,6 +104,7 @@ function CustomerSimulationService.completeVisit(
 		local stormBonus = sale.salePrice * (storm - 1)
 		state.cash += stormBonus
 		state.revenue += stormBonus
+		SalesStats.noteRevenue(state, stormBonus) -- CM2-35a
 		sale.stormBonus = stormBonus
 		BusinessState.record(state, "StormBonus", stormBonus)
 	end
@@ -110,6 +112,9 @@ function CustomerSimulationService.completeVisit(
 		local bonus = math.floor(sale.salePrice * storm * (cashMultiplier - 1))
 		state.cash += bonus
 		state.revenue += bonus
+		if bonus > 0 then
+			SalesStats.noteRevenue(state, bonus) -- CM2-35a
+		end
 		sale.bonus = bonus
 		BusinessState.record(state, "SaleBonus", bonus)
 	end
