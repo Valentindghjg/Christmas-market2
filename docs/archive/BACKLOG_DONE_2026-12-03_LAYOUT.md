@@ -1,0 +1,12 @@
+# Backlog done entries archived verbatim (planner 2026-12-03, CM2-32/33 split)
+Moved from `docs/CLAUDE_BACKLOG.md` to keep it under 80 KB.
+
+- [x] **CM2-ONB6WIN Welcome-gift window follows the moved ad** · L · done 2026-12-02 (code `a7360d3`, plan `docs/plans/CM2-ONB6WIN.md`, checks 1147/1147, Studio smoke 14/14 and step 87 PASS). Full entry: `docs/archive/BACKLOG_DONE_2026-12-02_ONB6WIN.md`.
+- [x] **CM2-PLACEICONS Illustrated placement-bar icons** · M · done 2026-12-02 (code `c3d44cb`, plan `docs/plans/CM2-PLACEICONS.md`, checks 1119/1119, 6 decals uploaded, status 126 ok; Studio readings queued). Full entry: `docs/archive/BACKLOG_DONE_2026-12-02_PLACEICONS.md`.
+- [x] **CM2-ADVTILE Batch 5 art: Advent and Event tiles, computer menu tiles, snow caps** · M · done 2026-12-02 (code `43737cf`, plan `docs/plans/CM2-ADVTILE.md`, checks 1121/1121, 9 decals uploaded, status 135 ok; Studio readings queued). Full entry: `docs/archive/BACKLOG_DONE_2026-12-02_ADVTILE.md`.
+- [x] **CM2-ADVART Advent calendar visual upgrade** · M · done 2026-12-02 (code `246d783`, plan `docs/plans/CM2-ADVART.md` incl. Amendment 1, checks 1124/1124, 1 decal uploaded, status 136 ok; Studio readings queued). Full entry: `docs/archive/BACKLOG_DONE_2026-12-02_ADVART.md`.
+- [x] **CM2-ONB4 Next goal in the HUD and an early unlock** · L · done 2026-12-03 (code `fac51a8`, plan `docs/plans/CM2-ONB4.md` incl. Amendments 1 and 2, checks 1161/1161, Studio step 90 PASS and full run 92/92). Full entry: `docs/BACKLOG_LATER.md`.
+- [x] **CM2-ONB5 Return hooks** · M · done 2026-12-03 (code `4deccf5`, plan `docs/plans/CM2-ONB5.md`, checks 1171/1171). Full entry: `docs/BACKLOG_LATER.md`.
+- [x] **CM2-ONB7 Other players visible** · M · done 2026-12-03 (code `fd94b3d`, plan `docs/plans/CM2-ONB7.md`, checks 1176/1176, smoke 16/16, step 63b PASS). Full entry: `docs/BACKLOG_LATER.md`.
+- [x] **CM2-RADIO1 HQ radio picks the music** · L · **done 2026-12-03 (code `a473c13`; plan `docs/plans/CM2-RADIO1.md` + Amendment 1; checks 1303/1303; Studio smoke 13/13, steps 1-5 PASS or BLOCKED as in PROGRESS; ships in CM2-RC10)** · Depends: DECO4b (pick order). Full entry: `docs/BACKLOG_LATER.md`.
+- [x] **CM2-HQFX Chimney smoke and warm interior light at the HQs** · M · done 2026-12-03 (code `0b87814`, plan `docs/plans/CM2-HQFX.md`, checks 1313/1313, Studio smoke 13/13, HQ 1/3/4 and distance PASS). Full entry: `docs/BACKLOG_LATER.md`.
