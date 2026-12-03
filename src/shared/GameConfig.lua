@@ -780,11 +780,11 @@ GameConfig.Progression = {
 		maxLevel = 6,
 		levels = {
 			{ id = "BackLot", cashCost = 1200, requiredReputation = 0, requiredHqLevel = 1, evidence = O },
-			{ id = "SpruceCorner", cashCost = 5000, requiredReputation = 400, requiredHqLevel = 2, evidence = P },
-			{ id = "WoodlandEdge", cashCost = 15000, requiredReputation = 600, requiredHqLevel = 2, evidence = P },
-			{ id = "PineClearing", cashCost = 100000, requiredReputation = 1200, requiredHqLevel = 3, evidence = P },
-			{ id = "SnowyMeadow", cashCost = 250000, requiredReputation = 2000, requiredHqLevel = 3, evidence = P },
-			{ id = "ForestGlade", cashCost = 1000000, requiredReputation = 3500, requiredHqLevel = 4, evidence = P },
+			{ id = "SpruceCorner", cashCost = 2800, requiredReputation = 400, requiredHqLevel = 2, evidence = P }, -- CM2-28: tuned by EconomySim_Test (was 5000)
+			{ id = "WoodlandEdge", cashCost = 8300, requiredReputation = 600, requiredHqLevel = 2, evidence = P }, -- CM2-28: tuned by EconomySim_Test (was 15000)
+			{ id = "PineClearing", cashCost = 38000, requiredReputation = 1200, requiredHqLevel = 3, evidence = P }, -- CM2-28: tuned by EconomySim_Test (was 100000)
+			{ id = "SnowyMeadow", cashCost = 95000, requiredReputation = 2000, requiredHqLevel = 3, evidence = P }, -- CM2-28: tuned by EconomySim_Test (was 250000)
+			{ id = "ForestGlade", cashCost = 380000, requiredReputation = 3500, requiredHqLevel = 4, evidence = P }, -- CM2-28: tuned by EconomySim_Test (was 1000000)
 		},
 	},
 	-- OWNER DECIDED 2026-11-28 (CM2-PARK): one space per tier; tier 4 is the last (Npc.MaxPerPlot is 4).
@@ -840,7 +840,7 @@ GameConfig.Progression = {
 			},
 			{
 				id = "AlpineHut",
-				cashCost = 50000,
+				cashCost = 28000, -- CM2-28: tuned by EconomySim_Test (was 50000)
 				requiredReputation = 1000,
 				requiredLotExpansion = 3,
 				requiredParkingTier = HQ_PARKING_GATE[3], -- P
@@ -857,7 +857,7 @@ GameConfig.Progression = {
 			},
 			{
 				id = "MountainChalet",
-				cashCost = 600000,
+				cashCost = 230000, -- CM2-28: tuned by EconomySim_Test (was 600000)
 				requiredReputation = 3000,
 				requiredLotExpansion = 5,
 				requiredParkingTier = HQ_PARKING_GATE[4], -- P
