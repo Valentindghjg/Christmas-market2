@@ -93,3 +93,10 @@ Archived 2026-12-03 (entries CM2-G9c Amendment 2 and G18 Amendment 1, CM2-STAFF2
 - Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1406/1406 rojo=ok`; `ui_scan` 0 hits.
 - Studio: deferred (batch), queued in "Studio-Test ausstehend" (plan steps 1-5 incl. the amendment's `pop.key` check, 20x open/close one `AlertBadge`, badge corner; phone in RC10 check (8)).
 - Own decision of the implementer (behavioural, accepted by the planner's amendment): `ladderGoal` is set before `questPanel.render` in `refreshSummary`. Private names: placeAlert, key, sticky, isBadge.
+
+## 2026-12-03 CM2-SHOPART6 and CM2-PCSETICONS (tier S, no plan, backlog entries; lane 2 worktree; commits titled "(CM2-SHOPART6)" and "(CM2-PCSETICONS)")
+- SHOPART6: `cut_raw.py` cut sheet 6 (4x3) into 12 `art_*` PNGs (same alpha thresholds as sheets 4/5, glow removed, no halo; looked at the cuts and sheet: pack motifs pinecone, sleigh, cabin, village, mountain read as growing; boost_rested shows nightcap on a cushion); `manifest.json` and `Pipeline.luau` ART_NAMES also carry the 2 sheet-7 pieces. `ui_assets.luau check` ok (150 pieces); `generate` not run, `UiAssets.lua` unchanged.
+- PCSETICONS: `UiTheme.ComputerMenu.art` for the 5 Settings tiles plus `artFallback` (Find players `art_team_1`, Sound `art_icon_radio`); `computerTileArt` skips a missing piece or id 0; 1 new test.
+- Check (reviewer, worktree, rebased on the GOALPOP chain): `CHECK PASS stylua=ok selene=ok tests=1407/1407 rojo=ok`; `ui_scan` 0 hits.
+- Upload pending owner (the permission check refuses agent uploads); neither task ticked: SHOPART6 (b) and PCSETICONS (b) need upload and `generate`. Studio: deferred (batch), queued in "Studio-Test ausstehend"; index rows 3 and 8 now `owner`.
+- Own decisions of the implementer (accepted, minor): the two fallback keys and the id 0 handling.
