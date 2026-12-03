@@ -31,7 +31,7 @@ type Item = { kind: string, amount: number?, id: string? }
 type Parts = {
 	card: TextButton,
 	pop: UIScale,
-	shine: Frame,
+	shine: GuiObject,
 	gradient: UIGradient,
 	symbol: Frame,
 	amount: TextLabel,
@@ -43,6 +43,11 @@ local ART_PIECE: { [string]: string } = {
 	cash = "art_icon_cash",
 	reputation = "art_icon_reputation",
 	boost = "art_boost_cash",
+}
+local REVEAL_PIECE: { [string]: string } = { -- CM2-DECOPICS: the owner's symbols, first choice
+	cash = "art_reveal_cash",
+	reputation = "art_reveal_reputation",
+	boost = "art_reveal_boost",
 }
 local FALLBACK_ICON: { [string]: string } =
 	{ cash = "cash", reputation = "reputation", boost = "clock", decor = "decor" }
@@ -83,7 +88,10 @@ local function fillArt(parent: GuiObject, item: Item)
 		end
 		piece = "art_icon_decor_shop"
 	end
-	local content = UiSkins.content(piece)
+	local content = UiSkins.content(REVEAL_PIECE[item.kind] or "")
+	if content == nil then
+		content = UiSkins.content(piece)
+	end
 	if content ~= nil then
 		local image = Instance.new("ImageLabel")
 		image.Name = "Art"
@@ -109,9 +117,24 @@ local function limitedPill(parent: Instance, name: string): TextLabel
 	tag.TextXAlignment = Enum.TextXAlignment.Center
 	tag.Size = UDim2.fromOffset(0, TAG_HEIGHT)
 	tag.AutomaticSize = Enum.AutomaticSize.X
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
-	corner.Parent = tag
+	local badge = UiSkins.content("art_badge_limited")
+	if badge ~= nil then
+		-- CM2-DECOPICS: the owner's pill is the background (the image replaces the flat red).
+		tag.BackgroundTransparency = 1
+		local image = Instance.new("ImageLabel")
+		image.Name = "PillArt"
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		image.Size = UDim2.fromScale(1, 1)
+		image.Image = badge
+		image.ScaleType = Enum.ScaleType.Stretch
+		image.ZIndex = tag.ZIndex
+		image.Parent = tag
+	else
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 6)
+		corner.Parent = tag
+	end
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 6)
 	padding.PaddingRight = UDim.new(0, 6)
@@ -153,19 +176,31 @@ local function build(): Parts
 	pop.Name = "Pop"
 	pop.Parent = card
 
-	local shine = Instance.new("Frame")
+	-- CM2-DECOPICS: the owner's soft light burst (an ImageLabel) when uploaded, else the gradient disc.
+	local shineArt = UiSkins.content("art_reveal_shine")
+	local shine: GuiObject
+	local gradient = Instance.new("UIGradient")
+	if shineArt ~= nil then
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Image = shineArt
+		image.ScaleType = Enum.ScaleType.Fit
+		shine = image
+	else
+		local disc = Instance.new("Frame")
+		disc.BackgroundColor3 = Color3.fromRGB(CONFIG.shineRgb[1], CONFIG.shineRgb[2], CONFIG.shineRgb[3])
+		shine = disc
+		local shineCorner = Instance.new("UICorner")
+		shineCorner.CornerRadius = UDim.new(1, 0)
+		shineCorner.Parent = shine
+		gradient.Transparency = NumberSequence.new(0.2, 1)
+	end
 	shine.Name = "Shine"
 	shine.AnchorPoint = Vector2.new(0.5, 0.5)
-	shine.BackgroundColor3 = Color3.fromRGB(CONFIG.shineRgb[1], CONFIG.shineRgb[2], CONFIG.shineRgb[3])
 	shine.BorderSizePixel = 0
 	shine.ZIndex = 1
 	shine.Active = false
 	shine.Parent = card
-	local shineCorner = Instance.new("UICorner")
-	shineCorner.CornerRadius = UDim.new(1, 0)
-	shineCorner.Parent = shine
-	local gradient = Instance.new("UIGradient")
-	gradient.Transparency = NumberSequence.new(0.2, 1)
 	gradient.Parent = shine
 
 	local symbol = Instance.new("Frame")

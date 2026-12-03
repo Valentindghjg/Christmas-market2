@@ -89,3 +89,10 @@ Archived 2026-12-03 (entry Studio batch at 49ed9e3: CM2-ADVRULES, CM2-ADVREVEAL,
 - CM2-SUPPROWS desktop 1564x730 PASS (Buy 24/24 and Sell 16/16 labels TextFits at 19, Picture 72x72, Name x=100, probe 0); phone 844x390 BLOCKED (no emulator), stays queued for the RC10 phone check (8).
 - Console residuals: DataStore queue throttling (3x profile:4584569287, 1x profile:999999999001), expected `[ART] MissingArtAsset Trees/FallbackProbe/Small`, 1x `Player:Move ... no character`, and 4x `rbxassetid://203785492 failed due to: Asset type does not match requested type` before the runs (look up which asset uses that ID; not blocking).
 - CM2-50 not ticked (its acceptance names the release commit); status line updated, CM2-RC10 repeats the full run at the freeze (covers DECOPICS/OWNEDART wiring). Index: row removed, 37 rows.
+
+## 2026-12-03 CM2-DECOPICS steps 2-4 reviewed and committed (reviewer, main; tier S, no plan; backlog entry)
+- Diff: generated `UiAssets` (25 `art_decor_*`, 4 `art_reveal_*`, `art_badge_limited`, `art_advent_door_missed`, plus `art_btn_owned` and `art_badge_owned` for CM2-OWNEDART) with `uploads.json`; `DecorPicture.fill` and `DecorShopPanel.buildPicture` show an `ImageLabel` `Picture` first (model must still exist), `AdventReveal` and `AdventPanel` use the owner symbols, shine, Limited pill and missed door with the old pieces as fallback; headless test over all 26 `DecorFootprint` ids (Cocoa Machine last, no picture).
+- Own decisions accepted as minor look details (static shine with the art, transparent pill over `PillArt`, no tint for a missed door with the art); no save, money, remote or schema change.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo ok, tests 1471/1471; `ui_assets check` ok; ui_scan 0 (implementer).
+- Studio: deferred (batch), not run; queued in "Studio-Test ausstehend" (6 steps) to run with CM2-OWNEDART. Acceptance (a) and (b) hold; (c) is the queued Studio part.
+- Backlog: CM2-DECOPICS ticked, PC-37 done, index row removed (36 rows). PROGRESS archived to two files (41CASH review, Studio batch 49ed9e3) to stay under 20 KB.

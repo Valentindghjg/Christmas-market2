@@ -13,6 +13,7 @@ local DecorShop = require(Shared:WaitForChild("DecorShop"))
 local GameConfig = require(Shared:WaitForChild("GameConfig")) -- CM2-COCOA1
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 
 local DecorShopPanel = {}
@@ -76,6 +77,19 @@ local function buildPicture(cell: Frame, id: string, share: number): GuiObject?
 	local template = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), DecorShop.artPath(id))
 	if template == nil then
 		return nil
+	end
+	-- CM2-DECOPICS: the owner's picture first (the model must still exist, DECO1 R1).
+	local content = UiSkins.content("art_decor_" .. id)
+	if content ~= nil then
+		local image = Instance.new("ImageLabel")
+		image.Name = "Picture"
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		image.Size = UDim2.fromScale(1, share)
+		image.Image = content
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Parent = cell
+		return image
 	end
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "Picture"

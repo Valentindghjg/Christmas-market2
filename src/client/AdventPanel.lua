@@ -329,6 +329,10 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 			button.Active = active
 
 			local content = UiSkins.content(UiTheme.AdventDoorArt[state])
+			local missedArt = state == "missed" and UiSkins.content("art_advent_door_missed") or nil -- CM2-DECOPICS
+			if missedArt ~= nil then
+				content = missedArt
+			end
 			local art, plate, badge = doorArt[door], doorPlate[door], doorBadge[door]
 			local stroke = button:FindFirstChild("Outline")
 			if content ~= nil then
@@ -340,7 +344,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 					stroke.Enabled = false
 				end
 				art.Image = content
-				art.ImageColor3 = if state == "missed" then MISSED_TINT else NO_TINT
+				art.ImageColor3 = if state == "missed" and missedArt == nil then MISSED_TINT else NO_TINT
 				art.Visible = true
 				plate.Visible = true
 				if badge then

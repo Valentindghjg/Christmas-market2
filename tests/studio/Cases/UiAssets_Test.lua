@@ -182,6 +182,17 @@ return function(t)
 		end
 	end)
 
+	-- CM2-DECOPICS: every decor id has the owner's picture key.
+	t.test("decor pictures", function()
+		local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
+		local ids = DecorFootprint.ids() -- the Cocoa Machine comes last and has no picture
+		expect.equal(#ids, 26)
+		for index = 1, 25 do
+			local id = ids[index]
+			expect.truthy(UiAssets.Pieces["art_decor_" .. id], id)
+		end
+	end)
+
 	t.test("content", function()
 		local pieces = UiAssets.Pieces :: { [string]: UiAssets.Piece }
 		local enabled = UiAssets.Enabled
