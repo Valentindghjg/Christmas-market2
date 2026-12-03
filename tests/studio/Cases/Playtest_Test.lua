@@ -49,6 +49,14 @@ return function(t)
 		expect.equal(RunPlaytest.heartbeatSeconds("soak"), 120)
 	end)
 
+	-- CM2-25HANG: a run whose beat is older than 5 s is stalled.
+	t.test("stallVerdict tells a stalled run apart", function()
+		expect.equal(RunPlaytest.stallVerdict("done", nil, 10), "idle")
+		expect.equal(RunPlaytest.stallVerdict("running", 10, 14), "running")
+		expect.equal(RunPlaytest.stallVerdict("running", 10, 15.5), "stalled")
+		expect.equal(RunPlaytest.stallVerdict("running", nil, 1), "stalled")
+	end)
+
 	t.test("guard refuses while a perf probe runs", function()
 		local probeOk, probeReason = RunPlaytest.guard(true, true, true, "done", "running")
 		expect.falsy(probeOk)

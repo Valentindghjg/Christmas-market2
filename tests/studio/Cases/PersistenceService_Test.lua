@@ -156,6 +156,33 @@ return function(t)
 		expect.equal(store.records[PersistenceService.keyFor(SAVE_B)], nil)
 	end)
 
+	-- CM2-25HANG: an expired own lock with no live session here no longer blocks a delete.
+	t.test("deletes a save whose own lock expired", function()
+		local store = copyingStore()
+		local key = PersistenceService.keyFor(SAVE_A)
+		local record = BusinessState.new(SAVE_A, 42)
+		record.cash = 321
+		record._session = { jobId = "job-a", expiresAt = 50 }
+		store.records[key] = record
+		local own = service(store, "job-a")
+		expect.truthy(own:markDeleted(SAVE_A))
+		expect.equal(store.records[key]._deletedAt, 100)
+		expect.equal(store.records[key]._session, nil)
+		expect.equal(store.records[key].cash, 321)
+	end)
+
+	t.test("refuses a live own session even after expiry", function()
+		local store = copyingStore()
+		local key = PersistenceService.keyFor(SAVE_A)
+		local own = service(store, "job-a")
+		expect.truthy(own:load(SAVE_A, 42))
+		store.records[key]._session.expiresAt = 50
+		local ok, reason = own:markDeleted(SAVE_A)
+		expect.falsy(ok)
+		expect.equal(reason, "SaveActive")
+		expect.equal(store.records[key]._deletedAt, nil)
+	end)
+
 	-- CM2-S2: co-op saves.
 	t.test("loads a member's save only when it exists", function()
 		local store = copyingStore()

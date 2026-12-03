@@ -129,6 +129,20 @@ end
 
 local DIAG_WAIT_SECONDS = 5
 
+-- Seconds without a runner beat before a run counts as stalled (CM2-25HANG).
+local BEAT_STALE_SECONDS = 5
+
+-- "idle" when no run is in progress, "stalled" when the beat is older than BEAT_STALE_SECONDS, else "running".
+function RunPlaytest.stallVerdict(status: any, beat: any, now: number): string
+	if status ~= "running" then
+		return "idle"
+	end
+	if type(beat) ~= "number" or now - beat > BEAT_STALE_SECONDS then
+		return "stalled"
+	end
+	return "running"
+end
+
 -- Validates the options of runPlaytest. Returns mode, minutes, holdSeconds, only; all nil on failure.
 function RunPlaytest.parseOptions(options: any): (string?, number?, number?, { string }?)
 	if type(options) ~= "table" then
@@ -477,6 +491,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 			local limit = RunPlaytest.stepTimeout(mode, minutes, step.name)
 			local ok, detail: any = false, nil
 			local done = false
+			ServerStorage:SetAttribute("PlaytestBeat", os.clock())
 			local thread = task.spawn(function()
 				ok, detail = pcall(step.run)
 				done = true
@@ -486,6 +501,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 			local nextBeat = beat
 			while not done and os.clock() - stepStart < limit do
 				task.wait(0.5)
+				ServerStorage:SetAttribute("PlaytestBeat", os.clock())
 				local elapsed = os.clock() - stepStart
 				if not done and elapsed >= nextBeat then
 					emit(
@@ -594,6 +610,7 @@ function RunPlaytest.run(hook: any, options: any)
 	ServerStorage:SetAttribute("PlaytestSummary", nil)
 	ServerStorage:SetAttribute("PlaytestReport", nil)
 	ServerStorage:SetAttribute("PlaytestPhase", nil)
+	ServerStorage:SetAttribute("PlaytestBeat", nil)
 	local ok, message = pcall(execute, hook, mode, minutes, holdSeconds, only)
 	if not ok then
 		warn(string.format("%s runner error: %s", PREFIX, tostring(message)))
@@ -601,6 +618,7 @@ function RunPlaytest.run(hook: any, options: any)
 	end
 	ServerStorage:SetAttribute("PlaytestStatus", "done")
 	ServerStorage:SetAttribute("PlaytestPhase", nil)
+	ServerStorage:SetAttribute("PlaytestBeat", nil)
 end
 
 return RunPlaytest

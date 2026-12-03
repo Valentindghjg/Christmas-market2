@@ -379,6 +379,7 @@ end
 function PersistenceService:markDeleted(companyId: string): (boolean, string?, any)
 	local refusal = nil
 	local info = nil
+	local currentTime = self._clock()
 	local success = self:_retry(function()
 		return self._store:UpdateAsync(self:_key(companyId), function(previous)
 			refusal = nil
@@ -392,16 +393,24 @@ function PersistenceService:markDeleted(companyId: string): (boolean, string?, a
 				return nil
 			end
 			local session = previous._session
-			if type(session) == "table" and session.jobId == self._jobId then
+			-- Our own lock refuses only while a live session holds it here or it has not expired (CM2-25HANG).
+			if
+				type(session) == "table"
+				and session.jobId == self._jobId
+				and (self._sessions[companyId] ~= nil or (session.expiresAt or 0) > currentTime)
+			then
 				refusal = "SaveActive"
 				return nil
 			end
-			if self:_lockedByOther(previous, self._clock()) then
+			if self:_lockedByOther(previous, currentTime) then
 				refusal = "SaveInUse"
 				return nil
 			end
 			info = deletionInfo(previous)
-			previous._deletedAt = self._clock()
+			if type(session) == "table" and session.jobId == self._jobId then
+				previous._session = nil
+			end
+			previous._deletedAt = currentTime
 			return previous
 		end)
 	end)
