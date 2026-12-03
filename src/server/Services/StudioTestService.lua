@@ -1588,6 +1588,40 @@ function StudioTestService.install(context)
 		return success(true)
 	end
 
+	-- CM2-COCOA1: forces the cocoa roll ({mode = "buy"} roll 0, "skip" roll 1, "auto" random).
+	-- Studio only.
+	function commands.cocoaRoll(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local rolls = { buy = 0, skip = 1 }
+		if arg.mode ~= "buy" and arg.mode ~= "skip" and arg.mode ~= "auto" then
+			return failure("BadArgument")
+		end
+		companies:setCocoaRollForTest(rolls[arg.mode])
+		return success(true)
+	end
+
+	-- CM2-COCOA1: sets whether a user's active save owns the machine ({owned, userId?}); false
+	-- also removes its placement. Studio only.
+	function commands.cocoaOwned(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.owned) ~= "boolean"
+			or (arg.userId ~= nil and type(arg.userId) ~= "number")
+		then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(if arg.userId ~= nil then arg.userId else shadowUserId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		if not companies:setCocoaOwnedForTest(companyId, arg.owned) then
+			return failure("BadArgument")
+		end
+		return success(true)
+	end
+
 	-- Snowstorm (CM2-STORM): {mode} "calm" holds the storm off, "auto" clears the override, and
 	-- "start", "warning" and "end" shift the storm clock (ReplicatedStorage StormTestOffset) to
 	-- 0.5 s into the storm, 0.5 s into the warning and 3 s before the storm ends.

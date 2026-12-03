@@ -4,6 +4,7 @@
 -- Decor.PickUp, the load-time normalize (R5) and the crate view. Pure; shared by the server and
 -- the client preview. Never requires BusinessState (BusinessState requires this module).
 local ArtLibrary = require(script.Parent.ArtLibrary)
+local CocoaMachine = require(script.Parent.CocoaMachine) -- CM2-COCOA1
 local DecorFootprint = require(script.Parent.DecorFootprint)
 local GameConfig = require(script.Parent.GameConfig)
 local LotArt = require(script.Parent.LotArt)
@@ -181,6 +182,10 @@ function DecorPlacement.isPlaceable(id: unknown, artRoot: Instance?, force: bool
 end
 
 local function crateCount(state, itemId: string): number
+	-- CM2-COCOA1 R1: the machine's only crate is the save flag.
+	if CocoaMachine.isMachine(itemId) then
+		return CocoaMachine.crateCount(state)
+	end
 	local count = state.decorInventory[itemId]
 	return if type(count) == "number" then count else 0
 end
@@ -209,7 +214,9 @@ function DecorPlacement.place(state, payload, placementId: string, placeable: bo
 		return false, "InvalidPlacement"
 	end
 	count -= 1
-	state.decorInventory[itemId] = if count > 0 then count else nil
+	if not CocoaMachine.isMachine(itemId) then -- CM2-COCOA1: never in decorInventory
+		state.decorInventory[itemId] = if count > 0 then count else nil
+	end
 	table.insert(list, { id = placementId, itemId = itemId, x = payload.x, z = payload.z, yaw = payload.yaw })
 	return true,
 		{
@@ -237,6 +244,11 @@ function DecorPlacement.pickUp(state, placementId: unknown): (boolean, any)
 		return false, "UnknownPlacement"
 	end
 	local entry = list[index]
+	-- CM2-COCOA1: the machine goes back to its flag crate, never to decorInventory.
+	if CocoaMachine.isMachine(entry.itemId) then
+		table.remove(list, index)
+		return true, { placementId = entry.id, itemId = entry.itemId, count = 1, placed = #list }
+	end
 	local count = crateCount(state, entry.itemId)
 	if count >= GameConfig.Advent.DecorMaxCount then
 		return false, "DecorFull"
@@ -276,8 +288,24 @@ function DecorPlacement.normalize(state): number
 	local seen: { [string]: boolean } = {}
 	local kept = state.decorPlacements
 	local returned = 0
+	local machineKept = false -- CM2-COCOA1 R7
 	for _, entry in ipairs(values) do
-		if
+		local machine = type(entry) == "table" and CocoaMachine.isMachine(entry.itemId)
+		if machine then
+			-- CM2-COCOA1 R7: one machine entry, only when owned; a dropped one stays in the flag crate.
+			if
+				state.cocoaMachine == true
+				and not machineKept
+				and DecorPlacement.isEntry(entry)
+				and not seen[entry.id]
+				and #kept < config().MaxPlaced
+				and DecorPlacement.check(input, entry.itemId, entry.x, entry.z, entry.yaw)
+			then
+				machineKept = true
+				seen[entry.id] = true
+				table.insert(kept, table.clone(entry))
+			end
+		elseif
 			DecorPlacement.isEntry(entry)
 			and not seen[entry.id]
 			and #kept < config().MaxPlaced

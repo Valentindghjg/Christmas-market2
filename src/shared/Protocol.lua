@@ -28,6 +28,7 @@ Protocol.Actions = {
 	-- CM2-DECO3 (companies:handle): place decor from the crate and pick it up again
 	DecorPlace = "Decor.Place",
 	DecorPickUp = "Decor.PickUp",
+	CocoaBuy = "Cocoa.Buy", -- CM2-COCOA1 (companies:handle)
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
 	OrderRelease = "Order.Release",
@@ -76,6 +77,7 @@ local actionSet = {
 	[Protocol.Actions.DecorBuy] = true, -- CM2-DECO1
 	[Protocol.Actions.DecorPlace] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorPickUp] = true, -- CM2-DECO3
+	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	[Protocol.Actions.LotLike] = true,
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
@@ -588,6 +590,13 @@ function Protocol.validateRequest(request)
 		local placementId = request.payload.placementId
 		if type(placementId) ~= "string" or #placementId < 1 or #placementId > 96 then
 			return false, "InvalidPlacementId"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.CocoaBuy then
+		-- CM2-COCOA1: exactly {}; price, on-sale state and ownership come from the server.
+		if next(request.payload) ~= nil then
+			return false, "UnexpectedField"
 		end
 		return true, nil
 	end

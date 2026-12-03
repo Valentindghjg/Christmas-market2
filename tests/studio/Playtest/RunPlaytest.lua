@@ -367,6 +367,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Storm",
 				"Netting",
 				"Passersby", -- CM2-PEDS
+				"Cocoa", -- CM2-COCOA1
 				"WelcomeGift",
 				"Goals",
 				"Exploit",

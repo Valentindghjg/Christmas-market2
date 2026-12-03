@@ -238,7 +238,7 @@ return function(t)
 			expect.truthy(type(entry.timeout) == "number" and entry.timeout > 0)
 			expect.truthy(entry.onTimeout == "Done" or Fsm[entry.onTimeout] ~= nil)
 		end
-		expect.equal(count, 14)
+		expect.equal(count, 16) -- CM2-COCOA1: WalkingToCocoa, DrinkingCocoa
 	end)
 
 	t.test("a customer walks the full path", function()

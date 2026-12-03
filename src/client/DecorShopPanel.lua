@@ -10,6 +10,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local DecorShop = require(Shared:WaitForChild("DecorShop"))
+local GameConfig = require(Shared:WaitForChild("GameConfig")) -- CM2-COCOA1
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
@@ -57,6 +58,17 @@ local function itemsOf(summary: any?): { any }
 		end
 	end
 	return rows
+end
+
+-- CM2-COCOA1: the machine view of a summary ({onSale, price, owned, placed}), or nil.
+local COCOA_ID = GameConfig.CocoaMachine.Id
+
+local function cocoaOf(summary: any?): any?
+	local cocoa = if type(summary) == "table" then summary.cocoa else nil
+	if type(cocoa) == "table" and isNumber(cocoa.price) then
+		return cocoa
+	end
+	return nil
 end
 
 -- A ViewportFrame with a clone of the landed model, or nil when the model is missing.
@@ -155,6 +167,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 	-- State ---------------------------------------------------------------------------------
 
 	local items: { any } = {} -- the last summary.decorShop.items from the server
+	local cocoa: any? = nil -- CM2-COCOA1: the last summary.cocoa from the server
 	local cash = 0
 	local inFlight = false
 	local cells: { [string]: Frame } = {}
@@ -241,6 +254,26 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			UiKit.setEnabled(button, enabled, PRIMARY)
 			button.Active = enabled
 		end
+		-- CM2-COCOA1: the machine cell after the decor rows.
+		if cocoa ~= nil and cocoa.onSale == true then
+			seen[COCOA_ID] = true
+			local cell = cells[COCOA_ID]
+			if cell == nil then
+				cell = buildCell(COCOA_ID)
+				cells[COCOA_ID] = cell
+			end
+			cell.LayoutOrder = #items + 1
+			local body = cell:FindFirstChild("Body") :: Frame
+			local price = body:FindFirstChild("Price") :: TextLabel
+			local owned = body:FindFirstChild("Owned") :: TextLabel
+			local button = body:FindFirstChild("BuyButton") :: TextButton
+			local isOwned = cocoa.owned == true
+			price.Text = localizedFormat("eventPriceCash", UiTheme.formatMoney(cocoa.price))
+			owned.Text = if isOwned then localized("cocoaOwned") else ""
+			local enabled = not inFlight and not isOwned and cash >= cocoa.price
+			UiKit.setEnabled(button, enabled, PRIMARY)
+			button.Active = enabled
+		end
 		for id, cell in pairs(cells) do
 			if not seen[id] then
 				cell:Destroy()
@@ -257,7 +290,10 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 		end
 		inFlight = true
 		renderCells()
-		local response = context.request("Decor.Buy", { itemId = id })
+		local isCocoa = id == COCOA_ID -- CM2-COCOA1: Cocoa.Buy {}
+		local response = if isCocoa
+			then context.request("Cocoa.Buy", {})
+			else context.request("Decor.Buy", { itemId = id })
 		inFlight = false
 		if response.ok then
 			status.Text = localized("decorBought")
@@ -265,6 +301,9 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 		else
 			local code = response.errorCode
 			local errorKey = if type(code) == "string" then ERROR_KEYS[code] else nil
+			if isCocoa and code == "AlreadyOwned" then
+				errorKey = "shopErrorOwned"
+			end
 			status.Text = localized(errorKey or "rewardErrorFailed")
 			UiKit.setStatusError(status, true)
 		end
@@ -300,7 +339,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 	end)
 
 	local function update()
-		local shown = isReady() and #items > 0
+		local shown = isReady() and (#items > 0 or (cocoa ~= nil and cocoa.onSale == true)) -- CM2-COCOA1
 		railButton.Visible = shown
 		if panel.Visible and not shown then
 			close()
@@ -312,6 +351,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 
 	local function render(summary: any?)
 		items = itemsOf(summary)
+		cocoa = cocoaOf(summary) -- CM2-COCOA1
 		cash = if type(summary) == "table" and isNumber(summary.cash) then summary.cash else 0
 		update()
 		if panel.Visible then

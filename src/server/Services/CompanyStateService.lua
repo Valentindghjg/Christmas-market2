@@ -24,6 +24,7 @@ local Staff = require(Shared:WaitForChild("Staff"))
 local SupplierCatalog = require(Shared:WaitForChild("SupplierCatalog"))
 local Tutorial = require(Shared:WaitForChild("Tutorial"))
 local AnalyticsService = require(script.Parent:WaitForChild("AnalyticsService"))
+local CompanyCocoa = require(script.Parent:WaitForChild("CompanyCocoa")) -- CM2-COCOA1
 local CompanyDayCycle = require(script.Parent:WaitForChild("CompanyDayCycle"))
 local CompanyDecor = require(script.Parent:WaitForChild("CompanyDecor")) -- CM2-DECO1
 local CompanyDecorPlace = require(script.Parent:WaitForChild("CompanyDecorPlace")) -- CM2-DECO3
@@ -58,6 +59,7 @@ CompanyQuests.install(CompanyStateService)
 CompanyEvents.install(CompanyStateService)
 CompanyDecor.install(CompanyStateService) -- CM2-DECO1: cash decor shop
 CompanyDecorPlace.install(CompanyStateService) -- CM2-DECO3: place decor from the crate
+CompanyCocoa.install(CompanyStateService) -- CM2-COCOA1: hot chocolate vending machine
 
 -- Persistence results that mean this server no longer owns a valid writable session.
 local FAIL_CLOSED_SAVE_ERRORS = { SessionLocked = true, NotLoaded = true }
@@ -908,6 +910,7 @@ local MEMBER_ACTIONS = {
 	-- CM2-DECO3
 	[Protocol.Actions.DecorPlace] = true,
 	[Protocol.Actions.DecorPickUp] = true,
+	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	-- CM2-NET4
 	[Protocol.Actions.OrderDrop] = true,
 	[Protocol.Actions.ProgressionBuyElectricNetter] = true,
@@ -1036,6 +1039,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 				event = CompanyEvents.summary(state, self:eventNow()), -- CM2-45
 				decorShop = self:decorShopView(state), -- CM2-DECO1
 				decorCrate = self:decorCrateView(state), -- CM2-DECO3
+				cocoa = self:cocoaView(state), -- CM2-COCOA1
 			},
 		}
 	end
@@ -1126,6 +1130,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = self:_placeDecor(state, payload, request.requestId)
 	elseif action == Protocol.Actions.DecorPickUp then -- CM2-DECO3
 		succeeded, result = self:_pickUpDecor(state, payload)
+	elseif action == Protocol.Actions.CocoaBuy then -- CM2-COCOA1
+		succeeded, result = self:_buyCocoa(state)
 	end
 	Protocol.finishRequest(record, succeeded and "Success" or tostring(result))
 	-- The request record changed even when the action was rejected.
@@ -1264,6 +1270,11 @@ local function claimOf(session, visitId: string): number?
 		end
 	end
 	return nil
+end
+
+-- CM2-COCOA1: the claim lookup for the CompanyCocoa mixin.
+function CompanyStateService:_npcClaimOf(session, visitId: string): number?
+	return claimOf(session, visitId)
 end
 
 -- Sorted IDs of the sessions that accept mutations.
@@ -1801,6 +1812,7 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 		decorInventory = table.clone(state.decorInventory), -- CM2-A1
 		eventPurchases = eventPurchasesCopy(state.eventPurchases), -- CM2-45
 		decorPlacements = DecorPlacement.copy(state.decorPlacements), -- CM2-DECO3
+		cocoaMachine = state.cocoaMachine, -- CM2-COCOA1
 	}
 end
 

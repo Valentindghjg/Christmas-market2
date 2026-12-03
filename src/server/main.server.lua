@@ -572,6 +572,16 @@ companies:setDecorChangedHandler(function(companyId: string, placements)
 	end
 end)
 
+-- CM2-COCOA1: every player of the save sees the cup sale toast.
+companies:setCocoaSoldHandler(function(companyId: string, amount: number)
+	for _, userId in saveSlots:playersOn(companyId) do
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(player, "cocoaCupToast", UiTheme.formatMoney(amount))
+		end
+	end
+end)
+
 -- The stand, lot pad, fence, reserve and parking follow the saved ladder (CM2-G9a): a purchase
 -- by any member of the save, or the Studio test setter, updates the save's plot.
 companies:setProgressionChangedHandler(function(companyId: string, progression)

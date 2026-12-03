@@ -6,10 +6,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArtLibrary = require(Shared:WaitForChild("ArtLibrary")) -- CM2-COCOA1
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local NpcLook = require(Shared:WaitForChild("NpcLook"))
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
+local Stocking = require(Shared:WaitForChild("Stocking")) -- CM2-COCOA1
 local TreeHeight = require(Shared:WaitForChild("TreeHeight"))
 local NpcAvatar = require(script.Parent:WaitForChild("NpcAvatar"))
 local WorldService = require(script.Parent:WaitForChild("WorldService"))
@@ -202,6 +204,90 @@ function CustomerNpcWorld:dropTree(visitId: string)
 	local model = self:_avatar(visitId)
 	if model then
 		WorldService.detachNpcTree(model)
+	end
+end
+
+-- CM2-COCOA1: the plot's facing (Stocking.facing of the centre Z), or nil.
+function CustomerNpcWorld:plotFacing(plotId: string): number?
+	local _, c = centerPoint(plotId)
+	if c == nil then
+		return nil
+	end
+	return Stocking.facing(c.z)
+end
+
+local CUP_NAME = "CocoaCup"
+local cupWarned = false
+
+-- CM2-COCOA1: the fallback cup, a cylinder with a cocoa-coloured top disc.
+local function fallbackCup(): Model
+	local model = Instance.new("Model")
+	local body = Instance.new("Part")
+	body.Name = "Cup"
+	body.Shape = Enum.PartType.Cylinder
+	body.Size = Vector3.new(0.6, 0.45, 0.45)
+	body.Color = Color3.fromRGB(240, 236, 228)
+	body.CFrame = CFrame.Angles(0, 0, math.rad(90))
+	body.Parent = model
+	local top = Instance.new("Part")
+	top.Name = "Cocoa"
+	top.Shape = Enum.PartType.Cylinder
+	top.Size = Vector3.new(0.05, 0.38, 0.38)
+	top.Color = Color3.fromRGB(92, 58, 38)
+	top.CFrame = CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90))
+	top.Parent = model
+	model.PrimaryPart = body
+	return model
+end
+
+-- CM2-COCOA1: the avatar holds a cup (Props/CocoaCup, else the fallback) welded to its root.
+-- Every part is unanchored, Massless and never collides, queries or touches (the art pipeline
+-- makes MeshParts collide).
+function CustomerNpcWorld:holdCup(visitId: string)
+	local model = self:_avatar(visitId)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if model == nil or not (root and root:IsA("BasePart")) then
+		return
+	end
+	self:dropCup(visitId)
+	local template = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), "Props/CocoaCup")
+	local cup: Model
+	if template ~= nil then
+		cup = template:Clone()
+	else
+		if not cupWarned then
+			cupWarned = true
+			warn("[ChristmasMarket2] Props/CocoaCup missing; customers hold a primitive cup")
+		end
+		cup = fallbackCup()
+	end
+	cup.Name = CUP_NAME
+	for _, descendant in cup:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = false
+			descendant.CanCollide = false
+			descendant.CanQuery = false
+			descendant.CanTouch = false
+			descendant.Massless = true
+		end
+	end
+	cup:PivotTo(root.CFrame * CFrame.new(0.7, 0.1, -0.9))
+	for _, descendant in cup:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = root
+			weld.Part1 = descendant
+			weld.Parent = descendant
+		end
+	end
+	cup.Parent = model
+end
+
+function CustomerNpcWorld:dropCup(visitId: string)
+	local model = self:_avatar(visitId)
+	local existing = model and model:FindFirstChild(CUP_NAME)
+	if existing then
+		existing:Destroy()
 	end
 end
 

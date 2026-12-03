@@ -552,4 +552,34 @@ return function(t)
 			end
 		end
 	end)
+
+	-- CM2-COCOA1: the vending machine (Price, BuyChance, CupPrice, ArrivalBoost PROVISIONAL).
+	t.test("cocoa machine config", function()
+		local EventConfig =
+			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("EventConfig"))
+		local config = GameConfig.CocoaMachine
+		expect.equal(config.Enabled, true)
+		expect.equal(config.Id, "CocoaMachine")
+		expect.equal(config.Price, 2500)
+		expect.equal(config.BuyChance, 0.25)
+		expect.equal(config.CupPrice, 25)
+		expect.equal(config.ArrivalBoost, 0.10)
+		expect.equal(config.sizeX, 4)
+		expect.equal(config.sizeZ, 6)
+		expect.equal(config.height, 7)
+		expect.equal(config.StandOffset, 1.5)
+		expect.equal(config.FaceOffset, 1.0)
+		expect.equal(config.CupSeconds, 4)
+		for _, item in ipairs(GameConfig.DecorShop.Items) do
+			expect.truthy(item.id ~= config.Id)
+		end
+		expect.equal(table.find(GameConfig.Advent.DecorItems, config.Id), nil)
+		for _, event in ipairs(EventConfig.Events) do
+			for _, item in ipairs(event.items) do
+				for _, decor in ipairs(item.decor) do
+					expect.truthy(decor.id ~= config.Id)
+				end
+			end
+		end
+	end)
 end

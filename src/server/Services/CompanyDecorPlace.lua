@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
+local CocoaMachine = require(Shared:WaitForChild("CocoaMachine")) -- CM2-COCOA1
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 
@@ -59,7 +60,8 @@ function CompanyDecorPlace.install(CompanyStateService)
 
 	-- Studio test instrument only (StudioTestService decorCrate): sets one crate count, 0 removes.
 	function CompanyStateService:setDecorCrateForTest(companyId: string, itemId: unknown, count: unknown): boolean
-		if DecorFootprint.size(itemId) == nil or not isCount(count) then
+		-- CM2-COCOA1: the machine's crate is the save flag (cocoaOwned), never a count.
+		if DecorFootprint.size(itemId) == nil or not isCount(count) or CocoaMachine.isMachine(itemId) then
 			return false
 		end
 		local session = self._sessions[companyId]

@@ -284,7 +284,12 @@ return function(ctx: any)
 		call("pauseCustomers", true)
 		call("decorGate", { clear = true })
 		call("decorClear", { userId = R.userId })
-		local ids = DecorFootprint.ids()
+		local ids = {}
+		for _, id in ipairs(DecorFootprint.ids()) do
+			if id ~= GameConfig.CocoaMachine.Id then -- CM2-COCOA1: step 96 (g) checks the machine
+				table.insert(ids, id)
+			end
+		end
 		check(#ids == 25, string.format("%d decor ids, expected 25", #ids))
 		local missing = missingArt(ids)
 		check(missing == nil, tostring(missing))

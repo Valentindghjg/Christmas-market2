@@ -209,6 +209,23 @@ GameConfig.DecorPlacement = {
 		{ id = "FrostCrystalFir", sizeX = 3, sizeZ = 3, height = 7 },
 	} :: { { id: string, sizeX: number, sizeZ: number, height: number } },
 }
+-- CM2-COCOA1: hot chocolate vending machine (docs/plans/CM2-COCOA1.md, shared/CocoaMachine.lua,
+-- server/Services/CompanyCocoa.lua). A placement item in decorPlacements, never in decorInventory.
+-- Price, BuyChance, CupPrice, ArrivalBoost PROVISIONAL (DECISION_LOG); the rest planner values.
+GameConfig.CocoaMachine = {
+	Enabled = true,
+	Id = "CocoaMachine",
+	Price = 2500, -- PROVISIONAL
+	BuyChance = 0.25, -- PROVISIONAL
+	CupPrice = 25, -- PROVISIONAL
+	ArrivalBoost = 0.10, -- PROVISIONAL
+	sizeX = 4,
+	sizeZ = 6,
+	height = 7,
+	StandOffset = 1.5,
+	FaceOffset = 1.0,
+	CupSeconds = 4,
+}
 -- Welcome gift (CM2-ONB6, docs/plans/CM2-ONB6.md, shared/WelcomeGift.lua): one cosmetic decor for
 -- players whose profile was created inside the ad window. Times: server UTC Unix seconds.
 GameConfig.WelcomeGift = {

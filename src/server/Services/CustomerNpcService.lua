@@ -46,6 +46,9 @@ CustomerNpcService.Fsm = {
 	WalkingOut = { timeout = Npc.LegTimeoutSeconds, onTimeout = "Departing" },
 	Departing = { timeout = Npc.DepartSeconds, onTimeout = "Done" },
 	LoadLoop = { timeout = Npc.LoadSeconds, onTimeout = "Departing" },
+	-- CM2-COCOA1 R4: a buyer walks to the machine's stand spot, then holds the cup CupSeconds.
+	WalkingToCocoa = { timeout = Npc.LegTimeoutSeconds, onTimeout = "DrinkingCocoa" },
+	DrinkingCocoa = { timeout = GameConfig.CocoaMachine.CupSeconds, onTimeout = "Browsing" },
 }
 local Fsm = CustomerNpcService.Fsm
 
@@ -56,6 +59,7 @@ local LEG_STATES = {
 	WalkingToQueue = true,
 	WalkingToCar = true,
 	WalkingOut = true,
+	WalkingToCocoa = true, -- CM2-COCOA1
 }
 
 -- giveUpForTest works from WalkingIn up to CheckingOut.
@@ -68,6 +72,9 @@ local GIVE_UP_STATES = {
 	WalkingToQueue = true,
 	Queued = true,
 	CheckingOut = true,
+	-- CM2-COCOA1
+	WalkingToCocoa = true,
+	DrinkingCocoa = true,
 }
 
 type Point = NpcPath.Point
@@ -102,6 +109,7 @@ function CustomerNpcService.new(deps, options)
 	self._arrivalRate = deps.arrivalRate
 	-- Arrival credit per company (CM2-G12a): each pass adds the arrival rate; an arrival needs 1.
 	self._arrivalCredit = {}
+	self._arrivalExtra = {} :: { [string]: number } -- CM2-COCOA1 R6: the boost's extra credit
 	-- Held arrivals (CM2-PARK): companyId -> the time the next car started waiting for a space.
 	self._held = {} :: { [string]: number }
 	self._maxPerServer = if type(opts.maxPerServer) == "number" then opts.maxPerServer else Npc.MaxPerServer
@@ -524,6 +532,14 @@ function ENTRY.Browsing(self, visit, now: number)
 		self:_enter(visit, "WaitingForStock")
 		return
 	end
+	-- CM2-COCOA1 R4: one roll per visit, before the decision.
+	if not visit.loadTest and not visit.cocoaRolled then
+		visit.cocoaRolled = true
+		if self:_cocoaDetour(visit) then
+			self:_enter(visit, "WalkingToCocoa")
+			return
+		end
+	end
 	local picked = self:_decide(visit)
 	visit.browseExit = if picked then "WalkingToTree" else "WalkingOut"
 	if picked or visit.decision == "NoEligibleStock" then
@@ -557,6 +573,47 @@ function ENTRY.Browsing(self, visit, now: number)
 	end
 	visit.browsePhase = "walk"
 	self:_startRoute(visit, visit.browseStops[1].spot, now)
+end
+
+-- CM2-COCOA1 R4: false for old fakes without npcCocoaRoll, a bad plot facing or a failed roll.
+function CustomerNpcService:_cocoaDetour(visit): boolean
+	local companies = self._companies
+	if type(companies.npcCocoaRoll) ~= "function" then
+		return false
+	end
+	local facing = self:_call("plotFacing", visit.plotId)
+	if type(facing) ~= "number" then
+		return false
+	end
+	local ok, spots = companies:npcCocoaRoll(visit.companyId, visit.id, facing)
+	if not ok or type(spots) ~= "table" then
+		return false
+	end
+	local stand, face = validPoint(spots.stand), validPoint(spots.face)
+	if stand == nil or face == nil then
+		return false
+	end
+	visit.cocoaStand = stand
+	visit.cocoaFace = face
+	return true
+end
+
+function ENTRY.WalkingToCocoa(self, visit, now: number)
+	visit.cocoaStartedAt = now
+	self:_startRoute(visit, visit.cocoaStand, now)
+end
+
+-- CM2-COCOA1 R5: the cup is paid at the machine; without the machine the customer browses on.
+function ENTRY.DrinkingCocoa(self, visit, now: number)
+	local ok = self._companies:npcCocoaBuy(visit.companyId, visit.id)
+	if ok then
+		visit.cocoaPaid = true
+		self:_call("face", visit.id, visit.cocoaFace)
+		self:_call("holdCup", visit.id)
+	else
+		visit.cocoaSeconds = now - (visit.cocoaStartedAt or now)
+		self:_enter(visit, "Browsing")
+	end
 end
 
 function ENTRY.WalkingToTree(self, visit, now: number)
@@ -632,6 +689,10 @@ end
 function CustomerNpcService:_enter(visit, state: string)
 	if visit.state == "CheckingOut" and state ~= "CheckingOut" then
 		self:_call("showCheckout", visit.plotId, nil)
+	end
+	-- CM2-COCOA1 Amendment 1: one cup drop on every exit from DrinkingCocoa.
+	if visit.state == "DrinkingCocoa" and state ~= "DrinkingCocoa" then
+		self:_call("dropCup", visit.id)
 	end
 	if state == "Done" then
 		self:_finish(visit)
@@ -736,6 +797,13 @@ function STEP.Browsing(self, visit, now: number)
 	end
 end
 
+function STEP.DrinkingCocoa(self, visit, now: number) -- CM2-COCOA1
+	if timedOut(visit, now) then
+		visit.cocoaSeconds = now - (visit.cocoaStartedAt or now)
+		self:_enter(visit, Fsm.DrinkingCocoa.onTimeout)
+	end
+end
+
 function STEP.PickingUp(self, visit, now: number)
 	if timedOut(visit, now) then
 		self:_enter(visit, Fsm.PickingUp.onTimeout)
@@ -820,7 +888,10 @@ function CustomerNpcService:_step(visit, now: number)
 		end
 		-- 2. A lost avatar or an over-long visit gives up.
 		if visit.state ~= "Arriving" and visit.state ~= "Departing" then
-			if self:_position(visit) == nil or now - visit.startedAt - visit.waitedSeconds > self._maxVisitSeconds then
+			if
+				self:_position(visit) == nil
+				or now - visit.startedAt - visit.waitedSeconds - visit.cocoaSeconds > self._maxVisitSeconds
+			then
 				self:_releaseIfHeld(visit)
 				self:_enter(visit, "Departing")
 				return
@@ -888,6 +959,13 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		browseLooks = {},
 		browseExit = nil :: string?,
 		pickSpot = nil :: Point?,
+		-- CM2-COCOA1
+		cocoaRolled = false,
+		cocoaStand = nil :: Point?,
+		cocoaFace = nil :: Point?,
+		cocoaStartedAt = nil :: number?,
+		cocoaSeconds = 0,
+		cocoaPaid = false,
 	}
 end
 
@@ -930,6 +1008,19 @@ function CustomerNpcService:_rateOf(companyId: string): number
 	return math.clamp(rate, 0, 1)
 end
 
+-- CM2-COCOA1 R6: the company's arrival boost in [0, 1]; 0 if the method is missing or bad.
+function CustomerNpcService:_boostOf(companyId: string): number
+	local fn = self._companies.cocoaArrivalBoost
+	if type(fn) ~= "function" then
+		return 0
+	end
+	local ok, boost = pcall(fn, self._companies, companyId)
+	if not ok or type(boost) ~= "number" or boost ~= boost then
+		return 0
+	end
+	return math.clamp(boost, 0, 1)
+end
+
 -- Per live company with a plot: sweep orphaned reservations and claims, then (unless paused
 -- or stopped) one arrival if the budget allows. Returns the number of new visits.
 function CustomerNpcService:arrivalPass(paused: boolean?): number
@@ -945,6 +1036,11 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 	for companyId in pairs(self._arrivalCredit) do
 		if not liveIds[companyId] then
 			self._arrivalCredit[companyId] = nil
+		end
+	end
+	for companyId in pairs(self._arrivalExtra) do -- CM2-COCOA1
+		if not liveIds[companyId] then
+			self._arrivalExtra[companyId] = nil
 		end
 	end
 	for companyId in pairs(self._held) do
@@ -994,6 +1090,21 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 					end
 				end
 				self._arrivalCredit[companyId] = credit
+				-- CM2-COCOA1 R6: a separate extra credit; same room and parking checks, none while held.
+				local boost = self:_boostOf(companyId)
+				if boost > 0 then
+					local extra = math.min(1, (self._arrivalExtra[companyId] or 0) + self:_rateOf(companyId) * boost)
+					if extra >= 1 - 1e-9 and self._held[companyId] == nil and self:_hasRoom(plotId) then
+						local ok = self:_arrive(companyId, plotId, nil, nil)
+						if ok then
+							spawned += 1
+							extra -= 1
+						end
+					end
+					self._arrivalExtra[companyId] = extra
+				else
+					self._arrivalExtra[companyId] = nil
+				end
 			end
 		end
 	end
@@ -1135,6 +1246,7 @@ function CustomerNpcService:snapshot()
 			customerNumber = visit.customerNumber,
 			decision = visit.decision,
 			waited = visit.waited, -- CM2-ONB3
+			cocoaPaid = visit.cocoaPaid, -- CM2-COCOA1
 			browse = {
 				planned = #visit.browseStops,
 				looks = table.clone(visit.browseLooks),
@@ -1228,10 +1340,12 @@ function CustomerNpcService:resetForTest(companyId: string?): number
 	if companyId ~= nil then
 		self._arrivalOverrides[companyId] = nil
 		self._held[companyId] = nil
+		self._arrivalExtra[companyId] = nil -- CM2-COCOA1
 		companyIds = { companyId }
 	else
 		self._arrivalOverrides = {}
 		self._held = {}
+		self._arrivalExtra = {} -- CM2-COCOA1
 		companyIds = self._companies:liveCompanyIds()
 	end
 	for _, id in ipairs(companyIds) do

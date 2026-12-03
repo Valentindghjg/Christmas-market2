@@ -707,6 +707,10 @@ Localization.Strings = {
 		decorNameMarketLightArch = "String-Light Arch",
 		decorNameMarketCarouselHorse = "Carousel Horse",
 		decorNameMarketChristmasPyramid = "Christmas Pyramid",
+		-- CM2-COCOA1: hot chocolate vending machine
+		decorNameCocoaMachine = "Cocoa Machine",
+		cocoaOwned = "Yours!",
+		cocoaCupToast = "+$%s cocoa",
 		-- CM2-DECO3: decor crate and place mode
 		decorateTile = "Decorate",
 		decorCrateTitle = "Decor crate",
@@ -1424,6 +1428,10 @@ Localization.Strings = {
 		decorNameMarketLightArch = "Lichterbogen",
 		decorNameMarketCarouselHorse = "Karussellpferd",
 		decorNameMarketChristmasPyramid = "Weihnachtspyramide",
+		-- CM2-COCOA1: hot chocolate vending machine
+		decorNameCocoaMachine = "Kakao-Automat",
+		cocoaOwned = "Gehört dir!",
+		cocoaCupToast = "+$%s Kakao",
 		-- CM2-DECO3: decor crate and place mode
 		decorateTile = "Deko",
 		decorCrateTitle = "Deko-Kiste",

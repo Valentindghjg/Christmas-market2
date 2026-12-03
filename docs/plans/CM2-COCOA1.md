@@ -138,3 +138,24 @@ Then the smoke run plus step 96, then `runPlaytest {mode="full"}` (backlog (f)).
 
 ## Out of scope
 The DECO2d model; selling back; a second machine; a world "+$" billboard (the toast is the pop); 35c appeal; balance (CM2-28).
+
+## Amendment 1 (2026-12-03, check 1289/1290)
+1. `CustomerNpcService_Test` "every state has a positive timeout and a known exit": `expect.equal(count, 14)` → `16`.
+2. Cup on every exit: in `CustomerNpcService:_enter`, next to the CheckingOut line, add `if visit.state == "DrinkingCocoa" and state ~= "DrinkingCocoa" then self:_call("dropCup", visit.id) end`. Remove the `dropCup` from `STEP.DrinkingCocoa`: one drop per exit (timeout, give-up, max-visit, Departing). `WalkingToCocoa` holds no cup. New test `CocoaVisit_Test` "giving up while drinking drops the cup": override 0, `runUntil` `DrinkingCocoa`, `giveUpForTest` → exactly one `dropCup` call after `holdCup` and before `despawn`.
+3. Confirmed: change the schema-version asserts from 27 to 28 in BusinessState (8), DayCycle (1), DecorShop (1), Onboarding (1), SaveMigration (4) and Tutorial (2) `_Test` files, as DECO3; only the number.
+4. Accepted:
+   - private helpers;
+   - a separate normalize loop for the machine, where a dropped machine entry is not counted as "returned" (it never re-enters `decorInventory`);
+   - the `DecorPlacement_Test` id loop accepting `CocoaMachine`;
+   - the seeded fallback roll sequence, provided it is deterministic for one seed;
+   - step 96 (g) left to the playtester, since it is the DECO2d look check.
+5. DECISION_LOG text for the reviewer ("2026-12-03 — planner: CM2-COCOA1 rulings"):
+   - R1: the Cocoa Machine is the placement item `CocoaMachine` in `decorPlacements`. Its crate is the save flag `cocoaMachine` (1 when owned and not placed). It is never in `decorInventory` and is not one of the 20 decorations (CM2-35c skips it). It uses one of the 40 placement slots.
+   - R2: it is on sale only while `GameConfig.CocoaMachine.Enabled` is true and the model `Decor/CocoaMachine` exists (the DECO1 test override wins). Placeable as DECO3 R1. No Part placeholder goes live.
+   - R3: footprint 4 x 6 x 7 including the standing pad. The customer stands at centre + front·1.5; lot-frame front = (facing·sin yaw, cos yaw).
+   - R4: one server roll per visit before the tree decision (after the first-customer hold). A buyer (roll < 0.25) walks to the machine, holds a cup for 4 s, then shops as before. Odds, reviews, patience and the queue are unchanged.
+   - R5: the cup pays a flat $25 to cash and revenue once per visit id. Storm, Golden Till and Cash Rush never multiply it. Nothing is paid if the machine was picked up meanwhile. The cup is dropped on every exit from drinking.
+   - R6: while the machine is placed, each arrival pass adds rate × 0.10 to a separate extra credit capped at 1. Extra arrivals obey the existing room and parking limits; none while a car is held.
+   - R7: schema 28 adds `cocoaMachine` (false on migration). A save may have at most one machine placement, and only when owned. Load drops the rest.
+   - Price $2,500, chance 0.25, cup $25, boost 0.10: PROVISIONAL (CM2-28).
+6. Expected `lune run tools/check.luau`: `1291/1291` (1290 + 1 new test).

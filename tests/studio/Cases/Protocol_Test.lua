@@ -730,4 +730,21 @@ return function(t)
 		expect.falsy(extraOk)
 		expect.equal(extra, "UnknownEmployee")
 	end)
+
+	-- CM2-COCOA1: Cocoa.Buy takes exactly {}.
+	t.test("Cocoa.Buy payload", function()
+		expect.equal(Protocol.Actions.CocoaBuy, "Cocoa.Buy")
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "cocoa_buy_0001",
+				action = Protocol.Actions.CocoaBuy,
+				payload = payload,
+			})
+		end
+		expect.truthy(check({}))
+		local extraOk, extra = check({ x = 1 })
+		expect.falsy(extraOk)
+		expect.equal(extra, "UnexpectedField")
+	end)
 end

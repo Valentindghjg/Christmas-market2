@@ -28,10 +28,15 @@ function DecorFootprint.size(id: unknown): Size?
 			return { sizeX = entry.sizeX, sizeZ = entry.sizeZ, height = entry.height }
 		end
 	end
+	-- CM2-COCOA1: the vending machine (R1, R3).
+	local cocoa = GameConfig.CocoaMachine
+	if id == cocoa.Id then
+		return { sizeX = cocoa.sizeX, sizeZ = cocoa.sizeZ, height = cocoa.height }
+	end
 	return nil
 end
 
--- Every id with a footprint: DecorShop order, then Footprints order.
+-- Every id with a footprint: DecorShop order, then Footprints order, then the CocoaMachine.
 function DecorFootprint.ids(): { string }
 	local ids = {}
 	for _, item in ipairs(GameConfig.DecorShop.Items) do
@@ -40,6 +45,7 @@ function DecorFootprint.ids(): { string }
 	for _, entry in ipairs(GameConfig.DecorPlacement.Footprints) do
 		table.insert(ids, entry.id)
 	end
+	table.insert(ids, GameConfig.CocoaMachine.Id) -- CM2-COCOA1: last
 	return ids
 end
 

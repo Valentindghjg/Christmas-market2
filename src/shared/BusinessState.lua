@@ -1,5 +1,6 @@
 --!strict
 local AdventCalendar = require(script.Parent.AdventCalendar)
+local CocoaMachine = require(script.Parent.CocoaMachine) -- CM2-COCOA1
 local DayCycle = require(script.Parent.DayCycle)
 local DecorPlacement = require(script.Parent.DecorPlacement) -- CM2-DECO3
 local EventCalendar = require(script.Parent.EventCalendar)
@@ -19,7 +20,7 @@ local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 27 -- CM2-DECO3: decorPlacements
+BusinessState.SCHEMA_VERSION = 28 -- CM2-COCOA1: cocoaMachine
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -196,6 +197,7 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		-- Schema 26 (CM2-NET1): netHintDone until the first tree is netted.
 		onboarding = { starterGranted = false, firstDeliveryInstant = false, netHintDone = false, goalStep = 0 },
 		decorPlacements = {}, -- Schema 27 (CM2-DECO3): placed decor in the lot frame
+		cocoaMachine = false, -- Schema 28 (CM2-COCOA1): the vending machine is owned
 	}
 end
 
@@ -466,6 +468,11 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		-- Schema 27 (CM2-DECO3): decor placed from the crate on the own lot.
 		state.decorPlacements = {}
 	end
+	if state.schemaVersion == 27 then
+		state.schemaVersion = 28
+		-- Schema 28 (CM2-COCOA1): the hot chocolate vending machine is not owned yet.
+		state.cocoaMachine = false
+	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
@@ -528,6 +535,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.eventPurchases = {}
 	state.onboarding = { starterGranted = true, firstDeliveryInstant = false, netHintDone = false }
 	state.decorPlacements = {} -- CM2-DECO3
+	state.cocoaMachine = false -- CM2-COCOA1
 	GoalLadder.normalize(state)
 	return validated(state)
 end
@@ -958,6 +966,9 @@ function BusinessState.validate(state)
 		return false
 	end
 	if not DecorPlacement.isPlacements(state.decorPlacements) then -- CM2-DECO3
+		return false
+	end
+	if not CocoaMachine.isValid(state) then -- CM2-COCOA1 R7
 		return false
 	end
 	if not EventCalendar.isPurchases(state.eventPurchases) then
