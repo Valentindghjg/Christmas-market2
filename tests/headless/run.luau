@@ -94,7 +94,6 @@ local sourcePaths = {
 	AdventCalendar = "src/shared/AdventCalendar.lua",
 	ArtLibrary = "src/shared/ArtLibrary.lua",
 	ArtPalette = "src/shared/ArtPalette.lua",
-	AssetCatalog = "src/shared/AssetCatalog.lua",
 	BusinessState = "src/shared/BusinessState.lua",
 	CocoaMachine = "src/shared/CocoaMachine.lua", -- CM2-COCOA1
 	CustomerProfile = "src/shared/CustomerProfile.lua",

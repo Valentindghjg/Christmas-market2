@@ -2,7 +2,6 @@
 return function(t)
 	local Shared = game:GetService("ReplicatedStorage").Shared
 	local ArtLibrary = require(Shared.ArtLibrary)
-	local AssetCatalog = require(Shared.AssetCatalog)
 	local expect = t.expect
 
 	-- A fake instance with the members ArtLibrary reads.
@@ -23,41 +22,41 @@ return function(t)
 	local function tree(leaf)
 		local root = node("Folder")
 		local folder = node("Folder")
-		folder.children.MarketStarter = leaf
+		folder.children.SalesTent = leaf
 		root.children.Buildings = folder
 		return root
 	end
 
 	t.test("finds a nested path", function()
 		local leaf = node("Model")
-		local found, code = ArtLibrary.find(tree(leaf), "Buildings/MarketStarter")
+		local found, code = ArtLibrary.find(tree(leaf), "Buildings/SalesTent")
 		expect.equal(found, leaf)
 		expect.equal(code, nil)
 	end)
 
 	t.test("reports MissingArtAsset for a nil root or a missing leaf", function()
-		local model, code = ArtLibrary.find(nil, "Buildings/MarketStarter")
+		local model, code = ArtLibrary.find(nil, "Buildings/SalesTent")
 		expect.equal(model, nil)
 		expect.equal(code, "MissingArtAsset")
-		model, code = ArtLibrary.find(tree(node("Model")), "Buildings/MarketUpgrade1")
+		model, code = ArtLibrary.find(tree(node("Model")), "Buildings/TimberPavilion")
 		expect.equal(model, nil)
 		expect.equal(code, "MissingArtAsset")
-		model, code = ArtLibrary.find(tree(node("Model")), "Props/MarketStarter")
+		model, code = ArtLibrary.find(tree(node("Model")), "Props/SalesTent")
 		expect.equal(code, "MissingArtAsset")
 	end)
 
 	t.test("reports InvalidArtAsset for a non-Model and a Blender Model without PrimaryPart", function()
-		local model, code = ArtLibrary.find(tree(node("Folder")), "Buildings/MarketStarter")
+		local model, code = ArtLibrary.find(tree(node("Folder")), "Buildings/SalesTent")
 		expect.equal(model, nil)
 		expect.equal(code, "InvalidArtAsset")
-		model, code = ArtLibrary.find(tree(node("Model", { ArtSource = "blender" })), "Buildings/MarketStarter")
+		model, code = ArtLibrary.find(tree(node("Model", { ArtSource = "blender" })), "Buildings/SalesTent")
 		expect.equal(model, nil)
 		expect.equal(code, "InvalidArtAsset")
 		local blender = node("Model", { ArtSource = "blender" }, node("Part"))
-		expect.equal((ArtLibrary.find(tree(blender), "Buildings/MarketStarter")), blender)
-		-- Legacy CC0 models without a PrimaryPart stay accepted.
+		expect.equal((ArtLibrary.find(tree(blender), "Buildings/SalesTent")), blender)
+		-- Models without ArtSource and without a PrimaryPart stay accepted.
 		local legacy = node("Model")
-		expect.equal((ArtLibrary.find(tree(legacy), "Buildings/MarketStarter")), legacy)
+		expect.equal((ArtLibrary.find(tree(legacy), "Buildings/SalesTent")), legacy)
 	end)
 
 	t.test("rejects malformed art paths", function()
@@ -68,14 +67,6 @@ return function(t)
 			expect.equal(code, "InvalidArtPath")
 		end
 		expect.truthy(ArtLibrary.isValidPath("Trees/DouglasFir/Medium"))
-	end)
-
-	t.test("accepts every AssetCatalog category and ID as an art path", function()
-		for category, ids in pairs(AssetCatalog) do
-			for _, assetId in pairs(ids) do
-				expect.truthy(ArtLibrary.isValidPath(category .. "/" .. assetId))
-			end
-		end
 	end)
 
 	-- A fake instance with the members hasAssets and root read.
@@ -115,7 +106,7 @@ return function(t)
 
 	t.test("root prefers the ArtAssets folder with assets", function()
 		local empty = inst("Folder", "ArtAssets")
-		local full = inst("Folder", "ArtAssets", { inst("Folder", "Buildings", { inst("Model", "MarketStarter") }) })
+		local full = inst("Folder", "ArtAssets", { inst("Folder", "Buildings", { inst("Model", "SalesTent") }) })
 		local other = inst("Folder", "Other", { inst("Model", "X") })
 		expect.equal(ArtLibrary.root(container(empty, full)), full)
 		expect.equal(ArtLibrary.root(container(full, empty)), full)
@@ -143,7 +134,7 @@ return function(t)
 
 	t.test("root skips an ArtAssets folder with only empty subfolders", function()
 		local leftover, leftover2 = leftoverFolder(), leftoverFolder()
-		local real = inst("Folder", "ArtAssets", { inst("Folder", "Buildings", { inst("Model", "MarketStarter") }) })
+		local real = inst("Folder", "ArtAssets", { inst("Folder", "Buildings", { inst("Model", "SalesTent") }) })
 		expect.equal(ArtLibrary.root(container(leftover, real)), real)
 		expect.equal(ArtLibrary.root(container(real, leftover)), real)
 		expect.equal(ArtLibrary.root(container(leftover)), leftover)

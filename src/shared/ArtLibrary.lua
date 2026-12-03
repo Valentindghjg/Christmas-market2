@@ -1,6 +1,6 @@
 --!strict
 -- Lookup and cloning of art models under ReplicatedStorage.ArtAssets (CM2-AP).
--- An art path is 1-4 segments of PascalCase names, for example "Buildings/MarketStarter".
+-- An art path is 1-4 segments of PascalCase names, for example "Buildings/SalesTent".
 local ArtLibrary = {}
 
 local MAX_SEGMENTS = 4
@@ -47,7 +47,7 @@ function ArtLibrary.root(container: Instance?): Instance?
 end
 
 -- Returns the template Model, or nil and one of InvalidArtPath, MissingArtAsset,
--- InvalidArtAsset. Legacy CC0 models may lack a PrimaryPart; Blender art needs one.
+-- InvalidArtAsset. Blender art (ArtSource "blender") needs a PrimaryPart.
 function ArtLibrary.find(root: Instance?, artPath: string): (Model?, string?)
 	if not ArtLibrary.isValidPath(artPath) then
 		return nil, "InvalidArtPath"

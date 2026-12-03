@@ -1053,7 +1053,7 @@ GameConfig.Placement = {
 	},
 	-- decorative fences, lot frame (CM2-13W); none since CM2-LOTLAY (the fence runs are the front runs)
 	DecorFences = {},
-	DecorFenceRadius = 5.5, -- covers the 8.6 x 0.6 art and the 10.28 x 0.34 FenceWooden fallback from its centre at any yaw
+	DecorFenceRadius = 5.5, -- covers the 8.6 x 0.6 FenceRail8 art from its centre at any yaw
 }
 
 -- Snow emission rate for a graphics quality level (0 = Automatic counts as full; 1 to 3 is off).

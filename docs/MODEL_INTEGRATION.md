@@ -103,7 +103,7 @@ Detail: `docs/archive/MODEL_INTEGRATION_2026-11-30.md`, same heading.
 
 ## Lot sign (CM2-G15)
 - Lot sign (CM2-G15): Parts at lot (23, 23), KeepClear `Sign`; art may replace the parts but keeps `LotSign.Board` with `SignFront`, `SignBack`, `LikePrompt`.
-- Decor fences at `Placement.DecorFences`; art replacing `FenceWooden` must fit within `DecorFenceRadius` of its centre.
+- Decor fences at `Placement.DecorFences`; the art must fit within `DecorFenceRadius` of its centre.
 
 ## Map layout (CM2-10)
 - Contract for CM2-10b, CM2-10c and CM2-10W (plan `docs/archive/plans/CM2-10a.md`). World frame, y up, road along X: road x -190..190, z -16..16, top 0.35; plot centres cx -110, 0, 110 at cz -75 (plots 1-3) or +75 (4-6); lot 80 x 54, top 0.55, world z = cz + facing x depth; lot depth -27..-75 reserved for 6 expansion levels x 8 (`BackDepthPerLevel` 8 since CM2-G9a).
@@ -182,7 +182,7 @@ Detail: `docs/archive/MODEL_INTEGRATION_2026-11-30.md`, same heading.
 - `CheckoutCounter.CounterBase` and `Receiving.Bay_<i>` keep size, position and children (prompt, label) and are invisible (`Transparency` 1) when art is present; the counter art holds `Checkout1` and `CashierStand` on the config path. The night light moves to the art's `Register` part when it has one, else `CounterBase`.
 - Bundles: the `Props/TreeBundle` art in rows of three on the deck top (rise 1.0 per row, z step 1.2), at most 9; `Bundles.LotArtMode` "Art".
 - Lot fence (CM2-LOTLAY): one model per `Progression.fenceBoxes` id (`Back`, `Left`, `FrontLeft`, `FrontRight`, `Right`) with `Segment_<k>` (`FenceRail8`) and `EndPost` (`FencePost`); line at x ±40.45, z 27.45 (road side) and z -(27 + 8 x level + 0.45), base on the ground (y 0), 27 + 2 x level pieces (Back 10 rails + post, Left 7 + level, FrontLeft 4, FrontRight 4 + post, Right = level). The road side is fenced except the gate gap x ±8.15 (centred), the left side runs the full depth, the right side (bays, truck lane) stays open. The sales counter stands at (-14, 16.5) in front of the HQ (queue L toward the gate, cashier at (-14, 14)).
-- Decorative fences: none since CM2-LOTLAY (`Placement.DecorFences` is empty; the code path stays for later entries, a model `DecorFence` with one `Segment_1` and one `EndPost`, the CC0 `FenceWooden` as the fallback).
+- Decorative fences: none since CM2-LOTLAY (`Placement.DecorFences` is empty; the code path stays for later entries, a model `DecorFence` with one `Segment_1` and one `EndPost`, no fallback (missing art leaves no fence)).
 - Parked car: stands at the `Placement.CarPark` spot of its space (x `X[space]`, depth 40), outside the front fence; the `Parking_<i>` pad is 8 x 0.9 x 12 with its top at the car wheel plane (y 0.82) and its foot in the map ground. Car park (CM2-PARK, quality tier B, `ParkingArt` specs built by `ParkingWorld`, Parts only; Amendment 1: two bays each side of the gate, spaces 1/3 left at x -13.5/-22.5, 2/4 right at 13.5/22.5, pads 7 x 12, the corridor x -10..10 in front of the gate stays free): each bay is an asphalt pad with white `LineL`/`LineR` (0.3 inside its edges) and a `Stop` wheel stop 0.01 above it; `CarPark_DriveL` (16 x 13 asphalt at x -18, top 0.02 below the pads) and, from 2 spaces, `CarPark_DriveR` (x 18) reach the road edge; `CarPark_Sign` is a blue board with a Part-built "P" readable from the road; `CarPark_Lamp_1/2` have a Neon `Head` with the night light. Sign and lamps stand at `CarPark.Fixtures`, inside the inflated gate-fence obstacles and fence-side of the pads. Only the bought spaces are drawn.
 - Attributes: `StarterSalesTent.HqArtMode` / `HqArtPath`, `LotArtMode` ("Art" or "Primitive") on `CheckoutCounter`, `Bay_<i>`, `Bundles`, `DecorFence` and `LotFence`.
 
@@ -254,3 +254,7 @@ Detail: `docs/archive/MODEL_INTEGRATION_2026-11-30.md`, same heading.
 - Mesh bounds read back (Roblox x / y / z): FrostSnowflakeArch -2.80..2.80 / 0..5.50 / -0.60..0.60; FrostIceLantern -0.95..0.95 / 0..5.10 / -0.95..0.95; FrostIgloo -2.40..2.40 / 0..2.10 / -2.49..2.40 (window and fir on Roblox +x, ice blocks on -x); FrostPolarBear -1.30..1.30 / 0..2.56 / -2.45..2.22 (foot lantern on Roblox -x, -z); FrostCrystalFir -1.29..1.24 / 0..6.90 / -1.30..1.23 (gift on Roblox -x, -z).
 - Deviations from the plan values (closing gaps found in the renders): igloo window at R 1.76 tilted to the dome slope (rot rd of (cos 240, sin 240, 0.55); the upright disc at R 1.78 buried its lower edge and floated its upper edge off the dome); bear foot lantern at (0.9, -1.5) (at (1.0, -1.7) its base hung over the snow edges above the floe).
 - DECO3: placement as DECO2a. Not wired yet; the Studio look check on a lot runs in DECO3's Studio playtest.
+
+## CC0 removal (CM2-44)
+- `AssetCatalog` and every CC0 template are removed; HQ level 1 without art falls back to the Part `StarterSalesTent`.
+- `ReplicatedStorage.ArtAssets` in the place holds only Models with `ArtSource` "blender" (Rojo keeps unknown instances, so CC0 templates were deleted in Studio once).

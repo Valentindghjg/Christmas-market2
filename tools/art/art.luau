@@ -70,7 +70,7 @@ local root: string = Paths.absolute(
 local function requireArtPath(): string
 	local artPath = positional[2]
 	if artPath == nil or not Paths.isValid(artPath) then
-		die("ART_BAD_PATH: expected an art path such as Buildings/MarketStarter, got " .. tostring(artPath))
+		die("ART_BAD_PATH: expected an art path such as Buildings/SalesTent, got " .. tostring(artPath))
 	end
 	return artPath
 end

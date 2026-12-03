@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local ArtPalette = require(Shared:WaitForChild("ArtPalette"))
-local AssetCatalog = require(Shared:WaitForChild("AssetCatalog"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local LotArt = require(Shared:WaitForChild("LotArt"))
@@ -152,83 +151,6 @@ local function reportMissing(artPath: string, code: string)
 	end
 	reportedArt[artPath] = true
 	warn(string.format("[ART] %s %s", code, artPath))
-end
-
--- Levels the art's yaw to the nearest half turn of its largest part (CM2-N1 fix round 2),
--- so a Studio-only template's rotation cannot tilt the stall out of KeepClear `Stand`.
-local function levelArt(model: Model)
-	local ref: BasePart? = nil
-	local bestArea = -math.huge
-	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			local area = descendant.Size.X * descendant.Size.Z
-			if area > bestArea then
-				bestArea = area
-				ref = descendant
-			end
-		end
-	end
-	if ref == nil then
-		return
-	end
-	local right = ref.CFrame.RightVector
-	local delta = ArtLibrary.levelYaw(right.X, right.Z)
-	if math.abs(delta) > 1e-4 then
-		local c = model:GetBoundingBox().Position
-		model:PivotTo(CFrame.new(c) * CFrame.Angles(0, delta, 0) * CFrame.new(c):Inverse() * model:GetPivot())
-	end
-	if model.PrimaryPart == nil then
-		model.WorldPivot = CFrame.new(model:GetPivot().Position)
-	end
-end
-
--- Uses the approved art model when ArtAssets has it, while retaining a primitive
--- fallback for source-only and automated test environments.
-local function salesStand(parent: Instance, position: Vector3, assetId: string?): Model
-	assetId = assetId or AssetCatalog.Buildings.MarketStarter
-	local artPath = "Buildings/" .. assetId
-	local template, code = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), artPath)
-	if not template then
-		reportMissing(artPath, code or "MissingArtAsset")
-		local fallback = tent(parent, position)
-		setCollisionGroup(fallback, STRUCTURE_GROUP)
-		return fallback
-	end
-
-	local model = ArtLibrary.prepareClone(template)
-	model.Name = "StarterSalesTent"
-	model.Parent = parent
-	levelArt(model)
-	-- CM2-G9a A1/A3: art larger than KeepClear Stand minus StandFitMargin per side shrinks uniformly.
-	local stand, margin = LotFenceWorld.keepClearBox("Stand"), GameConfig.Placement.StandFitMargin
-	local sizeX, sizeZ = LotFenceWorld.worldExtents(model)
-	local maxX, maxZ = stand.maxX - stand.minX - 2 * margin, stand.maxZ - stand.minZ - 2 * margin
-	local scale = ArtLibrary.fitScale(sizeX, sizeZ, maxX, maxZ)
-	if scale < 1 then
-		model:ScaleTo(model:GetScale() * scale)
-	end
-	model:SetAttribute("FitScale", scale)
-	local box, size = model:GetBoundingBox()
-	local targetCenter = position + Vector3.new(0, size.Y / 2, 0)
-	model:PivotTo(model:GetPivot() + (targetCenter - box.Position))
-	setCollisionGroup(model, STRUCTURE_GROUP)
-	return model
-end
-
-local function cloneArt(parent: Instance, category: string, assetId: string, groundPosition: Vector3): Model?
-	local artPath = category .. "/" .. assetId
-	local template, code = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), artPath)
-	if not template then
-		reportMissing(artPath, code or "MissingArtAsset")
-		return nil
-	end
-
-	local model = ArtLibrary.prepareClone(template)
-	model.Name = assetId
-	model.Parent = parent
-	local box, size = model:GetBoundingBox()
-	model:PivotTo(model:GetPivot() + (groundPosition + Vector3.new(0, size.Y / 2, 0) - box.Position))
-	return model
 end
 
 -- A floating label. Server text is the English fallback; the client script
@@ -751,7 +673,8 @@ local function buildHQ(plot: Model, level: number): Model
 	local model = LotArtWorld.hq(plot, hq, ART_CTX)
 	if model == nil then
 		if hq == 1 then
-			model = salesStand(plot, lotPosition(plot, -8, -4, 0.6))
+			model = tent(plot, lotPosition(plot, -8, -4, 0.6))
+			setCollisionGroup(model, STRUCTURE_GROUP)
 			faceRoad(model, plotFacing(plot))
 		else
 			model = hqPrimitive(plot, hq)
@@ -863,18 +786,7 @@ function WorldService.build()
 		buildHQ(plot, 1)
 		buildCounter(plot)
 		for _, fence in GameConfig.Placement.DecorFences do
-			if LotArtWorld.decorFence(plot, fence.x, fence.z, ART_CTX) == nil then
-				local decor = Instance.new("Model")
-				decor.Name = "DecorFence"
-				decor:SetAttribute("LotArtMode", "Primitive")
-				decor.Parent = plot
-				cloneArt(
-					decor,
-					"Environment",
-					AssetCatalog.Environment.FenceWooden,
-					lotPosition(plot, fence.x, fence.z, 0.6)
-				)
-			end
+			LotArtWorld.decorFence(plot, fence.x, fence.z, ART_CTX)
 		end
 		buildReceiving(plot)
 		buildNetting(plot)
