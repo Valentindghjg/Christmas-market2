@@ -83,3 +83,11 @@ Archived 2026-12-03 (entries CM2-ONB4, CM2-ONB5, CM2-SLIM run 16, CM2-ONB7): [ar
 - Check: `CHECK PASS stylua=ok selene=ok tests=1261/1261 rojo=ok` (the tree also holds the uncommitted CM2-PEDS code); `art.luau verify` 99 integrated, 0 pending, 0 failed.
 - Studio: deferred (batch); look check in COCOA1 step 96 (g), queued in "Studio-Test ausstehend".
 - Docs: MODEL_INTEGRATION "Cocoa machine art (CM2-DECO2d)", plan COCOA1 committed, backlog status line and index row (readings, ticked by COCOA1).
+
+## 2026-12-03 CM2-PEDS Passers-by on the village sidewalks (tier M, plan `docs/plans/CM2-PEDS.md`; code `fb62ca2`)
+- 4 static template rigs built once by the server (`PassersbyTemplates`); each client clones and animates 6 walkers (3 at quality 1-3) on 9 fixed polylines (S1-S4, N1-N4, Square), speed 6, one Heartbeat, no pathfinding, no collisions, no remote, no economy effect; DECISION_LOG "CM2-PEDS rulings" records the deviation from "no server NPCs".
+- Check: `CHECK PASS stylua=ok selene=ok tests=1261/1261 rojo=ok` (reviewer rerun; 1253 + 8); ui_scan 0 (implementer).
+- Studio (playtester): smoke + step 95 `steps=14 pass=14` ("templates ok"); client at Automatic: 6 walkers, all on a sidewalk or the square; soak `steps=8 pass=8`, 03a min 59.0 / mean 59.8 FPS (RC soak 58.2), server worst 3.1 ms (gate 16).
+- Full run `steps=101`, 100 PASS, 1 FAIL: step 94 NET_ELECTRIC ("first cycle took 9.5 s"), a CM2-NET4 game bug (netting advances only every 5 s) plus a step measurement flaw, not PEDS; fix filed as CM2-NET4FIX (plan `docs/plans/CM2-NET4.md` Amendment 2), first in the pick order.
+- Studio not run: client counts at quality 2 and 10 BLOCKED (`SavedQualityLevel` not settable via the MCP) and the road screenshot BLOCKED; queued in "Studio-Test ausstehend"; phone with PC-14.
+- Docs: TEST_PLAN row + step 95, TECHNICAL_ARCHITECTURE line, DECISION_LOG R1-R3, backlog PEDS ticked, CM2-NET4FIX filed, queue and index updated.
