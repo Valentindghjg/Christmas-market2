@@ -87,3 +87,9 @@ Archived 2026-12-03 (entries CM2-G9c Amendment 2 and G18 Amendment 1, CM2-STAFF2
 - Studio (playtester, Studio 3818a02b, after PC-33 upload `1c78561`): `runPlaytest smoke only 99` steps=14 pass=14 fail=0 PASS (HQ 1 refused with 4 pricing entries, HQ 2 order $90 with 8 entries, placed as art); step 64 TREE_ART PASS (26 art kinds, fallback ok; the `MissingArtAsset Trees/FrostcrownFir/Small` console line is intended, step 64 (e)). Supplier tab: HQ 1 4 cards, HQ 2 8 cards, probe 0 clipped of 180, screenshot ScreenCapture_G9dA_Supplier_HQ2.
 - Observation, no task: the first supplier-tab read 1.5 s after opening at HQ 2 showed 4 cards (stale render); a reopen after 3 s showed 8.
 - Not run: Land tab HQ 2 line and placement title "Placing White Pine" (moved to the RC10 live checks). Ticked G9d-a (27b); PC-33 erledigt; G9d-c now ready; index row removed.
+
+## 2026-12-03 CM2-GOALPOP Goal card pops once per new goal, "!" on the Quests tile (tier M, plan `docs/plans/CM2-GOALPOP.md` + Amendment; lane 2 worktree; code in the commit titled "(CM2-GOALPOP)")
+- New pure `GoalPop` (banner keys, 6 s timer, seen set), `UiKit.railAlert` badge, `QuestPanel` goal keys and `questbadge` hook, `UiController` card slide, timer and toast gate; decisions R1-R6 in DECISION_LOG. No save, remote or server diff.
+- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1406/1406 rojo=ok`; `ui_scan` 0 hits.
+- Studio: deferred (batch), queued in "Studio-Test ausstehend" (plan steps 1-5 incl. the amendment's `pop.key` check, 20x open/close one `AlertBadge`, badge corner; phone in RC10 check (8)).
+- Own decision of the implementer (behavioural, accepted by the planner's amendment): `ladderGoal` is set before `questPanel.render` in `refreshSummary`. Private names: placeAlert, key, sticky, isBadge.
