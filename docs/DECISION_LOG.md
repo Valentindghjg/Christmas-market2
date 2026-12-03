@@ -378,3 +378,9 @@ Rulings of `docs/plans/CM2-GOALPOP.md` (goal banner only when a goal is new; "!"
 - R5: a save switch (`ActiveSaveId`) resets the banner's shown keys and the seen set. Seen state is per session, not saved.
 - R6: a visible centre toast hides the card.
 - 6 s, badge 24 px: PROVISIONAL.
+
+## 2026-12-03 — implementer: CM2-G9d-c rulings (plan docs/plans/CM2-G9d-c.md, E1-E4)
+- E1: `SpeciesOrder` after ConcolorFir: SerbianSpruce, NordmannFir, KoreanFir, SpanishFir (HQ 3); GoldenSpruce, BlueIceCypress, WeepingBlueAtlasCedar, GiantNobleFir (HQ 4).
+- E2: wholesale S/M/L, rarity (typical M = 5 x M; PROVISIONAL): SerbianSpruce Common 45/60/88 (300); NordmannFir Uncommon 48/64/93 (320); KoreanFir Uncommon 51/68/99 (340); SpanishFir Rare 57/76/111 (380); HQ 4 (C2b): GoldenSpruce 66/88/128 (440), BlueIceCypress 72/96/140 (480), WeepingBlueAtlasCedar 78/104/152 (520), GiantNobleFir 87/116/169 (580).
+- E3: `SpeciesShortNames` (placement title, 13 chars max): SerbianSpruce "Serb. Spruce", BlueIceCypress "Ice Cypress", WeepingBlueAtlasCedar "Atlas Cedar", GiantNobleFir "Giant Noble".
+- E4: a level ships whole: its 4 config entries land on `main` only with its 12 models uploaded and on `main`; HQ 4 never ships partial. C2a (HQ 3) is in this commit; C2b (HQ 4) follows with its models.

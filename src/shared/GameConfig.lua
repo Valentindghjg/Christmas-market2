@@ -475,7 +475,7 @@ GameConfig.Pricing = {
 }
 
 -- OBSERVED supplier row order, which is also the unlock order of the starter species
--- (docs/REFERENCE_GAME_LIVE_TEST.md §4.1): starters, then the HQ 2 species.
+-- (docs/REFERENCE_GAME_LIVE_TEST.md §4.1): starters, then the HQ 2, 3 and 4 species.
 -- Every key of GameConfig.Trees appears here once.
 GameConfig.SpeciesOrder = {
 	"DouglasFir",
@@ -486,6 +486,10 @@ GameConfig.SpeciesOrder = {
 	"NorwaySpruce",
 	"EasternWhitePine",
 	"ConcolorFir",
+	"SerbianSpruce",
+	"NordmannFir",
+	"KoreanFir",
+	"SpanishFir",
 }
 
 GameConfig.Trees = {
@@ -549,10 +553,39 @@ GameConfig.Trees = {
 		evidence = GameConfig.Evidence.Provisional,
 		wholesale = { Small = 42, Medium = 56, Large = 81 },
 	},
+	-- CM2-G9d-c: names and order OBSERVED (REFERENCE_GAME_LIVE_TEST §4.1 HQ 3); wholesale PROVISIONAL
+	SerbianSpruce = {
+		displayName = "Serbian Spruce",
+		rarity = "Common",
+		requiredHqLevel = 3,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 45, Medium = 60, Large = 88 },
+	},
+	NordmannFir = {
+		displayName = "Nordmann Fir",
+		rarity = "Uncommon",
+		requiredHqLevel = 3,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 48, Medium = 64, Large = 93 },
+	},
+	KoreanFir = {
+		displayName = "Korean Fir",
+		rarity = "Uncommon",
+		requiredHqLevel = 3,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 51, Medium = 68, Large = 99 },
+	},
+	SpanishFir = {
+		displayName = "Spanish Fir",
+		rarity = "Rare",
+		requiredHqLevel = 3,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 57, Medium = 76, Large = 111 },
+	},
 }
 
 -- CM2-G9d D10: placement bar title, fits the 264 px plaque
-GameConfig.SpeciesShortNames = { EasternWhitePine = "White Pine" }
+GameConfig.SpeciesShortNames = { EasternWhitePine = "White Pine", SerbianSpruce = "Serb. Spruce" }
 
 function GameConfig.isValidSize(size: unknown): boolean
 	return type(size) == "string" and validSizes[size] == true

@@ -463,7 +463,7 @@ return function(t)
 		expect.equal(two.active, true)
 		local three = newSpecies(3) :: any
 		expect.truthy(three)
-		expect.equal(three.active, false)
+		expect.equal(three.active, true)
 		local four = newSpecies(4) :: any
 		expect.truthy(four)
 		expect.equal(four.active, false)

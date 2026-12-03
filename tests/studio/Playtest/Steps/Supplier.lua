@@ -257,6 +257,12 @@ return function(ctx: any)
 				check(GameConfig.speciesUnlocked(line.speciesId, 2), "recommended locked " .. tostring(line.speciesId))
 			end
 
+			-- (3b) CM2-G9d-c: HQ 3 lists 12 species (the pricing table), then HQ 2 again for step (4).
+			call("setProgression", { hqLevel = 3 })
+			local atThree = actOk(S.userId, "Company.GetSummary", {})
+			check(#atThree.pricing.species == 12, "pricing at HQ 3 lists " .. #atThree.pricing.species)
+			call("setProgression", { hqLevel = 2 })
+
 			-- (4) the same order is placed at the server price and lands in a bay.
 			local placed = act(S.userId, "Supplier.PlaceOrder", { lines = balsamLines() })
 			check(type(placed) == "table" and placed.ok == true, "BalsamFir at HQ 2: " .. codeOf(placed))
