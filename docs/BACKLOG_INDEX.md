@@ -8,7 +8,7 @@ Updated: 2026-12-03 (planner: owner ~22:30 (DECISION_LOG "a bus with passengers,
 | 1 | CM2-TRAFFIC | L | ready | — (owner OK 2026-12-03 ~22:15); freeze: not green by Sat 2026-12-05 12:00 CET → `Traffic.Enabled = false`, rest `later` | — | 37c Customer cars on the village road (RC10, before CM2-50; plan Amendment 2: switch, step 101 budget gate, phone frame time in RC10 check (8)) |
 | 2 | CM2-BUSART | MODEL | pc | model committed 2026-12-03; waits for the owner upload batch with VIPCARART, then step 8 (`.rbxm`, `upload` block) | batch upload (PC entry by planner) | Village bus model (`Vehicles/VillageBus`, 14 x 4.6) |
 | 3 | CM2-BUS | L | deps | TRAFFIC green, BUSART; not started after Fri 2026-12-04 18:00 CET (then `later`, VIP next); freeze: not green by Sat 2026-12-05 12:00 CET → `Traffic.Bus.Enabled = false` | — | Bus on the village road, passengers walk in as customers (step 103) |
-| 4 | CM2-VIPCARART | MODEL | ready | — (art lane; same upload batch as BUSART) | — | VIP sports car model (`Vehicles/VipSportsCar`, within 9 x 5) |
+| 4 | CM2-VIPCARART | MODEL | pc | model committed 2026-12-03; waits for the owner upload batch with BUSART, then step 8 (`.rbxm`, `upload` block) | batch upload (PC entry by planner) | VIP sports car model (`Vehicles/VipSportsCar`, within 9 x 5) |
 | 5 | CM2-VIPLOOK | MODEL | ready | — (art lane; Parts in code, no upload) | — | Rich VIP guest look (`NpcLook.vip()`) |
 | 6 | CM2-VIP | L | deps | TRAFFIC (same files), VIPCARART, VIPLOOK; freeze: not green by Sat 2026-12-05 12:00 CET → `VipGuest.Enabled = false`; hidden while the product ID is 0 | PC-39 | VIP guest: 5 Robux, buys one tree at 10x (plan `docs/plans/CM2-VIP.md`, step 102) |
 | 7 | CM2-50 | S | deps | all before | — | 31 Final integration and regression |
