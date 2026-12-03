@@ -14,7 +14,14 @@ return function(t)
 	local DEC_6 = 1796515200 -- 2026-12-06 00:00 UTC
 	local DEC_6_NOON = 1796558400 -- 2026-12-06 12:00 UTC
 	local DEC_13 = 1797120000 -- 2026-12-13 00:00 UTC
+	local DEC_16_NOON = 1797422400 -- 2026-12-16 12:00 UTC
+	local DEC_20 = 1797724800 -- 2026-12-20 00:00 UTC
+	local DEC_23_NOON = 1798027200 -- 2026-12-23 12:00 UTC
+	local DEC_27 = 1798329600 -- 2026-12-27 00:00 UTC
 	local FROST_IDS = { "FrostSnowflakeArch", "FrostIceLantern", "FrostIgloo", "FrostPolarBear", "FrostCrystalFir" }
+	local FAIR_IDS =
+		{ "MarketGiftPile", "MarketSnowyBench", "MarketFirewoodStack", "MarketSkateSign", "MarketSantaMailbox" }
+	local EVE_IDS = { "MarketLanternRow", "MarketLightArch", "MarketCarouselHorse", "MarketChristmasPyramid" }
 
 	local function isInteger(value: unknown): boolean
 		return type(value) == "number" and value == math.floor(value)
@@ -56,6 +63,14 @@ return function(t)
 		expect.equal(advent2.id, "Advent2")
 		expect.equal(advent2.startsAt, AdventCalendar.utcTime(2026, 12, 6, 0))
 		expect.equal(advent2.endsAt, AdventCalendar.utcTime(2026, 12, 13, 0))
+		local advent3 = EventConfig.Events[3]
+		expect.equal(advent3.id, "Advent3")
+		expect.equal(advent3.startsAt, AdventCalendar.utcTime(2026, 12, 13, 0))
+		expect.equal(advent3.endsAt, AdventCalendar.utcTime(2026, 12, 20, 0))
+		local advent4 = EventConfig.Events[4]
+		expect.equal(advent4.id, "Advent4")
+		expect.equal(advent4.startsAt, AdventCalendar.utcTime(2026, 12, 20, 0))
+		expect.equal(advent4.endsAt, AdventCalendar.utcTime(2026, 12, 27, 0))
 		expect.falsy(EventConfig.isDecorItem("AdventWreath"))
 		expect.falsy(EventConfig.isDecorItem(5))
 	end)
@@ -72,7 +87,7 @@ return function(t)
 		expect.equal(open.id, "Advent1")
 		expect.equal(open.titleKey, "eventTitleAdvent1")
 		expect.equal(open.endsIn, 561600)
-		local outside = EventCalendar.view(EventConfig.Events[2].endsAt)
+		local outside = EventCalendar.view(EventConfig.Events[4].endsAt)
 		expect.equal(outside.id, "")
 		expect.equal(outside.titleKey, "")
 		expect.equal(outside.endsIn, 0)
@@ -86,7 +101,7 @@ return function(t)
 		expect.equal((EventCalendar.active(DEC_6 - 1) :: EventConfig.Event).id, "Advent1")
 		expect.equal((EventCalendar.active(DEC_6) :: EventConfig.Event).id, "Advent2")
 		expect.equal((EventCalendar.active(DEC_13 - 1) :: EventConfig.Event).id, "Advent2")
-		expect.equal(EventCalendar.active(DEC_13), nil)
+		expect.equal((EventCalendar.active(DEC_13) :: EventConfig.Event).id, "Advent3")
 		local open = EventCalendar.view(DEC_6_NOON)
 		expect.equal(open.id, "Advent2")
 		expect.equal(open.titleKey, "eventTitleAdvent2")
@@ -108,6 +123,55 @@ return function(t)
 		expect.truthy(AdventCalendar.isDecorInventory({ FrostIgloo = 3, CandleArch = 3 }))
 		expect.truthy(EventCalendar.isPurchases({ Advent1 = { CandlelightPack = 1 }, Advent2 = { FrostPack = 1 } }))
 		for _, key in ipairs({ "eventTitleAdvent2", "eventItemFrostPack", "eventDescFrostPack" }) do
+			expect.truthy(Localization.get("en", key) ~= key)
+		end
+	end)
+
+	t.test("opens the 3rd and 4th Advent on their dates", function()
+		local advent3 = EventConfig.Events[3]
+		local advent4 = EventConfig.Events[4]
+		expect.equal((EventCalendar.active(DEC_13 - 1) :: EventConfig.Event).id, "Advent2")
+		expect.equal((EventCalendar.active(DEC_13) :: EventConfig.Event).id, "Advent3")
+		expect.equal((EventCalendar.active(DEC_20 - 1) :: EventConfig.Event).id, "Advent3")
+		expect.equal((EventCalendar.active(DEC_20) :: EventConfig.Event).id, "Advent4")
+		expect.equal((EventCalendar.active(DEC_27 - 1) :: EventConfig.Event).id, "Advent4")
+		expect.equal(EventCalendar.active(DEC_27), nil)
+		local fair = EventCalendar.view(DEC_16_NOON)
+		expect.equal(fair.id, "Advent3")
+		expect.equal(fair.titleKey, "eventTitleAdvent3")
+		expect.equal(fair.endsIn, 302400)
+		local eve = EventCalendar.view(DEC_23_NOON)
+		expect.equal(eve.id, "Advent4")
+		expect.equal(eve.titleKey, "eventTitleAdvent4")
+		expect.equal(eve.endsIn, 302400)
+		local function expectPack(event: EventConfig.Event, key: string, price: number, ids: { string }, count: number)
+			local pack = EventCalendar.item(event, key)
+			expect.equal(pack, event.items[1])
+			local item = pack :: EventConfig.Item
+			expect.equal(item.price, price)
+			expect.equal(item.limit, 1)
+			expect.equal(#item.decor, #ids)
+			for index, id in ipairs(ids) do
+				expect.equal(item.decor[index].id, id)
+				expect.equal(item.decor[index].count, count)
+				expect.truthy(EventConfig.isDecorItem(id))
+				expect.truthy(Localization.get("en", "decorName" .. id) ~= "decorName" .. id)
+			end
+		end
+		expectPack(advent3, "FairPack", 5000, FAIR_IDS, 3)
+		expectPack(advent4, "ChristmasEvePack", 8500, EVE_IDS, 1)
+		expect.equal(EventCalendar.item(advent3, "FrostPack"), nil)
+		expect.equal(#advent3.robuxItems, 0)
+		expect.equal(#advent4.robuxItems, 0)
+		expect.truthy(EventCalendar.isPurchases({ Advent3 = { FairPack = 1 }, Advent4 = { ChristmasEvePack = 1 } }))
+		for _, key in ipairs({
+			"eventTitleAdvent3",
+			"eventItemFairPack",
+			"eventDescFairPack",
+			"eventTitleAdvent4",
+			"eventItemChristmasEvePack",
+			"eventDescChristmasEvePack",
+		}) do
 			expect.truthy(Localization.get("en", key) ~= key)
 		end
 	end)

@@ -63,6 +63,47 @@ EventConfig.Events = { -- sorted by startsAt, never overlapping
 		},
 		robuxItems = {}, -- planner ruling R3 (CM2-45b)
 	},
+	{
+		id = "Advent3",
+		startsAt = 1797120000, -- 2026-12-13 00:00 UTC (OWNER DECIDED: 3rd Advent Sunday)
+		endsAt = 1797724800, -- 2026-12-20 00:00 UTC (PROVISIONAL)
+		titleKey = "eventTitleAdvent3",
+		items = {
+			{
+				key = "FairPack",
+				price = 5000, -- PROVISIONAL (CM2-45c R2: about half the decor-shop value)
+				limit = 1, -- PROVISIONAL limit
+				decor = { -- DECO1 market ids, no new decor (CM2-45c R1)
+					{ id = "MarketGiftPile", count = 3 },
+					{ id = "MarketSnowyBench", count = 3 },
+					{ id = "MarketFirewoodStack", count = 3 },
+					{ id = "MarketSkateSign", count = 3 },
+					{ id = "MarketSantaMailbox", count = 3 },
+				},
+			},
+		},
+		robuxItems = {}, -- planner ruling R4 (CM2-45c)
+	},
+	{
+		id = "Advent4",
+		startsAt = 1797724800, -- 2026-12-20 00:00 UTC (OWNER DECIDED: 4th Advent Sunday)
+		endsAt = 1798329600, -- 2026-12-27 00:00 UTC (PROVISIONAL)
+		titleKey = "eventTitleAdvent4",
+		items = {
+			{
+				key = "ChristmasEvePack",
+				price = 8500, -- PROVISIONAL (CM2-45c R2)
+				limit = 1, -- PROVISIONAL limit
+				decor = { -- DECO1 premium market ids, 4 x 1 (CM2-45c R1, R3)
+					{ id = "MarketLanternRow", count = 1 },
+					{ id = "MarketLightArch", count = 1 },
+					{ id = "MarketCarouselHorse", count = 1 },
+					{ id = "MarketChristmasPyramid", count = 1 },
+				},
+			},
+		},
+		robuxItems = {}, -- planner ruling R4 (CM2-45c)
+	},
 } :: { Event }
 
 -- Every event's decor ids, built once at load.

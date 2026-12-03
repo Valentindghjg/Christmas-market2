@@ -18,10 +18,15 @@ return function(t)
 	local NOV_1 = AdventCalendar.utcTime(2026, 11, 1, 0)
 	local NOV_29_NOON = 1795953600 -- 2026-11-29 12:00 UTC
 	local DEC_6_NOON = 1796558400 -- 2026-12-06 12:00 UTC
-	local DEC_13 = 1797120000 -- 2026-12-13 00:00 UTC
+	local DEC_16_NOON = 1797422400 -- 2026-12-16 12:00 UTC
+	local DEC_23_NOON = 1798027200 -- 2026-12-23 12:00 UTC
+	local DEC_27 = 1798329600 -- 2026-12-27 00:00 UTC
 	local ADVENT1 = EventConfig.Events[1]
 	local DECOR_IDS = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
 	local FROST_IDS = { "FrostSnowflakeArch", "FrostIceLantern", "FrostIgloo", "FrostPolarBear", "FrostCrystalFir" }
+	local FAIR_IDS =
+		{ "MarketGiftPile", "MarketSnowyBench", "MarketFirewoodStack", "MarketSkateSign", "MarketSantaMailbox" }
+	local EVE_IDS = { "MarketLanternRow", "MarketLightArch", "MarketCarouselHorse", "MarketChristmasPyramid" }
 
 	local function deepCopy(value: any): any
 		if type(value) ~= "table" then
@@ -172,7 +177,7 @@ return function(t)
 	t.test("keeps the items after the event and a reload", function()
 		local service, state, clock = setup(NOV_29_NOON, 5000)
 		expect.truthy(buy(service, 42, pack()).ok)
-		clock.now = DEC_13
+		clock.now = DEC_27
 		expectDecor(state, 3)
 		expect.equal(state.eventPurchases.Advent1.CandlelightPack, 1)
 		expect.equal(summaryEvent(service), nil)
@@ -219,9 +224,67 @@ return function(t)
 		expectDecor(reloaded, 3)
 		expect.equal(reloaded.eventPurchases.Advent2.FrostPack, 1)
 		expect.equal(reloaded.eventPurchases.Advent1.CandlelightPack, 1)
-		clock.now = DEC_13
+		clock.now = DEC_27
 		expect.equal(summaryEvent(service), nil)
 		expect.equal(buy(service, 42, frost).errorCode, "EventClosed")
+	end)
+
+	local function expectIds(state, ids: { string }, count: number)
+		for _, id in ipairs(ids) do
+			expect.equal(state.decorInventory[id], count)
+		end
+	end
+
+	t.test("sells the 3rd and 4th Advent packs", function()
+		local service, state, clock = setup(DEC_16_NOON, 20000)
+		local fairEvent = summaryEvent(service)
+		expect.equal(fairEvent.id, "Advent3")
+		expect.equal(fairEvent.endsIn, 302400)
+		expect.equal(#fairEvent.items, 1)
+		local fairRow = fairEvent.items[1]
+		expect.equal(fairRow.key, "FairPack")
+		expect.equal(fairRow.kind, "Cash")
+		expect.equal(fairRow.price, 5000)
+		expect.equal(fairRow.limit, 1)
+		expect.equal(fairRow.bought, 0)
+		expect.equal(buy(service, 42, { eventId = "Advent2", itemKey = "FrostPack" }).errorCode, "EventClosed")
+		local fair = { eventId = "Advent3", itemKey = "FairPack" }
+		local response = buy(service, 42, fair)
+		expect.truthy(response.ok)
+		expect.equal(state.cash, 15000)
+		expect.equal(response.data.decor.MarketGiftPile, 3)
+		expectIds(state, FAIR_IDS, 3)
+		expect.equal(state.eventPurchases.Advent3.FairPack, 1)
+		expect.equal(buy(service, 42, fair).errorCode, "PurchaseLimit")
+		expect.equal(state.cash, 15000)
+		clock.now = DEC_23_NOON
+		local eveEvent = summaryEvent(service)
+		expect.equal(eveEvent.id, "Advent4")
+		expect.equal(eveEvent.endsIn, 302400)
+		expect.equal(#eveEvent.items, 1)
+		local eveRow = eveEvent.items[1]
+		expect.equal(eveRow.key, "ChristmasEvePack")
+		expect.equal(eveRow.kind, "Cash")
+		expect.equal(eveRow.price, 8500)
+		expect.equal(eveRow.limit, 1)
+		expect.equal(eveRow.bought, 0)
+		expect.equal(buy(service, 42, fair).errorCode, "EventClosed")
+		local eve = { eventId = "Advent4", itemKey = "ChristmasEvePack" }
+		expect.truthy(buy(service, 42, eve).ok)
+		expect.equal(state.cash, 6500)
+		expectIds(state, EVE_IDS, 1)
+		expectIds(state, FAIR_IDS, 3)
+		expect.truthy(service:unloadCompany(COMPANY))
+		local reloaded = service:loadCompany(COMPANY, 42)
+		expect.truthy(reloaded)
+		expect.equal(reloaded.cash, 6500)
+		expectIds(reloaded, FAIR_IDS, 3)
+		expectIds(reloaded, EVE_IDS, 1)
+		expect.equal(reloaded.eventPurchases.Advent3.FairPack, 1)
+		expect.equal(reloaded.eventPurchases.Advent4.ChristmasEvePack, 1)
+		clock.now = DEC_27
+		expect.equal(summaryEvent(service), nil)
+		expect.equal(buy(service, 42, eve).errorCode, "EventClosed")
 	end)
 
 	t.test("summarizes the event for the client", function()
