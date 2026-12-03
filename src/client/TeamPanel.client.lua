@@ -5,6 +5,7 @@
 -- every permission and owns every result.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -116,6 +117,13 @@ leaveTeam.AnchorPoint = Vector2.new(0, 1)
 leaveTeam.Position = UDim2.fromScale(0, 1)
 leaveTeam.Size = UDim2.new(0.5, -4, 0, BUTTON_HEIGHT)
 leaveTeam.Visible = false
+
+-- CM2-INVITE: opens the Roblox invite dialog; no grant, no remote. Hidden until the check passes.
+local inviteButton = textButton(footer, "InviteFriends", localized("teamInviteFriends"), PRIMARY)
+inviteButton.AnchorPoint = Vector2.new(0, 1)
+inviteButton.Position = UDim2.new(0, 0, 1, -(2 * (BUTTON_HEIGHT + 8)))
+inviteButton.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
+inviteButton.Visible = false
 
 local closeButton = textButton(footer, "Close", localized("teamClose"), SAND)
 closeButton.AnchorPoint = Vector2.new(1, 1)
@@ -290,6 +298,11 @@ end
 
 -- Open and close ----------------------------------------------------------------------------
 
+local function refreshInvite()
+	local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
+	inviteButton.Visible = ok and can == true
+end
+
 local close: () -> ()
 
 local function open()
@@ -299,6 +312,7 @@ local function open()
 	removeArmed = nil
 	leaveArmed = false
 	fetchTeam()
+	task.spawn(refreshInvite)
 end
 
 close = function()
@@ -333,6 +347,10 @@ UiKit.onActivated(leaveTeam, function()
 end)
 
 UiKit.onActivated(closeButton, close)
+
+UiKit.onActivated(inviteButton, function()
+	pcall(SocialService.PromptGameInvite, SocialService, player)
+end)
 UiKit.onActivated(teamButton, function()
 	if panel.Visible then
 		close()

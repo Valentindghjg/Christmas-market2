@@ -133,6 +133,7 @@ Localization.Strings = {
 		teamOffline = "Offline",
 		teamUnknownPlayer = "A player",
 		teamClose = "Close",
+		teamInviteFriends = "Invite friends",
 		hudSharedSaveStatus = "Shared lot from %s · Plot %s",
 		hudSharedSaveStatusUnknown = "Shared lot · Plot %s",
 		-- One server per save and the teammate finder (CM2-S3).
@@ -956,6 +957,7 @@ Localization.Strings = {
 		teamOffline = "Offline",
 		teamUnknownPlayer = "Ein Spieler",
 		teamClose = "Schließen",
+		teamInviteFriends = "Freunde einladen",
 		hudSharedSaveStatus = "Geteiltes Grundstück von %s · Grundstück %s",
 		hudSharedSaveStatusUnknown = "Geteiltes Grundstück · Grundstück %s",
 		-- Ein Server pro Spielstand und die Teamsuche (CM2-S3).
