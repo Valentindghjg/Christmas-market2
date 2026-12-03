@@ -81,3 +81,13 @@ Archived 2026-12-03 (entry CM2-SHOPART6 and CM2-PCSETICONS owner upload committe
 - CM2-ARTPP Studio proof: BlueIceCypress, GoldenSpruce and GiantNobleFir synced with PrimaryPart nil and still loaded via ArtRoot.
 - CM2-SPAWNPOP Studio PASS: Quests auto-open 5.07-5.18 s, Welcome back visible 9.58 s, first offer 15.28 s (StudioIntervalSeconds 10); ticked. Tutorial hint on a new save BLOCKED (no new-save hook in StudioTestService): added to the CM2-RC10 live checks (8). Console noise: `[ART] MissingArtAsset Trees/FrostcrownFir/Small` (specials exist only as Large; harmless fallback).
 - Queue "Studio-Test ausstehend": C2b and SPAWNPOP entries removed, one residual entry added; index rows removed, rows renumbered 1..35.
+
+## 2026-12-03 CM2-FIRSMALL reviewed (tier S with plan `docs/plans/CM2-FIRSMALL.md`; implementer commit de70b95, cherry-picked as 6ab44cc; reviewer, main)
+- Plan decision: no Small model and no upload. The console line came from playtest step 64 (e), which asks for `Trees/FrostcrownFir/Small` on purpose; the step now probes the reserved species `FallbackProbe` (`Trees/FallbackProbe/Small`), plus one sentence in `docs/MODEL_INTEGRATION.md`. Diff matches the plan (2 files, no game code); grep for `FrostcrownFir/Small` in `src`, `tests` and MODEL_INTEGRATION: no match. No own decisions.
+- Check: `CHECK PASS stylua=ok selene=ok tests=1459/1459 rojo=ok` (count unchanged, as the plan says).
+- Studio: deferred (batch): queued "Studio-Test ausstehend" (step 64 alone, expect one `[ART] MissingArtAsset Trees/FallbackProbe/Small` and no FrostcrownFir/Small line). CM2-FIRSMALL stays open until then; option B (4 special-tree models) filed as CM2-FIRSMALL-B (`later`).
+
+## 2026-12-03 CM2-50 full Studio regression on 17c40bf (playtesters; run record, CM2-50 not ticked)
+- `SUMMARY mode=full steps=108 pass=107 fail=1 skip=0 seconds=2065`; `FAIL 97 APPEAL_STATS | soldToday 1, expected 147`. Re-run of only step 97: PASS 14/14 (`appeal 48.10 after 35 s, sold today 15, kept across rejoin`), so it depends on state left by earlier steps. Unit tests in Studio 1446/1446.
+- Console: step 62 `DataStoreService: AccessForbidden ... UpdateAsync ... ChristmasMarket2_CompanyState_v1` (Studio API access), DataStore queue warnings x3, the expected test-case error lines, `[ART] MissingArtAsset Trees/FrostcrownFir/Small` (removed by CM2-FIRSMALL once step 64 re-runs). 9 HQ 4 ArtAssets models had PrimaryPart nil and still loaded (CM2-ARTPP).
+- CM2-50 stays open (acceptance is a full PASS on the release commit; CM2-RC10 repeats it at the freeze): status "full run 107/108 on 17c40bf (2026-12-03), step 97 under diagnosis (CM2-97FIX), repeat at the freeze". CM2-97FIX filed before CM2-50 (index row 1).
