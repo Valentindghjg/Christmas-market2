@@ -1086,6 +1086,27 @@ return function(t)
 		expect.equal(state.supplier.stock["BalsamFir:Medium"], stock - 1)
 	end)
 
+	-- CM2-G9d-c: the HQ 3 species are refused at HQ 2 and orderable at HQ 3.
+	t.test("HQ 3 species gated", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 1000
+		state.progression.hqLevel = 2
+		local stock = state.supplier.stock["SerbianSpruce:Medium"]
+		local revision = state.revision
+		local lines = { { speciesId = "SerbianSpruce", sizeId = "Medium", quantity = 1 } }
+		local ok, code = BusinessState.placeCart(state, "hq3_0001", lines, 100)
+		expect.falsy(ok)
+		expect.equal(code, "SpeciesLocked")
+		expect.equal(state.cash, 1000)
+		expect.equal(state.supplier.stock["SerbianSpruce:Medium"], stock)
+		expect.equal(state.revision, revision)
+		state.progression.hqLevel = 3
+		local placed = BusinessState.placeCart(state, "hq3_0002", lines, 100)
+		expect.truthy(placed)
+		expect.equal(state.cash, 1000 - 60)
+		expect.equal(state.supplier.stock["SerbianSpruce:Medium"], stock - 1)
+	end)
+
 	-- CM2-G9d D8: no schema bump; prices and supplier stock of new species are backfilled on load.
 	t.test("load backfills new species", function()
 		local state = BusinessState.new("personal:42", 42)

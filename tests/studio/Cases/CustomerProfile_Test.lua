@@ -89,4 +89,15 @@ return function(t)
 		expect.equal(CustomerProfile.create(5, 2).preferredSpeciesId, "BalsamFir")
 		expect.equal(CustomerProfile.create(8, 2).preferredSpeciesId, "ConcolorFir")
 	end)
+
+	-- CM2-G9d-c: HQ 3 appends its species; HQ 2 profiles stay unchanged.
+	t.test("HQ 3 widens the cycle", function()
+		expect.equal(CustomerProfile.create(9, 3).preferredSpeciesId, "SerbianSpruce")
+		expect.equal(CustomerProfile.create(12, 3).preferredSpeciesId, "SpanishFir")
+		for n = 1, 8 do
+			local two = CustomerProfile.create(n, 2)
+			local three = CustomerProfile.create(n, 3)
+			expect.equal(two.preferredSpeciesId, three.preferredSpeciesId)
+		end
+	end)
 end

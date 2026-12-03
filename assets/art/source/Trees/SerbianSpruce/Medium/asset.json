@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/SerbianSpruce/Medium",
+	"displayName": "Serbian Spruce Medium",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1000,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "132350732765939",
+		"sourceSha256": "8b7050acb20b7faec315dd53eb3e085de734175ab03d80084a883b7a04ea343d",
+		"uploadedAt": "2026-12-03T14:40:29Z"
+	}
+}

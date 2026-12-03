@@ -81,6 +81,16 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	NeedleLushPineShade = { rgb = { 46, 96, 60 }, material = "SmoothPlastic" },
 	NeedleLushConcolor = { rgb = { 120, 160, 150 }, material = "SmoothPlastic" },
 	NeedleLushConcolorShade = { rgb = { 84, 122, 116 }, material = "SmoothPlastic" },
+	-- CM2-G9d-c: HQ 3/4 sale species, each with its Shade core; ConeViolet for the Korean Fir cones
+	NeedleLushSerbian = { rgb = { 36, 104, 74 }, material = "SmoothPlastic" },
+	NeedleLushSerbianShade = { rgb = { 22, 72, 52 }, material = "SmoothPlastic" },
+	NeedleLushNordmann = { rgb = { 22, 108, 60 }, material = "SmoothPlastic" },
+	NeedleLushNordmannShade = { rgb = { 12, 74, 40 }, material = "SmoothPlastic" },
+	NeedleLushKorean = { rgb = { 44, 112, 80 }, material = "SmoothPlastic" },
+	NeedleLushKoreanShade = { rgb = { 28, 80, 58 }, material = "SmoothPlastic" },
+	NeedleLushPinsapo = { rgb = { 74, 124, 116 }, material = "SmoothPlastic" },
+	NeedleLushPinsapoShade = { rgb = { 48, 90, 84 }, material = "SmoothPlastic" },
+	ConeViolet = { rgb = { 96, 70, 140 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette

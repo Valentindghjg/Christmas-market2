@@ -48,7 +48,7 @@ Archived 2026-12-03 (entries CM2-COCOA1, owner phone reading RC7, CM2-RADIO1, CM
 Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-44-35a-STORMWIND-G18S.md](archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-44-35a-STORMWIND-G18S.md).
 Archived 2026-12-03 (entries CM2-G9c, CM2-SHOPVIS, CM2-35b): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9c-SHOPVIS-35b.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9c-SHOPVIS-35b.md).
 Archived 2026-12-03 (entries CM2-G9c Amendment 2 and G18 Amendment 1, CM2-STAFF2, CM2-32/33a, STAFF2 and 32/33a Studio PASS): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9c2-STAFF2-3233a.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9c2-STAFF2-3233a.md).
-Archived 2026-12-03 (entries CM2-35c, CM2-35c Studio run, CM2-TOASTFIT, CM2-G9d-a): [archive/PROGRESS_2026-12-03_to_2026-12-03_35c-TOASTFIT-G9da.md](archive/PROGRESS_2026-12-03_to_2026-12-03_35c-TOASTFIT-G9da.md).
+Archived 2026-12-03 (entries CM2-35c, CM2-35c Studio run, CM2-TOASTFIT, CM2-G9d-a, CM2-G9d-c Part M2 batch 1): [archive/PROGRESS_2026-12-03_to_2026-12-03_35c-TOASTFIT-G9da.md](archive/PROGRESS_2026-12-03_to_2026-12-03_35c-TOASTFIT-G9da.md).
 
 ## 2026-12-03 CM2-G9d Part M Four HQ 2 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d.md`; code in the commit titled "(CM2-G9d-M)")
 - Status: built and uploaded by the owner (PC-33 done 2026-12-03, 12 asset ids and 12 normalized rbxm committed in 1c78561; `art.luau verify` 111 integrated, 0 pending, 0 failed). Original note: upload pending, no rbxm built, `Trees/<new>/<size>` not yet in the art library.
@@ -96,3 +96,8 @@ Archived 2026-12-03 (entries CM2-35c, CM2-35c Studio run, CM2-TOASTFIT, CM2-G9d-
 - Checks (after rebase): `CHECK PASS stylua=ok selene=ok tests=1429/1429 rojo=ok` (baseline 1420 + 9); ui_scan 0 hits. After the integration rebase onto aa113b5 (with NETANIM): `CHECK PASS ... tests=1434/1434` (1425 + 9).
 - Own decisions (accepted, minor): GameConfig reached through `script.Parent`; private `choose`; after the swing into Overhead the camera snaps to the current goal (covers a bar resize during the tween); a malformed `layout ghost` argument returns `NoGhost`.
 - Studio: deferred (batch with NETANIM), queued in "Studio-Test ausstehend" (plan playtest 1-6, phone in RC10). Code reviewed only; nothing claimed for Studio.
+## 2026-12-03 CM2-G9d-c Part C2 commit C2a HQ 3 species config (tier S, plan `docs/plans/CM2-G9d-c.md` Part C2; branch `wip/CM2-G9d-c`; code in the commit titled "(CM2-G9d-c C2a)")
+- Four HQ 3 species in `GameConfig` (E1 order, E2 wholesale and rarity, `requiredHqLevel` 3, Serbian short name "Serb. Spruce"); purchase code and server gate unchanged; the new species are refused and hidden below HQ 3 by the existing gate.
+- Tests: 4 new, existing ones adjusted per plan; two consequences the plan did not list (species-gate helper loop over the first 8, SupplierStockService wholesale count 24 to 36) are count effects only, no behaviour change. Steps 99 (3b: pricing lists 12 at HQ 3, back to HQ 2) and 64 (12 species block layout, 38 trees) extended.
+- Reviewed: `CHECK PASS stylua=ok selene=ok tests=1424/1424 rojo=ok` (baseline 1420 + 4).
+- Studio: deferred (batch): steps 99 and 64 not run (money/purchase gating: must pass before this branch merges to main; C2b and the 12 HQ 4 models still open, so CM2-G9d-c is not ticked).

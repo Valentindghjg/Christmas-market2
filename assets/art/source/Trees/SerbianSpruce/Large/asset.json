@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/SerbianSpruce/Large",
+	"displayName": "Serbian Spruce Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "91878649370033",
+		"sourceSha256": "910af4cb063116b84c2eda570f63058b00cbf0f5fa43585a6a5651998f809182",
+		"uploadedAt": "2026-12-03T14:40:37Z"
+	}
+}

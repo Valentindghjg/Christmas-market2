@@ -23,3 +23,10 @@
 - Reviewer fix: step 64 display x formula now 10-stud spacing (-35..35) so species 5-8 stay inside the 80-stud lot (was x 50..110).
 - Own decisions of the implementer (all minor): `backfillSupplierStock` (nil keys only, never restocks), `speciesCycle`, `unlocked` computed once in `recommend`, nil-safe HQ level reads, step 99 lookup and cleanup helpers.
 - Studio: not run. G9d-a code reviewed 2026-12-03, Studio pending (99, 64, needs Part M); queued in "Studio-Test ausstehend". Backlog line 27b split into G9d-a, G9d-b (27b2) and G9d-c (27b3).
+
+## 2026-12-03 CM2-G9d-c Part M2 batch 1 Four HQ 3 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d-c.md`; code in the commit titled "(CM2-G9d-c-M)")
+- Status: built and uploaded by the owner 2026-12-03 (12 model asset ids and 12 rbxm files committed); `art.luau verify` against a fresh place build: 123 integrated, 0 pending, 0 failed; art_pipeline 22/22; `CHECK PASS tests=1373/1373`. HQ 4 (batch 2) not started.
+- SerbianSpruce, NordmannFir, KoreanFir, SpanishFir x Small/Medium/Large: sources, `model.blend`, previews; 9 palette keys (4 `NeedleLush*` pairs, `ConeViolet`); accent `cones` (constants `CONE_TIERS`, `CONES_PER_TIER`, `CONE_RADIUS`) in `tree_common.py`; MODEL_INTEGRATION path list. Original geometry, no Toolbox assets. Defaults unchanged: DouglasFir Medium rebuilt at 708 triangles as before.
+- Triangles S/M/L (caps 800/1000/1200): SerbianSpruce 714/904/996 (6 MP, Small p 7 per plan), NordmannFir 704/782/860 (5), KoreanFir 700/762/824 (6), SpanishFir 770/856/942 (5).
+- Documented deviation (tree_common.py comment): cones sit at 0.9 x tier radius instead of 0.6 (at 0.6 they were under the next tier and showed only violet slivers). Caveat: Serbian Spruce reads close to Balsam Fir (slimmer, frosted underside).
+- Checks (worktree): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok`; art_pipeline 22/22; `art.luau export`/`render` for all 12. Studio: not run (no code or world change; capture BLOCKED until upload).
