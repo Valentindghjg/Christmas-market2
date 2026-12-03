@@ -71,6 +71,7 @@ Archived detail (budgets, measured sizes, clearances): `docs/archive/MODEL_INTEG
 - Attachments: `Entrance` at ground on the front floor edge of the counter opening or door, `Computer` on the desk top at the keyboard, in front of the monitor, all tiers (CM2-13D); 2.5 studs free in front, `Radio` at the radio. Colliders: unrotated `COL_` boxes, one body box on Hut and Chalet.
 - Front = -Z after export, so wiring (CM2-13W) turns the model 180 degrees on plots 1-3 and 0 degrees on plots 4-6 to face the road. Wired by CM2-13W.
 Archived detail (colliders, attachments, measured values, imports): `docs/archive/MODEL_INTEGRATION_2026-11-28.md`, same heading.
+- Effect attachments (CM2-HQFX): `ChimneySmoke` (AlpineHut, MountainChalet) gets the client smoke `HqSmoke`; `WarmLight` (all four) gets the client `PointLight` `HqWarmLight`, no shadows. Both client-only, within `GameConfig.HqFx.Range` and quality >= 4 (0 = Automatic counts as full). Art without them shows nothing; new HQ art keeps these names.
 
 ## Lot props art (CM2-13b)
 - Paths: `Props/{CheckoutCounter,ReceivingBay}` (tier A), `Props/TreeBundle` (tier B), `Environment/{FenceRail8,FenceRail6,FencePost}` (tier A since CM2-GATE); sources `assets/art/source/<artPath>/`, fence parts from `assets/art/source/Environment/fence_common.py`, previews `assets/art/previews/<artPath>.png`.

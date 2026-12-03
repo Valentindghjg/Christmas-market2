@@ -424,6 +424,25 @@ return function(t)
 		expect.truthy(GameConfig.Storm.SnowRate * GameConfig.Snow.LifetimeMax <= GameConfig.Storm.MaxParticles)
 	end)
 
+	-- CM2-HQFX: particle and light budget, and the quality and distance gate.
+	t.test("hq fx particle budget", function()
+		local fx = GameConfig.HqFx
+		expect.truthy(fx.MaxEmitters * fx.Smoke.Rate * fx.Smoke.LifetimeMax <= fx.MaxParticles)
+		expect.truthy(fx.Smoke.LifetimeMin <= fx.Smoke.LifetimeMax)
+		expect.truthy(fx.Smoke.SpeedMin <= fx.Smoke.SpeedMax)
+		expect.truthy(fx.Light.Range > 0)
+		expect.truthy(fx.Light.Brightness > 0)
+		expect.truthy(fx.MaxLights <= 6)
+	end)
+
+	t.test("hq fx gate by quality and distance", function()
+		expect.equal(GameConfig.hqFxOn(0, 10), true)
+		expect.equal(GameConfig.hqFxOn(3, 10), false)
+		expect.equal(GameConfig.hqFxOn(4, 10), true)
+		expect.equal(GameConfig.hqFxOn(10, 200), true)
+		expect.equal(GameConfig.hqFxOn(10, 200.5), false)
+	end)
+
 	-- CM2-NET1: the netting machine's KeepClear box at every lot level.
 	t.test("netting machine keeps the lot clear at every level", function()
 		local NpcPath = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("NpcPath"))

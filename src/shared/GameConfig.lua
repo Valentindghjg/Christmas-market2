@@ -333,6 +333,31 @@ GameConfig.Passersby = {
 	},
 	Order = { "Square", "N2", "S3", "N4", "S1", "N3", "S2", "N1", "S4" },
 }
+-- Chimney smoke and warm interior light at the HQ art (CM2-HQFX, client/HqFx.client.lua). All PROVISIONAL.
+GameConfig.HqFx = {
+	Enabled = true,
+	Range = 200, -- studs from the camera to the attachment
+	MinQualityLevel = 4, -- graphics quality 1 to 3 turns both off, as Snow
+	ScanSeconds = 1,
+	MaxEmitters = 6, -- one per plot at most
+	MaxLights = 6,
+	MaxParticles = 120, -- budget: MaxEmitters x Smoke.Rate x Smoke.LifetimeMax must stay within it
+	Smoke = {
+		Rate = 3,
+		LifetimeMin = 4,
+		LifetimeMax = 6,
+		SpeedMin = 1.5,
+		SpeedMax = 2.5,
+		SizeStart = 1.2,
+		SizeEnd = 4,
+		TransparencyStart = 0.35,
+		Rise = 1.5, -- world-space upward acceleration (studs/s^2)
+		SpreadAngle = 12,
+		Color = { 190, 190, 195 },
+		Texture = "rbxasset://textures/particles/smoke_main.dds", -- Roblox built-in
+	},
+	Light = { Range = 14, Brightness = 1.4, Color = { 255, 196, 120 } },
+}
 GameConfig.AutoPricing = {
 	TargetDisplayStock = 5,
 	MaxDiscountFraction = 0.15,
@@ -1050,6 +1075,15 @@ function GameConfig.stormSnowRate(qualityLevel: number): number
 		return GameConfig.Storm.LightSnowRate
 	end
 	return GameConfig.Storm.SnowRate
+end
+
+-- CM2-HQFX: true when HQ smoke and light show for this quality level at this distance.
+function GameConfig.hqFxOn(qualityLevel: number, distance: number): boolean
+	local fx = GameConfig.HqFx
+	if not fx.Enabled or (qualityLevel >= 1 and qualityLevel < fx.MinQualityLevel) or distance > fx.Range then
+		return false
+	end
+	return true
 end
 
 return GameConfig
