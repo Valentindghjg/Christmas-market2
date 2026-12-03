@@ -1743,6 +1743,52 @@ function StudioTestService.install(context)
 		return success(context.leaderboards:stats())
 	end
 
+	-- CM2-35c: one sightseer for a user's active save ({userId}); returns its visit id.
+	function commands.sightseerVisit(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		local ok, result = npc:spawnSightseerForTest(companyId)
+		if not ok then
+			return failure(tostring(result))
+		end
+		return success(result)
+	end
+
+	-- CM2-35c: forces the decor tip roll ({mode = "tip"} roll 0, "none" roll 1, "auto" random).
+	-- Studio only.
+	function commands.decorTipRoll(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local rolls = { tip = 0, none = 1 }
+		if arg.mode ~= "tip" and arg.mode ~= "none" and arg.mode ~= "auto" then
+			return failure("BadArgument")
+		end
+		companies:setDecorTipRollForTest(rolls[arg.mode])
+		return success(true)
+	end
+
+	-- CM2-35c: the decor block of a user's analytics summary ({userId}).
+	function commands.decorStats(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		local summary = companies:analyticsForTest(companyId)
+		if type(summary) ~= "table" then
+			return failure("NoActiveSave")
+		end
+		return success(summary.decor)
+	end
+
 	function commands.runPlaytest(arg)
 		local unitTest = ServerStorage:FindFirstChild("UnitTest")
 		local folder = unitTest and unitTest:FindFirstChild("Playtest")

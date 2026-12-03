@@ -6,12 +6,22 @@ local GameConfig = require(script.Parent.GameConfig)
 
 local SalesStats = {}
 
-export type DayEntry = { day: number, sold: number, saleValue: number, revenue: number }
+-- CM2-35c R6: sightseers, decorVisits, tips and tipsTotal are optional (missing = 0, no schema bump).
+export type DayEntry = {
+	day: number,
+	sold: number,
+	saleValue: number,
+	revenue: number,
+	sightseers: number?,
+	decorVisits: number?,
+	tips: number?,
+}
 export type Stats = {
 	days: { DayEntry },
 	soldBySpecies: { [string]: number },
 	treesBought: number,
 	supplierSpent: number,
+	tipsTotal: number?,
 }
 
 local function isCount(value: unknown): boolean
@@ -24,6 +34,11 @@ end
 
 local function config()
 	return GameConfig.SalesStats
+end
+
+-- CM2-35c R6: an optional count is missing or a count.
+local function optionalCount(value: unknown): boolean
+	return value == nil or isCount(value)
 end
 
 function SalesStats.new(): Stats
@@ -43,7 +58,7 @@ function SalesStats.isValid(value: unknown): boolean
 		return false
 	end
 	local stats = value :: any
-	if not isCount(stats.treesBought) or not isCount(stats.supplierSpent) then
+	if not isCount(stats.treesBought) or not isCount(stats.supplierSpent) or not optionalCount(stats.tipsTotal) then
 		return false
 	end
 	local days = stats.days
@@ -60,6 +75,9 @@ function SalesStats.isValid(value: unknown): boolean
 			or not isCount(entry.sold)
 			or not isCount(entry.saleValue)
 			or not isCount(entry.revenue)
+			or not optionalCount(entry.sightseers)
+			or not optionalCount(entry.decorVisits)
+			or not optionalCount(entry.tips)
 		then
 			return false
 		end
@@ -136,6 +154,59 @@ function SalesStats.noteRevenue(state, amount: number)
 	end
 	local entry = entryFor(stats, today(state))
 	entry.revenue += amount
+end
+
+-- CM2-35c: one sightseer arrived today.
+function SalesStats.noteSightseer(state)
+	local stats = state.salesStats
+	if not SalesStats.isValid(stats) then
+		return
+	end
+	local entry = entryFor(stats, today(state))
+	entry.sightseers = (entry.sightseers or 0) + 1
+end
+
+-- CM2-35c: one counted decor look today.
+function SalesStats.noteDecorVisit(state)
+	local stats = state.salesStats
+	if not SalesStats.isValid(stats) then
+		return
+	end
+	local entry = entryFor(stats, today(state))
+	entry.decorVisits = (entry.decorVisits or 0) + 1
+end
+
+-- CM2-35c: a tip is today's tips, the all-time total and revenue of the day (never a sale).
+function SalesStats.noteTip(state, amount: number)
+	local stats = state.salesStats
+	if not SalesStats.isValid(stats) or not isCount(amount) or amount <= 0 then
+		return
+	end
+	local entry = entryFor(stats, today(state))
+	entry.tips = (entry.tips or 0) + amount
+	stats.tipsTotal = (stats.tipsTotal or 0) + amount
+	SalesStats.noteRevenue(state, amount)
+end
+
+-- CM2-35c: today's decor counters and the all-time tips; 0 for missing fields.
+function SalesStats.decorToday(state)
+	local stats = if type(state) == "table" and SalesStats.isValid(state.salesStats) then state.salesStats else nil
+	if stats == nil then
+		return { sightseersToday = 0, visitsToday = 0, tipsToday = 0, tipsTotal = 0 }
+	end
+	local day = today(state)
+	local current: DayEntry? = nil
+	for _, entry in ipairs(stats.days) do
+		if entry.day == day then
+			current = entry
+		end
+	end
+	return {
+		sightseersToday = if current ~= nil then current.sightseers or 0 else 0,
+		visitsToday = if current ~= nil then current.decorVisits or 0 else 0,
+		tipsToday = if current ~= nil then current.tips or 0 else 0,
+		tipsTotal = stats.tipsTotal or 0,
+	}
 end
 
 function SalesStats.noteSupplierOrder(state, trees: number, cost: number)

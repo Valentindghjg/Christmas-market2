@@ -328,3 +328,14 @@ Rulings of `docs/plans/CM2-32-33a.md` (layout mode for decor and the Cocoa Machi
 - R4: L opens layout mode; the NOLAYOUT "L starts stocking" shortcut goes; inside stocking L still toggles the row (its modal blocks layout mode).
 - R5: a cocoa visit under way keeps its old stand spot; the cup pays while the machine is placed (COCOA1 R5).
 - R6: gamepad selection in layout mode is out of scope (gamepad keeps the DECO3 hold-E pick-up); follow-up in CM2-32/33c.
+
+## 2026-12-03 — planner: CM2-35c rulings
+Rulings of `docs/plans/CM2-35c.md` (decor appeal, sightseers and tips):
+- R1: decor appeal is computed live from `decorPlacements` (no saved field); moves and pick-ups apply at once; the Cocoa Machine counts 0.
+- R2: item points = `Overrides[id]` or clamp(floor(sizeX × sizeZ × height / PointsDivisor + 0.5), MinPoints, MaxPoints) from `DecorFootprint.size` ("bigger decor = more appeal"). Percent = min(100, floor(points × 100 / Cap)).
+- R3: extra customers (added to the cocoa extra credit) and a separate sightseer credit; both × the day/night rate; none while paused, held or without room.
+- R4: a sightseer claims parking, gets customer number 0 (no sequence step), never calls `npcDecide`, never counts as visit, sale or walk-out.
+- R5: one tip roll per sightseer visit, at its first counted look; tip = TipMin + floor((TipMax − TipMin) × percent / 100), never multiplied; at most `MaxTipsPerMinute` per company per 60 s (session window); replays and lost claims pay nothing.
+- R6: no schema bump (29): optional day counters `sightseers`, `decorVisits`, `tips`, plus `salesStats.tipsTotal`; missing = 0; old servers ignore them; bounded by the 30-day window; nothing per visit is saved.
+- R7: kill switch `SightseersEnabled = false` stops sightseer arrivals only (RC10 fallback); appeal, extra customers and the Analytics block stay.
+- Cap 60, divisor 12, points 1-10, extra 0.15, sightseers 0.25, tip chance 0.5, tip $5-$20, 6 tips per minute: PROVISIONAL (CM2-28).

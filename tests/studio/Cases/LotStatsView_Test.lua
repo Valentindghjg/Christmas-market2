@@ -216,6 +216,44 @@ return function(t)
 		expect.equal(LotStatsView.charts(summary, "week", en).appealFill, 1)
 	end)
 
+	-- CM2-35c: the Decorations block from summary.analytics.decor.
+	t.test("decor block", function()
+		local summary = analyticsSummary()
+		summary.analytics.decor = {
+			percent = 16,
+			extraStoppingPercent = 2,
+			sightseersToday = 3,
+			visitsToday = 4,
+			tipsToday = 12,
+			tipsTotal = 40,
+		}
+		local charts: any = LotStatsView.charts(summary, "week", en)
+		expect.equal(charts.decorTitle, "Decorations")
+		expect.equal(charts.decorValue, "16%")
+		expect.equal(charts.decorFill, 0.16)
+		local ids, values = {}, {}
+		for _, row in ipairs(charts.decor) do
+			table.insert(ids, row.id)
+			table.insert(values, row.value)
+		end
+		expect.equal(table.concat(ids, ","), "extra,sightseers,visits,tipsToday,tipsTotal")
+		expect.equal(table.concat(values, ","), "+2%,3,4,$12,$40")
+		expect.equal(charts.decor[1].label, "Extra customers")
+		expect.equal(charts.decorHint, "More and bigger decor: more visitors and tips")
+		local german: any = LotStatsView.charts(summary, "week", de)
+		expect.equal(german.decorTitle, "Dekoration")
+		expect.equal(german.decorHint, "Mehr und größere Deko: mehr Besucher und Trinkgeld")
+		summary.analytics.decor = nil
+		local none: any = LotStatsView.charts(summary, "week", en)
+		expect.equal(none.decorValue, "0%")
+		expect.equal(none.decorFill, 0)
+		values = {}
+		for _, row in ipairs(none.decor) do
+			table.insert(values, row.value)
+		end
+		expect.equal(table.concat(values, ","), "+0%,0,0,$0,$0")
+	end)
+
 	t.test("charts without data", function()
 		expect.equal(LotStatsView.charts(nil, "week", en), nil)
 		expect.equal(LotStatsView.charts({}, "week", en), nil)
@@ -272,6 +310,11 @@ return function(t)
 						layout.appealTrack,
 						layout.appealFill,
 						layout.appealHint,
+						layout.decorTitle,
+						layout.decorValue,
+						layout.decorTrack,
+						layout.decorFill,
+						layout.decorHint,
 					}
 					appendAll(all, layout.ranges)
 					appendAll(all, layout.bars)
@@ -284,6 +327,8 @@ return function(t)
 					appendAll(all, layout.moreValues)
 					appendAll(all, layout.appealLabels)
 					appendAll(all, layout.appealValues)
+					appendAll(all, layout.decorLabels)
+					appendAll(all, layout.decorValues)
 					if layout.sellersEmpty ~= nil then
 						table.insert(all, layout.sellersEmpty)
 					end
@@ -313,7 +358,10 @@ return function(t)
 					expect.truthy(layout.sellersTitle.y < layout.moreTitle.y)
 					expect.truthy(layout.moreTitle.y < layout.appealTitle.y)
 					expect.truthy(layout.appealTitle.y < layout.appealHint.y)
-					expect.equal(layout.height, bottomOf(layout.appealHint))
+					expect.truthy(bottomOf(layout.appealHint) <= layout.decorTitle.y)
+					expect.truthy(layout.decorTitle.y < layout.decorHint.y)
+					expect.equal(#layout.decorLabels, #charts.decor)
+					expect.equal(layout.height, bottomOf(layout.decorHint))
 				end
 			end
 		end

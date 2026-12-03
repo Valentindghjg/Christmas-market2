@@ -31,6 +31,12 @@ export type Charts = {
 	appealFill: number,
 	appeal: { Row },
 	appealHint: string,
+	-- CM2-35c: the Decorations block
+	decorTitle: string,
+	decorValue: string,
+	decorFill: number,
+	decor: { Row },
+	decorHint: string,
 }
 export type Box = UiTheme.Box
 export type ChartsLayout = {
@@ -56,6 +62,14 @@ export type ChartsLayout = {
 	appealLabels: { Box },
 	appealValues: { Box },
 	appealHint: Box,
+	-- CM2-35c
+	decorTitle: Box,
+	decorValue: Box,
+	decorTrack: Box,
+	decorFill: Box,
+	decorLabels: { Box },
+	decorValues: { Box },
+	decorHint: Box,
 	height: number,
 	textSize: number,
 	titleSize: number,
@@ -277,6 +291,25 @@ function LotStatsView.charts(summary: any, range: string, format: Format): Chart
 		},
 	}
 
+	-- CM2-35c: the Decorations block from summary.analytics.decor.
+	local decorView: any = if type(a.decor) == "table" then a.decor else {}
+	local decorPercent = whole(decorView.percent)
+	local decor: { Row } = {
+		{
+			id = "extra",
+			label = format("lmDecorExtra"),
+			value = format("lmDecorExtraValue", whole(decorView.extraStoppingPercent)),
+		},
+		{
+			id = "sightseers",
+			label = format("lmDecorSightseers"),
+			value = count(whole(decorView.sightseersToday), format),
+		},
+		{ id = "visits", label = format("lmDecorVisits"), value = count(whole(decorView.visitsToday), format) },
+		{ id = "tipsToday", label = format("lmDecorTipsToday"), value = money(whole(decorView.tipsToday), format) },
+		{ id = "tipsTotal", label = format("lmDecorTipsTotal"), value = money(whole(decorView.tipsTotal), format) },
+	}
+
 	return {
 		chartTitle = format("lmChartTitle"),
 		ranges = ranges,
@@ -293,6 +326,11 @@ function LotStatsView.charts(summary: any, range: string, format: Format): Chart
 		appealFill = math.clamp(percent / 100, 0, 1),
 		appeal = appeal,
 		appealHint = format("lmAppealHint", bonus),
+		decorTitle = format("lmDecorTitle"),
+		decorValue = format("lmDecorPercent", decorPercent),
+		decorFill = math.clamp(decorPercent / 100, 0, 1),
+		decor = decor,
+		decorHint = format("lmDecorHint"),
 	}
 end
 
@@ -301,7 +339,7 @@ local function box(x: number, y: number, w: number, h: number): Box
 end
 
 -- CM2-35b: the boxes of the Analytics tab's charts under the stat grid, in page coordinates. `top` is the bottom
--- of the grid; `height` is the bottom of the appeal hint. Desktop and compact (m.compact) sizes.
+-- of the grid; `height` is the bottom of the decor hint (CM2-35c). Desktop and compact (m.compact) sizes.
 function LotStatsView.chartsLayout(m: UiTheme.Metrics, W: number, top: number, c: Charts): ChartsLayout
 	local compact = m.compact
 	local g = if compact then 8 else 12
@@ -409,6 +447,23 @@ function LotStatsView.chartsLayout(m: UiTheme.Metrics, W: number, top: number, c
 		y += rowH + g
 	end
 	local appealHint = box(0, y, W, rowH)
+	y += rowH + 2 * g
+
+	-- CM2-35c: the Decorations block, laid out like the appeal block.
+	local decorTitle = box(0, y, labelW, titleH)
+	local decorValue = box(labelW, y, W - labelW, titleH)
+	y += titleH + g
+	local decorTrack = box(0, y, W, trackH)
+	local decorFill = box(0, y, math.floor(W * c.decorFill), trackH)
+	y += trackH + g
+	local decorLabels: { Box } = {}
+	local decorValues: { Box } = {}
+	for _ = 1, #c.decor do
+		table.insert(decorLabels, box(0, y, labelW, rowH))
+		table.insert(decorValues, box(labelW, y, W - labelW, rowH))
+		y += rowH + g
+	end
+	local decorHint = box(0, y, W, rowH)
 
 	return {
 		chartTitle = chartTitle,
@@ -433,7 +488,14 @@ function LotStatsView.chartsLayout(m: UiTheme.Metrics, W: number, top: number, c
 		appealLabels = appealLabels,
 		appealValues = appealValues,
 		appealHint = appealHint,
-		height = appealHint.y + appealHint.h,
+		decorTitle = decorTitle,
+		decorValue = decorValue,
+		decorTrack = decorTrack,
+		decorFill = decorFill,
+		decorLabels = decorLabels,
+		decorValues = decorValues,
+		decorHint = decorHint,
+		height = decorHint.y + decorHint.h,
 		textSize = if compact then 14 else 18,
 		titleSize = if compact then 18 else 24,
 	}

@@ -28,6 +28,7 @@ local CompanyCocoa = require(script.Parent:WaitForChild("CompanyCocoa")) -- CM2-
 local CompanyDayCycle = require(script.Parent:WaitForChild("CompanyDayCycle"))
 local CompanyDecor = require(script.Parent:WaitForChild("CompanyDecor")) -- CM2-DECO1
 local CompanyDecorPlace = require(script.Parent:WaitForChild("CompanyDecorPlace")) -- CM2-DECO3
+local CompanyDecorVisit = require(script.Parent:WaitForChild("CompanyDecorVisit")) -- CM2-35c
 local CompanyEvents = require(script.Parent:WaitForChild("CompanyEvents"))
 local CompanyProgression = require(script.Parent:WaitForChild("CompanyProgression"))
 local CompanyPurchases = require(script.Parent:WaitForChild("CompanyPurchases"))
@@ -60,6 +61,7 @@ CompanyEvents.install(CompanyStateService)
 CompanyDecor.install(CompanyStateService) -- CM2-DECO1: cash decor shop
 CompanyDecorPlace.install(CompanyStateService) -- CM2-DECO3: place decor from the crate
 CompanyCocoa.install(CompanyStateService) -- CM2-COCOA1: hot chocolate vending machine
+CompanyDecorVisit.install(CompanyStateService) -- CM2-35c: decor appeal, sightseers and tips
 
 -- Persistence results that mean this server no longer owns a valid writable session.
 local FAIL_CLOSED_SAVE_ERRORS = { SessionLocked = true, NotLoaded = true }

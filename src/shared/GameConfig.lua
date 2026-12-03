@@ -855,6 +855,25 @@ GameConfig.Appeal = {
 -- Saved sales stats (CM2-35a; shared/SalesStats.lua), bounded.
 GameConfig.SalesStats = { MaxDays = 30, MaxSpecies = 32, BestSellers = 5, ChartDays = 7 }
 
+-- Decor appeal (CM2-35c, docs/plans/CM2-35c.md; shared/DecorAppeal.lua). All PROVISIONAL (CM2-28).
+GameConfig.DecorAppeal = {
+	Cap = 60,
+	PointsDivisor = 12,
+	MinPoints = 1,
+	MaxPoints = 10,
+	Overrides = {} :: { [string]: number },
+	MaxExtraStopping = 0.15, -- extra customer arrivals per pass at 100 %
+	MaxSightseerRate = 0.25, -- sightseer arrivals per pass at 100 %
+	SightseersEnabled = true, -- R7 kill switch
+	Stops = 2,
+	LookSeconds = 4,
+	StandGap = 2,
+	TipChance = 0.5,
+	TipMin = 5,
+	TipMax = 20,
+	MaxTipsPerMinute = 6,
+}
+
 -- Day/night per save (CM2-G12a, docs/archive/plans/CM2-G12a.md): an 18-minute game day that runs only
 -- while the save is loaded (shared/DayCycle.lua).
 GameConfig.DayCycle = {

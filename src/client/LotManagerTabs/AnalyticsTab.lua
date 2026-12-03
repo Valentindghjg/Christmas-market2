@@ -1,6 +1,6 @@
 --!strict
 -- CM2-LMTABS / CM2-35b: the Analytics tile of the Lot Manager (six number cards, the trees-sold chart, the best
--- sellers, more stats and the lot appeal from the server summary). Read-only; the grid comes from
+-- sellers, more stats, the lot appeal and the decorations (CM2-35c) from the server summary). Read-only; the grid comes from
 -- LotStatsView.analytics through StatGrid, the charts from AnalyticsCharts. Studio hook "analyticsdiff" compares
 -- the shown texts with strings built straight from the summary.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -106,6 +106,15 @@ function AnalyticsTab.create(page: ScrollingFrame, context: any)
 			"AppealRow_kinds",
 			UiKit.localizedFormat("lmAppealCount", wholeNumber(appeal.kinds), wholeNumber(appeal.kindsCap))
 		)
+
+		-- CM2-35c: the Decorations block.
+		local decor: any = if type(analytics.decor) == "table" then analytics.decor else {}
+		compare("DecorValue", UiKit.localizedFormat("lmDecorPercent", wholeNumber(decor.percent)))
+		compare("DecorRow_extra", UiKit.localizedFormat("lmDecorExtraValue", wholeNumber(decor.extraStoppingPercent)))
+		compare("DecorRow_sightseers", countText(wholeNumber(decor.sightseersToday)))
+		compare("DecorRow_visits", countText(wholeNumber(decor.visitsToday)))
+		compare("DecorRow_tipsToday", moneyText(wholeNumber(decor.tipsToday)))
+		compare("DecorRow_tipsTotal", moneyText(wholeNumber(decor.tipsTotal)))
 
 		local sellers: any = if type(s.bestSellers) == "table" then s.bestSellers else {}
 		for index, entry in ipairs(sellers) do

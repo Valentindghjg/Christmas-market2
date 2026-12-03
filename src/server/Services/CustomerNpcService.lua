@@ -49,6 +49,9 @@ CustomerNpcService.Fsm = {
 	-- CM2-COCOA1 R4: a buyer walks to the machine's stand spot, then holds the cup CupSeconds.
 	WalkingToCocoa = { timeout = Npc.LegTimeoutSeconds, onTimeout = "DrinkingCocoa" },
 	DrinkingCocoa = { timeout = GameConfig.CocoaMachine.CupSeconds, onTimeout = "Browsing" },
+	-- CM2-35c R4: a sightseer walks to one or two decor items, looks LookSeconds each, then leaves.
+	WalkingToDecor = { timeout = Npc.LegTimeoutSeconds, onTimeout = "ViewingDecor" },
+	ViewingDecor = { timeout = GameConfig.DecorAppeal.LookSeconds, onTimeout = "WalkingOut" },
 }
 local Fsm = CustomerNpcService.Fsm
 
@@ -60,6 +63,7 @@ local LEG_STATES = {
 	WalkingToCar = true,
 	WalkingOut = true,
 	WalkingToCocoa = true, -- CM2-COCOA1
+	WalkingToDecor = true, -- CM2-35c
 }
 
 -- giveUpForTest works from WalkingIn up to CheckingOut.
@@ -75,6 +79,9 @@ local GIVE_UP_STATES = {
 	-- CM2-COCOA1
 	WalkingToCocoa = true,
 	DrinkingCocoa = true,
+	-- CM2-35c
+	WalkingToDecor = true,
+	ViewingDecor = true,
 }
 
 type Point = NpcPath.Point
@@ -110,6 +117,7 @@ function CustomerNpcService.new(deps, options)
 	-- Arrival credit per company (CM2-G12a): each pass adds the arrival rate; an arrival needs 1.
 	self._arrivalCredit = {}
 	self._arrivalExtra = {} :: { [string]: number } -- CM2-COCOA1 R6: the boost's extra credit
+	self._sightseerCredit = {} :: { [string]: number } -- CM2-35c R3: the sightseer credit
 	-- Held arrivals (CM2-PARK): companyId -> the time the next car started waiting for a space.
 	self._held = {} :: { [string]: number }
 	self._maxPerServer = if type(opts.maxPerServer) == "number" then opts.maxPerServer else Npc.MaxPerServer
@@ -528,6 +536,10 @@ end
 -- CM2-BROWSE: one decision when browsing starts (same call, same roll), then a route of 2-4
 -- displayed trees; the exit (WalkingToTree on a pick, else WalkingOut) waits for the last look.
 function ENTRY.Browsing(self, visit, now: number)
+	if visit.sightseer then -- CM2-35c R4: a sightseer never decides
+		self:_decorStart(visit)
+		return
+	end
 	if not visit.waited and not visit.loadTest and self:_holds(visit.companyId) then
 		self:_enter(visit, "WaitingForStock")
 		return
@@ -613,6 +625,62 @@ function ENTRY.DrinkingCocoa(self, visit, now: number)
 	else
 		visit.cocoaSeconds = now - (visit.cocoaStartedAt or now)
 		self:_enter(visit, "Browsing")
+	end
+end
+
+-- CM2-35c R4: the sightseer's stops at the current placements; none -> it walks out at once.
+function CustomerNpcService:_decorStart(visit)
+	local companies = self._companies
+	local stops = {}
+	local facing = self:_call("plotFacing", visit.plotId)
+	if type(companies.npcDecorStops) == "function" and type(facing) == "number" then
+		local ok, result = companies:npcDecorStops(visit.companyId, visit.id, facing, visit.seq)
+		if ok and type(result) == "table" then
+			for _, stop in ipairs(result) do
+				local stand = if type(stop) == "table" then validPoint(stop.stand) else nil
+				local face = if type(stop) == "table" then validPoint(stop.face) else nil
+				if type(stop) == "table" and type(stop.placementId) == "string" and stand ~= nil and face ~= nil then
+					table.insert(stops, { placementId = stop.placementId, stand = stand, face = face })
+				end
+			end
+		end
+	end
+	visit.decorStops = stops
+	visit.decorIndex = 1
+	if #stops == 0 then
+		self:_enter(visit, "WalkingOut")
+		return
+	end
+	self:_enter(visit, "WalkingToDecor")
+end
+
+-- CM2-35c: the next stop, or out after the last one.
+function CustomerNpcService:_nextDecor(visit)
+	visit.decorIndex += 1
+	if visit.decorStops[visit.decorIndex] ~= nil then
+		self:_enter(visit, "WalkingToDecor")
+	else
+		self:_enter(visit, "WalkingOut")
+	end
+end
+
+function ENTRY.WalkingToDecor(self, visit, now: number)
+	local stop = visit.decorStops[visit.decorIndex]
+	self:_startRoute(visit, stop.stand, now)
+end
+
+-- CM2-35c R5: the look counts (and may tip) at the item; a gone or refused item skips on at once.
+function ENTRY.ViewingDecor(self, visit, _now: number)
+	local stop = visit.decorStops[visit.decorIndex]
+	self:_call("face", visit.id, stop.face)
+	local ok, result = self._companies:npcDecorLook(visit.companyId, visit.id, stop.placementId)
+	if ok then
+		visit.decorLooks += 1
+		if type(result) == "table" and type(result.tip) == "number" then
+			visit.decorTip += result.tip
+		end
+	else
+		self:_nextDecor(visit)
 	end
 end
 
@@ -804,6 +872,12 @@ function STEP.DrinkingCocoa(self, visit, now: number) -- CM2-COCOA1
 	end
 end
 
+function STEP.ViewingDecor(self, visit, now: number) -- CM2-35c
+	if timedOut(visit, now) then
+		self:_nextDecor(visit)
+	end
+end
+
 function STEP.PickingUp(self, visit, now: number)
 	if timedOut(visit, now) then
 		self:_enter(visit, Fsm.PickingUp.onTimeout)
@@ -966,6 +1040,12 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		cocoaStartedAt = nil :: number?,
 		cocoaSeconds = 0,
 		cocoaPaid = false,
+		-- CM2-35c
+		sightseer = false,
+		decorStops = {} :: { { placementId: string, stand: Point, face: Point } },
+		decorIndex = 1,
+		decorLooks = 0,
+		decorTip = 0,
 	}
 end
 
@@ -974,11 +1054,26 @@ function CustomerNpcService:_hasRoom(plotId: string): boolean
 end
 
 -- One car arrives: the company claims a parking space (or refuses). Returns ok, visitId | code.
-function CustomerNpcService:_arrive(companyId: string, plotId: string, forcedNumber: number?, roll: number?)
+-- CM2-35c R4: a sightseer arrives through npcSightseerArrive (NoSightseers on old fakes).
+function CustomerNpcService:_arrive(
+	companyId: string,
+	plotId: string,
+	forcedNumber: number?,
+	roll: number?,
+	sightseer: boolean?
+)
+	if sightseer and type(self._companies.npcSightseerArrive) ~= "function" then
+		return false, "NoSightseers"
+	end
 	self._seq += 1
 	local seq = self._seq
 	local visitId = "visit:" .. seq
-	local ok, info = self._companies:npcArrive(companyId, visitId, forcedNumber)
+	local ok, info
+	if sightseer then
+		ok, info = self._companies:npcSightseerArrive(companyId, visitId)
+	else
+		ok, info = self._companies:npcArrive(companyId, visitId, forcedNumber)
+	end
 	if not ok then
 		return false, info
 	end
@@ -990,6 +1085,7 @@ function CustomerNpcService:_arrive(companyId: string, plotId: string, forcedNum
 	-- CM2-G9a: the HQ tier's patience bonus, fixed for this visit when its car arrives.
 	visit.queuePatience = if type(info.queuePatience) == "number" then info.queuePatience else Npc.QueuePatienceSeconds
 	visit.roll = roll
+	visit.sightseer = sightseer == true
 	self._visits[visitId] = visit
 	self:_enter(visit, "Arriving")
 	return true, visitId
@@ -1008,17 +1104,29 @@ function CustomerNpcService:_rateOf(companyId: string): number
 	return math.clamp(rate, 0, 1)
 end
 
--- CM2-COCOA1 R6: the company's arrival boost in [0, 1]; 0 if the method is missing or bad.
-function CustomerNpcService:_boostOf(companyId: string): number
-	local fn = self._companies.cocoaArrivalBoost
+-- One company number source (pcall); 0 if the method is missing, raises or is not a number.
+function CustomerNpcService:_companyNumber(method: string, companyId: string): number
+	local fn = self._companies[method]
 	if type(fn) ~= "function" then
 		return 0
 	end
-	local ok, boost = pcall(fn, self._companies, companyId)
-	if not ok or type(boost) ~= "number" or boost ~= boost then
+	local ok, value = pcall(fn, self._companies, companyId)
+	if not ok or type(value) ~= "number" or value ~= value then
 		return 0
 	end
+	return value
+end
+
+-- CM2-COCOA1 R6, CM2-35c R3: the cocoa plus the decor arrival boost, clamped to [0, 1].
+function CustomerNpcService:_boostOf(companyId: string): number
+	local boost = self:_companyNumber("cocoaArrivalBoost", companyId)
+		+ self:_companyNumber("decorArrivalBoost", companyId)
 	return math.clamp(boost, 0, 1)
+end
+
+-- CM2-35c R3: the sightseer arrivals per pass in [0, 1].
+function CustomerNpcService:_sightseerRateOf(companyId: string): number
+	return math.clamp(self:_companyNumber("sightseerRate", companyId), 0, 1)
 end
 
 -- Per live company with a plot: sweep orphaned reservations and claims, then (unless paused
@@ -1041,6 +1149,11 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 	for companyId in pairs(self._arrivalExtra) do -- CM2-COCOA1
 		if not liveIds[companyId] then
 			self._arrivalExtra[companyId] = nil
+		end
+	end
+	for companyId in pairs(self._sightseerCredit) do -- CM2-35c
+		if not liveIds[companyId] then
+			self._sightseerCredit[companyId] = nil
 		end
 	end
 	for companyId in pairs(self._held) do
@@ -1104,6 +1217,22 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 					self._arrivalExtra[companyId] = extra
 				else
 					self._arrivalExtra[companyId] = nil
+				end
+				-- CM2-35c R3: a separate sightseer credit; same room and parking checks, none while held.
+				local sightseerRate = self:_sightseerRateOf(companyId)
+				if sightseerRate > 0 then
+					local sightCredit =
+						math.min(1, (self._sightseerCredit[companyId] or 0) + self:_rateOf(companyId) * sightseerRate)
+					if sightCredit >= 1 - 1e-9 and self._held[companyId] == nil and self:_hasRoom(plotId) then
+						local ok = self:_arrive(companyId, plotId, nil, nil, true)
+						if ok then
+							spawned += 1
+							sightCredit -= 1
+						end
+					end
+					self._sightseerCredit[companyId] = sightCredit
+				else
+					self._sightseerCredit[companyId] = nil
 				end
 			end
 		end
@@ -1227,6 +1356,14 @@ local function browseStopIds(stops: { BrowseStop }): { string }
 	return ids
 end
 
+local function decorStopIds(stops: { { placementId: string } }): { string }
+	local ids = {}
+	for _, stop in ipairs(stops) do
+		table.insert(ids, stop.placementId)
+	end
+	return ids
+end
+
 function CustomerNpcService:snapshot()
 	local visits = {}
 	for _, visit in ipairs(self:_ordered()) do
@@ -1247,6 +1384,11 @@ function CustomerNpcService:snapshot()
 			decision = visit.decision,
 			waited = visit.waited, -- CM2-ONB3
 			cocoaPaid = visit.cocoaPaid, -- CM2-COCOA1
+			-- CM2-35c
+			sightseer = visit.sightseer,
+			decorLooks = visit.decorLooks,
+			decorTip = visit.decorTip,
+			decorStops = decorStopIds(visit.decorStops),
 			browse = {
 				planned = #visit.browseStops,
 				looks = table.clone(visit.browseLooks),
@@ -1303,6 +1445,21 @@ function CustomerNpcService:spawnForTest(companyId: string, profile: number): (b
 	return self:_arrive(companyId, plotId, profile, 0)
 end
 
+-- CM2-35c: one sightseer (npcSightseerArrive), with the same room checks as spawnForTest.
+function CustomerNpcService:spawnSightseerForTest(companyId: string): (boolean, string)
+	if self._stopped then
+		return false, "NpcBudget"
+	end
+	local plotId = self._plotOf(companyId)
+	if plotId == nil then
+		return false, "CompanyUnavailable"
+	end
+	if not self:_hasRoom(plotId) then
+		return false, "NpcBudget"
+	end
+	return self:_arrive(companyId, plotId, nil, nil, true)
+end
+
 -- The customer gives up and walks out (WalkingIn up to CheckingOut).
 function CustomerNpcService:giveUpForTest(visitId: string): boolean
 	local visit = self._visits[visitId]
@@ -1341,11 +1498,13 @@ function CustomerNpcService:resetForTest(companyId: string?): number
 		self._arrivalOverrides[companyId] = nil
 		self._held[companyId] = nil
 		self._arrivalExtra[companyId] = nil -- CM2-COCOA1
+		self._sightseerCredit[companyId] = nil -- CM2-35c
 		companyIds = { companyId }
 	else
 		self._arrivalOverrides = {}
 		self._held = {}
 		self._arrivalExtra = {} -- CM2-COCOA1
+		self._sightseerCredit = {} -- CM2-35c
 		companyIds = self._companies:liveCompanyIds()
 	end
 	for _, id in ipairs(companyIds) do

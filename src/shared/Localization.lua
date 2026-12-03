@@ -795,6 +795,17 @@ Localization.Strings = {
 		layoutDone = "Done",
 		layoutMovedToast = "Moved!",
 		layoutGone = "That one is gone",
+		-- CM2-35c: decor appeal, sightseers and tips
+		lmDecorTitle = "Decorations",
+		lmDecorPercent = "%d%%",
+		lmDecorExtra = "Extra customers",
+		lmDecorExtraValue = "+%d%%",
+		lmDecorSightseers = "Sightseers today",
+		lmDecorVisits = "Decor visits today",
+		lmDecorTipsToday = "Tips today",
+		lmDecorTipsTotal = "Tips all time",
+		lmDecorHint = "More and bigger decor: more visitors and tips",
+		decorTipToast = "+$%s tip",
 	},
 	de = {
 		cash = "Geld",
@@ -1583,6 +1594,17 @@ Localization.Strings = {
 		layoutDone = "Fertig",
 		layoutMovedToast = "Verschoben!",
 		layoutGone = "Das ist nicht mehr da",
+		-- CM2-35c: Deko-Anziehung, Schaulustige und Trinkgeld
+		lmDecorTitle = "Dekoration",
+		lmDecorPercent = "%d%%",
+		lmDecorExtra = "Mehr Kunden",
+		lmDecorExtraValue = "+%d%%",
+		lmDecorSightseers = "Schaulustige heute",
+		lmDecorVisits = "Deko-Besuche heute",
+		lmDecorTipsToday = "Trinkgeld heute",
+		lmDecorTipsTotal = "Trinkgeld gesamt",
+		lmDecorHint = "Mehr und größere Deko: mehr Besucher und Trinkgeld",
+		decorTipToast = "+$%s Trinkgeld",
 	},
 }
 
