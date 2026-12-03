@@ -194,6 +194,14 @@ SOURCES = [
         "names": ["decor_MarketGiftPile", "decor_MarketSnowyBench", "decor_MarketFirewoodStack", "decor_MarketSkateSign", "decor_MarketSantaMailbox", "decor_MarketLanternRow", "decor_MarketLightArch", "decor_MarketCarouselHorse", "decor_MarketChristmasPyramid"],
     },
     {
+        "file": "icon_sheet_12.png",
+        "cols": 2,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "names": ["btn_owned", "badge_owned"],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,
@@ -211,6 +219,7 @@ LAYOUTS = {
     "btn_green": ("slice", (500, 200), (60, 60, 440, 140)),
     "btn_gold": ("slice", (500, 200), (60, 60, 440, 140)),
     "btn_red": ("slice", (500, 200), (60, 60, 440, 140)),
+    "btn_owned": ("slice", (600, 200), (100, 60, 500, 140)),
     "btn_cream": ("slice", (492, 196), (60, 60, 432, 136)),
     "tab_green": ("slice", (452, 448), (64, 64, 388, 384)),
     "tab_gold": ("slice", (452, 448), (64, 64, 388, 384)),
@@ -343,9 +352,18 @@ def finish(piece):
     return bleed(canvas)
 
 
-def finish_layout(piece, size):
+# Stem -> source rows cleared at the bottom of the alpha bounding box (ragged speck fringe of the raw sheet).
+TRIM_BOTTOM = {"btn_owned": 8}
+
+
+def finish_layout(piece, size, trim_bottom=0):
     """Layout pieces: crop to the alpha bounding box, resize to exactly size, clean alpha, bleed."""
     bbox = piece.getchannel("A").getbbox()
+    if trim_bottom:
+        r, g, b, a = piece.split()
+        a.paste(0, (0, bbox[3] - trim_bottom, piece.width, piece.height))
+        piece = Image.merge("RGBA", (r, g, b, a))
+        bbox = piece.getchannel("A").getbbox()
     scaled = piece.crop(bbox).resize(size, Image.LANCZOS)
     r, g, b, a = scaled.split()
     a = a.point([0 if v < 8 else v for v in range(256)])
@@ -412,7 +430,7 @@ def cut_source(source):
         cell_img = Image.new("RGBA", (width, height))
         cell_img.putdata(out)
         layout = LAYOUTS.get(stem)
-        final = finish(cell_img) if layout is None else finish_layout(cell_img, layout[1])
+        final = finish(cell_img) if layout is None else finish_layout(cell_img, layout[1], TRIM_BOTTOM.get(stem, 0))
         pieces.append((stem, final, "%s r%dc%d" % (source["file"], row + 1, col + 1)))
         for mirror, original in source.get("mirrors", {}).items():
             if original == stem:

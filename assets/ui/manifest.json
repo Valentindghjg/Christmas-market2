@@ -979,6 +979,20 @@
    "source": "icon_sheet_8.png r2c2"
   },
   {
+   "name": "art_badge_owned",
+   "file": "art/badge_owned.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_12.png r1c2"
+  },
+  {
    "name": "art_barn",
    "file": "art/barn.png",
    "logicalSize": [
@@ -1124,6 +1138,27 @@
    ],
    "sliceScale": 0.25,
    "source": "ui_frames_sheet.png r2c1"
+  },
+  {
+   "name": "art_btn_owned",
+   "file": "art/btn_owned.png",
+   "logicalSize": [
+    150,
+    50
+   ],
+   "pixelSize": [
+    600,
+    200
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    100,
+    60,
+    500,
+    140
+   ],
+   "sliceScale": 0.25,
+   "source": "icon_sheet_12.png r1c1"
   },
   {
    "name": "art_btn_place",
