@@ -192,6 +192,37 @@ return function(t)
 		expect.equal(UiStyle.outlined("Sand"), false)
 	end)
 
+	-- CM2-OWNEDART: the green owned button wears its art only once it is ready.
+	t.test("owned button skin", function()
+		local function state(disabled: boolean, ownedArt: boolean?, kind: string?)
+			return { selected = false, disabled = disabled, pressed = false, kind = kind, ownedArt = ownedArt }
+		end
+		expect.equal(UiStyle.buttonSkin("Gold", state(false, true, "owned")), "btn_owned")
+		expect.equal(UiStyle.buttonSkin("Sand", state(false, true, "owned")), "btn_owned")
+		expect.equal(UiStyle.buttonSkin("Gold", state(true, true, "owned")), "btn_owned")
+		expect.equal(UiStyle.buttonSkin("Sand", state(true, true, "owned")), "btn_owned")
+		-- no kind: the art flag changes nothing
+		expect.equal(UiStyle.buttonSkin("Primary", state(false, true, nil)), "btn_primary")
+		-- art missing (false or nil): today's look
+		expect.equal(UiStyle.buttonSkin("Gold", state(false, false, "owned")), nil)
+		expect.equal(UiStyle.buttonSkin("Sand", state(false, false, "owned")), "btn_secondary")
+		expect.equal(UiStyle.buttonSkin("Gold", state(true, false, "owned")), "btn_disabled")
+		expect.equal(UiStyle.buttonSkin("Gold", state(false, nil, "owned")), nil)
+		expect.equal(UiStyle.buttonSkin("Sand", state(false, nil, "owned")), "btn_secondary")
+		expect.equal(UiStyle.buttonSkin("Gold", state(true, nil, "owned")), "btn_disabled")
+	end)
+
+	t.test("skin text and outline", function()
+		expect.equal(UiStyle.skinText("btn_owned"), "Cream")
+		expect.equal(UiStyle.skinText("btn_disabled"), "Muted")
+		expect.equal(UiStyle.skinText("btn_primary"), nil)
+		expect.equal(UiStyle.skinText(nil), nil)
+		expect.equal(UiStyle.skinOutlined("Gold", "btn_owned"), true)
+		expect.equal(UiStyle.skinOutlined("Primary", "btn_primary"), true)
+		expect.equal(UiStyle.skinOutlined("Primary", "btn_disabled"), false)
+		expect.equal(UiStyle.skinOutlined("Sand", "btn_secondary"), false)
+	end)
+
 	t.test("piece lip", function()
 		expect.equal(UiStyle.pieceLip("btn_primary"), 4)
 		expect.equal(UiStyle.pieceLip("card_lip"), 4)

@@ -171,6 +171,8 @@ local ART_NAMES = {
 	"art_boost_rested",
 	"art_settings_find_players",
 	"art_settings_sound",
+	"art_btn_owned",
+	"art_badge_owned",
 }
 
 function Pipeline.requiredNames(): { string }

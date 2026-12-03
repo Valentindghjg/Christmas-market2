@@ -409,7 +409,8 @@ end
 
 -- A disabled skin shows Muted text at full strength (the disabled image carries the state, not a dimmed fill).
 local function proxyTextColor(target: TextLabel | TextButton, record: SkinRecord): Color3
-	return if record.piece == "btn_disabled" then colors.Muted else target.TextColor3
+	local name = UiStyle.skinText(record.piece)
+	return if name ~= nil then colors[name] else target.TextColor3
 end
 
 local function proxyTransparency(target: GuiObject, record: SkinRecord): number
@@ -663,7 +664,7 @@ local function applySkin(target: GuiObject, record: SkinRecord)
 		local outlined = record.outline
 		if outlined == nil then
 			local name = skinFillName(target)
-			outlined = name ~= nil and UiStyle.outlined(name) and piece ~= "btn_disabled"
+			outlined = UiStyle.skinOutlined(name, piece)
 		end
 		ensureProxy(target, record, outlined == true)
 	end
@@ -716,15 +717,27 @@ local function refreshButtonSkin(button: GuiButton)
 		pressed = isPressed,
 		kind = button:GetAttribute("KitKind") :: string?,
 		corner = button:GetAttribute("KitCorner") == true,
+		ownedArt = UiSkins.ready("btn_owned"),
 	})
 	textShift[button] = if isPressed then skinTheme.pressShift else 0
 	skinWith(button, piece, if piece == "badge_white" then colors.Valid else nil, nil)
 end
 
--- kind "close" or "card" overrides the skin a button takes from its fill (nil: by fill).
+-- CM2-OWNEDART: owned buttons re-skin when the green art loads late or a skins retry lands.
+local ownedWatch: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- kind "close", "card" or "owned" overrides the skin a button takes from its fill (nil: by fill).
 function UiKit.setButtonKind(button: GuiButton, kind: string?)
 	button:SetAttribute("KitKind", kind)
 	refreshButtonSkin(button)
+	if kind == "owned" and ownedWatch[button] == nil then
+		ownedWatch[button] = true
+		UiSkins.onReady(function()
+			if button.Parent ~= nil then
+				refreshButtonSkin(button)
+			end
+		end, button)
+	end
 end
 
 local function applyHoverFill(button: GuiButton, state: string)

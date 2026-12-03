@@ -245,7 +245,7 @@ end)
 
 test("art pieces are required", function()
 	local names = Pipeline.requiredNames()
-	eq(#names, 136)
+	eq(#names, 138)
 	local have = {}
 	for _, name in ipairs(names) do
 		have[name] = true

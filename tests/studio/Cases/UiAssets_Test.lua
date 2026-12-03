@@ -123,6 +123,11 @@ return function(t)
 	t.test("art skins", function()
 		local UiTheme = require(Shared:WaitForChild("UiTheme"))
 		local count = 0
+		local NO_V2_FALLBACK: { [string]: boolean } = { btn_owned = true } -- CM2-OWNEDART: art-only skin; missing art keeps today's piece via state.ownedArt, not a chain
+		for name in pairs(NO_V2_FALLBACK) do
+			expect.equal(UiTheme.SkinFallback[name], nil, name)
+			expect.truthy(UiAssets.Pieces[UiTheme.ArtSkins[name]], name)
+		end
 		for name, art in pairs(UiTheme.ArtSkins) do
 			local piece = UiAssets.Pieces[art]
 			expect.truthy(piece, name)
@@ -150,11 +155,32 @@ return function(t)
 					end
 					current = nextName
 				end
-				expect.equal(reached, true, name)
+				expect.equal(reached or NO_V2_FALLBACK[name] == true, true, name)
 			end
 			count += 1
 		end
 		expect.truthy(count > 0)
+	end)
+
+	-- CM2-OWNEDART: the green owned button and the check badge (both pass with id 0 before the upload).
+	t.test("owned art pieces", function()
+		local button = UiAssets.Pieces.art_btn_owned
+		expect.truthy(button)
+		expect.equal(button.size[1], 150)
+		expect.equal(button.size[2], 50)
+		expect.equal(button.tint, false)
+		local slice = button.slice
+		expect.truthy(slice)
+		expect.equal(slice[1], 100)
+		expect.equal(slice[2], 60)
+		expect.equal(slice[3], 500)
+		expect.equal(slice[4], 140)
+		local badge = UiAssets.Pieces.art_badge_owned
+		expect.truthy(badge)
+		expect.equal(badge.size[1], 64)
+		expect.equal(badge.size[2], 64)
+		expect.equal(badge.tint, false)
+		expect.equal(badge.slice, nil)
 	end)
 
 	t.test("slice borders fit", function()

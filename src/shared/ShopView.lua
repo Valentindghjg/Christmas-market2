@@ -40,6 +40,10 @@ ShopView.Layout = {
 	headerHeight = 30,
 	compactHeaderHeight = 26,
 	jumpSeconds = 0.25,
+	-- CM2-OWNEDART: the check badge at the top-right of an owned card's picture.
+	ownedBadge = 28,
+	compactOwnedBadge = 20,
+	ownedBadgeInset = 3,
 }
 
 local ACTION_HEIGHT = 44

@@ -2314,6 +2314,9 @@ return function(t)
 		art, v2 = UiTheme.skinPieces("btn_close")
 		expect.equal(art, "art_btn_red")
 		expect.equal(v2, "btn_close")
+		art, v2 = UiTheme.skinPieces("btn_owned") -- CM2-OWNEDART
+		expect.equal(art, "art_btn_owned")
+		expect.equal(v2, "btn_owned")
 	end)
 
 	t.test("icon sizes fit a 44 px control", function()

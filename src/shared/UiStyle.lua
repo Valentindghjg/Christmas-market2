@@ -131,7 +131,14 @@ function UiStyle.hoverFill(fill: string): string?
 	return nil
 end
 
-export type SkinState = { selected: boolean, disabled: boolean, pressed: boolean, kind: string?, corner: boolean? }
+export type SkinState = {
+	selected: boolean,
+	disabled: boolean,
+	pressed: boolean,
+	kind: string?,
+	corner: boolean?,
+	ownedArt: boolean?,
+}
 
 local SecondaryFills: { [string]: boolean } = {
 	Sand = true,
@@ -144,7 +151,9 @@ local SecondaryFills: { [string]: boolean } = {
 
 -- CM2-VIBE4c: the UiAssets piece a button wears for its fill and state (nil: flat code look). First rule wins.
 function UiStyle.buttonSkin(fill: string?, state: SkinState): string?
-	if state.disabled then
+	if state.kind == "owned" and state.ownedArt == true then
+		return "btn_owned"
+	elseif state.disabled then
 		return "btn_disabled"
 	elseif state.kind == "close" then
 		return if state.corner == true then "btn_close_corner" else "btn_close"
@@ -163,6 +172,21 @@ function UiStyle.buttonSkin(fill: string?, state: SkinState): string?
 		return if state.pressed then "btn_secondary_pressed" else "btn_secondary"
 	end
 	return nil
+end
+
+-- CM2-OWNEDART: text colour name a skin piece forces (nil: the target's own colour stays).
+function UiStyle.skinText(piece: string?): string?
+	if piece == "btn_disabled" then
+		return "Muted"
+	elseif piece == "btn_owned" then
+		return "Cream"
+	end
+	return nil
+end
+
+-- CM2-OWNEDART: whether text on a skin piece gets the dark TextOutline.
+function UiStyle.skinOutlined(fill: string?, piece: string): boolean
+	return piece == "btn_owned" or (fill ~= nil and UiStyle.outlined(fill) and piece ~= "btn_disabled")
 end
 
 -- Px of chunky lip at the bottom of a piece; the text proxy leaves it free.

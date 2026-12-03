@@ -690,6 +690,8 @@ UiTheme.ArtSkins = {
 	btn_close_square = "art_btn_close",
 	-- CM2-ADVTILE: the HUD tile snow cap (rounded ends and drips; 9-slice).
 	snow_cap = "art_snow_cap",
+	-- CM2-OWNEDART: the green "Owned" button (UiStyle.buttonSkin only picks it once the art is ready).
+	btn_owned = "art_btn_owned",
 } :: { [string]: string }
 
 -- Skin name -> the next skin name tried when its art is not ready (default: the name's own v2 piece).

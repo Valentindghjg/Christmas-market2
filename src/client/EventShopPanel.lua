@@ -209,15 +209,20 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 		info.TextTruncate = Enum.TextTruncate.AtEnd
 
 		local text, color, active
+		local owned = false
 		if not isCash then
 			text, color, active = localized("shopComingSoon"), SAND, false
 		elseif isNumber(item.bought) and isNumber(item.limit) and item.bought >= item.limit then
 			text, color, active = localized("eventBoughtButton"), SAND, false
+			owned = true
 		else
 			local price = if isNumber(item.price) then item.price else 0
 			text, color, active = localizedFormat("eventPriceCash", UiTheme.formatMoney(price)), PRIMARY, not inFlight
 		end
 		local button = textButton(row, "BuyButton", text, color)
+		if owned then
+			UiKit.setButtonKind(button, "owned")
+		end
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		button.Position = UDim2.fromScale(1, 0.5)
 		button.Size = UDim2.fromOffset(BUY_WIDTH, BUTTON_HEIGHT)

@@ -465,6 +465,35 @@ local function addRibbon(parent: GuiObject, badge: string)
 	UiKit.setCardKind(ribbon, "tint", spec.tint)
 end
 
+-- CM2-OWNEDART: the owner's check badge at the picture's top-right once its art is ready (today's look until then).
+local function addOwnedBadge(picture: GuiObject, compact: boolean)
+	if UiAssets.Pieces.art_badge_owned == nil then
+		return
+	end
+	local size = if compact then viewLayout.compactOwnedBadge else viewLayout.ownedBadge
+	local inset = viewLayout.ownedBadgeInset
+	local badge = Instance.new("ImageLabel")
+	badge.Name = "OwnedBadge"
+	badge.BackgroundTransparency = 1
+	badge.BorderSizePixel = 0
+	badge.Active = false
+	badge.Interactable = false
+	badge.ScaleType = Enum.ScaleType.Fit
+	badge.ZIndex = 6
+	badge.AnchorPoint = Vector2.new(1, 0)
+	badge.Position = UDim2.new(1, -inset, 0, inset)
+	badge.Size = UDim2.fromOffset(size, size)
+	badge.Visible = false
+	badge.Parent = picture
+	local function paint()
+		local content = UiSkins.content("art_badge_owned")
+		badge.Visible = content ~= nil
+		badge.Image = content or ""
+	end
+	paint()
+	UiSkins.onReady(paint, badge)
+end
+
 -- Hover grows the card a little and back (MouseEnter and MouseLeave only); off with reduced motion.
 local function addHover(card: Frame)
 	if calm then
@@ -559,6 +588,9 @@ local function addAction(parent: GuiObject, entry: any, product: ShopConfig.Prod
 	else
 		action.Active = false
 	end
+	if state == "Owned" then
+		UiKit.setButtonKind(action, "owned")
+	end
 	return action
 end
 
@@ -586,7 +618,11 @@ local function buildCard(
 
 	local picture = newPictureFrame(card, UDim2.new(1, 0, 0, pictureHeight))
 	fillPicture(picture, product, pictureHeight)
-	if badge ~= nil then
+	if entry.state == "Owned" then
+		addOwnedBadge(picture, compact)
+	end
+	-- Owned grid cards drop the ribbon: the check badge takes that corner.
+	if badge ~= nil and entry.state ~= "Owned" then
 		addRibbon(picture, badge)
 	end
 
@@ -617,6 +653,9 @@ local function buildHero(parent: Frame, order: number, entry: any, product: Shop
 
 	local picture = newPictureFrame(card, UDim2.fromOffset(side, side))
 	fillPicture(picture, product, side)
+	if entry.state == "Owned" then
+		addOwnedBadge(picture, compact)
+	end
 
 	local left = side + 8
 	local nameHeight = if compact then viewLayout.compactName else viewLayout.name

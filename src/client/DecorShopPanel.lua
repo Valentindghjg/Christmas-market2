@@ -283,7 +283,9 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			local button = body:FindFirstChild("BuyButton") :: TextButton
 			local isOwned = cocoa.owned == true
 			price.Text = localizedFormat("eventPriceCash", UiTheme.formatMoney(cocoa.price))
-			owned.Text = if isOwned then localized("cocoaOwned") else ""
+			owned.Text = ""
+			button.Text = localized(if isOwned then "cocoaOwned" else "shopBuy")
+			UiKit.setButtonKind(button, if isOwned then "owned" else nil)
 			local enabled = not inFlight and not isOwned and cash >= cocoa.price
 			UiKit.setEnabled(button, enabled, PRIMARY)
 			button.Active = enabled
