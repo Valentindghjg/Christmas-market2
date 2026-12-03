@@ -173,4 +173,29 @@ return function(t)
 			expect.truthy(math.sqrt((seat.x - other.x) ^ 2 + (seat.z - other.z) ^ 2) >= 2)
 		end
 	end)
+
+	-- CM2-STAFF2: the second Lot Worker's carrier ID and its standing rest point 5.
+	t.test("carrier and seat of the second lot worker", function()
+		expect.equal(Staff.carrierOf("LotWorker2"), -999997)
+		-- The roles that carry customer orders never share a carrier ID.
+		local carriers = { "LotWorker", "Netter", "LotWorker2" }
+		-- Only the first Lot Worker keeps carrier 0 (shared with the Cashier and Lot Manager, who never carry).
+		expect.truthy(Staff.carrierOf("Netter") ~= 0)
+		expect.truthy(Staff.carrierOf("LotWorker2") ~= 0)
+		for i, first in ipairs(carriers) do
+			for j, second in ipairs(carriers) do
+				if i ~= j then
+					expect.truthy(Staff.carrierOf(first) ~= Staff.carrierOf(second))
+				end
+			end
+		end
+		local area = { x = -32, z = -20, rotation = 0 }
+		local half = GameConfig.Staff.BreakArea.HalfSize
+		local seat = Staff.restPoint(area, "LotWorker2")
+		expect.truthy(math.abs(seat.x - area.x) <= half and math.abs(seat.z - area.z) <= half)
+		for _, role in ipairs({ "Cashier", "LotWorker", "LotManager", "Netter" }) do
+			local other = Staff.restPoint(area, role)
+			expect.truthy(math.sqrt((seat.x - other.x) ^ 2 + (seat.z - other.z) ^ 2) >= 2)
+		end
+	end)
 end

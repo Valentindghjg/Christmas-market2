@@ -555,6 +555,13 @@ GameConfig.Employees = {
 		maxCount = 1,
 		evidence = GameConfig.Evidence.Observed,
 	},
+	-- CM2-STAFF2: the second all-round Lot Worker; cost PROVISIONAL (DECISION_LOG 2026-12-03).
+	LotWorker2 = {
+		hireCost = 2400,
+		role = "DeliveryStockingLoading",
+		maxCount = 1,
+		evidence = GameConfig.Evidence.Provisional,
+	},
 	-- CM2-NET3: nets sold trees at the manual machine; PROVISIONAL (DECISION_LOG 2026-11-30).
 	Netter = { hireCost = 1500, role = "NettingTrees", maxCount = 1, evidence = GameConfig.Evidence.Provisional },
 	-- CM2-25/26: hireable at HQ 4 since CM2-G9a; avatar and computer job come with CM2-G9c.
@@ -571,18 +578,22 @@ GameConfig.Employees = {
 -- values are PROVISIONAL unless marked. Points are in the lot frame (x from the plot centre, z
 -- toward the road). No wages: staff cost only the one-time hire.
 GameConfig.Staff = {
-	Roles = { "Cashier", "LotWorker", "LotManager", "Netter" }, -- index = rest seat
-	WorkingRoles = { "Cashier", "LotWorker", "Netter", "LotManager" }, -- LotManager: CM2-G9c
-	-- CM2-NET3: saved only once hired or refilled; nil = 0 hired, full energy; no schema bump.
-	OptionalRoles = { Netter = true },
+	Roles = { "Cashier", "LotWorker", "LotManager", "Netter", "LotWorker2" }, -- index = rest point
+	-- LotManager: CM2-G9c; LotWorker2: CM2-STAFF2
+	WorkingRoles = { "Cashier", "LotWorker", "Netter", "LotWorker2", "LotManager" },
+	-- CM2-NET3, CM2-STAFF2: saved only once hired or refilled; nil = 0 hired, full energy; no schema bump.
+	OptionalRoles = { Netter = true, LotWorker2 = true },
 	-- The Lot Worker's carrier ID on customer orders; Roblox UserIds are >= 1 live, Studio test
 	-- players <= -1 and the playtest shadows 999999999001/2.
 	CarrierUserId = 0,
 	-- CM2-NET3: the Netter's carrier ID; never a live UserId, the Studio players -1..-8,
 	-- CompanyNetting.TEST_HOLDER -999999 or the playtest shadows.
 	NetterCarrierUserId = -999998,
-	MaxPerPlot = 4,
-	MaxPerServer = 24, -- = 6 plots x 4
+	-- CM2-STAFF2: the second Lot Worker's carrier ID; never a live UserId, the Studio players,
+	-- CompanyNetting.TEST_HOLDER -999999, the Netter -999998 or the playtest shadows.
+	LotWorker2CarrierUserId = -999997,
+	MaxPerPlot = 5,
+	MaxPerServer = 30, -- = 6 plots x 5
 	TickSeconds = 0.25,
 	EnergySaveSeconds = 15,
 	RespawnSeconds = 5,
@@ -591,6 +602,7 @@ GameConfig.Staff = {
 	Energy = { Max = 100, DrainPerSecond = 0.2, RestPerSecond = 2, TiredAt = 20, RestedAt = 100 },
 	VacatedSpotCap = 20,
 	LotWorkerPost = { x = 26, z = 5 }, -- faces { x = 0, z = 5 }
+	LotWorker2Post = { x = 24, z = 5 }, -- CM2-STAFF2; faces { x = 0, z = 5 }
 	BayApproachX = 26.5, -- bay z = -22 + 6 (i - 1) (WorldService BAY_FIRST_DEPTH / BAY_DEPTH_STEP)
 	-- CM2-NET4 R5: ApproachZ 9 -> 17, the electric machine's output rack covers z 9
 	Pickup = { FirstX = 23, Step = 4.5, ApproachZ = 17 }, -- WorldService pickup row x 23 + 4.5 (space - 1), z 13
@@ -603,7 +615,13 @@ GameConfig.Staff = {
 		HalfSize = 4,
 		Candidates = { { x = -32, z = -20 }, { x = -32, z = -4 }, { x = 25.5, z = -22 }, { x = -32, z = 4 } },
 		Logs = { { x = 0, z = 2.4 }, { x = -2.4, z = 0 }, { x = 2.4, z = 0 }, { x = 0, z = -2.4 } }, -- 4th: CM2-NET3
-		RestPoints = { { x = 0, z = 3.6 }, { x = -3.6, z = 0 }, { x = 3.6, z = 0 }, { x = 0, z = -3.6 } },
+		RestPoints = {
+			{ x = 0, z = 3.6 },
+			{ x = -3.6, z = 0 },
+			{ x = 3.6, z = 0 },
+			{ x = 0, z = -3.6 },
+			{ x = 2.6, z = 2.6 }, -- 5th: CM2-STAFF2, standing, no log
+		},
 	},
 	-- Uniform in our palette (ArtPalette RoofGreen, MetalDark, GoldAccent, FabricCream, RoofRed).
 	Uniform = {
@@ -616,6 +634,7 @@ GameConfig.Staff = {
 		Beanie = {
 			Cashier = { 214, 170, 72 },
 			LotWorker = { 170, 46, 46 },
+			LotWorker2 = { 170, 46, 46 }, -- CM2-STAFF2: same red as the Lot Worker
 			LotManager = { 52, 58, 64 },
 			Netter = { 72, 112, 168 }, -- CM2-NET3: winter blue
 		},
@@ -666,7 +685,7 @@ GameConfig.Progression = {
 				requiredParkingTier = HQ_PARKING_GATE[1], -- P
 				newSpecies = 0,
 				checkoutStations = 1,
-				employeeCapacity = 2, -- O
+				employeeCapacity = 3, -- OWNER DECIDED 2026-12-03 (CM2-STAFF2; reference 2)
 				customerPatienceBonus = 0,
 				unlocksLotManager = false,
 				unlocksWorkshop = false,
@@ -683,7 +702,7 @@ GameConfig.Progression = {
 				requiredParkingTier = HQ_PARKING_GATE[2], -- P
 				newSpecies = 4, -- O
 				checkoutStations = 2, -- O
-				employeeCapacity = 3, -- O
+				employeeCapacity = 4, -- OWNER DECIDED 2026-12-03 (CM2-STAFF2; reference 3)
 				customerPatienceBonus = 0.12, -- O
 				unlocksLotManager = false,
 				unlocksWorkshop = false,

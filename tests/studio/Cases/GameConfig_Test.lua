@@ -313,7 +313,7 @@ return function(t)
 		end
 		expect.equal(GameConfig.Employees.LotManager.hireCost, 1250000)
 		expect.equal(GameConfig.Employees.LotManager.requiredHqTier, 4)
-		expect.equal(#Staff.BreakArea.Logs, #Staff.Roles)
+		expect.equal(#Staff.BreakArea.Logs, 4) -- CM2-STAFF2: the 5th rest point has no log
 		expect.equal(#Staff.BreakArea.RestPoints, #Staff.Roles)
 		local function colour(rgb)
 			expect.equal(#rgb, 3)

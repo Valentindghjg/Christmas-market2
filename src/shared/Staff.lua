@@ -152,9 +152,13 @@ function Staff.bayApproach(bay: number): Point
 end
 
 -- CM2-NET3: the carrier ID a staff role uses on customer orders (the Netter has its own).
+-- CM2-STAFF2: so has the second Lot Worker.
 function Staff.carrierOf(role: string?): number
 	if role == "Netter" then
 		return config().NetterCarrierUserId
+	end
+	if role == "LotWorker2" then
+		return config().LotWorker2CarrierUserId
 	end
 	return config().CarrierUserId
 end

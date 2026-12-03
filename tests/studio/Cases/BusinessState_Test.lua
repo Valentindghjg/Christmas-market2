@@ -873,6 +873,73 @@ return function(t)
 		expect.truthy(BusinessState.validate(migrated))
 	end)
 
+	-- CM2-STAFF2: staff.LotWorker2 and staffEnergy.LotWorker2 are optional (nil = not hired, full energy).
+	t.test("optional second lot worker fields", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.staff.LotWorker2 = nil
+		state.staffEnergy.LotWorker2 = nil
+		expect.truthy(BusinessState.validate(state))
+		for _, bad in ipairs({ 2, 1.5, -1 }) do
+			state.staff.LotWorker2 = bad
+			expect.falsy(BusinessState.validate(state))
+		end
+		state.staff.LotWorker2 = 1
+		expect.truthy(BusinessState.validate(state))
+		state.staffEnergy.LotWorker2 = 101
+		expect.falsy(BusinessState.validate(state))
+		state.staffEnergy.LotWorker2 = 100
+		expect.truthy(BusinessState.validate(state))
+		state.staff.LotWorker = 2
+		expect.falsy(BusinessState.validate(state))
+		state.staff.LotWorker = 0
+		state.staff.LotWorker2 = nil
+		state.staffEnergy.LotWorker2 = nil
+		local migrated = BusinessState.migrate(state, "personal:42", 42)
+		expect.equal(migrated.staffEnergy.LotWorker2, 100)
+		expect.equal(migrated.staff.LotWorker2, nil)
+		expect.truthy(BusinessState.validate(migrated))
+		-- A schema-29 save from before CM2-STAFF2: one Lot Worker, a Netter, no LotWorker2 keys.
+		local old = BusinessState.new("personal:43", 43)
+		expect.equal(old.schemaVersion, 29)
+		old.staff.LotWorker = 1
+		old.staff.Netter = 1
+		old.staff.LotWorker2 = nil
+		old.staffEnergy.LotWorker2 = nil
+		local before = table.clone(old.staff)
+		local loaded = BusinessState.migrate(old, "personal:43", 43)
+		expect.truthy(loaded ~= nil)
+		for _, role in ipairs({ "Cashier", "LotWorker", "LotManager", "Netter", "LotWorker2" }) do
+			expect.equal(loaded.staff[role], before[role])
+		end
+		expect.truthy(BusinessState.validate(loaded))
+	end)
+
+	t.test("two lot workers survive a save round trip", function()
+		local function deepCopy(value: any): any
+			if type(value) ~= "table" then
+				return value
+			end
+			local result = {}
+			for key, inner in pairs(value) do
+				result[key] = deepCopy(inner)
+			end
+			return result
+		end
+		local state = BusinessState.new("personal:42", 42)
+		state.staff.LotWorker = 1
+		state.staffEnergy.LotWorker = 35
+		state.staff.LotWorker2 = 1
+		state.staffEnergy.LotWorker2 = 40
+		expect.truthy(BusinessState.validate(state))
+		local migrated = BusinessState.migrate(deepCopy(state), "personal:42", 42)
+		expect.truthy(migrated ~= nil)
+		expect.equal(migrated.staff.LotWorker, 1)
+		expect.equal(migrated.staffEnergy.LotWorker, 35)
+		expect.equal(migrated.staff.LotWorker2, 1)
+		expect.equal(migrated.staffEnergy.LotWorker2, 40)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
+
 	-- CM2-NET4: progression.electricNetter and the order queue fields are optional (no schema bump).
 	t.test("electric fields validate and round-trip", function()
 		local function deepCopy(value: any): any

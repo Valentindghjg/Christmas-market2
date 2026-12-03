@@ -55,12 +55,12 @@ return function(t)
 		local response = request("staff_summary_1", "Company.GetSummary", {})
 		expect.truthy(response.ok)
 		local staff = response.data.staff
-		expect.equal(staff.capacity, 2)
+		expect.equal(staff.capacity, 3) -- CM2-STAFF2
 		expect.equal(staff.hiredCount, 1)
 		expect.equal(staff.breakArea.x, state.breakArea.x)
 		expect.equal(staff.breakArea.z, state.breakArea.z)
 		expect.equal(staff.breakArea.rotation, state.breakArea.rotation)
-		expect.equal(#staff.roles, 4) -- CM2-NET3
+		expect.equal(#staff.roles, 5) -- CM2-NET3, CM2-STAFF2
 		expect.equal(staff.roles[1].id, "Cashier")
 		expect.equal(staff.roles[2].id, "LotWorker")
 		expect.equal(staff.roles[3].id, "LotManager")
@@ -74,6 +74,9 @@ return function(t)
 		expect.equal(staff.roles[2].locked, false)
 		expect.equal(staff.roles[3].locked, true)
 		expect.equal(staff.roles[3].hireCost, 1250000)
+		expect.equal(staff.roles[5].id, "LotWorker2") -- CM2-STAFF2
+		expect.equal(staff.roles[5].hireCost, 2400)
+		expect.equal(staff.roles[5].hired, false)
 	end)
 
 	-- CM2-G9a: the summary's ladder rows come from Progression.rows, as the purchase check does.

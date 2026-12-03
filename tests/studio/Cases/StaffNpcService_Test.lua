@@ -632,7 +632,7 @@ return function(t)
 		run(h, 2)
 		expect.equal(h.staff:count(), 1)
 		expect.equal(h.staff:spawnLoad(PLOT_1, 3, 10), 0)
-		expect.equal(GameConfig.Staff.MaxPerPlot, 4) -- CM2-NET3
+		expect.equal(GameConfig.Staff.MaxPerPlot, 5) -- CM2-NET3, CM2-STAFF2
 	end)
 
 	t.test("every walking state has a timeout and a lost avatar releases its claim", function()
@@ -1019,6 +1019,133 @@ return function(t)
 		expect.equal(state.staffEnergy.Netter, 40)
 		expect.equal(state.staffEnergy.Netter, math.floor(state.staffEnergy.Netter))
 		expect.truthy(BusinessState.validate(state))
+	end)
+
+	-- CM2-STAFF2: two all-round Lot Workers never take the same job.
+	local WORKER2 = A .. "|LotWorker2"
+
+	local function jobOf(h, staffId: string)
+		local record = (h.staff :: any)._records[staffId]
+		return if record then record.job else nil
+	end
+
+	t.test("two Lot Workers never take the same order", function()
+		local h = harness()
+		local state = addCompany(h)
+		addOrder(h, state, 1)
+		addOrder(h, state, 2)
+		local loaded = state.loadedOrders
+		hire(h, "LotWorker")
+		hire(h, "LotWorker2")
+		local held = { [WORKER] = false, [WORKER2] = false }
+		for _ = 1, 60 * TICKS_PER_SECOND do
+			tick(h)
+			local first, second = entryOf(h, WORKER), entryOf(h, WORKER2)
+			local a = if first then first.orderNumber else nil
+			local b = if second then second.orderNumber else nil
+			if a ~= nil and b ~= nil then
+				expect.truthy(a ~= b)
+			end
+			held[WORKER] = held[WORKER] or a ~= nil
+			held[WORKER2] = held[WORKER2] or b ~= nil
+			if state.loadedOrders >= loaded + 2 then
+				break
+			end
+		end
+		expect.truthy(held[WORKER])
+		expect.truthy(held[WORKER2])
+		expect.equal(state.loadedOrders, loaded + 2)
+	end)
+
+	t.test("two Lot Workers never take the same sold spot", function()
+		local h = harness()
+		local state = addCompany(h)
+		sellSpot(h, state)
+		state.layout.placements.sold2 = {
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			transform = { x = -28, y = 0, z = 0, rotation = 0 },
+		}
+		expect.truthy(h.service:npcArrive(A, "visit:2"))
+		local decided, decision = h.service:npcDecide(A, "visit:2", 8, 0)
+		expect.truthy(decided)
+		expect.equal(decision.placementId, "sold2")
+		expect.truthy(h.service:npcSettle(A, "visit:2", "sold2", nil, 0))
+		markNetted(h, state.nextOrderNumber - 1)
+		expect.equal(vacated(h), 2)
+		hire(h, "LotWorker")
+		hire(h, "LotWorker2")
+		for _ = 1, 60 * TICKS_PER_SECOND do
+			tick(h)
+			local first, second = jobOf(h, WORKER), jobOf(h, WORKER2)
+			if
+				type(first) == "table"
+				and type(second) == "table"
+				and first.kind == "Restock"
+				and second.kind == "Restock"
+			then
+				expect.truthy(first.spot.x ~= second.spot.x or first.spot.z ~= second.spot.z)
+			end
+			if vacated(h) == 0 then
+				break
+			end
+		end
+		expect.equal(vacated(h), 0)
+		local seen = {}
+		for placementId, placement in pairs(state.layout.placements) do
+			if string.sub(placementId, 1, 6) == "staff:" then
+				local key = placement.transform.x .. "," .. placement.transform.z
+				expect.equal(seen[key], nil)
+				seen[key] = true
+			end
+		end
+		expect.truthy(BusinessState.validate(state))
+	end)
+
+	t.test("the second Lot Worker nets and loads alone", function()
+		local h = harness()
+		local state = addCompany(h)
+		local order = addOrder(h, state, 1, false)
+		local key = tostring(order.orderNumber)
+		hire(h, "LotWorker2")
+		local heldLock, netted = false, false
+		for _ = 1, 60 * TICKS_PER_SECOND do
+			tick(h)
+			local lock = netLockOf(h)
+			if lock ~= nil and lock.userId == GameConfig.Staff.LotWorker2CarrierUserId then
+				heldLock = true
+			end
+			local open = state.customerOrders[key]
+			if open ~= nil and open.netStage == "netted" then
+				netted = true
+			end
+			if state.loadedOrders >= 1 then
+				break
+			end
+		end
+		expect.truthy(heldLock)
+		expect.truthy(netted)
+		expect.equal(state.loadedOrders, 1)
+		expect.equal(state.customerOrders[key], nil)
+	end)
+
+	t.test("the second Lot Worker rests at rest point 5", function()
+		local h = harness()
+		local state = addCompany(h)
+		hire(h, "LotWorker2")
+		runUntil(h, WORKER2, "Idle", 30)
+		local post = GameConfig.Staff.LotWorker2Post
+		samePoint(h.world.positions[WORKER2], post.x, post.z)
+		expect.truthy(h.staff:setEnergyForTest(A, "LotWorker2", 10))
+		runUntil(h, WORKER2, "Resting", 30)
+		local seat = Staff.restPoint(state.breakArea, "LotWorker2")
+		local fifth = Staff.toLot(state.breakArea, GameConfig.Staff.BreakArea.RestPoints[5])
+		samePoint(seat, fifth.x, fifth.z)
+		samePoint(h.world.positions[WORKER2], seat.x, seat.z)
+		run(h, GameConfig.Staff.EnergySaveSeconds + 1)
+		local saved = state.staffEnergy.LotWorker2
+		expect.equal(saved, math.floor(saved))
+		expect.truthy(saved >= 10 and saved < 100)
 	end)
 
 	-- CM2-NET4: with the electric machine staff drop un-netted trees into the input rack and take

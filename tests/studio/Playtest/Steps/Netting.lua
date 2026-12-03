@@ -248,7 +248,7 @@ return function(ctx: any)
 	-- CM2-NET3: the Netter employee on the shadow S.
 	local function netterBody(): string
 		-- (a) fixtures.
-		for _, role in { "Netter", "LotWorker", "Cashier" } do
+		for _, role in { "Netter", "LotWorker", "LotWorker2", "Cashier" } do -- LotWorker2: CM2-STAFF2
 			call("setStaff", { employeeId = role, count = 0 })
 		end
 		call("setProgression", { cash = 5000 })

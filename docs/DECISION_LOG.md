@@ -274,6 +274,16 @@ Source: owner via the base chat, 2026-12-03 ~11:00 (speech-to-text): „Sprach U
 - R1: dropped, not deferred: CM2-LANG (in-game language switch; launch stays English-only with Roblox auto-translation), CM2-V2-MOVE (move a display tree, removed from the Version 2 list) and CM2-XSERVER (cross-server teammate matchmaking; the in-server "looking for teammates" list stays). Entries moved verbatim to `docs/archive/BACKLOG_DONE_2026-12-03_DROPPED.md`.
 - R2: before the release the player can hire more workers earlier, and a lot can have 2 Lot Workers; each Lot Worker does every lot job (unload deliveries, carry, stock, load cars, net trees). New task CM2-STAFF2 (L, after CM2-35a, schema 30 if a bump is needed), picked right after CM2-STORMWIND and CM2-G18S, before CM2-35b/35c; in CM2-RC10 if done by the freeze, else after the ad.
 - R3 (planner): the per-HQ `employeeCapacity` numbers it changes turn from OBSERVED into OWNER DECIDED (fidelity rule exception by this decision); hire cost of the 2nd Lot Worker PROVISIONAL; details (Netter role, energy per worker, rest seats) are planner-high rulings in the STAFF2 plan.
+- R4 (CM2-STAFF2 plan, planner-high): rulings R1–R9 of docs/plans/CM2-STAFF2.md:
+  - R1 the 2nd Lot Worker is its own catalog entry `LotWorker2` (maxCount 1, role key everywhere), not `LotWorker.maxCount = 2`.
+  - R2 no schema bump (stays 29): `staff.LotWorker2` and `staffEnergy.LotWorker2` are optional via `Staff.OptionalRoles` (nil = not hired, full energy).
+  - R3 hire cost $2,400 PROVISIONAL; no prerequisite (hireable before Lot Worker 1).
+  - R4 `employeeCapacity` tier 1 2 → 3, tier 2 3 → 4 (OWNER DECIDED, R3 above); tiers 3 and 4 unchanged.
+  - R5 a Lot Worker nets itself when no Netter is hired; while a Netter is hired both Lot Workers load only netted orders.
+  - R6 job exclusivity: carrier ID −999997 for `LotWorker2`; the director skips orders and sold spots another record of the company targets.
+  - R7 Lot Worker 2 rests standing at a 5th rest point (2.6, 2.6) in the area frame; no 5th log, `Logs` stays 4.
+  - R8 post `LotWorker2Post` (24, 5), same facing as Lot Worker 1.
+  - R9 `Staff.MaxPerPlot` 4 → 5, `MaxPerServer` 24 → 30 (6 plots × 5).
 
 ## 2026-12-03 — owner: two code-task lanes in parallel until the RC10 freeze
 Source: owner via the base chat, 2026-12-03 ~11:05: „Lass sagen das mehrere Aufgaben gleichzeitig gemacht werden“. OWNER DECIDED; extends (5) of "one release before the ad" (2026-12-02). Lane rules decided by the dispatcher, binding until the CM2-RC10 code freeze (Sun 2026-12-06 ~12:00 CET); the art lane runs on as before.

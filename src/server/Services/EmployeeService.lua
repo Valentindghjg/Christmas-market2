@@ -12,7 +12,7 @@ function EmployeeService.capacity(state): number
 	return Progression.employeeCapacity(state)
 end
 
--- Hired employees: Cashier + LotWorker + LotManager + Netter (CM2-NET3).
+-- Hired employees: Cashier + LotWorker + LotManager + Netter (CM2-NET3) + LotWorker2 (CM2-STAFF2).
 function EmployeeService.hiredCount(state): number
 	local count = 0
 	for _, role in ipairs(GameConfig.Staff.Roles) do

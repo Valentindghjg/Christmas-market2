@@ -816,6 +816,7 @@ UiTheme.StaffIcons = {
 	LotWorker = "staffworker",
 	LotManager = "staffmanager",
 	Netter = "staffworker", -- CM2-NET3: reuses the worker icon
+	LotWorker2 = "staffworker", -- CM2-STAFF2
 } :: { [string]: string }
 
 -- CM2-LMSTYLE-c: Land card kind -> its picture icon.

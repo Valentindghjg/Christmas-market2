@@ -42,14 +42,15 @@ return function(t)
 
 	t.test("hiring respects the employee capacity", function()
 		local state = BusinessState.new("personal:42", 42)
-		expect.equal(EmployeeService.capacity(state), 2)
+		expect.equal(EmployeeService.capacity(state), 3) -- CM2-STAFF2
 		state.progression.hqLevel = 2
-		expect.equal(EmployeeService.capacity(state), 3)
+		expect.equal(EmployeeService.capacity(state), 4) -- CM2-STAFF2
 		state.progression.hqLevel = 1
 		expect.equal(EmployeeService.hiredCount(state), 0)
 		state.staff.Cashier = 1
 		state.staff.LotManager = 1
-		expect.equal(EmployeeService.hiredCount(state), 2)
+		state.staff.Netter = 1
+		expect.equal(EmployeeService.hiredCount(state), 3)
 		state.cash = 5000
 		local ok, code = EmployeeService.hire(state, "LotWorker")
 		expect.falsy(ok)
@@ -57,7 +58,31 @@ return function(t)
 		expect.equal(state.cash, 5000)
 		expect.equal(state.staff.LotWorker, 0)
 		state.staff.LotWorker = 1
-		expect.equal(EmployeeService.hiredCount(state), 3)
+		expect.equal(EmployeeService.hiredCount(state), 4)
+	end)
+
+	-- CM2-STAFF2: the second all-round Lot Worker.
+	t.test("the second Lot Worker hires once", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 2400
+		expect.truthy(EmployeeService.hire(state, "LotWorker2"))
+		expect.equal(state.cash, 0)
+		expect.equal(state.staff.LotWorker2, 1)
+		expect.equal(state.staffEnergy.LotWorker2, 100)
+		local again, code = EmployeeService.hire(state, "LotWorker2")
+		expect.falsy(again)
+		expect.equal(code, "AlreadyHired")
+		expect.equal(state.cash, 0)
+		local full = BusinessState.new("personal:43", 43)
+		full.staff.Cashier = 1
+		full.staff.LotWorker = 1
+		full.staff.Netter = 1
+		full.cash = 5000
+		local ok, refusal = EmployeeService.hire(full, "LotWorker2")
+		expect.falsy(ok)
+		expect.equal(refusal, "EmployeeCapacity")
+		expect.equal(full.cash, 5000)
+		expect.equal(full.staff.LotWorker2, nil)
 	end)
 
 	t.test("hiring rests the new employee", function()

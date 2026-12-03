@@ -72,6 +72,7 @@ return function(t)
 		expect.equal(cashier.beanie, Uniform.Beanie.Cashier)
 		expect.equal(worker.beanie, Uniform.Beanie.LotWorker)
 		expect.equal(NpcLook.forStaff("LotManager").beanie, Uniform.Beanie.LotManager)
+		expect.equal(NpcLook.forStaff("LotWorker2").beanie, Uniform.Beanie.LotWorker2) -- CM2-STAFF2
 		expect.truthy(key(cashier.beanie) ~= key(worker.beanie))
 		expect.equal(NpcLook.forVisit(1).apron, nil)
 	end)

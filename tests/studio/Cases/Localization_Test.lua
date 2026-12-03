@@ -377,6 +377,8 @@ return function(t)
 			"staffCashierRole",
 			"staffLotWorkerRole",
 			"staffLotManagerRole",
+			"staffLotWorker2", -- CM2-STAFF2
+			"staffLotWorker2Role",
 			"staffCost",
 			"staffHire",
 			"staffHireConfirm",

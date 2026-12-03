@@ -340,8 +340,10 @@ return function(t)
 			table.insert(points, Staff.bayApproach(index))
 		end
 		local post = GameConfig.Staff.LotWorkerPost
+		local post2 = GameConfig.Staff.LotWorker2Post -- CM2-STAFF2
 		local approach = GameConfig.Staff.NettingApproach
 		table.insert(points, post)
+		table.insert(points, post2)
 		table.insert(points, approach)
 		for _, p in ipairs(points) do
 			for _, box in ipairs(obstacles) do
@@ -349,11 +351,13 @@ return function(t)
 				expect.falsy(inside)
 			end
 		end
-		local from = { x = post.x, z = post.z }
-		for _, waypoint in ipairs(NpcPath.route(from, { x = approach.x, z = approach.z }, 0)) do
-			expect.truthy(NpcPath.segmentClear(from, waypoint, obstacles))
-			from = waypoint
+		for _, start in ipairs({ post, post2 }) do
+			local from = { x = start.x, z = start.z }
+			for _, waypoint in ipairs(NpcPath.route(from, { x = approach.x, z = approach.z }, 0)) do
+				expect.truthy(NpcPath.segmentClear(from, waypoint, obstacles))
+				from = waypoint
+			end
+			samePoint(from, approach.x, approach.z)
 		end
-		samePoint(from, approach.x, approach.z)
 	end)
 end

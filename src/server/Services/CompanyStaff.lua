@@ -79,7 +79,7 @@ local function findSpot(spots, spot): number?
 end
 
 -- The Employees tab's summary (CM2-25/26 part b): capacity, the break area and one row per role
--- in Staff.Roles order. status is nil when not hired, "Standby" for a hired role outside
+-- in Staff.Roles order (5 rows since CM2-STAFF2). status is nil when not hired, "Standby" for a hired role outside
 -- Staff.WorkingRoles (the Lot Manager until CM2-G9c), "Arriving" when hired without a live
 -- record, else the director's status; energy comes from the live record, else the save.
 function CompanyStaff.summary(session, state)
@@ -203,16 +203,18 @@ function CompanyStaff.install(CompanyStateService)
 	end
 
 	-- The oldest order nobody carries, or nil. CM2-NET3: filter "netted" keeps only netted orders,
-	-- "unnetted" only un-netted ones; nil or "any" keeps all.
-	function CompanyStateService:staffPeekOrder(companyId: string, filter: string?)
+	-- "unnetted" only un-netted ones; nil or "any" keeps all. CM2-STAFF2: orders whose number is in
+	-- `skip` (another staff record's target) are passed over.
+	function CompanyStateService:staffPeekOrder(companyId: string, filter: string?, skip: { [number]: boolean }?)
 		local _, peeked = withLive(self, companyId, function(state)
 			local best = nil
 			for _, order in pairs(state.customerOrders) do
 				local isNetted = order.netStage == "netted"
-				local skip = (filter == "netted" and not isNetted) or (filter == "unnetted" and isNetted)
+				local pass = (filter == "netted" and not isNetted) or (filter == "unnetted" and isNetted)
 				-- CM2-NET4: a tree in the input rack or the machine is not for staff
-				skip = skip or order.netStage == "queued" or order.netStage == "netting"
-				if not skip and order.carriedBy == nil and (best == nil or order.orderNumber < best.orderNumber) then
+				pass = pass or order.netStage == "queued" or order.netStage == "netting"
+				pass = pass or (skip ~= nil and skip[order.orderNumber] == true) -- CM2-STAFF2
+				if not pass and order.carriedBy == nil and (best == nil or order.orderNumber < best.orderNumber) then
 					best = order
 				end
 			end
@@ -264,12 +266,13 @@ function CompanyStaff.install(CompanyStateService)
 	end
 
 	-- Loads the carried order into its car exactly once; the customer leaves a review.
-	function CompanyStateService:staffLoadOrder(companyId: string, orderNumber: number): (boolean, any)
+	-- CM2-STAFF2: `role` picks the carrier ID (Staff.carrierOf; nil = the Lot Worker's 0).
+	function CompanyStateService:staffLoadOrder(companyId: string, orderNumber: number, role: string?): (boolean, any)
 		local entered, ok, result = withLive(self, companyId, function(state, session)
 			-- CM2-46a: Shining Star and Evergreen VIP apply to staff loads too.
 			local loaded, review = CustomerOrderService.load(
 				state,
-				StaffConfig.CarrierUserId,
+				Staff.carrierOf(role),
 				orderNumber,
 				orderNumber,
 				self._clock(),
@@ -311,8 +314,9 @@ function CompanyStaff.install(CompanyStateService)
 	end
 
 	-- The oldest sold spot that can be restocked. A spot that no longer fits is dropped; a spot
-	-- without a bay holding its size waits (kept).
-	function CompanyStateService:staffPeekRestock(companyId: string)
+	-- without a bay holding its size waits (kept). CM2-STAFF2: a spot in `skip` (another staff
+	-- record's target) is passed over and kept.
+	function CompanyStateService:staffPeekRestock(companyId: string, skip: { any }?)
 		local _, peeked = withLive(self, companyId, function(state, session)
 			local spots = session.vacatedSpots
 			if spots == nil then
@@ -322,7 +326,9 @@ function CompanyStaff.install(CompanyStateService)
 			local index = 1
 			while index <= #spots do
 				local spot = spots[index]
-				if not Stocking.check(input, spot.x, spot.z, spot.sizeId) then
+				if skip ~= nil and findSpot(skip, spot) ~= nil then
+					index += 1
+				elseif not Stocking.check(input, spot.x, spot.z, spot.sizeId) then
 					table.remove(spots, index)
 				else
 					local bay = chooseBay(state, spot.sizeId, spot.speciesId)

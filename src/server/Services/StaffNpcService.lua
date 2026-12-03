@@ -3,7 +3,9 @@
 -- walks to the counter and serves the queue; a hired Lot Worker loads customer cars and
 -- restocks sold spots from the bays. Both get gently tired, rest at the break area and go back
 -- to work. CM2-NET3: a hired Netter carries each sold, un-netted tree to the netting machine,
--- nets it and puts it back on its pickup spot; the Lot Worker then loads only netted trees. It requires only GameConfig, NpcPath and Staff and calls no game service itself:
+-- nets it and puts it back on its pickup spot; the Lot Worker then loads only netted trees.
+-- CM2-STAFF2: two Lot Workers (LotWorker, LotWorker2) each do every lot job; without a Netter each nets itself.
+-- CM2-STAFF2: they never take the same job: distinct carrier IDs, and the director skips another record's target. It requires only GameConfig, NpcPath and Staff and calls no game service itself:
 -- the company service (transactions), the plot lookup, the world adapter (avatar, carried
 -- tree) and the clock are injected, so it runs headless like CustomerNpcService.
 --
@@ -115,6 +117,10 @@ local function postOf(role: string): Point
 	-- CM2-NET3: the Netter waits at the machine.
 	if role == "Netter" then
 		return nettingApproach()
+	end
+	-- CM2-STAFF2
+	if role == "LotWorker2" then
+		return { x = Config.LotWorker2Post.x, z = Config.LotWorker2Post.z }
 	end
 	return { x = Config.LotWorkerPost.x, z = Config.LotWorkerPost.z }
 end
@@ -369,6 +375,24 @@ function StaffNpcService:_toBreak(record, now: number)
 	self:_walk(record, "WalkingToBreak", Staff.restPoint(record.area, record.role), now)
 end
 
+-- CM2-STAFF2: what the other records of the same company target: their Load/Net order numbers
+-- (a set) and their Restock spots (a list), so two staff never walk to the same job.
+function StaffNpcService:_targets(record): ({ [number]: boolean }, { any })
+	local orders: { [number]: boolean } = {}
+	local spots = {}
+	for _, other in pairs(self._records) do
+		local job = other.job
+		if other ~= record and not other.loadTest and other.companyId == record.companyId and type(job) == "table" then
+			if (job.kind == "Load" or job.kind == "Net") and type(job.orderNumber) == "number" then
+				orders[job.orderNumber] = true
+			elseif job.kind == "Restock" and type(job.spot) == "table" then
+				table.insert(spots, job.spot)
+			end
+		end
+	end
+	return orders, spots
+end
+
 -- The Lot Worker's next job from where it stands: tired -> break; else the oldest uncarried
 -- order; else a sold spot to restock. False when there is nothing to do.
 function StaffNpcService:_nextJob(record, now: number): boolean
@@ -381,12 +405,14 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 	end
 	-- CM2-NET3: while a Netter is hired the Lot Worker loads only netted orders.
 	-- CM2-NET4: with the electric machine too; without a Netter it then drops un-netted trees into the rack.
+	local skipOrders, skipSpots = self:_targets(record) -- CM2-STAFF2
 	local order = self._companies:staffPeekOrder(
 		record.companyId,
-		if record.netterHired or record.electric then "netted" else nil
+		if record.netterHired or record.electric then "netted" else nil,
+		skipOrders
 	)
 	if type(order) ~= "table" and record.electric and not record.netterHired then
-		order = self._companies:staffPeekOrder(record.companyId, "unnetted")
+		order = self._companies:staffPeekOrder(record.companyId, "unnetted", skipOrders)
 	end
 	if type(order) == "table" then
 		record.job = {
@@ -404,7 +430,7 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 		self:_walk(record, "WalkingToPickup", pickup, now)
 		return true
 	end
-	local spot = self._companies:staffPeekRestock(record.companyId)
+	local spot = self._companies:staffPeekRestock(record.companyId, skipSpots)
 	if type(spot) == "table" then
 		record.job = { kind = "Restock", spot = spot }
 		self:_walk(record, "WalkingToBay", Staff.bayApproach(spot.bay), now)
@@ -420,7 +446,8 @@ function StaffNpcService:_nextNetJob(record, now: number): boolean
 		self:_toBreak(record, now)
 		return true
 	end
-	local order = self._companies:staffPeekOrder(record.companyId, "unnetted")
+	local skipOrders = self:_targets(record) -- CM2-STAFF2
+	local order = self._companies:staffPeekOrder(record.companyId, "unnetted", skipOrders)
 	if type(order) ~= "table" then
 		return false
 	end
@@ -565,7 +592,7 @@ function STEP.CarryingToCar(self, record, now: number)
 		return
 	end
 	local job = record.job
-	self._companies:staffLoadOrder(record.companyId, job.orderNumber)
+	self._companies:staffLoadOrder(record.companyId, job.orderNumber, record.role) -- CM2-STAFF2
 	job.claimed = false
 	self:_afterJob(record, now)
 end

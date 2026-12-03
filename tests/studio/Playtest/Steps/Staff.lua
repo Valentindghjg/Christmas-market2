@@ -17,14 +17,21 @@
 -- unchanged); within 90 s at least one new `staff:` placement appears; every new `staff:` placement
 -- stands at a sold spot (step 44, 46 or an earlier run's `vacatedSpots`), no two share a spot, and
 -- bay Medium drops by their count), `47 STAFF_SAVE_CLEAN` (S's `staffEnergy` whole numbers 0..100,
--- `breakArea` a candidate with rotation 0; `setStaff` 0 for both (and the Netter, CM2-NET3) removes every `Staff_*` model and
+-- `breakArea` a candidate with rotation 0; `setStaff` 0 for both (and the Netter, CM2-NET3, and Lot Worker 2, CM2-STAFF2) removes every `Staff_*` model and
 -- S's staff records within 3 s, no stray Humanoid), `48 EMPLOYEES_TAB` (CM2-25/26 part b, server
--- side: R's summary `staff` lists Cashier, Lot Worker, Lot Manager, Netter (CM2-NET3) in order with the config costs,
--- `hiredCount` = R's hired staff, `capacity` 2 (or the HQ's), the Lot Manager `locked` and not
--- hired, `breakArea` = the snapshot's; the playtester checks the tab in the client: "N / 2 hired",
--- three cards, Lot Manager "Locked" and inactive with the locked line, the Cashier button "Hired",
+-- side: R's summary `staff` lists Cashier, Lot Worker, Lot Manager, Netter (CM2-NET3), Lot Worker 2 (CM2-STAFF2)
+-- in order with the config costs, `hiredCount` = R's hired staff, `capacity` 3 (or the HQ's), the Lot Manager
+-- `locked` and not hired, `breakArea` = the snapshot's; the playtester checks the tab in the client: "N / 3 hired",
+-- five cards (Cashier, Lot Worker, Lot Worker 2, Netter, Lot Manager; CM2-STAFF2), Lot Manager "Locked" and inactive with the locked line, the Cashier button "Hired",
 -- "Hire" or "Not enough cash" matching R, `staffNoCashier` iff R has no Cashier, the
--- `breakAreaMove` button), `49 BREAK_AREA_MOVE` (S: with its Cashier resting (`setStaff Cashier 1`,
+-- `breakAreaMove` button). CM2-STAFF2: `46a STAFF_TWO_LOT_WORKERS` (needs 46, shadow S; cleanup always):
+-- S staff 0, 4 Douglas Medium ordered and 2 placed, cash 5000, Cashier and Lot Worker 1; `Employee.Hire`
+-- LotWorker2 ok (cash 2600), the same request ID `DuplicateRequest`, a new one `AlreadyHired`;
+-- `Staff_LotWorker2` within 20 s, summary row 5 hired; with the Lot Worker resting, Lot Worker 2 alone
+-- nets (manual) and loads a sold order within 90 s and restocks its spot; two more customers: no two S
+-- staff entries share an order, both loaded within 120 s; Lot Worker 2 rests at rest point 5 and returns;
+-- cleanup leaves no `Staff_*`. Step 48 client check: the Lot Worker 2 card reads "Does every lot
+-- job, like Lot Worker 1." and "One-time cost: $2,400". `49 BREAK_AREA_MOVE` (S: with its Cashier resting (`setStaff Cashier 1`,
 -- `setStaffEnergy Cashier 21`), `Staff.MoveBreakArea` to the first other free candidate is ok, S's
 -- `BreakArea*` attributes follow within 2 s and the Cashier rests at the new seat within 20 s; (−14,
 -- 20) `KeepClear`, (60, 0) `OutsideLot` and the 0.5-grid spot of an S tree `TooClose` leave
@@ -60,6 +67,7 @@ return function(ctx: any)
 	local staffSnapshot = ctx.staffSnapshot
 	local strayHumanoids = ctx.strayHumanoids
 	local withNpcCleanup = ctx.withNpcCleanup
+	local HttpService = ctx.HttpService -- CM2-STAFF2
 	local Staff = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Staff")) :: any
 	local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")) :: any
 
@@ -383,6 +391,238 @@ return function(ctx: any)
 		)
 	end
 
+	-- Step 46a (CM2-STAFF2): the second Lot Worker is hired once, works alone, never shares an
+	-- order with the first and rests at rest point 5. Cleanup always runs; a failure is rethrown.
+	local function staffGone(): boolean
+		local plot = plotFolder(S.plotId)
+		local folder = plot and plot:FindFirstChild("Staff")
+		if folder then
+			for _, child in folder:GetChildren() do
+				if string.sub(child.Name, 1, 6) == "Staff_" then
+					return false
+				end
+			end
+		end
+		return true
+	end
+
+	local function errorOf(response: any): string
+		return tostring(type(response) == "table" and response.errorCode or response)
+	end
+
+	-- Order numbers of `snapshot` not in `known`.
+	local function newOrders(snapshot: any, known: { [number]: boolean }): { number }
+		local list = {}
+		for _, order in snapshot.customerOrders do
+			if not known[order.orderNumber] then
+				table.insert(list, order.orderNumber)
+			end
+		end
+		return list
+	end
+
+	local function knownOrders(snapshot: any): { [number]: boolean }
+		local known = {}
+		for _, order in snapshot.customerOrders do
+			known[order.orderNumber] = true
+		end
+		return known
+	end
+
+	local function twoLotWorkersBody(): string
+		-- (1) fixtures.
+		call("pauseCustomers", true)
+		for _, role in { "Cashier", "LotWorker", "LotWorker2", "Netter" } do
+			call("setStaff", { employeeId = role, count = 0 })
+		end
+		local data = orderTrees(S.userId, 4)
+		advance(DELIVERY_WAIT)
+		awaitDelivery(S.userId, data.orderId)
+		for _ = 1, 2 do
+			placeOne(S.userId, data.bay)
+		end
+		call("setProgression", { cash = 5000 })
+		call("setStaff", { employeeId = "Cashier", count = 1 })
+		call("setStaff", { employeeId = "LotWorker", count = 1 })
+		call("setStaffEnergy", { employeeId = "Cashier", energy = 100 })
+		call("setStaffEnergy", { employeeId = "LotWorker", energy = 100 })
+		-- (2) the hire debits once.
+		local requestId = "staff2-" .. HttpService:GenerateGUID(false)
+		local hired = act(S.userId, "Employee.Hire", { employeeId = "LotWorker2" }, requestId)
+		check(type(hired) == "table" and hired.ok == true, "Employee.Hire LotWorker2 failed: " .. errorOf(hired))
+		check(snap(S.userId).cash == 2600, "S cash " .. snap(S.userId).cash .. " after the hire, expected 2600")
+		local replay = act(S.userId, "Employee.Hire", { employeeId = "LotWorker2" }, requestId)
+		check(errorOf(replay) == "DuplicateRequest", "replay returned " .. errorOf(replay))
+		check(snap(S.userId).cash == 2600, "S cash moved on the replay")
+		local again =
+			act(S.userId, "Employee.Hire", { employeeId = "LotWorker2" }, "staff2-" .. HttpService:GenerateGUID(false))
+		check(errorOf(again) == "AlreadyHired", "second hire returned " .. errorOf(again))
+		-- (3) the avatar and the summary row.
+		local appeared = poll(function()
+			local model = findStaff(S.plotId, "LotWorker2")
+			return model ~= nil and model:GetAttribute("StaffRole") == "LotWorker2"
+		end, 20)
+		check(appeared, "no Staff_LotWorker2 with StaffRole LotWorker2 within 20 s")
+		local summary = actOk(S.userId, "Company.GetSummary", {})
+		local row = summary.staff and summary.staff.roles and summary.staff.roles[5]
+		check(row ~= nil and row.id == "LotWorker2" and row.hired == true, "summary row 5 is not LotWorker2 hired")
+		-- (4) Lot Worker 1 rests; Lot Worker 2 alone nets, loads and restocks.
+		call("setStaffEnergy", { employeeId = "LotWorker", energy = 21 })
+		check(
+			poll(function()
+				return staffState("LotWorker") == "Resting"
+			end, 30),
+			"the Lot Worker is not Resting within 30 s (" .. tostring(staffState("LotWorker")) .. ")"
+		)
+		local before = snap(S.userId)
+		local known = knownOrders(before)
+		local knownStaff: { [string]: boolean } = {}
+		for _, placement in staffPlacements(before) do
+			knownStaff[placement.placementId] = true
+		end
+		call("npcVisit", { userId = S.userId, profile = 8 })
+		local saleWait = 90 + GameConfig.Customers.Npc.BrowseMaxSeconds
+		local orderNumber: number? = nil
+		local afterSale: any = nil
+		check(
+			poll(function()
+				local snapshot = snap(S.userId)
+				local list = newOrders(snapshot, known)
+				if #list == 0 then
+					return false
+				end
+				orderNumber = list[1]
+				afterSale = snapshot
+				return true
+			end, saleWait),
+			string.format("no sale on S within %d s", saleWait)
+		)
+		local number = orderNumber :: number
+		-- The sold spot: the placement of `before` that is gone after the sale.
+		local present: { [string]: boolean } = {}
+		for _, placement in afterSale.placements do
+			present[placement.placementId] = true
+		end
+		local soldSpot: any = nil
+		for _, placement in before.placements do
+			if not present[placement.placementId] and type(placement.x) == "number" then
+				soldSpot = { x = placement.x, z = placement.z }
+			end
+		end
+		check(soldSpot ~= nil, "no sold spot found for order #" .. number)
+		local held, netted = false, false
+		local loaded = poll(function()
+			local entry = staffEntry("LotWorker2")
+			if entry ~= nil and entry.orderNumber == number then
+				held = true
+			end
+			local order = findOrder(snap(S.userId), number)
+			-- nil: loaded between two polls (a load needs a netted order)
+			if order == nil or order.netted == true then
+				netted = true
+			end
+			return order == nil
+		end, 90)
+		local afterLoad = snap(S.userId)
+		check(held, "Lot Worker 2 never held order #" .. number)
+		check(netted, "order #" .. number .. " was never netted")
+		check(loaded, "order #" .. number .. " not loaded within 90 s")
+		check(afterLoad.loadedOrders == before.loadedOrders + 1, "loadedOrders did not rise by 1")
+		check(afterLoad.missedPickups == before.missedPickups, "missedPickups changed")
+		local bayBefore = bayMedium(afterSale)
+		local restocked = poll(function()
+			for _, placement in staffPlacements(snap(S.userId)) do
+				if
+					not knownStaff[placement.placementId]
+					and math.abs(placement.x - soldSpot.x) <= SPOT_TOLERANCE
+					and math.abs(placement.z - soldSpot.z) <= SPOT_TOLERANCE
+				then
+					return true
+				end
+			end
+			return false
+		end, 90)
+		check(
+			restocked,
+			string.format("no staff placement on the sold spot (%.1f, %.1f) within 90 s", soldSpot.x, soldSpot.z)
+		)
+		local bayAfter = bayMedium(snap(S.userId))
+		check(bayAfter == bayBefore - 1, string.format("S bay Medium %d -> %d, expected -1", bayBefore, bayAfter))
+		-- (5) both Lot Workers work; they never share an order.
+		call("setStaffEnergy", { employeeId = "LotWorker", energy = 100 })
+		local beforePair = snap(S.userId)
+		local knownPair = knownOrders(beforePair)
+		call("npcVisit", { userId = S.userId, profile = 8 })
+		call("npcVisit", { userId = S.userId, profile = 8 })
+		local shared: number? = nil
+		local pairOrders: { number } = {}
+		local bothLoaded = poll(function()
+			local seen: { [number]: boolean } = {}
+			for _, entry in staffSnapshot().staff do
+				if entry.plotId == S.plotId and entry.companyId ~= nil and type(entry.orderNumber) == "number" then
+					if seen[entry.orderNumber] then
+						shared = entry.orderNumber
+					end
+					seen[entry.orderNumber] = true
+				end
+			end
+			local snapshot = snap(S.userId)
+			for _, n in newOrders(snapshot, knownPair) do
+				if table.find(pairOrders, n) == nil then
+					table.insert(pairOrders, n)
+				end
+			end
+			return #pairOrders >= 2
+				and findOrder(snapshot, pairOrders[1]) == nil
+				and findOrder(snapshot, pairOrders[2]) == nil
+		end, 120 + GameConfig.Customers.Npc.BrowseMaxSeconds)
+		check(shared == nil, "two S staff entries held order #" .. tostring(shared))
+		check(bothLoaded, string.format("%d new order(s), not both loaded within 120 s", #pairOrders))
+		-- (6) Lot Worker 2 rests at rest point 5 and returns.
+		call("setStaffEnergy", { employeeId = "LotWorker2", energy = 21 })
+		local seat = worldPoint(S.plotId, Staff.restPoint(snap(S.userId).breakArea, "LotWorker2"))
+		local rested = poll(function()
+			local root = rootOf(findStaff(S.plotId, "LotWorker2"))
+			return staffState("LotWorker2") == "Resting"
+				and root ~= nil
+				and flatDistance((root :: BasePart).Position, seat) <= SEAT_RADIUS
+		end, 30)
+		check(
+			rested,
+			"Lot Worker 2 not Resting at rest point 5 within 30 s (" .. tostring(staffState("LotWorker2")) .. ")"
+		)
+		local back = poll(function()
+			local entry = staffEntry("LotWorker2")
+			local state = staffState("LotWorker2")
+			return entry ~= nil
+				and entry.energy >= 99
+				and state ~= nil
+				and state ~= "Resting"
+				and state ~= "WalkingToBreak"
+		end, 90)
+		check(back, "Lot Worker 2 not back at work with energy >= 99 within 90 s")
+		return string.format(
+			"Lot Worker 2 hired for $2,400, order #%d netted, loaded and restocked alone, orders #%s and #%s loaded apart, rested at rest point 5",
+			number,
+			tostring(pairOrders[1]),
+			tostring(pairOrders[2])
+		)
+	end
+
+	-- (7) cleanup: S keeps no staff (its save persists across Play sessions).
+	local function twoLotWorkersStep(): string
+		local ok, result = pcall(twoLotWorkersBody)
+		for _, role in { "LotWorker2", "LotWorker", "Cashier" } do
+			call("setStaff", { employeeId = role, count = 0 })
+		end
+		local gone = poll(staffGone, 3)
+		if not ok then
+			error(result, 0)
+		end
+		check(gone, "Staff_* left on S after cleanup")
+		return result
+	end
+
 	-- Step 47: energy and break area are saved; letting staff go leaves nothing behind.
 	local function staffSaveCleanStep(): string
 		local snapshot = snap(S.userId)
@@ -404,6 +644,7 @@ return function(ctx: any)
 		call("setStaff", { employeeId = "LotWorker", count = 0 })
 		call("setStaff", { employeeId = "Cashier", count = 0 })
 		call("setStaff", { employeeId = "Netter", count = 0 }) -- CM2-NET3
+		call("setStaff", { employeeId = "LotWorker2", count = 0 }) -- CM2-STAFF2
 		local function leftover(): string?
 			local plot = plotFolder(S.plotId)
 			local folder = plot and plot:FindFirstChild("Staff")
@@ -438,7 +679,8 @@ return function(ctx: any)
 
 	-- Part b (CM2-25-26b) --------------------------------------------------------------------
 
-	local ROLE_ORDER = { "Cashier", "LotWorker", "LotManager", "Netter" } -- CM2-NET3: Netter
+	-- = Staff.Roles order; CM2-NET3: Netter; CM2-STAFF2: LotWorker2
+	local ROLE_ORDER = { "Cashier", "LotWorker", "LotManager", "Netter", "LotWorker2" }
 	local MOVE_SYNC_SECONDS = 2
 	local MOVE_REST_SECONDS = 20
 
@@ -491,7 +733,7 @@ return function(ctx: any)
 		local data = actOk(R.userId, "Company.GetSummary", {})
 		local staff = data.staff
 		check(type(staff) == "table" and type(staff.roles) == "table", "summary has no staff table")
-		check(#staff.roles == #ROLE_ORDER, #staff.roles .. " staff roles, expected 4")
+		check(#staff.roles == #ROLE_ORDER, #staff.roles .. " staff roles, expected " .. #ROLE_ORDER)
 		for index, id in ROLE_ORDER do
 			local entry = staff.roles[index]
 			check(entry.id == id, string.format("staff role %d is %s, expected %s", index, tostring(entry.id), id))
@@ -643,6 +885,7 @@ return function(ctx: any)
 	addStep("44", "STAFF_CASHIER", { "03" }, withNpcCleanup(staffCashierStep))
 	addStep("45", "STAFF_BREAK", { "44" }, staffBreakStep)
 	addStep("46", "STAFF_LOT_WORKER", { "44" }, withNpcCleanup(staffLotWorkerStep))
+	addStep("46a", "STAFF_TWO_LOT_WORKERS", { "46" }, withNpcCleanup(twoLotWorkersStep)) -- CM2-STAFF2
 	addStep("47", "STAFF_SAVE_CLEAN", { "44" }, staffSaveCleanStep)
 	addStep("48", "EMPLOYEES_TAB", { "02a" }, employeesTabStep)
 	addStep("49", "BREAK_AREA_MOVE", { "03" }, breakAreaMoveStep)

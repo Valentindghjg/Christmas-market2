@@ -95,3 +95,10 @@ Archived 2026-12-03 (entries CM2-COCOA1, owner phone reading RC7, CM2-RADIO1, CM
 - G18: step 6 "Notice fail" was a test artefact (listener attached after the banner sound played); 6c Click and Error move to the CM2-RC10 live check (queued line added).
 - Checks (reviewer): `CHECK PASS stylua=ok selene=ok tests=1355/1355 rojo=ok`.
 - Studio: not run (step 98 re-run, client check B3 and G18 steps 2-6b stay queued in "Studio-Test ausstehend").
+
+## 2026-12-03 CM2-STAFF2 Two all-round Lot Workers, more staff earlier (tier L, plan `docs/plans/CM2-STAFF2.md` + Amendment 1; code in the commit titled "(CM2-STAFF2)")
+- `LotWorker2` is its own role (hire $2,400 PROVISIONAL, carrier -999997, post (24, 5), 5th standing rest point); HQ capacity tier 1 2 → 3, tier 2 3 → 4 (OWNER DECIDED); no schema bump (stays 29, optional staff/energy fields); `MaxPerPlot` 5, `MaxPerServer` 30.
+- Staff director: `_targets` makes two records skip each other's order and sold spot; `staffLoadOrder` takes the role's carrier; a Lot Worker nets itself when no Netter is hired. Hire path unchanged (`EmployeeService.hire`, request ledger), review found cash debited once, `AlreadyHired`/`EmployeeCapacity` refusals before any write.
+- Check (reviewer): `CHECK PASS stylua=ok selene=ok tests=1349/1349 rojo=ok` (1340 + 9); ui_scan 0 (implementer).
+- Studio: not run, code reviewed 2026-12-03, Studio pending (smoke + steps 46a, 47, 48, 93, run in the main checkout before any push).
+- Own decisions (all minor): carrier assert is "pairwise distinct, Netter and LotWorker2 not 0" (LotWorker carrier 0 by design); step 46a poll details; `pairs` → `pairOrders`; `skip` → `pass`; `_targets` ignores load-test records.
