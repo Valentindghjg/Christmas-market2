@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/GoldenSpruce/Medium",
+	"displayName": "Golden Spruce Medium",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1000,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {}
+}

@@ -1,5 +1,5 @@
 """Shared builder for the CM2-12 trees (16 sale species x 3 sizes, 2 special trees; CM2-G9d adds the HQ 2 four,
-CM2-G9d-c adds HQ 3/4: the HQ 3 four are built, the HQ 4 four follow in batch 2).
+CM2-G9d-c adds HQ 3/4).
 
 Each Trees/<Species>/<Size>/build.py calls build("<Species>", "<Size>") through K.run.
 Geometry: stacked star-rimmed cones (star_cone) with a dark inner core, a snow band on
@@ -28,6 +28,12 @@ SPECIAL_SIZE = {"H": 10.4, "R": 3.3}
 # snow: snow share of a tier's visible band (step / h). accent: extra parts.
 # p_size: per-size p override (CM2-VIBE5 budget fallback: FrasierFir Small 8 -> 7, 800 tris).
 # cone_key: palette key of the upright cones for accent "cones" (CM2-G9d-c).
+# CM2-G9d-c shape keys (the defaults keep every older model identical):
+# profile (1.0): tier radius R x (1 - taper x (i/(n-1)) ** profile); above 1 the crown stays wide longer (column).
+# lean (0.0): tier i and its parts shift lean x R x (i/(n-1)) ** 3 along +X, cubic, clamped by LEAN_STEP (weeping).
+# nod (0.0): leader tilt toward +X in degrees, about the leader base (arched top).
+# snow_on (True): False skips the snow bands (cedar: snow on hanging points always shards).
+# core_h (1.0): dark core height as a share of the crown, from the crown base.
 # CM2-VIBE5: 8 / 9 / 10 overlapping tiers (specials 10), lush keys; B3 sets the specials' keys.
 SPECIES = {
     "DouglasFir": {
@@ -109,6 +115,38 @@ SPECIES = {
         "t": 0.12, "taper": 0.78, "hf": 0.36, "p": 11, "inner": 0.90,
         "droop": -0.08, "snow": 0.36, "leader": 0.10, "trunk_top": None, "accent": None, "seed": 1414,
     },
+    "GoldenSpruce": {  # golden tips
+        "needle": "NeedleLushGolden", "core": "NeedleLushGoldenShade", "r": 1.0,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.10, "taper": 0.80, "hf": 0.34, "p": 10, "inner": 0.86,
+        "droop": 0.04, "snow": 0.30, "leader": 0.12, "trunk_top": None, "accent": None, "seed": 1515,
+    },
+    "BlueIceCypress": {  # column
+        "needle": "NeedleLushIce", "core": "NeedleLushIceShade", "r": 0.62,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.04, "taper": 0.85, "p": 8, "inner": 0.90,
+        "hf": 0.24, "profile": 3.0,  # plan hf 0.42 / profile 2.6; G9d-c review (read as a bullet with a bare spire)
+        "droop": -0.04, "snow": 0.28,  # plan 0.18; G9d-c review (thin bands on the upper tiers broke into shards)
+        "leader": 0.04, "trunk_top": None, "accent": None, "seed": 1616,
+    },
+    "WeepingBlueAtlasCedar": {  # weeping, arched
+        "needle": "NeedleLushAtlas", "core": "NeedleLushAtlasShade", "r": 0.85,
+        "tiers": {"Small": 6, "Medium": 7, "Large": 8},
+        "t": 0.12, "taper": 0.70, "hf": 0.42, "p": 9, "lean": 0.35, "core_h": 0.6,
+        "inner": 0.80,  # plan 0.70; G9d-c review (deep notches made thin spiky points)
+        "droop": 0.30,  # plan 0.40; G9d-c review (snow on the long hanging points read as grey shards)
+        "snow": 0.16, "nod": 35,
+        "leader": 0.14,  # plan 0.08; G9d-c Amendment 2 (the nodding leader carries the arch)
+        "snow_on": False,  # G9d-c Amendment 2 (snow on hanging points always shards)
+        "trunk_top": None, "accent": None, "seed": 1717,
+    },
+    "GiantNobleFir": {  # tall trunk, teal
+        "needle": "NeedleLushGiantNoble", "core": "NeedleLushGiantNobleShade",
+        "r": 0.95,  # plan 1.05; G9d-c Amendment 2 (new species stay within class R)
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.16, "taper": 0.66, "hf": 0.28, "p": 7, "inner": 0.72,
+        "droop": -0.06, "snow": 0.46, "leader": 0.06, "trunk_top": None, "accent": "frost", "seed": 1818,
+    },
     "FrostcrownFir": {
         "needle": "NeedleLushSilver", "core": "NeedleLushSilverShade", "r": "abs",
         "tiers": {"Large": 10}, "special": True,
@@ -140,6 +178,7 @@ BERRY_CLUSTERS = (2, 2, 2, 2, 1, 1)  # clusters per tier, bottom tier first (tie
 CONE_TIERS = 4  # accent "cones": on tiers n-5 .. n-2 (CM2-G9d-c)
 CONES_PER_TIER = 2
 CONE_RADIUS = 0.9  # plan 0.6; G9d-c review (cones sat under the next tier, only violet slivers showed)
+LEAN_STEP = 0.8  # a tier's lean-side rim never passes the tier below (CM2-G9d-c)
 
 
 def star_cone(part, key, R, r_top, depth, loc, twist, p, inner, droop, cap_bottom=True, rot=(0, 0, 0),
@@ -193,7 +232,7 @@ def _tier_band(tier, f0, f1, scale, lift):
     return {
         "R": outer0 * scale, "r_top": outer1 * scale, "depth": depth,
         "z": tier["z"] + f0 * h + lift, "inner": notch0 / outer0,
-        "droop": band_droop, "twist": tier["twist"], "p": p,
+        "droop": band_droop, "twist": tier["twist"], "p": p, "x": tier["x"],
     }
 
 
@@ -202,7 +241,7 @@ def _ridge_point(tier, radius, angle, lift):
     Ri, h, droop = tier["R"], tier["h"], tier["droop"]
     f = (Ri - radius) / ((1 - R_TOP) * Ri)
     z = tier["z"] - droop * h + f * (1 + droop) * h + lift
-    return (radius * math.cos(angle), radius * math.sin(angle), z)
+    return (tier["x"] + radius * math.cos(angle), radius * math.sin(angle), z)
 
 
 def _topper(centre):
@@ -237,6 +276,8 @@ def build(species, size):
     R = cls["R"] if sp["r"] == "abs" else cls["R"] * sp["r"]
     n = sp["tiers"][size]
     p, inner, droop, taper = sp.get("p_size", {}).get(size, sp["p"]), sp["inner"], sp["droop"], sp["taper"]
+    profile, lean, core_h = sp.get("profile", 1.0), sp.get("lean", 0.0), sp.get("core_h", 1.0)
+    nod, snow_on = sp.get("nod", 0.0), sp.get("snow_on", True)
     accent = sp["accent"] or ""
     K.seed(sp["seed"] + list(SIZES).index(size))
 
@@ -253,33 +294,40 @@ def build(species, size):
     tiers = []
     for i in range(n):
         tiers.append({
-            "R": R * (1 - taper * i / (n - 1)), "h": h, "z": base + i * step,
+            "R": R * (1 - taper * i**profile / (n - 1) ** profile), "h": h, "z": base + i * step,
+            "x": lean * R * (i / (n - 1)) ** 3,
             "p": p, "inner": inner, "droop": droop,
             "twist": K._rng.uniform(0, 2 * math.pi / p),
         })
+        if i > 0:
+            prev = tiers[i - 1]
+            tiers[i]["x"] = min(tiers[i]["x"], prev["x"] + LEAN_STEP * (prev["R"] - tiers[i]["R"]))
 
     # trunk and root flare
     trunk_top = (sp["trunk_top"] or 0.0) * H or base + 0.5 * crown
     K.cylinder("Trunk", "BarkBrown", 0.11 * R, trunk_top, (0, 0, trunk_top / 2), verts=6)
     K.cone("RootFlare", "BarkBrownShade", 0.2 * R, 0.11 * R, 0.04 * H, (0, 0, 0.02 * H), verts=6)
     # one dark core inside the whole crown
-    K.cone("NeedlesCore", sp["core"], CORE_RATIO * R, 0.0, crown, (0, 0, base + crown / 2), verts=8)
+    K.cone("NeedlesCore", sp["core"], CORE_RATIO * R, 0.0, core_h * crown, (0, 0, base + core_h * crown / 2), verts=8)
     # needle tiers (tops hidden in the next tier, except the top one) and leader
     for i, tier in enumerate(tiers):
-        star_cone("Needles", sp["needle"], tier["R"], R_TOP * tier["R"], tier["h"], (0, 0, tier["z"]),
+        star_cone("Needles", sp["needle"], tier["R"], R_TOP * tier["R"], tier["h"], (tier["x"], 0, tier["z"]),
                   tier["twist"], p, inner, droop, cap_top=i == n - 1)
-    K.cone("Leader", sp["needle"], 0.12 * R, 0.0, leader_h, (0, 0, tip - leader_h / 2), verts=6)
-    # snow band on every tier (its bottom lies inside the tier)
-    for i, tier in enumerate(tiers):
+    a = math.radians(nod)  # leader tilts toward +X about its base; nod 0 = upright
+    leader_loc = (tiers[-1]["x"] + math.sin(a) * leader_h / 2, 0, tip - leader_h + math.cos(a) * leader_h / 2)
+    K.cone("Leader", sp["needle"], 0.12 * R, 0.0, leader_h, leader_loc, rot=(0, nod, 0), verts=6)
+    # snow band on every tier (its bottom lies inside the tier), unless snow_on is False
+    for i, tier in enumerate(tiers if snow_on else []):
         s = _tier_band(tier, (1 - sp["snow"]) * s_vis, s_vis + SNOW_OVER, SNOW_SCALE, SNOW_LIFT)
-        star_cone("Snow", "SnowWhite", s["R"], s["r_top"], s["depth"], (0, 0, s["z"]), s["twist"], p,
+        star_cone("Snow", "SnowWhite", s["R"], s["r_top"], s["depth"], (s["x"], 0, s["z"]), s["twist"], p,
                   s["inner"], s["droop"], cap_bottom=False, cap_top=i == n - 1)
     # accents
     if "frost" in accent:
         # silvery underside: the tier rim mirrored downwards (flipped about X)
         for tier in tiers:
             fd = FROST_DEPTH * tier["h"]
-            star_cone("Frost", "NeedleFrost", tier["R"], FROST_INNER * tier["R"], fd, (0, 0, tier["z"]), -tier["twist"],
+            star_cone("Frost", "NeedleFrost", tier["R"], FROST_INNER * tier["R"], fd, (tier["x"], 0, tier["z"]),
+                      -tier["twist"],
                       p, inner, -droop * tier["h"] / fd, cap_bottom=False, rot=(180, 0, 0))
     if "topper" in accent:
         centre = (0, 0, tip + TOPPER_LIFT)
