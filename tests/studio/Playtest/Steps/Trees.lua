@@ -36,6 +36,7 @@ return function(ctx: any)
 		"GiantNobleFir",
 	}
 	local SPECIALS = { "FrostcrownFir", "HollyberrySpruce" }
+	local FALLBACK_PROBE = "FallbackProbe" -- reserved species name; never has art
 	local TOLERANCE = 0.06
 	-- MeshParts per display tree: Trunk, RootFlare, NeedlesCore, Needles, Snow (+ accents).
 	local MIN_MESH_PARTS = 5
@@ -347,16 +348,16 @@ return function(ctx: any)
 				counts.npc += 1
 			end
 
-			-- (e) a species without art falls back to the primitive. FrostcrownFir/Small has no art on
-			-- purpose (only Trees/FrostcrownFir/Large exists), so WorldService.reportMissing logs the
-			-- expected warning "[ART] MissingArtAsset Trees/FrostcrownFir/Small" once during this step.
-			WorldService.attachNpcTree(dummy, "Small", "FrostcrownFir")
+			-- (e) a species without art falls back to the primitive. "FallbackProbe" is a reserved name that
+			-- never has art, so WorldService.reportMissing logs the expected warning
+			-- "[ART] MissingArtAsset Trees/FallbackProbe/Small" once during this step.
+			WorldService.attachNpcTree(dummy, "Small", FALLBACK_PROBE)
 			local fallback = dummy:FindFirstChild("NpcCarriedTree") :: Model?
 			check(fallback ~= nil, "no fallback tree")
 			local primitive = fallback :: Model
 			check(primitive:GetAttribute("TreeArtMode") == "Primitive", "fallback tree is not primitive")
 			check(
-				primitive:GetAttribute("TreeArtPath") == "Trees/FrostcrownFir/Small",
+				primitive:GetAttribute("TreeArtPath") == "Trees/FallbackProbe/Small",
 				"fallback path is " .. tostring(primitive:GetAttribute("TreeArtPath"))
 			)
 			for _, name in { "Trunk", "Needles1", "Needles2", "Needles3" } do
