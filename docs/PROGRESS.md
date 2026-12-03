@@ -89,3 +89,45 @@ Archived 2026-12-03 (entries CM2-G9d Part M, CM2-G9d-a Studio PASS, CM2-GOALPOP)
 - Changed (PROVISIONAL, old -> new): HQ 3 $50,000 -> $28,000; lot 2 $5,000 -> $2,800; lot 3 $15,000 -> $8,300; HQ 4 $600,000 -> $230,000; lot 4 $100,000 -> $38,000; lot 5 $250,000 -> $95,000; lot 6 $1,000,000 -> $380,000. No OBSERVED or OWNER DECIDED value changed (Lot Manager $1,250,000 kept). The owner was informed and may veto the cuts (DECISION_LOG "CM2-28").
 - Reviewed: `CHECK PASS stylua=ok selene=ok tests=1450/1450 rojo=ok` (1438 + 12); `ui_scan` 0 hits. Own decisions accepted: E6 request IDs `sellback_rl_01..11` (Protocol needs 8-64 chars), test-local.
 - Studio: deferred (batch), money values changed so it must pass before main is pushed: smoke plus Land tab HQ 2 (HQ card $28,000, lot 2 $2,800) and HQ 3/lot 3 (HQ 4 $230,000, lot 4 $38,000); queued in "Studio-Test ausstehend". S5 skips (no HQ 4 species) until C2b.
+
+## 2026-12-03 CM2-G9c Amendment 2 and CM2-G18 Amendment 1 (Studio check corrections, lane 1 integration)
+- G9c: `Steps/LotManager.lua` step 98 (e) now checks the NPC collision group, the desk distance (DeskOffset * FitScale, 0.5 studs) and that no CanCollide HQ part in the box collides with the root's group; the old check failed because the HQ's solid `Collider_Body` blocks players only. Step 48 FAIL was playtest residue (R left at HQ 4). No game-code change.
+- G18: step 6 "Notice fail" was a test artefact (listener attached after the banner sound played); 6c Click and Error move to the CM2-RC10 live check (queued line added).
+- Checks (reviewer): `CHECK PASS stylua=ok selene=ok tests=1355/1355 rojo=ok`.
+- Studio: not run (step 98 re-run, client check B3 and G18 steps 2-6b stay queued in "Studio-Test ausstehend").
+
+## 2026-12-03 CM2-STAFF2 Two all-round Lot Workers, more staff earlier (tier L, plan `docs/plans/CM2-STAFF2.md` + Amendment 1; code in the commit titled "(CM2-STAFF2)")
+- `LotWorker2` is its own role (hire $2,400 PROVISIONAL, carrier -999997, post (24, 5), 5th standing rest point); HQ capacity tier 1 2 → 3, tier 2 3 → 4 (OWNER DECIDED); no schema bump (stays 29, optional staff/energy fields); `MaxPerPlot` 5, `MaxPerServer` 30.
+- Staff director: `_targets` makes two records skip each other's order and sold spot; `staffLoadOrder` takes the role's carrier; a Lot Worker nets itself when no Netter is hired. Hire path unchanged (`EmployeeService.hire`, request ledger), review found cash debited once, `AlreadyHired`/`EmployeeCapacity` refusals before any write.
+- Check (reviewer): `CHECK PASS stylua=ok selene=ok tests=1364/1364 rojo=ok` after rebase onto main (1355 + 9); ui_scan 0 (implementer).
+- Studio: not run, code reviewed 2026-12-03, Studio pending (smoke + steps 46a, 47, 48, 93, run in the main checkout before any push).
+- Own decisions (all minor): carrier assert is "pairwise distinct, Netter and LotWorker2 not 0" (LotWorker carrier 0 by design); step 46a poll details; `pairs` → `pairOrders`; `skip` → `pass`; `_targets` ignores load-test records.
+
+## 2026-12-03 CM2-32/33a Layout tile and layout mode, lane 2 (tier L, plan `docs/plans/CM2-32-33a.md`; code in the commit titled "(CM2-32/33a)")
+- Added the remote `Decor.Move {placementId, x, z, yaw}` (Protocol exact keys, id 1..96, on-grid finite x/z, yaw step; members only; limiter 10/10 s; replay `DuplicateRequest`; `DecorPlacement.move` checks the spot on the saved state ignoring the entry itself, `UnknownPlacement` for a missing id, all checks before the first change; no money, no schema bump), the new client `LayoutMode` (Layout tile, key L, select, Move/Turn/Put away/Done), the DecorPlaceMode move variant, 9 en+de keys; the NOLAYOUT stocking shortcut on L is gone; runner step `92c LAYOUT_MOVE`; docs.
+- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok` after rebase onto main with STAFF2 (1364 + 9); implementer ui_scan 0.
+- Own decisions of the implementer (all minor): helper `setSelection`; test spots (-30,6)/(-30,0); selection clears the last result line and survives a Decor folder rebuild; Turn does not refresh(); `open` requires CompanyReady; 92c free-spot scan skips the entry's own x/z; DecorPlaceMode re-looks-up `Decor_<id>` at exit.
+- Studio: not run (lane 2). Code reviewed 2026-12-03, Studio pending (step 92c and client checks a-h); queued in "Studio-Test ausstehend", run in the main checkout after a local fast-forward and before any push.
+
+## 2026-12-03 CM2-G9d-c Part M2 batch 2 Four HQ 4 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d-c.md` + Amendments 1 and 2; code in the commit titled "(CM2-G9d-c-M)")
+- Status: built, upload pending owner (owner upload loop batch 2 in the plan); no rbxm built, nothing uploaded. Self-review passed after render round 4 (Amendment 2).
+- GoldenSpruce, BlueIceCypress, WeepingBlueAtlasCedar, GiantNobleFir x Small/Medium/Large: sources, `model.blend`, previews; 8 palette keys (4 `NeedleLush*` pairs); species keys `profile`, `lean` (cubic, clamped by `LEAN_STEP`), `core_h`, `nod`, `snow_on` in `tree_common.py`. Original geometry, no Toolbox assets.
+- Defaults unchanged (Amendments 1 and 2): after each change, rebuilt KoreanFir Medium, BalsamFir Medium, DouglasFir Medium and SerbianSpruce Small have per-object vertex hashes identical to the committed `model.blend`; DouglasFir Medium 708 triangles; KoreanFir and BalsamFir Medium re-rendered pixel-identical to their committed previews.
+- Triangles S/M/L (caps 800/1000/1200): GoldenSpruce 704/782/860 (5 MP), BlueIceCypress 572/634/696 (5), WeepingBlueAtlasCedar 329/372/415 (4, no snow), GiantNobleFir 714/794/874 (6).
+- Values off the plan table (tree_common.py comments): BlueIceCypress snow 0.28, hf 0.24, profile 3.0; WeepingBlueAtlasCedar droop 0.30, inner 0.80, nod 35, leader 0.14, snow_on False; GiantNobleFir r 0.95. Known deviation: EasternWhitePine stays at r 1.05 (rim 1.05 x class R), accepted under CM2-G9d, not rebuilt.
+- Notes: the cedar's crown top sits up to 0.25 stud below H (nodding leader), collider unchanged; small top-ring steps show on the cedar's -X side near the crown top (rims stay inside the tier below on both sides); the cypress's lower snow bands show as thin lines under the next tier's skirt.
+- Checks (worktree): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok`; art_pipeline 22/22; `art.luau export`/`render` for all 12. Studio: not run (no code or world change; capture BLOCKED until upload).
+
+## 2026-12-03 CM2-G9d-c Part M2 batch 1 Four HQ 3 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d-c.md`; code in the commit titled "(CM2-G9d-c-M)")
+- Status: built and uploaded by the owner 2026-12-03 (12 model asset ids and 12 rbxm files committed); `art.luau verify` against a fresh place build: 123 integrated, 0 pending, 0 failed; art_pipeline 22/22; `CHECK PASS tests=1373/1373`. HQ 4 (batch 2) not started.
+- SerbianSpruce, NordmannFir, KoreanFir, SpanishFir x Small/Medium/Large: sources, `model.blend`, previews; 9 palette keys (4 `NeedleLush*` pairs, `ConeViolet`); accent `cones` (constants `CONE_TIERS`, `CONES_PER_TIER`, `CONE_RADIUS`) in `tree_common.py`; MODEL_INTEGRATION path list. Original geometry, no Toolbox assets. Defaults unchanged: DouglasFir Medium rebuilt at 708 triangles as before.
+- Triangles S/M/L (caps 800/1000/1200): SerbianSpruce 714/904/996 (6 MP, Small p 7 per plan), NordmannFir 704/782/860 (5), KoreanFir 700/762/824 (6), SpanishFir 770/856/942 (5).
+- Documented deviation (tree_common.py comment): cones sit at 0.9 x tier radius instead of 0.6 (at 0.6 they were under the next tier and showed only violet slivers). Caveat: Serbian Spruce reads close to Balsam Fir (slimmer, frosted underside).
+- Checks (worktree): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok`; art_pipeline 22/22; `art.luau export`/`render` for all 12. Studio: not run (no code or world change; capture BLOCKED until upload).
+
+## 2026-12-03 CM2-G9d Part M Four HQ 2 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d.md`; code in the commit titled "(CM2-G9d-M)")
+- Status: built, upload pending owner (the permission check refused `art.luau upload`); no rbxm built, nothing uploaded, `Trees/<new>/<size>` not yet in the art library.
+- BalsamFir, NorwaySpruce, EasternWhitePine, ConcolorFir x Small/Medium/Large: sources, `model.blend`, previews; 8 new `NeedleLush*` palette keys; MODEL_INTEGRATION path list. Original geometry from the shared `tree_common.py`, no Toolbox assets.
+- Documented deviations (tree_common.py comments): Pine notch 0.80 and snow 0.42 (plan 0.66/0.30 broke the snow into shards), Concolor Small 7 star points for the 800-triangle cap. Caveat: Norway Spruce reads close to Douglas Fir.
+- Review fix: a trailing comment on the Pine entry had swallowed `trunk_top`, `accent` and `seed` (KeyError on rebuild); moved the comment, Pine Small rebuilt in Blender (506 triangles).
+- Checks (worktree, rebased on main 3ea53d8): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok`; art_pipeline 22/22. Studio: not run (no code or world change; capture BLOCKED).
