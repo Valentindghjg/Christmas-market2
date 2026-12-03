@@ -76,6 +76,7 @@ for _, command in
 		"diagnose",
 		"respawn",
 		"customerOrders",
+		"supplierRestock", -- CM2-NET4 Amendment 3
 	}
 do
 	QUICK_HOOK_COMMANDS[command] = true
@@ -439,8 +440,23 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 		return if encoded then text else HttpService:JSONEncode("none")
 	end
 
+	-- CM2-NET4 Amendment 3: a saved supplier refreshAt from an older session (advanced test clock)
+	-- is cleared once per user, as soon as R and S have an active save, before the next step runs.
+	local restocked: { [number]: boolean } = {}
+	local function restockPending()
+		for _, userId in { R.userId, ctx.S.userId } do
+			if not restocked[userId] then
+				local finished, response = runnerInvoke("supplierRestock", userId)
+				if finished and type(response) == "table" and response.ok == true then
+					restocked[userId] = true
+				end
+			end
+		end
+	end
+
 	local aborted: string? = nil
 	for _, step in steps do
+		restockPending()
 		local unmet: string? = nil
 		for _, need in step.needs do
 			if not RunPlaytest.needMet(pickedSteps, outcome, need) then

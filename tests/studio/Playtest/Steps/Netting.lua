@@ -503,19 +503,43 @@ return function(ctx: any)
 			math.abs(lot.x - machine.x) <= 0.1 and math.abs(lot.z - machine.z) <= 0.1,
 			string.format("electric machine centre (%.2f, %.2f)", lot.x, lot.z)
 		)
+		-- CM2-NET4FIX: a fresh supplier roll and one order of 4, so the four sales never order again.
+		invoke("supplierRestock", R.userId) -- Amendment 3
+		local ordered, data = pcall(orderTrees, R.userId, 4)
+		if not ordered then
+			local summary = actOk(R.userId, "Company.GetSummary", {})
+			local supplier = if type(summary.supplier) == "table" then summary.supplier else {}
+			local stock = if type(supplier.stock) == "table" then supplier.stock["DouglasFir:Medium"] else nil
+			error(
+				string.format(
+					"%s (supplier refreshIn %s, DouglasFir:Medium stock %s)",
+					tostring(data),
+					tostring(supplier.refreshIn),
+					tostring(stock)
+				),
+				0
+			)
+		end
+		advance(DELIVERY_WAIT)
+		awaitDelivery(R.userId, data.orderId)
 		-- 4. Four sold trees go into the machine and the input rack.
 		local numbers: { number } = {}
 		for _ = 1, 4 do
 			table.insert(numbers, sale())
 		end
 		local firstDrop = 0
+		local cycleStart: number? = nil
 		for index, number in numbers do
 			carry(number)
 			promptKind("drop", number)
 			if index == 1 then
 				firstDrop = os.clock()
+				local started = findOrder(snap(R.userId), number)
+				cycleStart = if started then started.cycleStart else nil
+				check(type(cycleStart) == "number", "order #" .. number .. " has no cycleStart after its drop")
 			end
 		end
+		local dropsDone = os.clock()
 		local snapshot = snap(R.userId)
 		local machines, inputs, outputs = 0, {}, 0
 		for _, number in numbers do
@@ -548,15 +572,33 @@ return function(ctx: any)
 			check(lamp.Material == Enum.Material.Neon, "StatusLamp not Neon while working")
 		end
 		-- 5. The first tree reaches output slot 1 after one cycle.
+		-- CM2-NET4FIX: (i) the exact server cycle; (ii) a wall-clock window that allows for the drops.
 		local first = numbers[1]
 		check(
 			poll(function()
 				return stageOf(first) == "output"
-			end, Netting.ElectricCycleSeconds + 1.5),
+			end, Netting.ElectricCycleSeconds + Netting.AdvanceIntervalSeconds + 1.5),
 			"order #" .. first .. " not on the output rack in time"
 		)
-		local cycle = os.clock() - firstDrop
-		check(math.abs(cycle - Netting.ElectricCycleSeconds) <= 1.5, string.format("first cycle took %.1f s", cycle))
+		local wall = os.clock() - firstDrop
+		local finished = findOrder(snap(R.userId), first)
+		local rackOutAt = if finished then finished.rackOutAt else nil
+		check(
+			type(rackOutAt) == "number" and rackOutAt - (cycleStart :: number) == Netting.ElectricCycleSeconds,
+			string.format("server cycle %s -> %s", tostring(cycleStart), tostring(rackOutAt))
+		)
+		local latest = math.max(dropsDone - firstDrop, Netting.ElectricCycleSeconds)
+			+ Netting.AdvanceIntervalSeconds
+			+ 1.5
+		check(
+			wall >= Netting.ElectricCycleSeconds - 1.5 and wall <= latest,
+			string.format(
+				"first cycle took %.1f s (allowed %.1f..%.1f)",
+				wall,
+				Netting.ElectricCycleSeconds - 1.5,
+				latest
+			)
+		)
 		local slot1 = slotWorld("OutputRack", 1)
 		check(slot1 ~= nil, "OutputRack has no Slot1")
 		local placed = poll(function()

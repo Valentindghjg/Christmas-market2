@@ -1797,4 +1797,43 @@ return function(t)
 		h.service:serviceCustomerOrdersAll()
 		expect.equal(h.notified, notified + 1)
 	end)
+
+	-- CM2-NET4FIX: the 1 s netting pass finishes a tree without the customer-orders pass.
+	t.test("electric pass advances on its own", function()
+		local h = electricService()
+		expect.truthy(netAct(h, 42, "own_carry_1", "Order.Carry", 1).ok)
+		expect.truthy(netAct(h, 42, "own_drop_1", "Order.Drop", 1).ok)
+		local ordersPasses = 0
+		local servicePass = h.service.serviceCustomerOrdersAll
+		h.service.serviceCustomerOrdersAll = function(...)
+			ordersPasses += 1
+			return servicePass(...)
+		end
+		local notified = h.notified
+		h.clock += GameConfig.Netting.ElectricCycleSeconds
+		local ok, changed = h.service:advanceElectricAll()
+		expect.truthy(ok)
+		expect.equal(changed, 1)
+		expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "output")
+		expect.equal(h.notified, notified + 1)
+		expect.equal(ordersPasses, 0)
+	end)
+
+	-- CM2-NET4 Amendment 3: the Studio restock clears a refreshAt saved under an advanced test clock.
+	t.test("test restock clears a future refreshAt", function()
+		local h = nettingService()
+		h.state.supplier.refreshAt = h.clock + 90000
+		for key in pairs(h.state.supplier.stock) do
+			h.state.supplier.stock[key] = 0
+		end
+		expect.truthy(h.service:restockSupplierForTest(NET_COMPANY))
+		local keys = 0
+		for _, count in pairs(h.state.supplier.stock) do
+			keys += 1
+			expect.truthy(count >= 1)
+		end
+		expect.truthy(keys > 0)
+		expect.equal(h.state.supplier.refreshAt, h.clock + GameConfig.Supplier.RefreshSeconds)
+		expect.falsy(h.service:restockSupplierForTest("missing_company"))
+	end)
 end

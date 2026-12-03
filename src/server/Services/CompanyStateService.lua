@@ -798,6 +798,22 @@ function CompanyStateService:serviceCustomerOrdersAll()
 	end)
 end
 
+-- CM2-NET4FIX: the electric machine's queue advances every AdvanceIntervalSeconds, so a netted tree
+-- reaches the output rack on time; advance is idempotent, so the orders pass may run it too.
+function CompanyStateService:advanceElectricAll()
+	return self:_runPass(function(state)
+		for _, order in pairs(state.customerOrders) do
+			if order.netStage == "queued" or order.netStage == "netting" then
+				return true
+			end
+		end
+		return false
+	end, function(state)
+		local n = ElectricNetting.advance(state, self._clock())
+		return n, false, if n > 0 then { loaded = {}, reviews = {} } else false
+	end)
+end
+
 function CompanyStateService:refreshSupplierStockAll()
 	return self:_runPass(nil, function(state)
 		local refreshed = SupplierStockService.refreshIfDue(state, self._clock(), self._randomRoll)
@@ -1678,6 +1694,23 @@ function CompanyStateService:npcHoldsForStock(companyId: string): boolean
 end
 
 -- Detached copy of the figures a playtest compares; nil without a healthy session.
+-- CM2-NET4 Amendment 3 (Studio test helper): a saved refreshAt written under an advanced test
+-- clock lies in the future of a new Play session; this rolls the supplier stock now.
+function CompanyStateService:restockSupplierForTest(companyId: string): boolean
+	local session = self._sessions[companyId]
+	if not session or not session.healthy then
+		return false
+	end
+	local entered = self:_withSession(companyId, session, function(state)
+		state.supplier.refreshAt = self._clock()
+		SupplierStockService.refreshIfDue(state, self._clock(), self._randomRoll)
+		state.revision += 1
+		session.dirty = true
+		return true
+	end)
+	return entered == true
+end
+
 function CompanyStateService:snapshotForTest(companyId: string): {}?
 	local session = self._sessions[companyId]
 	if not session or not session.healthy then
@@ -1718,6 +1751,12 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 		table.insert(vacatedSpots, { x = spot.x, z = spot.z, sizeId = spot.sizeId })
 	end
 	local clock = self._clock()
+	-- CM2-NET4FIX: step 94 checks the exact server cycle (rackOutAt - cycleStart)
+	local orderRows = CustomerOrderService.summary(state, session.npcClaims).orders
+	for _, row in ipairs(orderRows) do
+		local order = state.customerOrders[tostring(row.orderNumber)]
+		row.rackOutAt = if order then order.rackOutAt else nil
+	end
 	return {
 		saveName = state.saveName,
 		cash = state.cash,
@@ -1746,7 +1785,7 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 		placementCount = placementCount(state),
 		receiving = BusinessState.receivingSummary(state, clock),
 		pendingOrders = pending,
-		customerOrders = CustomerOrderService.summary(state, session.npcClaims).orders,
+		customerOrders = orderRows,
 		clock = clock, -- Fix round 1 (F7): lets a playtest expire orders from the server's clock
 		purchases = CompanyPurchases.snapshot(state), -- CM2-46a
 		tutorial = table.clone(state.tutorial), -- CM2-49

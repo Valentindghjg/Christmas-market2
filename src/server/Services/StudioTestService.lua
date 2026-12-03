@@ -388,6 +388,18 @@ function StudioTestService.install(context)
 		return success()
 	end
 
+	-- CM2-NET4 Amendment 3: rolls the supplier stock now ({userId} number, or nil for the shadow).
+	function commands.supplierRestock(arg)
+		if arg ~= nil and type(arg) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(if arg ~= nil then arg else shadowUserId)
+		if companyId == nil or not companies:restockSupplierForTest(companyId) then
+			return failure("NoActiveSave")
+		end
+		return success()
+	end
+
 	-- Visible staff (CM2-25/26).
 	local staff = context.staff
 

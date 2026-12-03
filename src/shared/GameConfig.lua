@@ -900,6 +900,8 @@ GameConfig.Netting = {
 	InputCapacity = 5,
 	OutputCapacity = 5,
 	ElectricSaleBonus = 0.25,
+	-- CM2-NET4FIX (PROVISIONAL): a separate pass moves netted trees to the output rack on time
+	AdvanceIntervalSeconds = 1,
 	ElectricMachine = {
 		id = "ElectricNetter",
 		x = 36,
