@@ -68,7 +68,13 @@ function ArtLibrary.find(root: Instance?, artPath: string): (Model?, string?)
 	end
 	local model = leaf :: Model
 	if model:GetAttribute("ArtSource") == "blender" and model.PrimaryPart == nil then
-		return nil, "InvalidArtAsset"
+		-- Rojo live-sync drops the PrimaryPart Ref of newly synced models; fall back to ArtRoot.
+		local artRoot = model:FindFirstChild("ArtRoot")
+		if artRoot ~= nil and artRoot:IsA("BasePart") then
+			model.PrimaryPart = artRoot
+		else
+			return nil, "InvalidArtAsset"
+		end
 	end
 	return model, nil
 end

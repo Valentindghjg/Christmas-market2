@@ -59,6 +59,22 @@ return function(t)
 		expect.equal((ArtLibrary.find(tree(legacy), "Buildings/SalesTent")), legacy)
 	end)
 
+	t.test("falls back to the ArtRoot child when a Blender Model has no PrimaryPart", function()
+		local blender = node("Model", { ArtSource = "blender" })
+		local artRoot = node("BasePart")
+		blender.children.ArtRoot = artRoot
+		local found, code = ArtLibrary.find(tree(blender), "Buildings/SalesTent")
+		expect.equal(found, blender)
+		expect.equal(code, nil)
+		expect.equal(blender.PrimaryPart, artRoot)
+		-- A non-BasePart ArtRoot does not count.
+		local bad = node("Model", { ArtSource = "blender" })
+		bad.children.ArtRoot = node("Folder")
+		found, code = ArtLibrary.find(tree(bad), "Buildings/SalesTent")
+		expect.equal(found, nil)
+		expect.equal(code, "InvalidArtAsset")
+	end)
+
 	t.test("rejects malformed art paths", function()
 		for _, path in ipairs({ "", "trees/x", "A//B", "../X", "A/", "/A", "A/B/C/D/E", "A B" }) do
 			expect.falsy(ArtLibrary.isValidPath(path))
