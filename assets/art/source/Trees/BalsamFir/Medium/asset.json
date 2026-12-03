@@ -3,9 +3,13 @@
 	"artPath": "Trees/BalsamFir/Medium",
 	"displayName": "Balsam Fir Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "111417924534502",
+		"sourceSha256": "3fdfcfa85dcaf98bc22e87fa7f518a9d92f6ecc7b8a6cdde63e09c3c32070464",
+		"uploadedAt": "2026-12-03T14:16:12Z"
+	}
 }

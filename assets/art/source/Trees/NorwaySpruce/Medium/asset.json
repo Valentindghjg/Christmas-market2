@@ -3,9 +3,13 @@
 	"artPath": "Trees/NorwaySpruce/Medium",
 	"displayName": "Norway Spruce Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "73567939229520",
+		"sourceSha256": "dcf66c58f7c580cb34e4346ce57be7709ad72b4ee5729702817c46866c2e550e",
+		"uploadedAt": "2026-12-03T14:16:53Z"
+	}
 }

@@ -3,9 +3,13 @@
 	"artPath": "Trees/EasternWhitePine/Small",
 	"displayName": "Eastern White Pine Small",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 800,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "100908839250488",
+		"sourceSha256": "e801784c4ab62da637e894686fb030f4791876d88d699bc2c7ff7baf9f15fa38",
+		"uploadedAt": "2026-12-03T14:17:24Z"
+	}
 }

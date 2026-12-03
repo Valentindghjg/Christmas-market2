@@ -3,9 +3,13 @@
 	"artPath": "Trees/ConcolorFir/Small",
 	"displayName": "Concolor Fir Small",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 800,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "101493289114666",
+		"sourceSha256": "c408ada95109091bec1eadae53ff668e310a06a85a7e1e0440a17baef321e718",
+		"uploadedAt": "2026-12-03T14:18:17Z"
+	}
 }

@@ -3,9 +3,13 @@
 	"artPath": "Trees/NorwaySpruce/Large",
 	"displayName": "Norway Spruce Large",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1200,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "77599226608532",
+		"sourceSha256": "b5cca2ff702b0660d54cf4127ee82c2ef1b236675b300c5d21279c5164ba4ffa",
+		"uploadedAt": "2026-12-03T14:17:09Z"
+	}
 }

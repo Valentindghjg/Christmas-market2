@@ -3,9 +3,13 @@
 	"artPath": "Trees/EasternWhitePine/Medium",
 	"displayName": "Eastern White Pine Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "74472663589089",
+		"sourceSha256": "8dbd73c07cdb1f59ffc07563e973a26714553ba5c24138c5b2f6fc6f00dc59b2",
+		"uploadedAt": "2026-12-03T14:17:36Z"
+	}
 }
