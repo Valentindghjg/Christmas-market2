@@ -85,3 +85,10 @@ Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive
 - Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok` after rebase onto main with STAFF2 (1364 + 9); implementer ui_scan 0.
 - Own decisions of the implementer (all minor): helper `setSelection`; test spots (-30,6)/(-30,0); selection clears the last result line and survives a Decor folder rebuild; Turn does not refresh(); `open` requires CompanyReady; 92c free-spot scan skips the entry's own x/z; DecorPlaceMode re-looks-up `Decor_<id>` at exit.
 - Studio: not run (lane 2). Code reviewed 2026-12-03, Studio pending (step 92c and client checks a-h); queued in "Studio-Test ausstehend", run in the main checkout after a local fast-forward and before any push.
+
+## 2026-12-03 CM2-G9d Part M Four HQ 2 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d.md`; code in the commit titled "(CM2-G9d-M)")
+- Status: built, upload pending owner (the permission check refused `art.luau upload`); no rbxm built, nothing uploaded, `Trees/<new>/<size>` not yet in the art library.
+- BalsamFir, NorwaySpruce, EasternWhitePine, ConcolorFir x Small/Medium/Large: sources, `model.blend`, previews; 8 new `NeedleLush*` palette keys; MODEL_INTEGRATION path list. Original geometry from the shared `tree_common.py`, no Toolbox assets.
+- Documented deviations (tree_common.py comments): Pine notch 0.80 and snow 0.42 (plan 0.66/0.30 broke the snow into shards), Concolor Small 7 star points for the 800-triangle cap. Caveat: Norway Spruce reads close to Douglas Fir.
+- Review fix: a trailing comment on the Pine entry had swallowed `trunk_top`, `accent` and `seed` (KeyError on rebuild); moved the comment, Pine Small rebuilt in Blender (506 triangles).
+- Checks (worktree, rebased on main 3ea53d8): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok`; art_pipeline 22/22. Studio: not run (no code or world change; capture BLOCKED).
