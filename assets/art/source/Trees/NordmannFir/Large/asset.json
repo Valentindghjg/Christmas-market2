@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/NordmannFir/Large",
+	"displayName": "Nordmann Fir Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "95467256186706",
+		"sourceSha256": "3c322af47b6d2973d633565343d52221546464c6261d3de0ac48e869e9ef4d5e",
+		"uploadedAt": "2026-12-03T14:41:13Z"
+	}
+}

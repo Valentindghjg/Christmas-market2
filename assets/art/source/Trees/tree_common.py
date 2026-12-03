@@ -1,9 +1,10 @@
-"""Shared builder for the CM2-12 trees (8 sale species x 3 sizes, 2 special trees; CM2-G9d adds the HQ 2 four).
+"""Shared builder for the CM2-12 trees (16 sale species x 3 sizes, 2 special trees; CM2-G9d adds the HQ 2 four,
+CM2-G9d-c adds HQ 3/4: the HQ 3 four are built, the HQ 4 four follow in batch 2).
 
 Each Trees/<Species>/<Size>/build.py calls build("<Species>", "<Size>") through K.run.
 Geometry: stacked star-rimmed cones (star_cone) with a dark inner core, a snow band on
 every tier, a leader, a six-sided trunk with a root flare, plus a per-species accent
-(frost undersides, gold topper, berry clusters). Units are studs, Z up, front = -Y,
+(frost undersides, gold topper, berry clusters, upright cones). Units are studs, Z up, front = -Y,
 origin = trunk foot. Values: docs/archive/plans/CM2-12.md; final values also in DECISION_LOG.
 """
 
@@ -26,6 +27,7 @@ SPECIAL_SIZE = {"H": 10.4, "R": 3.3}
 # droop: point drop as a fraction of tier height (negative = tips turn up).
 # snow: snow share of a tier's visible band (step / h). accent: extra parts.
 # p_size: per-size p override (CM2-VIBE5 budget fallback: FrasierFir Small 8 -> 7, 800 tris).
+# cone_key: palette key of the upright cones for accent "cones" (CM2-G9d-c).
 # CM2-VIBE5: 8 / 9 / 10 overlapping tiers (specials 10), lush keys; B3 sets the specials' keys.
 SPECIES = {
     "DouglasFir": {
@@ -80,6 +82,33 @@ SPECIES = {
         "droop": -0.03, "snow": 0.40, "p_size": {"Small": 7},  # budget fallback as Frasier: Small p 8 = 812 > 800 tris
         "leader": 0.10, "trunk_top": None, "accent": "frost", "seed": 1010,
     },
+    # CM2-G9d-c: HQ 3/4 species (plan docs/plans/CM2-G9d-c.md)
+    "SerbianSpruce": {  # slender spire
+        "needle": "NeedleLushSerbian", "core": "NeedleLushSerbianShade", "r": 0.70,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.10, "taper": 0.80, "hf": 0.34, "p": 8, "inner": 0.84,
+        "droop": 0.10, "snow": 0.30, "p_size": {"Small": 7},
+        "leader": 0.12, "trunk_top": None, "accent": "frost", "seed": 1111,
+    },
+    "NordmannFir": {  # full, glossy
+        "needle": "NeedleLushNordmann", "core": "NeedleLushNordmannShade", "r": 1.0,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.10, "taper": 0.78, "hf": 0.34, "p": 10, "inner": 0.88,
+        "droop": -0.02, "snow": 0.38, "leader": 0.10, "trunk_top": None, "accent": None, "seed": 1212,
+    },
+    "KoreanFir": {  # broad base, violet cones
+        "needle": "NeedleLushKorean", "core": "NeedleLushKoreanShade", "r": 0.95,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.08, "taper": 0.66, "hf": 0.30, "p": 8, "inner": 0.80,
+        "droop": -0.05, "snow": 0.45, "cone_key": "ConeViolet",
+        "leader": 0.08, "trunk_top": None, "accent": "cones", "seed": 1313,
+    },
+    "SpanishFir": {  # stiff, blue-grey
+        "needle": "NeedleLushPinsapo", "core": "NeedleLushPinsapoShade", "r": 0.90,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10},
+        "t": 0.12, "taper": 0.78, "hf": 0.36, "p": 11, "inner": 0.90,
+        "droop": -0.08, "snow": 0.36, "leader": 0.10, "trunk_top": None, "accent": None, "seed": 1414,
+    },
     "FrostcrownFir": {
         "needle": "NeedleLushSilver", "core": "NeedleLushSilverShade", "r": "abs",
         "tiers": {"Large": 10}, "special": True,
@@ -108,6 +137,9 @@ TOPPER_THICK = 0.3
 TOPPER_LIFT = 0.45  # star centre above the leader tip
 BERRY_R = 0.16
 BERRY_CLUSTERS = (2, 2, 2, 2, 1, 1)  # clusters per tier, bottom tier first (tiers 1-6)
+CONE_TIERS = 4  # accent "cones": on tiers n-5 .. n-2 (CM2-G9d-c)
+CONES_PER_TIER = 2
+CONE_RADIUS = 0.9  # plan 0.6; G9d-c review (cones sat under the next tier, only violet slivers showed)
 
 
 def star_cone(part, key, R, r_top, depth, loc, twist, p, inner, droop, cap_bottom=True, rot=(0, 0, 0),
@@ -271,6 +303,15 @@ def build(species, size):
                     K.ball("Berries", "RoofRed", BERRY_R,
                            (cx + tx * off_t, cy + ty * off_t, cz + off_z), detail=0)
                 k += 1
+
+    if "cones" in accent:
+        for i in range(n - 1 - CONE_TIERS, n - 1):
+            tier = tiers[i]
+            k0 = (3 * i) % p
+            for k in (k0, k0 + p // 2)[:CONES_PER_TIER]:
+                angle = tier["twist"] + k * 2 * math.pi / p
+                loc = _ridge_point(tier, CONE_RADIUS * tier["R"], angle, 0.17)
+                K.cone("Cones", sp["cone_key"], 0.10, 0.05, 0.34, loc, verts=5)
 
     K.collider("Tree", (1.1 * R, 1.1 * R, H), (0, 0, H / 2))
     K.attachment("TreeBase", (0, 0, 0))

@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/SpanishFir/Small",
+	"displayName": "Spanish Fir Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "120138174683016",
+		"sourceSha256": "a186cac489d135cd79d49d5cca488c58cbe63b003aef8a0a36a89579cb5705a6",
+		"uploadedAt": "2026-12-03T14:42:03Z"
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/KoreanFir/Small",
+	"displayName": "Korean Fir Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "84476897168464",
+		"sourceSha256": "0baa1ba1064902eb7cd471d5eb6528e0c6025e056c9432fa7431c14efe1bc7a9",
+		"uploadedAt": "2026-12-03T14:41:25Z"
+	}
+}
