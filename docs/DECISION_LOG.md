@@ -260,3 +260,11 @@ Moved unchanged and in order to `docs/archive/DECISION_LOG_2026-11-29_to_2026-12
 - R6: while the machine is placed, each arrival pass adds rate × 0.10 to a separate extra credit capped at 1. Extra arrivals obey the existing room and parking limits; none while a car is held.
 - R7: schema 28 adds `cocoaMachine` (false on migration). A save may have at most one machine placement, and only when owned. Load drops the rest.
 - Price $2,500, chance 0.25, cup $25, boost 0.10: PROVISIONAL (CM2-28).
+
+## 2026-12-03 — owner: agents pick the licensed sound IDs (PC-24, PC-28)
+Source: owner via the base chat, 2026-12-03 ~10:45: „Die Sounds kann doch auch Claude Code raussuchen also die hasseln Session der schafft das schon“; addendum: „Ich höre die dann an und ändere die dann eventuell selbst“.
+- R1: the agents (hasseln, `cm2-task`) pick the Cash, Error and Notice effect IDs (CM2-G18S) and the snowstorm wind loop (CM2-STORMWIND); the owner no longer picks. PC-24 and PC-28 are resolved.
+- R2: the licence rule in `docs/AUDIO.md` stays unchanged: `AssetTypeId == 3`, creator Roblox (1), APMOfficial (7462718749) or DistrokidOfficial (7135127272), loads in `PreloadAsync`, nothing bought, provenance recorded in the AUDIO.md table.
+- R3 (planner): length limits. Effects keep 0.1–3 s of *played* sound; a longer licensed asset may ship when a clean slice of 0.1–3 s is played through `Sound.PlaybackRegionsEnabled` + `PlaybackRegion` (config `SoundEffects.Regions`). The wind is a loop, so its asset length only costs one-time load, not play time: the StormWind limit is 5–240 s (was 5–120 s); the 2026-12-02 candidates of 140 s and 210 s are eligible. Music tracks are unchanged.
+- R4: after the commit, the dispatcher sends the base chat each chosen sound (key, asset ID, creator, length or PlaybackRegion, link `https://create.roblox.com/store/asset/<id>`) so the owner can listen. A later swap: the owner names the new ID in chat and a small S task changes the `GameConfig` value (Studio-only edits are lost on the next Rojo sync).
+- R5: if no licensed candidate fits a key, that key ships without sound; PROGRESS says so; no blocker, no new PC entry.
