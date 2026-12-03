@@ -92,6 +92,7 @@ Archived detail (colliders, attachments, measured values, imports): `docs/archiv
 Archived detail (budgets, measured sizes, clearances): `docs/archive/MODEL_INTEGRATION_2026-11-28.md`, same heading.
 - Colour variants: each car has one MeshPart `Paint` (palette `CarPaint`); CM2-14W (done) sets its `Color` from `CAR_COLORS` (3 bodies x 6 colours via `carStyle`). Tail lights sit on a dark surround so they read on a red car.
 Archived detail (colliders, attachments, measured values, imports): `docs/archive/MODEL_INTEGRATION_2026-11-28.md`, same heading.
+- Bus (CM2-BUSART): `Vehicles/VillageBus` tier A, 14 x 4.6, height 8.28, `Paint` (CarPaint), `DoorRight` at Roblox (+2.8, 0, -2.4) (passenger side, keep right), collider `Body`, no `CargoAnchor`; mesh upload in the owner batch with VipSportsCar.
 
 ## Vehicle art in the world (CM2-14W)
 - `src/shared/VehicleArt.lua` (data and maths) and `src/server/Services/VehicleWorld.lua` (`truck`, `car`, `cargoTop`, `loadCargo`, `unloadCargo`); `WorldService` wires them. Models carry `VehicleKind` (`Truck`/`Car`), `VehicleArtMode` (`Art`/`Primitive`) and `VehicleArtPath`; primitives stay the fallback and log `[ART]` once.

@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Vehicles/VillageBus",
+	"displayName": "Village Bus",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 3000,
+	"maxMeshParts": 10,
+	"requiredAttachments": ["DoorRight"],
+	"upload": {}
+}
