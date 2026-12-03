@@ -16,7 +16,9 @@
 -- (ServerStorage `PlaytestDecorLookReady`) for the playtester's screenshots; picks all up.
 -- `92c LAYOUT_MOVE` (needs 03, 92; CM2-32/33a): Decor.Move of GiftPile A (same id, attributes,
 -- crate unchanged), refused onto B and into the bays, replay DuplicateRequest, the Cocoa Machine
--- moved as one, B picked up, both moves kept after `flush` and `rejoin`.
+-- moved as one, B picked up, both moves kept after `flush` and `rejoin`. With ServerStorage
+-- `PlaytestHoldLayout` it holds up to 180 s for the playtester (Amendment 1); `pauseCustomers` goes
+-- back to the state it found.
 return function(ctx: any)
 	local ArtLibrary = ctx.ArtLibrary
 	local GameConfig = ctx.GameConfig
@@ -418,15 +420,35 @@ return function(ctx: any)
 		return input
 	end
 
-	-- The first free spot for the entry other than its current x/z, or nil.
+	-- The snapshot layout without `ignoreId`, every other decor box at yaw 45. The 45° box holds the
+	-- 0°/90° boxes, so a spot that fits at 45 against these can be turned freely (CM2-32/33a A2).
+	local function turnedWithout(ignoreId: string): Stocking.LayoutInput
+		local data = snap(R.userId)
+		local input = layoutOf(data)
+		local list = {}
+		for _, entry in ipairs(data.decorPlacements or {}) do
+			local copy = table.clone(entry)
+			copy.yaw = 45
+			table.insert(list, copy)
+		end
+		input.decor = DecorPlacement.boxes(list, ignoreId)
+		return input
+	end
+
+	-- The first free spot for the entry other than its current x/z where it also fits at 45, or nil.
 	local function newSpot(entry: any, yaw: number): (number?, number?)
 		local input = layoutWithout(entry.id)
+		local turned = turnedWithout(entry.id)
 		local half = GameConfig.Placement.LotHalfWidth
 		for z = 26, -26, -1 do
 			for x = -half, half, 1 do
 				local sx = math.floor(x / GRID + 0.5) * GRID
 				local sz = math.floor(z / GRID + 0.5) * GRID
-				if (sx ~= entry.x or sz ~= entry.z) and DecorPlacement.check(input, entry.itemId, sx, sz, yaw) then
+				if
+					(sx ~= entry.x or sz ~= entry.z)
+					and DecorPlacement.check(input, entry.itemId, sx, sz, yaw)
+					and DecorPlacement.check(turned, entry.itemId, sx, sz, 45)
+				then
 					return sx, sz
 				end
 			end
@@ -532,7 +554,7 @@ return function(ctx: any)
 			keptMachine ~= nil and keptMachine.x == mx and keptMachine.z == mz and keptMachine.yaw == 0,
 			"machine move lost on rejoin"
 		)
-		return string.format(
+		local detail = string.format(
 			"A moved to (%.1f, %.1f) yaw 90, same id; onto B and bays InvalidPlacement; replay DuplicateRequest; "
 				.. "machine moved to (%.1f, %.1f), owned and placed; B picked up; kept after rejoin",
 			ax :: number,
@@ -540,11 +562,30 @@ return function(ctx: any)
 			mx :: number,
 			mz :: number
 		)
+
+		-- 9. Optional hold for the playtester's client checks of layout mode (CM2-32/33a Amendment 1).
+		if ServerStorage:GetAttribute("PlaytestHoldLayout") == true then
+			ServerStorage:SetAttribute("PlaytestLayoutA", a)
+			ServerStorage:SetAttribute("PlaytestLayoutMachine", machine)
+			ServerStorage:SetAttribute("PlaytestLayoutReady", true)
+			local read = poll(function()
+				return ServerStorage:GetAttribute("PlaytestLayoutRead") == true
+			end, 180)
+			ServerStorage:SetAttribute("PlaytestLayoutA", nil)
+			ServerStorage:SetAttribute("PlaytestLayoutMachine", nil)
+			ServerStorage:SetAttribute("PlaytestLayoutReady", nil)
+			ServerStorage:SetAttribute("PlaytestLayoutRead", nil)
+			if not read then
+				detail ..= " layout not read"
+			end
+		end
+		return detail
 	end
 
 	addStep("92c", "LAYOUT_MOVE", { "03", "92" }, function()
+		local paused = call("customersPaused") == true
 		local ok, result = pcall(layoutBody)
-		pcall(call, "pauseCustomers", false)
+		pcall(call, "pauseCustomers", paused)
 		pcall(call, "cocoaOwned", { userId = R.userId, owned = false })
 		pcall(call, "decorClear", { userId = R.userId })
 		pcall(call, "decorGate", { clear = true })

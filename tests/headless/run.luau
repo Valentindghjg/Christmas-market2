@@ -350,6 +350,7 @@ do
 			"UiKit.heldModal()",
 			'"Decor.Move"',
 			'"Decor.PickUp"',
+			'setStudioAction("layout"',
 		}
 		for _, needle in ipairs(needles) do
 			assert(string.find(layout, needle, 1, true), "LayoutMode misses " .. needle)

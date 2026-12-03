@@ -37,6 +37,13 @@ local MOVE_ERROR_KEYS: { [string]: string } = {
 	DuplicateRequest = "shopErrorBusy",
 }
 
+-- Refusal codes of DecorPlacement.check and the sentence shown for a blocked turn (else
+-- decorBlocked); a copy of DecorPlaceMode's REASON_KEYS.
+local TURN_REASON_KEYS: { [string]: string } = {
+	OutsideLot = "stockOutsideLot",
+	KeepClear = "stockKeepClear",
+}
+
 local PICK_UP_ERROR_KEYS: { [string]: string } = {
 	DecorFull = "decorErrorFull",
 }
@@ -207,8 +214,10 @@ local function turn(current: Mode)
 		return
 	end
 	local newYaw = (entry.yaw + GameConfig.DecorPlacement.YawStep) % 360
-	if not DecorPlacement.check(DecorPlaceMode.plotInput(current.plot, id), entry.itemId, entry.x, entry.z, newYaw) then
-		current.result = UiKit.localized("decorBlocked")
+	local fits, code =
+		DecorPlacement.check(DecorPlaceMode.plotInput(current.plot, id), entry.itemId, entry.x, entry.z, newYaw)
+	if not fits then
+		current.result = UiKit.localized(TURN_REASON_KEYS[code or ""] or "decorBlocked")
 		render(current)
 		return
 	end
@@ -479,6 +488,36 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			return
 		end
 		toggle()
+	end)
+
+	-- Studio only (CM2-32/33a Amendment 1): `settle` closes other windows, `toggle` stands in for
+	-- key L, `select <id>` selects a placement; every success returns the layout state.
+	UiKit.setStudioAction("layout", function(arg: string)
+		if arg == "settle" then
+			UiKit.closeModals()
+			UiKit.setComputerOpen(false)
+		elseif arg == "toggle" then
+			toggle()
+		elseif string.sub(arg, 1, 7) == "select " then
+			local current = mode
+			if current == nil then
+				return { ok = false, errorCode = "NotOpen" }
+			end
+			setSelection(current, string.sub(arg, 8))
+		end
+		local current = mode
+		return {
+			ok = true,
+			ready = player:GetAttribute("CompanyReady") == true,
+			plot = type(player:GetAttribute("PlotId")) == "string",
+			tile = tile.Visible,
+			modal = UiKit.heldModal() or false,
+			computer = UiKit.isComputerOpen(),
+			open = current ~= nil,
+			selected = current and current.selected or false,
+			header = current and current.header.Text or false,
+			reason = current and current.reason.Text or false,
+		}
 	end)
 end
 
