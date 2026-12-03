@@ -105,6 +105,13 @@ One sheet `assets/ui/raw/icon_sheet_6.png`, **4×3 grid in table order (row by r
 | `boost_cash.png` | A golden hourglass with gold coins instead of sand, a small lightning spark beside it |
 | `boost_rested.png` | A steaming wooden mug of hot cider with a cinnamon stick and an orange slice, cosy steam swirls |
 
+## Batch 7 (owner 2026-12-03): lot computer settings menu
+One sheet `assets/ui/raw/icon_sheet_7.png`, **2×1 grid in table order (left to right)**, same chat and style prompt, no text, transparent background (task CM2-PCSETICONS, PC-34). Uses: the Find players and Sound tiles of the lot computer Settings menu (today flat glyphs). Saves reuses `emblem_save.png`, My team `team_3.png`, Back `arrow_left.png`. Until the sheet is delivered and wired, the menu shows fallback pictures.
+| File | Item prompt |
+|---|---|
+| `settings_find_players.png` | A golden magnifying glass with two small cheerful gingerbread figures seen through the lens and a sprig of holly |
+| `settings_sound.png` | A small golden gramophone with a red horn and a sprig of holly, two tiny golden music notes floating out |
+
 ## Later (new features, same chat)
 | File | Item prompt |
 |---|---|
