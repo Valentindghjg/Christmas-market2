@@ -8,7 +8,7 @@ Updated: 2026-12-03 (planner-high: owner Advent wishes and welcome-card/HUD feed
 | 1 | CM2-ADVRULES | L | ready | — | — | Advent: missed doors lapse, Limited decor on the Advent Sundays (RC10; plan written) |
 | 2 | CM2-ADVREVEAL | M | deps | ADVRULES | — | Centre-screen reveal with count-up when an Advent door opens (RC10; plan written; built in code, no plugin) |
 | 3 | CM2-WBCARD | S | ready | — | — | "Welcome back!" card half as tall as wide, larger text (RC10; lane 2 possible) |
-| 4 | CM2-HUDTILE10 | S | ready | — | — | Left HUD tiles 10 % larger (RC10; lane 2; merge after ADVRULES, both edit UiTheme) |
+| 4 | CM2-HUDTILE10 | S | ready (plan) | — | — | Left HUD tiles 10 % larger, phones +5 % (UIHALF cap) (RC10; lane 2; merge after ADVRULES, both edit UiTheme) |
 | 5 | CM2-DECOPICS | S | pc | PC-35, ADVREVEAL | PC-35 | Cut and wire the owner's reveal symbols and 25 decor pictures (RC10 if sheets by Sat 2026-12-05 12:00 CET) |
 | 6 | CM2-50 | S | deps | all before | — | 31 Final integration and regression |
 | 7 | CM2-RC10 | S | deps | ONB6WIN; time: starts at the code freeze Sun 2026-12-06 ~12:00 CET ahead of any row | — | Release before the ad (replaces RC8 publish and RC9; publish by ~17:00 CET; PC entry with live checks) |
