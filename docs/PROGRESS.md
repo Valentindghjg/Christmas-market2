@@ -48,31 +48,7 @@ Archived 2026-12-03 (entries CM2-COCOA1, owner phone reading RC7, CM2-RADIO1, CM
 Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-44-35a-STORMWIND-G18S.md](archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-44-35a-STORMWIND-G18S.md).
 Archived 2026-12-03 (entries CM2-G9c, CM2-SHOPVIS, CM2-35b): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9c-SHOPVIS-35b.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9c-SHOPVIS-35b.md).
 Archived 2026-12-03 (entries CM2-G9c Amendment 2 and G18 Amendment 1, CM2-STAFF2, CM2-32/33a, STAFF2 and 32/33a Studio PASS): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9c2-STAFF2-3233a.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9c2-STAFF2-3233a.md).
-
-## 2026-12-03 CM2-35c Decor appeal, sightseers and tips (tier L, plan `docs/plans/CM2-35c.md`; branch `wip/CM2-35c`, code in the commit titled "(CM2-35c)")
-- Decor appeal percent (`DecorAppeal`, PROVISIONAL points/caps) raises customer arrivals and a separate sightseer credit; sightseers use `npcSightseerArrive` (customer number 0, parking claim, no sequence step), walk to up to 2 decor stops (`WalkingToDecor`, `ViewingDecor`), then leave. No remote, no schema bump (stays 29); optional `salesStats` fields (`sightseers`, `decorVisits`, `tips`, `tipsTotal`, missing = 0).
-- Tip money path reviewed: server-only credit in `npcDecorLook`, one roll per sightseer visit id (`record.rolled`), claim and planned and looked checks (replay, departed, unloaded, gone item pay nothing via `NoClaim`/`CompanyUnavailable`/`AlreadyLooked`/`DecorGone`), amount $5-$20 from `GameConfig.DecorAppeal`, at most 6 tips per 60 s per company, cash and revenue and `DecorTip` ledger entry and one revision step; `SightseersEnabled` kill switch.
-- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1396/1396 rojo=ok`; implementer ui_scan 0.
-- Studio: not run. Code reviewed 2026-12-03, Studio step 100 (sightseer visit, tip once, analytics) pending; not merged to main (owner pause), run after merge in the main checkout.
-- Own decisions of the implementer (all minor): `DecorAppeal` own placement check; private helpers; `sightCredit` rename; `resetForTest` clears `_sightseerCredit`; `decorStats` returns `NoActiveSave`; hook placement. Outside the plan: `run.luau` registration, `CustomerNpcService_Test` FSM count 16 to 18.
-
-## 2026-12-03 CM2-35c Studio run (playtester, reviewed by reviewer)
-- Studio: smoke + step `100 DECOR_SIGHTSEERS` 16/16 PASS (appeal 16 % after place and move, extra customers 2 %, sightseer 1.41 studs from the moved stand, tip +$7 once, no-tip visit counted with cash unchanged, sales/visits unchanged, counters kept after rejoin, cleanup OK); `analyticsdiff week` 31 checked, 0 diffs; no [ChristmasMarket2] errors.
-- Not taken: Decorations block screenshot (numeric checks only), queued in the RC10 checks.
-- CM2-35c ticked; backlog stub, queue entry and index row 3 updated (index 45 rows, consecutive).
-
-## 2026-12-03 CM2-TOASTFIT Centre toast fits its text (tier S, no plan, backlog entry; lane 2 worktree; code in the commit titled "(CM2-TOASTFIT)")
-- `UiTheme.ToastFit` and `toastHeight(textHeight, lineHeight)` (text + 2x8 px, at least 32, at most 2 lines); `WorldLabels.client.lua` measures the text with `TextService`, `fitToast()` runs before each show, text and both badges are vertically centred, `UiKit.animateToast` untouched, no new strings. New test in `UiTheme_Test` (1564x730 and 666x374, one and two lines, cap).
-- Check (reviewer, worktree, rebased on main ea31fac): `CHECK PASS stylua=ok selene=ok tests=1398/1398 rojo=ok`; `ui_scan` 0 hits.
-- Studio: not run (deferred, queued in "Studio-Test ausstehend"): toasts at 1564x730, probe "" 0, two-line toast touches (52 px vs the 44 px row + 8 px gap) but must not overlap the hint bar or popup, skinned toast `KitText` proxy resize, phone in RC10 check (8).
-- Own decisions of the implementer (all minor): line height `ceil(TextSize*1.2)` for the cap and fallback; relayout keeps the current toast height (at most the row height).
-
-## 2026-12-03 CM2-G9d-a HQ 2 species gating and four new species, lane 2 (tier L, plan `docs/plans/CM2-G9d.md` + Amendment 1; code in the commit titled "(CM2-G9d-a)")
-- Added `requiredHqLevel` per tree, Balsam Fir / Norway Spruce / Eastern White Pine / Concolor Fir (wholesale PROVISIONAL, 5x rule), the gate helpers `speciesUnlocked`, `unlockedSpecies`, `speciesAtHqLevel`, `speciesShortName` (D10); `placeCart` refuses `SpeciesLocked` after normalize and before `DuplicateOrder`, before any debit (the Lot Manager and `recommend` use the same path); supplier, pricing and catalog hide locked species; customer cycle widens per HQ; `NewSpecies` unlock active at HQ 2; supplier stock backfilled on load (missing keys only), no schema bump (29). Release note: servers from before G9d fail closed on a save holding a new species, so shut them down on release (D8).
-- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1383/1383 rojo=ok` (1373 + 10); implementer ui_scan 0. Review: purchase path read in full, no client input reaches the gate (species comes from `GameConfig`, `Progression.hqLevel` is server state).
-- Reviewer fix: step 64 display x formula now 10-stud spacing (-35..35) so species 5-8 stay inside the 80-stud lot (was x 50..110).
-- Own decisions of the implementer (all minor): `backfillSupplierStock` (nil keys only, never restocks), `speciesCycle`, `unlocked` computed once in `recommend`, nil-safe HQ level reads, step 99 lookup and cleanup helpers.
-- Studio: not run. G9d-a code reviewed 2026-12-03, Studio pending (99, 64, needs Part M); queued in "Studio-Test ausstehend". Backlog line 27b split into G9d-a, G9d-b (27b2) and G9d-c (27b3).
+Archived 2026-12-03 (entries CM2-35c, CM2-35c Studio run, CM2-TOASTFIT, CM2-G9d-a): [archive/PROGRESS_2026-12-03_to_2026-12-03_35c-TOASTFIT-G9da.md](archive/PROGRESS_2026-12-03_to_2026-12-03_35c-TOASTFIT-G9da.md).
 
 ## 2026-12-03 CM2-G9d Part M Four HQ 2 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d.md`; code in the commit titled "(CM2-G9d-M)")
 - Status: built and uploaded by the owner (PC-33 done 2026-12-03, 12 asset ids and 12 normalized rbxm committed in 1c78561; `art.luau verify` 111 integrated, 0 pending, 0 failed). Original note: upload pending, no rbxm built, `Trees/<new>/<size>` not yet in the art library.
