@@ -51,6 +51,31 @@ function LeaderboardView.rows(decoded: any): { Row }
 	return result
 end
 
+export type VillageEntry = { id: string, name: string?, value: number }
+export type VillageRow = { id: string, rank: number, name: string?, value: number }
+
+-- Ranks this server's lots (CM2-ONB7): value descending, then id ascending; invalid entries are
+-- dropped, nothing is cut (the caller publishes the first VillageTopCount).
+function LeaderboardView.villageRanking(entries: { VillageEntry }): { VillageRow }
+	local kept: { VillageEntry } = {}
+	for _, entry in entries do
+		if type(entry.id) == "string" and isFinite(entry.value) and entry.value >= 0 then
+			table.insert(kept, entry)
+		end
+	end
+	table.sort(kept, function(a: VillageEntry, b: VillageEntry): boolean
+		if a.value ~= b.value then
+			return a.value > b.value
+		end
+		return a.id < b.id
+	end)
+	local result: { VillageRow } = {}
+	for index, entry in kept do
+		table.insert(result, { id = entry.id, rank = index, name = entry.name, value = entry.value })
+	end
+	return result
+end
+
 -- The localization key and its argument for a board's value.
 function LeaderboardView.valueText(boardKey: string, value: number): (string, string)
 	if boardKey == "CashEarned" then
@@ -59,6 +84,8 @@ function LeaderboardView.valueText(boardKey: string, value: number): (string, st
 		return "lbReputation", UiTheme.formatMoney(value)
 	elseif boardKey == "HoursPlayed" then
 		return "lbHours", string.format("%.1f", value / 3600)
+	elseif boardKey == "Village" then
+		return "hudCash", UiTheme.formatMoney(value)
 	end
 	return "lbRobux", UiTheme.formatMoney(value)
 end

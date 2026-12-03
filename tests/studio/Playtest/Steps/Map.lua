@@ -19,7 +19,7 @@ return function(ctx: any)
 		ImportedWinterScenery = true,
 		ImportedMarketAlley = true,
 	}
-	local BOARD_KEYS = { "CashEarned", "Reputation", "HoursPlayed", "RobuxSpent" }
+	local BOARD_KEYS = { "CashEarned", "Reputation", "HoursPlayed", "RobuxSpent", "Village" }
 
 	local function mapOf(): Instance
 		local world = workspace:FindFirstChild("ChristmasMarketWorld")

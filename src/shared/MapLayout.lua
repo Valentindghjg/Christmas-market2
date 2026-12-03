@@ -153,7 +153,7 @@ MapLayout.ART = {
 MapLayout.COUNTS = {
 	[BRIDGE] = 1,
 	[TREE] = 1,
-	[BOARD] = 4,
+	[BOARD] = 5,
 	[HOUSE] = 4,
 	[SIGN] = 7,
 	[LAMP] = 32,
@@ -414,6 +414,7 @@ local function fixedPieces(): { Piece }
 		{ key = "Reputation", x = 253, z = 36.5, yaw = 0 },
 		{ key = "HoursPlayed", x = 217, z = -36.5, yaw = 180 },
 		{ key = "RobuxSpent", x = 253, z = -36.5, yaw = 180 },
+		{ key = "Village", x = 270, z = 0, yaw = 90 },
 	}
 	for _, entry in boards do
 		local piece = fixed("Board_" .. entry.key, BOARD, "Square", entry.x, 0.35, entry.z, entry.yaw)

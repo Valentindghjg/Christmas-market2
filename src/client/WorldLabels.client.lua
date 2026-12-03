@@ -82,6 +82,12 @@ local function localizeLabel(label: TextLabel)
 		else
 			label.Text = UiKit.localizedFormat("lotSignRating", string.format("%.1f", tenths / 10))
 		end
+	elseif kind == "LotSignLevel" then
+		if label:GetAttribute("Active") ~= true then
+			label.Text = ""
+		else
+			label.Text = UiKit.localizedFormat("lotSignHq", number(label, "HqLevel"))
+		end
 	elseif kind == "LotSignLikes" then
 		if label:GetAttribute("Active") ~= true then
 			label.Text = ""

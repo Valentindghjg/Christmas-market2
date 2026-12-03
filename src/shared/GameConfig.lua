@@ -793,6 +793,10 @@ GameConfig.Leaderboards = {
 	FirstReadDelaySeconds = 5,
 	PlaytimeTickSeconds = 10,
 	NameMaxLength = 32,
+	-- Village board (CM2-ONB7): live top lots of this server, no DataStore; stays out of `Keys`.
+	VillageKey = "Village",
+	VillageTopCount = 5, -- backlog CM2-ONB7
+	VillageRefreshSeconds = 10, -- PROVISIONAL
 }
 
 -- Tree netting machine (CM2-NET1, DECISION_LOG 2026-11-30). PROVISIONAL. Machine in the lot frame (centre).

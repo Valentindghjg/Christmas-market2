@@ -22,6 +22,7 @@ return function(t)
 	-- BK zones (573 -> 586 models, 269220 -> 275920 triangles, 1832 -> 1884 MeshParts; world 682 / 291160 /
 	-- 2052); the caps are 310000 / 2100 / 700 (PROVISIONAL deviation).
 	-- CM2-VIBE2D: 60 gap firs -> 24 firs + 36 fill (map 586 / 274160 / 1852; world 682 / 289400 / 2020).
+	-- CM2-ONB7: the fifth board adds 1 model, 1500 triangles, 8 MeshParts (map 587 / 275660 / 1860; world 683 / 290900 / 2028).
 	local MAX_TRIANGLES, MAX_MESHPARTS, MAX_MODELS = 310000, 2100, 700
 
 	local function inside(box, zone)
@@ -400,9 +401,9 @@ return function(t)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
-		expect.equal(meshParts, 1852)
-		expect.equal(models, 586)
-		expect.equal(triangles, 274160)
+		expect.equal(meshParts, 1860)
+		expect.equal(models, 587)
+		expect.equal(triangles, 275660)
 	end)
 
 	t.test("hides reserve rows only where the lot reaches them, levels 0-6", function()
@@ -913,9 +914,9 @@ return function(t)
 		triangles += plots * lotTriangles
 		meshParts += plots * lotMeshParts
 		models += plots * lotModels
-		expect.equal(triangles, 289400)
-		expect.equal(meshParts, 2020)
-		expect.equal(models, 682)
+		expect.equal(triangles, 290900)
+		expect.equal(meshParts, 2028)
+		expect.equal(models, 683)
 		expect.truthy(triangles <= MAX_TRIANGLES)
 		expect.truthy(meshParts <= MAX_MESHPARTS)
 		expect.truthy(models <= MAX_MODELS)
@@ -1117,5 +1118,30 @@ return function(t)
 		end
 		expect.truthy(found["Ground_West/Baseplate"])
 		expect.truthy(found["Ground_East/Baseplate"])
+	end)
+
+	-- CM2-ONB7: the village board stands on the square, faces the village tree and clears every piece.
+	t.test("village board stands on the square facing the tree", function()
+		local board
+		local pieces = MapLayout.pieces()
+		for _, piece in ipairs(pieces) do
+			if piece.id == "Board_Village" then
+				board = piece
+			end
+		end
+		expect.truthy(board)
+		expect.equal(board.boardKey, "Village")
+		expect.equal(board.textKey, "boardVillage")
+		expect.equal(board.group, "Square")
+		-- CFrame.Angles(0, yaw, 0).LookVector = (-sin yaw, 0, -cos yaw)
+		local yaw = math.rad(board.yaw)
+		local dot = -math.sin(yaw) * (235 - board.x) + -math.cos(yaw) * -board.z
+		expect.equal(dot > 0, true)
+		local box = MapLayout.footprint(board)
+		for _, piece in ipairs(pieces) do
+			if piece ~= board then
+				expect.equal(MapLayout.distance(box, MapLayout.footprint(piece)) > 0, true)
+			end
+		end
 	end)
 end

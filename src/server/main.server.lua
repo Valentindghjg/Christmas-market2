@@ -14,6 +14,7 @@ local TextService = game:GetService("TextService")
 local config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
 local EventConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EventConfig"))
+local LeaderboardView = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LeaderboardView"))
 local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
@@ -405,6 +406,49 @@ local function refreshLeaderboards(): number
 	return read
 end
 
+-- The village board (CM2-ONB7): this server's top lots by lifetime revenue, published live as
+-- `Leaderboards.Village` plus the viewer's `LbVillageValue`/`LbVillageRank`; no DataStore.
+local lastVillageJson = ""
+local function publishVillage()
+	local entries: { LeaderboardView.VillageEntry } = {}
+	for _, companyId in companies:liveCompanyIds() do
+		local plotId = plots:getPlot(companyId)
+		local figures = if plotId then companies:leaderboardFigures(companyId) else nil
+		if plotId and figures then
+			table.insert(entries, { id = companyId, name = WorldService.lotSignName(plotId), value = figures.revenue })
+		end
+	end
+	local ranking = LeaderboardView.villageRanking(entries)
+	local top = {}
+	for index, row in ranking do
+		if index > config.Leaderboards.VillageTopCount then
+			break
+		end
+		table.insert(top, { rank = row.rank, name = row.name, value = row.value })
+	end
+	local json = HttpService:JSONEncode(top)
+	if json ~= lastVillageJson then
+		lastVillageJson = json
+		leaderboardFolder:SetAttribute(config.Leaderboards.VillageKey, json)
+	end
+	local byId = {}
+	for _, row in ranking do
+		byId[row.id] = row
+	end
+	for _, player in Players:GetPlayers() do
+		local companyId = saveSlots:activeCompanyId(player.UserId)
+		local row = if companyId then byId[companyId] else nil
+		local value = if row then row.value else nil
+		local rank = if row then row.rank else 0
+		if player:GetAttribute("LbVillageValue") ~= value then
+			player:SetAttribute("LbVillageValue", value)
+		end
+		if player:GetAttribute("LbVillageRank") ~= rank then
+			player:SetAttribute("LbVillageRank", rank)
+		end
+	end
+end
+
 -- Teammate finder (CM2-S3): open finder panels refetch when the listings change.
 saveSlots:setFinderHandler(function()
 	local revision = ReplicatedStorage:GetAttribute("FinderRevision")
@@ -458,6 +502,7 @@ local function refreshLotSign(companyId: string)
 			ratingTenths = current.ratingTenths,
 			reviewCount = current.reviewCount,
 			likes = current.likes,
+			hqLevel = current.hqLevel,
 		})
 	end)
 end
@@ -522,6 +567,7 @@ companies:setProgressionChangedHandler(function(companyId: string, progression)
 		WorldService.applyLotExpansionVisual(plotId, progression.lotExpansion)
 		WorldService.applyParkingVisual(plotId, config.Progression.Parking.tiers[progression.parkingTier].spaces)
 	end
+	refreshLotSign(companyId)
 end)
 
 -- Save milestones (CM2-ONB1): a sale or a supplier order reaches the funnels of the save's players.
@@ -1095,6 +1141,10 @@ end)
 every(config.Leaderboards.WriteIntervalSeconds, "leaderboard writes", function()
 	local written = collectLeaderboards(false)
 	return true, written, 0
+end)
+every(config.Leaderboards.VillageRefreshSeconds, "village board", function()
+	publishVillage()
+	return true, 0, 0
 end)
 task.spawn(function()
 	task.wait(config.Leaderboards.FirstReadDelaySeconds)

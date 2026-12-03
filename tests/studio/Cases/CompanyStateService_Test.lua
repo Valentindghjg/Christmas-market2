@@ -1567,4 +1567,18 @@ return function(t)
 		expect.equal(review.orderNumber, 1)
 		expect.equal(h.state.customerOrders["1"], nil)
 	end)
+
+	-- CM2-ONB7: the lot sign view carries the HQ level.
+	t.test("lot sign view carries the HQ level", function()
+		local service = Service.new(fakePersistence(), function()
+			return 100
+		end)
+		expect.truthy(service:loadCompany("personal:7", 7))
+		local view = service:getLotSignView("personal:7")
+		expect.truthy(view)
+		expect.equal(view.hqLevel, 1)
+		service._sessions["personal:7"].state.progression.hqLevel = 3
+		expect.equal(service:getLotSignView("personal:7").hqLevel, 3)
+		expect.equal(service:getLotSignView("personal:unknown"), nil)
+	end)
 end

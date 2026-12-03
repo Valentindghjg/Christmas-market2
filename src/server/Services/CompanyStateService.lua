@@ -1182,7 +1182,9 @@ function CompanyStateService:getLotSignView(companyId: string)
 	if not session or not session.healthy then
 		return nil
 	end
-	return Reviews.signView(session.state)
+	local view = Reviews.signView(session.state)
+	view.hqLevel = Progression.hqLevel(session.state)
+	return view
 end
 
 -- Read-only leaderboard figures of an available save (CM2-G12b): revenue (sales and tips) and

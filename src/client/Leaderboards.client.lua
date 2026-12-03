@@ -57,7 +57,7 @@ local function row(parent: Instance, index: number, y: number, you: boolean): Ro
 	return { rank = rank, name = name, value = value }
 end
 
-local function newBoard(key: string): Board
+local function newBoard(key: string, rowCount: number): Board
 	local gui = playerGui:FindFirstChild("Leaderboard_" .. key)
 	if gui then
 		gui:Destroy()
@@ -71,17 +71,21 @@ local function newBoard(key: string): Board
 	surface.MaxDistance = Layout.maxDistance
 	surface.LightInfluence = 0
 	local rows: { RowLabels } = {}
-	for i = 1, Config.TopCount do
+	for i = 1, rowCount do
 		table.insert(rows, row(surface, i, Layout.padding + (i - 1) * Layout.rowHeight, false))
 	end
-	local you = row(surface, 0, Layout.padding + Config.TopCount * Layout.rowHeight + Layout.youGap, true)
+	local you = row(surface, 0, Layout.padding + rowCount * Layout.rowHeight + Layout.youGap, true)
 	surface.Parent = playerGui
 	return { gui = surface, rows = rows, you = you }
 end
 
+-- The four global boards plus the live village board (CM2-ONB7).
+local keys = table.clone(Config.Keys)
+table.insert(keys, Config.VillageKey)
+
 local boards: { [string]: Board } = {}
-for _, key in Config.Keys do
-	boards[key] = newBoard(key)
+for _, key in keys do
+	boards[key] = newBoard(key, if key == Config.VillageKey then Config.VillageTopCount else Config.TopCount)
 end
 
 local function decodedRows(key: string): { LeaderboardView.Row }
@@ -125,7 +129,7 @@ local function render(key: string)
 	board.you.value.Text = if type(value) == "number" then valueText(key, value) else noRank
 end
 
-for _, key in Config.Keys do
+for _, key in keys do
 	render(key)
 end
 

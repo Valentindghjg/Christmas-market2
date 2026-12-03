@@ -553,7 +553,7 @@ local function signFace(board: BasePart, name: string, face: Enum.NormalId)
 	frame.BorderSizePixel = 0
 	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, UiTheme.CornerRadius.Panel)
 	frame.Parent = gui
-	local nameLabel = signLine(frame, "Name", 0.04, 0.44, "GoldText")
+	local nameLabel = signLine(frame, "Name", 0.04, 0.40, "GoldText")
 	nameLabel.TextScaled = true
 	nameLabel.TextWrapped = false
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
@@ -563,10 +563,14 @@ local function signFace(board: BasePart, name: string, face: Enum.NormalId)
 	constraint.MaxTextSize = tokens.nameMaxTextSize
 	constraint.MinTextSize = tokens.nameMinTextSize
 	constraint.Parent = nameLabel
-	local rating = signLine(frame, "Rating", 0.46, 0.72, "DarkText")
+	local rating = signLine(frame, "Rating", 0.40, 0.60, "DarkText")
 	rating.TextSize = tokens.lineTextSize
 	rating:SetAttribute("LabelKind", "LotSignRating")
-	local likes = signLine(frame, "Likes", 0.72, 0.98, "DarkText")
+	local level = signLine(frame, "Level", 0.60, 0.79, "DarkText")
+	level.TextSize = tokens.lineTextSize
+	level.AutoLocalize = false
+	level:SetAttribute("LabelKind", "LotSignLevel")
+	local likes = signLine(frame, "Likes", 0.79, 0.98, "DarkText")
 	likes.TextSize = tokens.lineTextSize
 	likes:SetAttribute("LabelKind", "LotSignLikes")
 end
@@ -1601,6 +1605,7 @@ export type LotSignView = {
 	ratingTenths: number?,
 	reviewCount: number,
 	likes: number,
+	hqLevel: number,
 }
 
 local function lotSignBoard(plotId: string): BasePart?
@@ -1626,10 +1631,12 @@ function WorldService.setLotSign(plotId: string, view: LotSignView?): boolean
 		local frame = gui and gui:FindFirstChild("Frame")
 		local nameLabel = frame and frame:FindFirstChild("Name")
 		local rating = frame and frame:FindFirstChild("Rating")
+		local level = frame and frame:FindFirstChild("Level")
 		local likes = frame and frame:FindFirstChild("Likes")
 		if
 			not (nameLabel and nameLabel:IsA("TextLabel"))
 			or not (rating and rating:IsA("TextLabel"))
+			or not (level and level:IsA("TextLabel"))
 			or not (likes and likes:IsA("TextLabel"))
 		then
 			return false
@@ -1642,6 +1649,9 @@ function WorldService.setLotSign(plotId: string, view: LotSignView?): boolean
 			rating:SetAttribute("RatingTenths", nil)
 			rating:SetAttribute("ReviewCount", nil)
 			rating.Text = ""
+			level:SetAttribute("Active", false)
+			level:SetAttribute("HqLevel", nil)
+			level.Text = ""
 			likes:SetAttribute("Active", false)
 			likes:SetAttribute("Likes", nil)
 			likes.Text = ""
@@ -1655,6 +1665,9 @@ function WorldService.setLotSign(plotId: string, view: LotSignView?): boolean
 			rating.Text = if view.reviewCount == 0 or view.ratingTenths == nil
 				then "No reviews yet"
 				else string.format("★ %.1f", (view.ratingTenths :: number) / 10)
+			level:SetAttribute("Active", true)
+			level:SetAttribute("HqLevel", view.hqLevel)
+			level.Text = string.format("HQ level %d", view.hqLevel)
 			likes:SetAttribute("Active", true)
 			likes:SetAttribute("Likes", view.likes)
 			likes.Text = string.format("Likes: %d", view.likes)

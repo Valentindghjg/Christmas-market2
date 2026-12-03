@@ -3,6 +3,7 @@
 return function(t)
 	local LeaderboardView =
 		require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LeaderboardView"))
+	local UiTheme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UiTheme"))
 	local expect = t.expect
 
 	t.test("sanitizes rows", function()
@@ -45,5 +46,42 @@ return function(t)
 		expect.equal(text, "1,234")
 		expect.equal(LeaderboardView.rankText(0), nil)
 		expect.equal(LeaderboardView.rankText(4), "4")
+	end)
+
+	-- CM2-ONB7: the live village board's ranking.
+	t.test("villageRanking orders by value then id", function()
+		local ranking = LeaderboardView.villageRanking({
+			{ id = "b", name = "B", value = 50 },
+			{ id = "a", name = "A", value = 50 },
+			{ id = "c", name = "C", value = 90 },
+		})
+		expect.equal(#ranking, 3)
+		expect.equal(ranking[1].id, "c")
+		expect.equal(ranking[1].rank, 1)
+		expect.equal(ranking[2].id, "a")
+		expect.equal(ranking[2].rank, 2)
+		expect.equal(ranking[3].id, "b")
+		expect.equal(ranking[3].rank, 3)
+	end)
+
+	t.test("villageRanking drops invalid values and keeps nil names", function()
+		local entries: any = {
+			{ id = "nan", name = "NaN", value = 0 / 0 },
+			{ id = "neg", name = "Negative", value = -1 },
+			{ id = "inf", name = "Inf", value = math.huge },
+			{ id = 7, name = "Number id", value = 10 },
+			{ id = "nameless", value = 20 },
+		}
+		local ranking = LeaderboardView.villageRanking(entries)
+		expect.equal(#ranking, 1)
+		expect.equal(ranking[1].id, "nameless")
+		expect.equal(ranking[1].name, nil)
+		expect.equal(ranking[1].value, 20)
+	end)
+
+	t.test("valueText formats the village board as cash", function()
+		local key, text = LeaderboardView.valueText("Village", 1500)
+		expect.equal(key, "hudCash")
+		expect.equal(text, UiTheme.formatMoney(1500))
 	end)
 end
