@@ -308,7 +308,7 @@ return function(t)
 		for _, tab in ipairs(UiTheme.LotManagerTabs) do
 			table.insert(ids, tab.id)
 		end
-		expect.equal(table.concat(ids, ","), "Supplier,Pricing,Employees,Land")
+		expect.equal(table.concat(ids, ","), "Supplier,Catalog,Pricing,Employees,Land,Analytics")
 		expect.equal(Localization.format("en", "hudCash", "1,615"), "$1,615")
 		expect.equal(Localization.format("en", "hudDayClock", 2, "14:30"), "Day 2 · 14:30")
 		expect.equal(Localization.format("de", "hudDayClock", 2, "14:30"), "Tag 2 · 14:30")
@@ -623,7 +623,7 @@ return function(t)
 			savePanelDeleteAsk = true,
 		}
 		-- Panel labels of the shop, quest, Advent and Event panels (CM2-KID3b): tabs, buttons, titles.
-		local LABEL_PREFIXES = { "shopCategory", "eventTitle", "eventItem" }
+		local LABEL_PREFIXES = { "shopCategory", "eventTitle", "eventItem", "lmCatalog", "lmStats" }
 		local LABEL_KEYS = {
 			shopBuy = true,
 			shopOwned = true,

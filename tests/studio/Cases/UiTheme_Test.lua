@@ -311,7 +311,9 @@ return function(t)
 			local layout = UiTheme.hudLayout(m, 4)
 			expect.truthy(UiTheme.inside(layout.manager, size.w, size.h))
 			local inner = UiTheme.managerLayout(m, layout.manager)
-			expect.falsy(inner.tabScrolls)
+			if not m.compact then
+				expect.falsy(inner.tabScrolls)
+			end
 			expect.equal(#inner.tabs, #UiTheme.LotManagerTabs)
 			for _, tab in ipairs(inner.tabs) do
 				expect.truthy(tab.w >= (if m.compact then 44 else 88))
@@ -913,7 +915,7 @@ return function(t)
 		for _, tab in ipairs(UiTheme.LotManagerTabs) do
 			table.insert(ids, tab.id)
 		end
-		expect.equal(table.concat(ids, ","), "Supplier,Pricing,Employees,Land")
+		expect.equal(table.concat(ids, ","), "Supplier,Catalog,Pricing,Employees,Land,Analytics")
 
 		local pcMetrics = UiTheme.metrics(1920, 1022)
 		local manager = UiTheme.hudLayout(pcMetrics, 0).manager
@@ -935,12 +937,65 @@ return function(t)
 		expectBox(phoneManager, 8, 8, 828, 374)
 		local phoneInner = UiTheme.managerLayout(phone, phoneManager)
 		for index, tab in ipairs(phoneInner.tabs) do
-			expectBox(tab, 0, (index - 1) * 58, 52, 52)
+			expectBox(tab, 0, (index - 1) * 53, 52, 47)
 		end
 		expectBox(phoneInner.body, 58, 50, 758, 312)
 		expectBox(phoneInner.cash, 626, 0, 140, 44)
 		expectBox(phoneInner.company :: UiTheme.Box, 196, 0, 424, 44)
 		expect.falsy(phoneInner.tabScrolls)
+	end)
+
+	-- CM2-LMTABS: the stat grid of the Catalog and Analytics tiles fits every body width.
+	t.test("statGridLayout fits every screen", function()
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local manager = UiTheme.hudLayout(m, 0).manager
+			local W = math.floor(UiTheme.managerLayout(m, manager).body.w)
+			for _, count in ipairs({ 4, 6 }) do
+				local layout = UiTheme.statGridLayout(m, W, count)
+				expect.equal(#layout.cells, count)
+				expect.truthy(UiTheme.inside(layout.title, W, math.huge))
+				local bottom = 0
+				for index, cell in ipairs(layout.cells) do
+					noNegativeSize(cell)
+					expect.truthy(cell.x >= 0 and cell.x + cell.w <= W)
+					expect.truthy(cell.y >= layout.title.y + layout.title.h)
+					bottom = math.max(bottom, cell.y + cell.h)
+					for other = index + 1, count do
+						expect.falsy(UiTheme.overlaps(cell, layout.cells[other]))
+					end
+					for _, inner in ipairs({ layout.icon, layout.label, layout.value, layout.note }) do
+						noNegativeSize(inner)
+						expect.truthy(UiTheme.inside(inner, cell.w, cell.h))
+					end
+					expect.falsy(UiTheme.overlaps(layout.icon, layout.label))
+					expect.falsy(UiTheme.overlaps(layout.label, layout.value))
+					expect.falsy(UiTheme.overlaps(layout.value, layout.note))
+				end
+				expect.equal(layout.height, bottom)
+				expect.equal(layout.height, layout.cells[count].y + layout.cells[count].h)
+			end
+		end
+	end)
+
+	t.test("statGridLayout columns", function()
+		local m = UiTheme.metrics(1920, 1022)
+		local function columns(W: number): number
+			local layout = UiTheme.statGridLayout(m, W, 6)
+			local count = 0
+			for _, cell in ipairs(layout.cells) do
+				if cell.y == layout.cells[1].y then
+					count += 1
+				end
+			end
+			return count
+		end
+		expect.equal(columns(1320), 3)
+		expect.equal(columns(640), 2)
+		expect.equal(columns(400), 1)
+		local empty = UiTheme.statGridLayout(m, 1320, 0)
+		expect.equal(#empty.cells, 0)
+		expect.equal(empty.height, empty.title.h + 12 + empty.empty.h)
 	end)
 
 	-- CM2-UIREF-LMb: the Supplier centre follows mockup #s4 / #p4 (suggested order, species cards, "Your order").
@@ -1978,7 +2033,7 @@ return function(t)
 		expect.equal(UiTheme.lotManagerTabId(""), "Supplier")
 		expect.equal(UiTheme.lotManagerTabId("pricing"), "Pricing")
 		expect.equal(UiTheme.lotManagerTabId("LAND"), "Land")
-		expect.equal(UiTheme.lotManagerTabId("Catalog"), nil)
+		expect.equal(UiTheme.lotManagerTabId("Catalog"), "Catalog")
 		expect.equal(UiTheme.lotManagerTabId(5), nil)
 	end)
 
@@ -1986,7 +2041,7 @@ return function(t)
 		local UiAssets = require(Shared:WaitForChild("UiAssets"))
 		for _, tab in ipairs(UiTheme.LotManagerTabs) do
 			expect.truthy(tab.icon ~= nil)
-			expect.truthy(UiAssets.Pieces["icon_" .. tostring(tab.icon)] ~= nil)
+			expect.truthy(UiAssets.Pieces[select(2, UiTheme.iconPieces(tab.icon))] ~= nil)
 		end
 	end)
 

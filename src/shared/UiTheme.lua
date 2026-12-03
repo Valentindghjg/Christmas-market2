@@ -266,6 +266,21 @@ export type TabSummaryLayout = {
 	buttonSize: number,
 }
 
+-- CM2-LMTABS: the title and a grid of stat cards (Catalog, Analytics) on a W px wide page.
+export type StatGridLayout = {
+	title: Box,
+	empty: Box,
+	cells: { Box },
+	icon: Box,
+	label: Box,
+	value: Box,
+	note: Box,
+	height: number,
+	textSize: number,
+	valueSize: number,
+	titleSize: number,
+}
+
 export type PricingCardLayout = {
 	cardHeight: number,
 	pitch: number,
@@ -629,12 +644,13 @@ UiTheme.Leaderboard = {
 }
 
 -- The Lot Manager tabs in the OBSERVED order (REFERENCE_GAME_LIVE_TEST section 4).
--- Catalog and Analytics return in CM2-LMTABS.
 UiTheme.LotManagerTabs = {
 	{ id = "Supplier", labelKey = "tabSupplier", module = "SupplierTab", icon = "supplier" },
+	{ id = "Catalog", labelKey = "catalog", module = "CatalogTab", icon = "catalog" },
 	{ id = "Pricing", labelKey = "pricing", module = "PricingTab", icon = "pricing" },
 	{ id = "Employees", labelKey = "employees", module = "EmployeesTab", icon = "employees" },
 	{ id = "Land", labelKey = "land", module = "LandTab", icon = "land" },
+	{ id = "Analytics", labelKey = "analytics", module = "AnalyticsTab", icon = "analytics" },
 } :: { TabDef }
 
 -- CM2-UIREF-ICONSb: UI v2 skin name -> the owner's illustrated skin piece (UiAssets name). UiSkins shows the
@@ -2415,6 +2431,44 @@ function UiTheme.tabSummaryLayout(m: Metrics, OW: number, OH: number): TabSummar
 		titleSize = 15,
 		totalSize = 20,
 		buttonSize = 15,
+	}
+end
+
+-- CM2-LMTABS (PROVISIONAL values): the title, the empty note and the stat cards of a Catalog or Analytics page W px
+-- wide. Three columns from 900 px, two from 420 px, else one; the in-cell boxes are relative to the card.
+function UiTheme.statGridLayout(m: Metrics, W: number, count: number): StatGridLayout
+	local compact = m.compact
+	local gap = if compact then 8 else 12
+	local titleH = if compact then 28 else 40
+	local cellH = if compact then 80 else 120
+	local pad = if compact then 8 else 12
+	local iconPx = if compact then 40 else 56
+	local labelH = if compact then 18 else 24
+	local valueH = if compact then 28 else 40
+	local noteH = if compact then 18 else 24
+	local columns = if W >= 900 then 3 elseif W >= 420 then 2 else 1
+	local cellW = math.max(0, math.floor((W - (columns - 1) * gap) / columns))
+	local cells: { Box } = {}
+	for i = 1, count do
+		local col = (i - 1) % columns
+		local row = (i - 1) // columns
+		table.insert(cells, box(col * (cellW + gap), titleH + gap + row * (cellH + gap), cellW, cellH))
+	end
+	local textX = 2 * pad + iconPx
+	local textW = math.max(0, cellW - textX - pad)
+	local last = cells[#cells]
+	return {
+		title = box(0, 0, W, titleH),
+		empty = box(0, titleH + gap, W, cellH),
+		cells = cells,
+		icon = box(pad, (cellH - iconPx) // 2, iconPx, iconPx),
+		label = box(textX, pad, textW, labelH),
+		value = box(textX, pad + labelH, textW, valueH),
+		note = box(textX, pad + labelH + valueH, textW, noteH),
+		height = if last ~= nil then last.y + last.h else titleH + gap + cellH,
+		textSize = if compact then 14 else 18,
+		valueSize = if compact then 22 else 30,
+		titleSize = if compact then 18 else 24,
 	}
 end
 

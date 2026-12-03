@@ -118,6 +118,7 @@ local sourcePaths = {
 	LeaderboardView = "src/shared/LeaderboardView.lua",
 	LightingBlend = "src/shared/LightingBlend.lua",
 	Localization = "src/shared/Localization.lua",
+	LotStatsView = "src/shared/LotStatsView.lua", -- CM2-LMTABS
 	LotArt = "src/shared/LotArt.lua",
 	LotChoice = "src/shared/LotChoice.lua",
 	MapLayout = "src/shared/MapLayout.lua",
@@ -453,6 +454,27 @@ do
 		warn(
 			"[FAIL] client > LandTab in the Tree Supplier style keeps its requests (CM2-LMSTYLE-c) | " .. tostring(err)
 		)
+	end
+end
+-- CM2-LMTABS: the Catalog and Analytics tabs build through StatGrid and send nothing.
+total += 1
+do
+	local ok, err = pcall(function()
+		for _, file in ipairs({ "CatalogTab", "AnalyticsTab" }) do
+			local text = fs.readFile("src/client/LotManagerTabs/" .. file .. ".lua")
+			assert(string.find(text, "StatGrid.create(page, LotStatsView.", 1, true), file .. " misses StatGrid.create")
+			assert(not string.find(text, "context.request(", 1, true), file .. " sends a request")
+		end
+		local grid = fs.readFile("src/client/LotManagerTabs/StatGrid.lua")
+		assert(string.find(grid, "UiTheme.statGridLayout(", 1, true), "StatGrid misses UiTheme.statGridLayout")
+		assert(string.find(grid, "TabLayout.onLayout(", 1, true), "StatGrid misses TabLayout.onLayout")
+		assert(not string.find(grid, "context.request(", 1, true), "StatGrid sends a request")
+	end)
+	if ok then
+		print("[PASS] client > Catalog and Analytics tabs build through StatGrid (CM2-LMTABS)")
+	else
+		failures += 1
+		warn("[FAIL] client > Catalog and Analytics tabs build through StatGrid (CM2-LMTABS) | " .. tostring(err))
 	end
 end
 -- CM2-UIPOLISH: stylua once merged two statements into `f(x)(y).Text = ...` (a call on the call result).
