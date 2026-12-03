@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessAction") :: RemoteFunction
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GoalLadder = require(Shared:WaitForChild("GoalLadder"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -157,7 +158,6 @@ signTap.ZIndex = UiTheme.Skin.z.icon + 1
 -- The one goal (CM2-KID2) sits in the toast row; the toast covers it while shown.
 local GOAL_BADGE = 28
 local GOAL_BADGE_INSET = 8
-local GOAL_TEXT_LEFT = 44
 local goalSlot = UiKit.button(gui, "GoalSlot", "", UiKit.Colors.Row)
 UiKit.setButtonKind(goalSlot, "card")
 goalSlot.AutoLocalize = false
@@ -170,11 +170,30 @@ goalSize.MinTextSize = UiTheme.TextSize.GoalMin
 goalSize.Parent = goalSlot
 local goalInset = Instance.new("UIPadding")
 goalInset.Name = "GoalInset"
-goalInset.PaddingLeft = UDim.new(0, GOAL_TEXT_LEFT)
+goalInset.PaddingLeft = UDim.new(0, UiTheme.GoalBar.textLeft)
 goalInset.Parent = goalSlot
 -- Children sit inside the padding, so the badge steps back out of it.
 local goalBadge = UiKit.iconBadge(goalSlot, "quests", GOAL_BADGE, "Red")
-goalBadge.Position = UDim2.fromOffset(GOAL_BADGE_INSET - GOAL_TEXT_LEFT, GOAL_BADGE_INSET)
+goalBadge.Position = UDim2.fromOffset(GOAL_BADGE_INSET - UiTheme.GoalBar.textLeft, GOAL_BADGE_INSET)
+-- CM2-ONB4: progress bar of the ladder goal along the card's bottom edge, under the text.
+local goalBar = Instance.new("Frame")
+goalBar.Name = "GoalBar"
+goalBar.BackgroundColor3 = UiKit.Colors.ListWell
+goalBar.BorderSizePixel = 0
+goalBar.Visible = false
+goalBar.Parent = goalSlot
+local goalBarCorner = Instance.new("UICorner")
+goalBarCorner.CornerRadius = UDim.new(0, 3)
+goalBarCorner.Parent = goalBar
+local goalFill = Instance.new("Frame")
+goalFill.Name = "GoalFill"
+goalFill.BackgroundColor3 = UiKit.Colors.Valid
+goalFill.BorderSizePixel = 0
+goalFill.Size = UDim2.fromScale(0, 1)
+goalFill.Parent = goalBar
+local goalFillCorner = Instance.new("UICorner")
+goalFillCorner.CornerRadius = UDim.new(0, 3)
+goalFillCorner.Parent = goalFill
 
 local lotManagerButton = UiKit.addRailButton("LotManagerButton", "lotManagerButton", 10, "lotmanager")
 
@@ -220,6 +239,40 @@ local function updateGoal()
 		and not detailsOpen
 		and not UiKit.isComputerOpen()
 		and hud.Visible
+end
+
+-- CM2-ONB4: the ladder goal from the summary (nil after the last goal or before a summary) wins
+-- over today's quest line from the quest panel.
+local questLine: string? = nil
+local ladderGoal: any = nil
+-- CM2-ONB3B: the cash gained by the save's first sale (or, CM2-ONB4, a collected goal) until the next
+-- summary rolls it into the figure.
+local pendingFirstSale: number? = nil
+local goalClaiming = false
+
+local function computeGoal()
+	if type(ladderGoal) == "table" then
+		if ladderGoal.complete == true then
+			goalLine = localizedFormat("hudGoalCollect", UiTheme.formatMoney(ladderGoal.rewardCash))
+		elseif ladderGoal.kind == "SellTrees" then
+			goalLine = localizedFormat(
+				"hudGoalLine",
+				localizedFormat("hudGoalSellTrees", ladderGoal.target),
+				localizedFormat("questProgress", tostring(ladderGoal.have), tostring(ladderGoal.target))
+			)
+		else
+			goalLine = localized(ladderGoal.textKey)
+		end
+		goalBar.Visible = true
+		goalInset.PaddingBottom = UDim.new(0, UiTheme.goalTextBottom())
+		goalFill.Size = UDim2.fromScale(GoalLadder.fraction(ladderGoal), 1)
+		goalFill.BackgroundColor3 = if ladderGoal.complete == true then UiKit.Colors.Gold else UiKit.Colors.Valid
+	else
+		goalLine = questLine
+		goalBar.Visible = false
+		goalInset.PaddingBottom = UDim.new(0, 0)
+	end
+	updateGoal()
 end
 
 -- Details open with the pills shown and no modal (also before CompanyReady); they close after a while.
@@ -339,6 +392,22 @@ UiKit.onActivated(signTap, function()
 	setDetailsOpen(not detailsOpen)
 end)
 UiKit.onActivated(goalSlot, function()
+	if type(ladderGoal) == "table" then
+		-- CM2-ONB4: one tap collects a met ladder goal on the server; a goal in progress does nothing.
+		if ladderGoal.complete ~= true or goalClaiming then
+			return
+		end
+		goalClaiming = true
+		local response = UiKit.request(remote, "Goal.Claim", { step = ladderGoal.step })
+		if response.ok and type(response.data) == "table" then
+			-- The next summary rolls the cash figure up, as at the first sale.
+			pendingFirstSale = response.data.cash
+			FirstSaleBurst.burst(gui, cashPill.frame)
+		end
+		goalClaiming = false
+		task.spawn(refreshSummary)
+		return
+	end
 	UiKit.pressRail("QuestsButton")
 end)
 UiKit.onModalsChanged(function()
@@ -355,8 +424,8 @@ UiKit.onComputerToggled(function(open: boolean)
 	updateMiniCards()
 end)
 questPanel.onGoal(function(text: string?)
-	goalLine = text
-	updateGoal()
+	questLine = text
+	computeGoal()
 end)
 task.spawn(function()
 	local tutorialGui = player:WaitForChild("PlayerGui"):WaitForChild("TutorialUI")
@@ -430,6 +499,9 @@ UiKit.onLayout(gui, function(m)
 		item.Position = UDim2.fromOffset(placed.x, placed.y)
 		item.Size = UDim2.fromOffset(placed.w, placed.h)
 	end
+	local barBox = UiTheme.goalBar(layout.toast.w, layout.toast.h)
+	goalBar.Position = UDim2.fromOffset(barBox.x, barBox.y)
+	goalBar.Size = UDim2.fromOffset(barBox.w, barBox.h)
 	manager.applyLayout(m, layout.manager)
 	updateChrome()
 	updateMiniCards()
@@ -521,9 +593,6 @@ Lighting:GetPropertyChangedSignal("ClockTime"):Connect(updateDayChip)
 -- CM2-G18: the last shown cash, so a rise plays the Cash effect (nil after a reset).
 local lastCash: number? = nil
 
--- CM2-ONB3B: the cash gained by the save's first sale until the next summary rolls it into the figure.
-local pendingFirstSale: number? = nil
-
 local function renderChips(summary: any)
 	if type(summary) ~= "table" then
 		FirstSaleBurst.cancel()
@@ -568,11 +637,14 @@ refreshSummary = function()
 	manager.render(response.data)
 	questPanel.render(response.data)
 	eventPanel.render(response.data)
+	ladderGoal = response.data.goal
+	computeGoal()
 end
 player:GetAttributeChangedSignal("CompanyReady"):Connect(refreshSummary)
 -- A switched save starts from its own summary, never the previous save's figures.
 player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 	lastSummary = nil
+	ladderGoal = nil
 	renderChips(nil)
 	manager.render(nil)
 	questPanel.render(nil)
@@ -603,6 +675,34 @@ UiKit.setStudioAction("firstsale", function(arg: string)
 		return lastCash
 	end)
 	return { ok = true, rolling = FirstSaleBurst.isRolling(), pieces = FirstSaleBurst.pieceCount() }
+end)
+
+-- CM2-ONB4: Studio hook "goalcard": what the goal card shows and what gates it (for playtest
+-- step 90). Arg "settle" first closes open windows, the computer and the details (Amendment 2).
+UiKit.setStudioAction("goalcard", function(arg: string)
+	if arg == "settle" then
+		UiKit.closeModals()
+		UiKit.setComputerOpen(false)
+		setDetailsOpen(false)
+		updateGoal()
+	end
+	local bar = hintBar
+	return {
+		ok = true,
+		visible = goalSlot.Visible,
+		text = goalSlot.Text,
+		bar = goalBar.Visible,
+		fill = goalFill.Size.X.Scale,
+		blockers = {
+			ready = player:GetAttribute("CompanyReady") == true,
+			text = goalLine ~= nil,
+			hint = bar ~= nil and bar.Visible,
+			modal = UiKit.heldModal() or false,
+			details = detailsOpen,
+			computer = UiKit.isComputerOpen(),
+			hud = hud.Visible,
+		},
+	}
 end)
 
 -- CM2-UIOPEN: Studio hook "openmanager <tab>": the tray opens as the computer prompt opens it, then the

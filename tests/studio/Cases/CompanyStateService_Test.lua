@@ -1325,6 +1325,46 @@ return function(t)
 		expect.equal(snapshot.quests.claimed[1], true)
 	end)
 
+	-- CM2-ONB4: Goal.Claim pays the ladder goal once (request ledger, then the step check).
+	t.test("Goal.Claim pays once", function()
+		local service = Service.new(fakePersistence(), function()
+			return 100
+		end)
+		local state = service:loadCompany("personal:42", 42)
+		expect.truthy(state)
+		state.sales = 3
+		state.customerVisits = 3
+		local before, revision = state.cash, state.revision
+		local function claim(userId: number, requestId: string)
+			return service:handle("personal:42", userId, {
+				version = 1,
+				requestId = requestId,
+				action = "Goal.Claim",
+				payload = { step = 1 },
+			})
+		end
+		local response = claim(42, "goal_00001")
+		expect.truthy(response.ok)
+		expect.equal(response.data.step, 1)
+		expect.equal(response.data.cash, 150)
+		expect.equal(response.data.nextStep, 2)
+		expect.equal(state.cash, before + 150)
+		expect.equal(state.revision, revision + 1)
+		expect.equal(state.onboarding.goalStep, 1)
+		local last = state.history[#state.history]
+		expect.equal(last.kind, "GoalReward")
+		expect.equal(last.amount, 150)
+		local replay = claim(42, "goal_00001")
+		expect.equal(replay.errorCode, "DuplicateRequest")
+		expect.equal(state.cash, before + 150)
+		local stale = claim(42, "goal_00002")
+		expect.equal(stale.errorCode, "GoalStale")
+		expect.equal(state.cash, before + 150)
+		local stranger = claim(44, "goal_00003")
+		expect.equal(stranger.errorCode, "Forbidden")
+		expect.equal(state.cash, before + 150)
+	end)
+
 	t.test("fills the board from orders and puts it in the summary", function()
 		local service = Service.new(fakePersistence(), function()
 			return 100

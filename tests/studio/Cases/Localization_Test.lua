@@ -821,4 +821,18 @@ return function(t)
 			expect.equal(Localization.Strings.de[key], nil)
 		end
 	end)
+
+	-- CM2-ONB4: every ladder kind has its goal text, plus the collect line (word limit: "hudGoal" prefix).
+	t.test("goal keys exist", function()
+		local GameConfig =
+			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GameConfig"))
+		local keys = { "hudGoalCollect" }
+		for _, goal in ipairs(GameConfig.Goals.Ladder) do
+			table.insert(keys, "hudGoal" .. goal.kind)
+		end
+		for _, key in ipairs(keys) do
+			expect.truthy(type(Localization.Strings.en[key]) == "string")
+			expect.truthy(type(Localization.Strings.de[key]) == "string")
+		end
+	end)
 end

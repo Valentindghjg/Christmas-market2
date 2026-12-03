@@ -173,4 +173,41 @@ return function(t)
 			expect.equal(entry.arrivesIn, GameConfig.DeliverySeconds - 10)
 		end
 	end)
+
+	-- CM2-ONB4: the summary carries the current ladder goal, nil after the last one.
+	t.test("summary carries goal", function()
+		local BusinessState = require(game:GetService("ReplicatedStorage").Shared.BusinessState)
+		local Service = require(game:GetService("ServerScriptService").Server.Services.CompanyStateService)
+		local records = {}
+		local service = Service.new({
+			load = function(_, companyId, ownerUserId)
+				records[companyId] = records[companyId] or BusinessState.new(companyId, ownerUserId)
+				return records[companyId], nil
+			end,
+			save = function()
+				return true, nil
+			end,
+			release = function()
+				return true, nil
+			end,
+		}, function()
+			return 100
+		end)
+		local state = service:loadCompany("personal:42", 42)
+		local function summary(requestId: string)
+			return service:handle(
+				"personal:42",
+				42,
+				{ version = 1, requestId = requestId, action = "Company.GetSummary", payload = {} }
+			)
+		end
+		local response = summary("goal_summary_1")
+		expect.truthy(response.ok)
+		expect.equal(response.data.goal.step, 1)
+		expect.equal(response.data.goal.rewardCash, 150)
+		state.onboarding.goalStep = 8
+		response = summary("goal_summary_2")
+		expect.truthy(response.ok)
+		expect.equal(response.data.goal, nil)
+	end)
 end

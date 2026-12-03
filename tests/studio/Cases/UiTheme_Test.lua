@@ -3175,4 +3175,19 @@ return function(t)
 		expect.truthy(B.badge >= 24)
 		expect.truthy(B.plateCompact[1] <= 54 and B.plateCompact[2] <= 44)
 	end)
+
+	-- CM2-ONB4: the goal bar sits inside the goal card's padded content, under the text.
+	t.test("goal bar fits the card", function()
+		for _, size in ipairs({ { 1920, 1080 }, { 844, 390 } }) do
+			local card = UiTheme.hudLayout(UiTheme.metrics(size[1], size[2]), 0).toast
+			local bar = UiTheme.goalBar(card.w, card.h)
+			local contentW = card.w - UiTheme.GoalBar.textLeft
+			expect.truthy(bar.w > 0)
+			expect.truthy(bar.x >= 0 and bar.x + bar.w <= contentW)
+			expect.truthy(bar.y >= 0)
+			expect.truthy(card.h - (bar.y + bar.h) >= 0)
+			expect.equal(UiTheme.goalTextBottom(), 13)
+			expect.truthy(card.h - UiTheme.goalTextBottom() >= 28)
+		end
+	end)
 end

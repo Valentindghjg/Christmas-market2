@@ -1128,6 +1128,26 @@ UiTheme.TutorialBar = {
 	displayOrder = 12,
 }
 
+-- CM2-ONB4: progress bar of the ladder goal inside the HUD goal card (PROVISIONAL); `textLeft`
+-- is the card's text inset past the goal icon.
+UiTheme.GoalBar = { height = 6, bottom = 5, right = 10, textLeft = 44 }
+
+-- Box of the goal bar in the card's padded content coordinates.
+function UiTheme.goalBar(cardW: number, cardH: number): Box
+	local config = UiTheme.GoalBar
+	return {
+		x = 0,
+		y = cardH - config.bottom - config.height,
+		w = math.max(0, cardW - config.textLeft - config.right),
+		h = config.height,
+	}
+end
+
+-- Bottom padding of the card text while the bar is shown.
+function UiTheme.goalTextBottom(): number
+	return UiTheme.GoalBar.height + UiTheme.GoalBar.bottom + 2
+end
+
 UiTheme.TutorialTrail = { -- CM2-ONB3B, PROVISIONAL
 	width = 1.2,
 	lift = 0.3,

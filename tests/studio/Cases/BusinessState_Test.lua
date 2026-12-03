@@ -807,4 +807,19 @@ return function(t)
 		state.onboarding.netHintDone = false
 		expect.truthy(BusinessState.validate(state))
 	end)
+
+	-- CM2-ONB4: optional onboarding.goalStep (nil or an integer 0..#GameConfig.Goals.Ladder).
+	t.test("goalStep validation", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.onboarding.goalStep = nil
+		expect.truthy(BusinessState.validate(state))
+		for step = 0, 8 do
+			state.onboarding.goalStep = step
+			expect.truthy(BusinessState.validate(state))
+		end
+		for _, bad in ipairs({ -1, 9, 1.5, "1" } :: { any }) do
+			state.onboarding.goalStep = bad
+			expect.falsy(BusinessState.validate(state))
+		end
+	end)
 end

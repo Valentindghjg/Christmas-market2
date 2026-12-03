@@ -500,4 +500,25 @@ return function(t)
 		expect.truthy(migrated.breakArea.x ~= 36 or migrated.breakArea.z ~= 3)
 		expect.truthy(BusinessState.validate(migrated))
 	end)
+
+	-- CM2-ONB4: a save from before the ladder gets goalStep on load (met goals skipped, no pay).
+	t.test("old save gets goalStep on load", function()
+		for _, version in ipairs({ 25, 26 }) do
+			local record = BusinessState.new("save:" .. SAVE_ID, 42)
+			record.schemaVersion = version
+			if version == 25 then
+				record.onboarding.netHintDone = nil
+			end
+			record.onboarding.goalStep = nil
+			record.sales = 5
+			record.customerVisits = 5
+			local cash = record.cash
+			local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
+			expect.equal(reason, nil)
+			expect.truthy(migrated)
+			expect.equal(migrated.schemaVersion, BusinessState.SCHEMA_VERSION)
+			expect.equal(migrated.onboarding.goalStep, 1)
+			expect.equal(migrated.cash, cash)
+		end
+	end)
 end

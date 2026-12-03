@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local GoalLadder = require(Shared:WaitForChild("GoalLadder"))
 local QuestBoard = require(Shared:WaitForChild("QuestBoard"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
@@ -42,6 +43,23 @@ function CompanyQuests.install(CompanyStateService)
 	-- Read-only board view for the company summary; never stores a fresh board.
 	function CompanyStateService:questView(state)
 		return QuestBoard.view(state, self._clock())
+	end
+
+	-- Goal.Claim inside _dispatch (CM2-ONB4): collects the current ladder goal once; the reward
+	-- comes from GameConfig.Goals, revenue stays untouched (as quest rewards).
+	function CompanyStateService:_claimGoal(state, payload): (boolean, any)
+		local ok, reward = GoalLadder.claim(state, payload.step)
+		if not ok then
+			return false, reward
+		end
+		state.cash += reward.cash
+		BusinessState.record(state, "GoalReward", reward.cash)
+		return true, { step = reward.step, cash = reward.cash, nextStep = reward.step + 1 }
+	end
+
+	-- Read-only ladder view for the company summary (CM2-ONB4); nil after the last goal.
+	function CompanyStateService:goalView(state)
+		return GoalLadder.view(state)
 	end
 
 	-- Pays a reward of `kind` to a member's live save. Returns (true, {revision, cash,

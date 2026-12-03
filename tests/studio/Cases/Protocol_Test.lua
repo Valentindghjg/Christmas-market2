@@ -207,6 +207,29 @@ return function(t)
 		expect.equal(reason, nil)
 	end)
 
+	-- CM2-ONB4: Goal.Claim carries only the ladder step.
+	t.test("Goal.Claim payload", function()
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "goal_12345",
+				action = Protocol.Actions.GoalClaim,
+				payload = payload,
+			})
+		end
+		local ok, reason = check({ step = 1 })
+		expect.truthy(ok)
+		expect.equal(reason, nil)
+		for _, payload in ipairs({ { step = 0 }, { step = 9 }, { step = 0 / 0 }, { step = "1" } } :: { any }) do
+			ok, reason = check(payload)
+			expect.falsy(ok)
+			expect.equal(reason, "InvalidGoal")
+		end
+		ok, reason = check({ step = 1, cash = 150 })
+		expect.falsy(ok)
+		expect.equal(reason, "UnexpectedField")
+	end)
+
 	t.test("validates Daily.Claim payloads", function()
 		local function check(payload)
 			return Protocol.validateRequest({

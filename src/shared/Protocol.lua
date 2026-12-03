@@ -21,6 +21,7 @@ Protocol.Actions = {
 	ProgressionBuyHQ = "Progression.BuyHQ",
 	CompanyGetSummary = "Company.GetSummary",
 	QuestClaim = "Quest.Claim",
+	GoalClaim = "Goal.Claim", -- CM2-ONB4
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
 	OrderRelease = "Order.Release",
@@ -62,6 +63,7 @@ local actionSet = {
 	[Protocol.Actions.ProgressionBuyHQ] = true,
 	[Protocol.Actions.CompanyGetSummary] = true,
 	[Protocol.Actions.QuestClaim] = true,
+	[Protocol.Actions.GoalClaim] = true,
 	[Protocol.Actions.LotLike] = true,
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
@@ -442,6 +444,17 @@ function Protocol.validateRequest(request)
 			or period > 2 ^ 31 - 1
 		then
 			return false, "InvalidQuest"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.GoalClaim then
+		-- CM2-ONB4: { step 1..#GameConfig.Goals.Ladder } = the goal the client wants to collect.
+		if not hasOnlyKeys(request.payload, { step = true }) then
+			return false, "UnexpectedField"
+		end
+		local step = request.payload.step
+		if not isFiniteInteger(step) or step < 1 or step > #GameConfig.Goals.Ladder then
+			return false, "InvalidGoal"
 		end
 		return true, nil
 	end

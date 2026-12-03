@@ -859,6 +859,7 @@ end
 local MEMBER_ACTIONS = {
 	[Protocol.Actions.SupplierPlaceOrder] = true,
 	[Protocol.Actions.QuestClaim] = true,
+	[Protocol.Actions.GoalClaim] = true,
 	[Protocol.Actions.PricingSetMediumPrice] = true,
 	[Protocol.Actions.PricingSetAuto] = true,
 	[Protocol.Actions.EmployeeHire] = true,
@@ -994,6 +995,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 				day = state.dayCycle.day,
 				night = DayCycle.isNight(state.dayCycle.elapsed),
 				quests = self:questView(state), -- CM2-G11
+				goal = self:goalView(state), -- CM2-ONB4
 				event = CompanyEvents.summary(state, self:eventNow()), -- CM2-45
 			},
 		}
@@ -1054,6 +1056,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = CompanyProgression.buy(state, action, payload)
 	elseif action == Protocol.Actions.QuestClaim then
 		succeeded, result = self:_claimQuest(state, payload)
+	elseif action == Protocol.Actions.GoalClaim then
+		succeeded, result = self:_claimGoal(state, payload)
 	elseif action == Protocol.Actions.OrderCarry then
 		succeeded, result = CustomerOrderService.carry(state, userId, payload.orderNumber)
 	elseif action == Protocol.Actions.OrderLoad then

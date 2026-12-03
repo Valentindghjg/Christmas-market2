@@ -101,6 +101,7 @@ local sourcePaths = {
 	EventCalendar = "src/shared/EventCalendar.lua",
 	EventConfig = "src/shared/EventConfig.lua",
 	GameConfig = "src/shared/GameConfig.lua",
+	GoalLadder = "src/shared/GoalLadder.lua",
 	Inventory = "src/shared/Inventory.lua",
 	JoinRoute = "src/shared/JoinRoute.lua",
 	LabelDeclutter = "src/shared/LabelDeclutter.lua",

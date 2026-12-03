@@ -3,6 +3,7 @@ local AdventCalendar = require(script.Parent.AdventCalendar)
 local DayCycle = require(script.Parent.DayCycle)
 local EventCalendar = require(script.Parent.EventCalendar)
 local GameConfig = require(script.Parent.GameConfig)
+local GoalLadder = require(script.Parent.GoalLadder)
 local Inventory = require(script.Parent.Inventory)
 local Progression = require(script.Parent.Progression)
 local Purchases = require(script.Parent.Purchases)
@@ -190,7 +191,7 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		eventPurchases = {},
 		-- Schema 25 (CM2-ONB3): only PersistenceService grants the starter trees.
 		-- Schema 26 (CM2-NET1): netHintDone until the first tree is netted.
-		onboarding = { starterGranted = false, firstDeliveryInstant = false, netHintDone = false },
+		onboarding = { starterGranted = false, firstDeliveryInstant = false, netHintDone = false, goalStep = 0 },
 	}
 end
 
@@ -467,6 +468,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		Reviews.normalize(state)
 		Purchases.normalize(state)
 		DayCycle.normalize(state)
+		GoalLadder.normalize(state)
 		return validated(state)
 	end
 	if not isValidLegacyV1(state) then
@@ -506,6 +508,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.decorInventory = {}
 	state.eventPurchases = {}
 	state.onboarding = { starterGranted = true, firstDeliveryInstant = false, netHintDone = false }
+	GoalLadder.normalize(state)
 	return validated(state)
 end
 
@@ -927,12 +930,14 @@ function BusinessState.validate(state)
 end
 
 -- Schema 25 (CM2-ONB3): `onboarding = { starterGranted, firstDeliveryInstant }`, booleans only;
--- schema 26 (CM2-NET1) adds `netHintDone`.
+-- schema 26 (CM2-NET1) adds `netHintDone`. CM2-ONB4: optional goalStep, no bump (nil or an
+-- integer 0..#GameConfig.Goals.Ladder; filled on load by `GoalLadder.normalize`).
 function BusinessState.isOnboarding(value: unknown): boolean
 	return type(value) == "table"
 		and type((value :: any).starterGranted) == "boolean"
 		and type((value :: any).firstDeliveryInstant) == "boolean"
 		and type((value :: any).netHintDone) == "boolean"
+		and GoalLadder.isStep((value :: any).goalStep)
 end
 
 -- CM2-ONB3: puts the starter trees into the first free bay, once per save record. No cash,

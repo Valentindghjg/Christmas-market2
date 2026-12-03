@@ -78,6 +78,20 @@ GameConfig.Quests = {
 	},
 	Bonus = { kind = "SellTrees", target = 15, rewardCash = 550, rewardReputation = 100 }, -- OBSERVED
 }
+-- Goal ladder (CM2-ONB4, docs/plans/CM2-ONB4.md, shared/GoalLadder.lua): one next goal in the HUD
+-- card, read from lifetime save state; `onboarding.goalStep` counts the goals collected. All PROVISIONAL.
+GameConfig.Goals = {
+	Ladder = {
+		{ kind = "SellTrees", target = 2, rewardCash = 150 }, -- CM2-ONB4 Amendment 2: was 3
+		{ kind = "ParkingTier", target = 2, rewardCash = 200 },
+		{ kind = "SellTrees", target = 15, rewardCash = 300 },
+		{ kind = "HireStaff", target = 1, rewardCash = 500 },
+		{ kind = "LotExpansion", target = 1, rewardCash = 600 },
+		{ kind = "SellTrees", target = 50, rewardCash = 800 },
+		{ kind = "HqLevel", target = 2, rewardCash = 1000 },
+		{ kind = "SellTrees", target = 150, rewardCash = 1500 },
+	},
+}
 
 -- Daily reward streak per player (CM2-G11, shared/DailyRewards.lua), paid into the active save.
 GameConfig.DailyRewards = {

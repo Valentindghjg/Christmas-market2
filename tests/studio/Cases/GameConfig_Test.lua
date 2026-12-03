@@ -463,4 +463,12 @@ return function(t)
 			expect.truthy(math.abs(back.x - machine.x) < 1e-9 and math.abs(back.z - machine.z) < 1e-9)
 		end
 	end)
+
+	-- CM2-ONB4: the goal ladder starts with "sell 2 trees" for $150.
+	t.test("Goals present", function()
+		local first = GameConfig.Goals.Ladder[1]
+		expect.equal(first.kind, "SellTrees")
+		expect.equal(first.target, 2)
+		expect.equal(first.rewardCash, 150)
+	end)
 end

@@ -364,6 +364,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Storm",
 				"Netting",
 				"WelcomeGift",
+				"Goals",
 				"Exploit",
 			}
 		do
