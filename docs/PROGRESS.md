@@ -93,3 +93,11 @@ Archived 2026-12-03 (entry CM2-GOALPOP Amendment b and CM2-SHOPSCROLL Amendments
 - Checks: `lune run tools/check.luau` PASS (stylua, selene, rojo ok), tests 1468/1468; implementer's `ui_scan` 0 hits.
 - Studio: deferred (batch); queued in "Studio-Test ausstehend" (desktop 72/19/100 px, TextFits, probe 0; phone 42/15, buttons at least 44 px). Not run.
 - Index: row removed, 37 rows. Implementer's own decisions: none.
+
+## 2026-12-03 CM2-50FIX reviewed and committed; full run 108/108 (reviewer, main; plan `docs/plans/CM2-50FIX.md`, tier L; code ab097a4)
+- Code: PREFLIGHT resets every employee of `GameConfig.Employees` on R (`RunPlaytest.staffResetRoles`, incl. LotWorker2 and LotManager), asserts all 0, shadow join clears LotWorker2; FAIL lines of steps 11, 13, 14 (clean start via `releaseHeld`), 16, 37/78, 54, 94 name the carrier or pending request IDs; `snapshotForTest` gains `carriedBy` and `requestId` (no game rule, schema or remote change). 1 own-decision set, all minor (helper names, string building).
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo ok, tests 1470/1470 (plan 1469, +1 from CM2-SUPPROWS counted after the plan).
+- Studio (playtester, 931473d7): smoke 13/13 PASS; full run `steps=108 pass=108 fail=0` in 2176 s (11, 13, 14, 16, 37, 54, 78, 94 PASS, beat max 0.6 s). H1 (LotWorker2 on R's save) neither confirmed nor refuted: the staff reading before the run was NoActiveSave, PREFLIGHT said "staff reset: none". Plan step 2 (only-run) was refused `BadOptions` (`only` capped at 20 IDs, plan listed 21; plan defect, covered by the full run).
+- CM2-SUPPROWS desktop 1564x730 PASS (Buy 24/24 and Sell 16/16 labels TextFits at 19, Picture 72x72, Name x=100, probe 0); phone 844x390 BLOCKED (no emulator), stays queued for the RC10 phone check (8).
+- Console residuals: DataStore queue throttling (3x profile:4584569287, 1x profile:999999999001), expected `[ART] MissingArtAsset Trees/FallbackProbe/Small`, 1x `Player:Move ... no character`, and 4x `rbxassetid://203785492 failed due to: Asset type does not match requested type` before the runs (look up which asset uses that ID; not blocking).
+- CM2-50 not ticked (its acceptance names the release commit); status line updated, CM2-RC10 repeats the full run at the freeze (covers DECOPICS/OWNEDART wiring). Index: row removed, 37 rows.
