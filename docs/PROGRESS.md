@@ -86,6 +86,13 @@ Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive
 - Own decisions of the implementer (all minor): helper `setSelection`; test spots (-30,6)/(-30,0); selection clears the last result line and survives a Decor folder rebuild; Turn does not refresh(); `open` requires CompanyReady; 92c free-spot scan skips the entry's own x/z; DecorPlaceMode re-looks-up `Decor_<id>` at exit.
 - Studio: not run (lane 2). Code reviewed 2026-12-03, Studio pending (step 92c and client checks a-h); queued in "Studio-Test ausstehend", run in the main checkout after a local fast-forward and before any push.
 
+## 2026-12-03 CM2-G9d-c Part M2 batch 1 Four HQ 3 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d-c.md`; code in the commit titled "(CM2-G9d-c-M)")
+- Status: built, upload pending owner (owner upload loop batch 1 in the plan); no rbxm built, nothing uploaded, `Trees/<new>/<size>` not yet in the art library. HQ 4 (batch 2) not started.
+- SerbianSpruce, NordmannFir, KoreanFir, SpanishFir x Small/Medium/Large: sources, `model.blend`, previews; 9 palette keys (4 `NeedleLush*` pairs, `ConeViolet`); accent `cones` (constants `CONE_TIERS`, `CONES_PER_TIER`, `CONE_RADIUS`) in `tree_common.py`; MODEL_INTEGRATION path list. Original geometry, no Toolbox assets. Defaults unchanged: DouglasFir Medium rebuilt at 708 triangles as before.
+- Triangles S/M/L (caps 800/1000/1200): SerbianSpruce 714/904/996 (6 MP, Small p 7 per plan), NordmannFir 704/782/860 (5), KoreanFir 700/762/824 (6), SpanishFir 770/856/942 (5).
+- Documented deviation (tree_common.py comment): cones sit at 0.9 x tier radius instead of 0.6 (at 0.6 they were under the next tier and showed only violet slivers). Caveat: Serbian Spruce reads close to Balsam Fir (slimmer, frosted underside).
+- Checks (worktree): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok`; art_pipeline 22/22; `art.luau export`/`render` for all 12. Studio: not run (no code or world change; capture BLOCKED until upload).
+
 ## 2026-12-03 CM2-G9d Part M Four HQ 2 tree species, art lane (tier MODEL, quality A, plan `docs/plans/CM2-G9d.md`; code in the commit titled "(CM2-G9d-M)")
 - Status: built, upload pending owner (the permission check refused `art.luau upload`); no rbxm built, nothing uploaded, `Trees/<new>/<size>` not yet in the art library.
 - BalsamFir, NorwaySpruce, EasternWhitePine, ConcolorFir x Small/Medium/Large: sources, `model.blend`, previews; 8 new `NeedleLush*` palette keys; MODEL_INTEGRATION path list. Original geometry from the shared `tree_common.py`, no Toolbox assets.

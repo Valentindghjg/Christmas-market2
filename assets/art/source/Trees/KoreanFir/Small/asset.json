@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/KoreanFir/Small",
+	"displayName": "Korean Fir Small",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {}
+}

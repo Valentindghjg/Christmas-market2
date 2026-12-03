@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/SpanishFir/Small",
+	"displayName": "Spanish Fir Small",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {}
+}
