@@ -45,30 +45,7 @@ Archived 2026-12-03 (entries CM2-DECO1, CM2-DECO3, CM2-NET3): [archive/PROGRESS_
 Archived 2026-12-03 (entries CM2-NET4, CM2-45c, CM2-DECO2d): [archive/PROGRESS_2026-12-03_to_2026-12-03_NET4-45c-DECO2d.md](archive/PROGRESS_2026-12-03_to_2026-12-03_NET4-45c-DECO2d.md).
 Archived 2026-12-03 (entries CM2-PEDS, CM2-NET4FIX): [archive/PROGRESS_2026-12-03_to_2026-12-03_PEDS-NET4FIX.md](archive/PROGRESS_2026-12-03_to_2026-12-03_PEDS-NET4FIX.md).
 Archived 2026-12-03 (entries CM2-COCOA1, owner phone reading RC7, CM2-RADIO1, CM2-LMTABS, CM2-HQFX, CM2-SLIM run 17): [archive/PROGRESS_2026-12-03_to_2026-12-03_COCOA1-RADIO1-LMTABS-HQFX-SLIM17.md](archive/PROGRESS_2026-12-03_to_2026-12-03_COCOA1-RADIO1-LMTABS-HQFX-SLIM17.md).
-
-## 2026-12-03 CM2-44 Removal of all Codex/CC0 models, code lane (tier S, plan `docs/plans/CM2-44.md`; code `173c32e`)
-- Deleted `AssetCatalog.lua` and its Studio test; `WorldService`: `salesStand`, `cloneArt`, `levelArt` removed, HQ level 1 without art falls back to the Part tent, DecorFences uses only `LotArtWorld.decorFence` (no fallback). Outside the plan: `tests/headless/run.luau` (path registration) and `tools/art/art.luau` (error example text), both needed for the acceptance grep and the headless run.
-- Check (reviewer rerun): `CHECK PASS stylua=ok selene=ok tests=1310/1310 rojo=ok` (baseline 1313, minus 3 as planned); `grep -rn "AssetCatalog\|MarketStarter\|FenceWooden\|MarketPavilion" src tests tools` no matches; ui_scan 0 (implementer).
-- Studio (playtester): pre-check PASS; P1 (edit mode) 99 Models in `ArtAssets`, all `ArtSource` "blender", 0 to destroy (the CC0 templates were already gone from the open place); P2 count 0 PASS; smoke 13/13; P3 no `[ART]` warning, all 6 `StarterSalesTent` `HqArtMode` "Art". Plan-wording deviation: the plan said "nil (art present)", the code sets "Art" when art is present (`LotArtWorld.lua:57`) and "Primitive" otherwise; "Art" meets the intent, not a failure. Nothing saved or published.
-- PC-20 (owner saves the open place once so the clean state is on disk) stays open; it blocks only persistence, the plan's acceptance ("P1-P3 PASS, owner save step filed") is met, so CM2-44 is ticked. Own decisions: none beyond names. Docs: backlog ticked, index row removed and renumbered.
-
-## 2026-12-03 CM2-35a Lot appeal and server sales stats (tier L, plan `docs/plans/CM2-35a.md` + Amendments 1-4; code `7aba6a8`)
-- Schema 29: `appeal` and bounded `salesStats` (30 days, 32 species); `Appeal` and `SalesStats` shared modules, price tolerance in `CustomerSelection.choose`, appeal advances in `tickDayAll` (loaded time only), Analytics summary carries `stats` and `appeal`. `MaxToleranceBonus = 0.02` ships in RC10 (settled: owner's release plan, confirmed by the base chat 2026-12-03). Own decisions: minor, accepted.
-- Check (reviewer rerun): `CHECK PASS stylua=ok selene=ok tests=1332/1332 rojo=ok`.
-- Studio (playtester): full run 103 steps, 102 PASS, step 97 FAIL (test-step bugs, fixed by A3/A4); unit runner 1321/1321 (1332 minus 11 headless-only checks). Re-run after A4: smoke 13/13 PASS, step 97 PASS ("appeal 89.75 after 35 s, sold today 27, kept across rejoin"). No [ChristmasMarket2] errors; pre-existing "[ART] MissingArtAsset Trees/FrostcrownFir/Small" filed as CM2-FIRSMALL.
-- Docs: backlog ticked, FIRSMALL filed, index row removed, new row added and renumbered.
-
-## 2026-12-03 CM2-STORMWIND Wind loop for the snowstorm (tier S, no plan; lane 2)
-- `GameConfig.Storm.WindSoundId = 97357579003831` (DistrokidOfficial "Strong Wind Through Swedish Forest", ~210 s loop per the 2026-12-02 note); `docs/AUDIO.md` StormWind row, heading "shipped", alternates 88733565266906 and 116565742544806. No test checks `WindSoundId` (none added, per the entry).
-- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1310/1310 rojo=ok`.
-- Search: read-only Studio `search_asset` 2026-12-03 (playtester; creator and type via GetProductInfo). Length and load were not verifiable in Edit mode, so the row says "unverified".
-- Studio: deferred (batch): `TimeLength` and `PreloadAsync` of the ID, then `stormNow` warning/end/auto check (queued in "Studio-Test ausstehend"). Not claimed as run.
-
-## 2026-12-03 CM2-G18S Effect sound IDs picked by the agents (tier S, no plan; lane 2)
-- `GameConfig.SoundEffects.SoundIds` = Cash 17208380755 ("GUI - Purchase"), Error 17208353912 ("GUI - Negative"), Notice 17208361335 ("GUI - Notification High"), creator Roblox; `GameConfig_Test` approved table updated; `docs/AUDIO.md` rows and the rule line "0.1-3 s played (a PlaybackRegion slice counts)". No `Regions` or `Effects.lua` change (Cash and Error lengths unverified; Notice 1.5 s measured 2026-12-02).
-- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1310/1310 rojo=ok`; implementer: ui_scan 0.
-- Search: read-only Studio `search_asset` 2026-12-03 (playtester; creator and type via GetProductInfo); load and `TimeLength` not verifiable in Edit mode.
-- Studio: deferred (batch): `TimeLength` 0.1-3 s and load for Cash and Error (slice if over 3 s), then G18 playtest steps 1-8 (`docs/plans/CM2-G18.md`); queued, CM2-G18 stays open. Not claimed as run.
+Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-44-35a-STORMWIND-G18S.md](archive/PROGRESS_2026-12-03_to_2026-12-03_CM2-44-35a-STORMWIND-G18S.md).
 
 ## 2026-12-03 CM2-G9c Lot Manager at the HQ computer, lane 2 (tier L, plan `docs/plans/CM2-G9c.md` + Amendment 1; code in the commit titled "(CM2-G9c)")
 - Added `LotManagerJob` (pure cart rule), `CompanyStateService:staffOrderTrees` (company cash spent inside the critical section via `BusinessState.placeCart`, order ID `lotmanager:<revision>:<clock>`, `DuplicateOrder` dedupe, no spend without free bay, stock, storage or cash), the Lot Manager FSM in `StaffNpcService` (door, desk, order every 20 s while bays + open orders hold < 6 trees, rest when tired), `StaffNpcWorld:computerStand`, `LotManager` in `Staff.WorkingRoles`, `GameConfig.LotManagerJob`. No schema bump, no new remote.
@@ -99,6 +76,6 @@ Archived 2026-12-03 (entries CM2-COCOA1, owner phone reading RC7, CM2-RADIO1, CM
 ## 2026-12-03 CM2-STAFF2 Two all-round Lot Workers, more staff earlier (tier L, plan `docs/plans/CM2-STAFF2.md` + Amendment 1; code in the commit titled "(CM2-STAFF2)")
 - `LotWorker2` is its own role (hire $2,400 PROVISIONAL, carrier -999997, post (24, 5), 5th standing rest point); HQ capacity tier 1 2 → 3, tier 2 3 → 4 (OWNER DECIDED); no schema bump (stays 29, optional staff/energy fields); `MaxPerPlot` 5, `MaxPerServer` 30.
 - Staff director: `_targets` makes two records skip each other's order and sold spot; `staffLoadOrder` takes the role's carrier; a Lot Worker nets itself when no Netter is hired. Hire path unchanged (`EmployeeService.hire`, request ledger), review found cash debited once, `AlreadyHired`/`EmployeeCapacity` refusals before any write.
-- Check (reviewer): `CHECK PASS stylua=ok selene=ok tests=1349/1349 rojo=ok` (1340 + 9); ui_scan 0 (implementer).
+- Check (reviewer): `CHECK PASS stylua=ok selene=ok tests=1364/1364 rojo=ok` after rebase onto main (1355 + 9); ui_scan 0 (implementer).
 - Studio: not run, code reviewed 2026-12-03, Studio pending (smoke + steps 46a, 47, 48, 93, run in the main checkout before any push).
 - Own decisions (all minor): carrier assert is "pairwise distinct, Netter and LotWorker2 not 0" (LotWorker carrier 0 by design); step 46a poll details; `pairs` → `pairOrders`; `skip` → `pass`; `_targets` ignores load-test records.
