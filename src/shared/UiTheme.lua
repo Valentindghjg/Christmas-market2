@@ -1607,6 +1607,14 @@ function UiTheme.metrics(width: number, height: number, topbar: Topbar?): Metric
 	}
 end
 
+-- CM2-TOASTFIT: the centre toast is only as tall as its text plus 2 x 8 px padding, at least 32 px and
+-- at most two lines; `lineHeight` is one text line in px, `textHeight` the measured block.
+UiTheme.ToastFit = table.freeze({ padding = 8, minHeight = 32, maxLines = 2 })
+function UiTheme.toastHeight(textHeight: number, lineHeight: number): number
+	local text = math.min(math.max(textHeight, 0), UiTheme.ToastFit.maxLines * math.max(lineHeight, 1))
+	return math.max(UiTheme.ToastFit.minHeight, math.ceil(text) + 2 * UiTheme.ToastFit.padding)
+end
+
 function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 	-- CM2-UIREF-HUD: the pill stack top-right; the sign box is the same stack.
 	local p = hudPills(m)

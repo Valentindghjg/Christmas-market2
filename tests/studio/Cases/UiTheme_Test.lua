@@ -176,6 +176,23 @@ return function(t)
 		expect.equal(UiTheme.WorldLabels.CarNumber.wrap, false)
 	end)
 
+	t.test("toast height follows its text (CM2-TOASTFIT)", function()
+		for _, size in ipairs({ { w = 1564, h = 730 }, { w = 666, h = 374 } }) do
+			local row = UiTheme.hudLayout(UiTheme.metrics(size.w, size.h), 4).toast
+			local line = math.ceil(UiTheme.TextSize.Body * 1.2)
+			for lines = 1, 2 do
+				local text = lines * line
+				local height = UiTheme.toastHeight(text, line)
+				expect.truthy(height >= text + 2 * 8)
+				expect.truthy(height >= 32)
+				expect.truthy(height <= text + 20)
+				expect.truthy(lines == 2 or height <= row.h)
+			end
+			-- more than two lines are capped at two
+			expect.equal(UiTheme.toastHeight(10 * line, line), UiTheme.toastHeight(2 * line, line))
+		end
+	end)
+
 	t.test("picks compact for phones and regular for tablets and PC", function()
 		for _, size in ipairs(MATRIX) do
 			expect.equal(UiTheme.metrics(size.w, size.h).compact, size.compact)

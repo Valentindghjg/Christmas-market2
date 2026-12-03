@@ -7,6 +7,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local LabelDeclutter = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LabelDeclutter"))
 local TreeHeight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeHeight"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
@@ -336,6 +337,7 @@ toast.TextColor3 = UiKit.Colors.DarkText
 toast.FontFace = UiTheme.fontFace("Body")
 toast.TextSize = UiTheme.TextSize.Body
 toast.TextWrapped = true
+toast.TextYAlignment = Enum.TextYAlignment.Center
 toast.Visible = false
 toast.Parent = gui
 UiKit.card(toast)
@@ -344,11 +346,13 @@ UiKit.setCardKind(toast, "pill")
 -- UIPadding also moves children, so the badges sit at a negative offset inside the padding.
 local toastSlot = UiStyle.badgeSlot(8, UiStyle.ToastBadge.size, UiStyle.ToastBadge.gap)
 local toastBadge = UiKit.iconBadge(toast, "place", UiStyle.ToastBadge.size, "Valid")
-toastBadge.Position = UDim2.fromOffset(toastSlot.x, 8)
+toastBadge.AnchorPoint = Vector2.new(0, 0.5)
+toastBadge.Position = UDim2.new(0, toastSlot.x, 0.5, 0)
 -- CM2-KID3: an error toast shows a red badge instead of the sage one.
 local toastErrorBadge = UiKit.iconBadge(toast, "statusno", UiStyle.ToastBadge.size, "Red")
 toastErrorBadge.Name = "ErrorBadge"
-toastErrorBadge.Position = UDim2.fromOffset(toastSlot.x, 8)
+toastErrorBadge.AnchorPoint = Vector2.new(0, 0.5)
+toastErrorBadge.Position = UDim2.new(0, toastSlot.x, 0.5, 0)
 toastErrorBadge.Visible = false
 local toastPadding = Instance.new("UIPadding")
 toastPadding.PaddingLeft = UDim.new(0, toastSlot.padLeft)
@@ -358,13 +362,33 @@ UiKit.onLayout(gui, function(m)
 	local box = UiTheme.hudLayout(m, 0).toast
 	toastBox = box
 	toast.Position = UDim2.fromOffset(box.x, box.y)
-	toast.Size = UDim2.fromOffset(box.w, box.h)
+	toast.Size = UDim2.fromOffset(box.w, math.min(box.h, toast.AbsoluteSize.Y > 0 and toast.AbsoluteSize.Y or box.h))
 end)
+
+-- CM2-TOASTFIT: height follows the measured text (one line = TextSize), text centred.
+local function fitToast()
+	if toastBox.w <= 0 then
+		return
+	end
+	local textWidth = math.max(1, toastBox.w - toastSlot.padLeft)
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text = toast.Text
+	params.Font = toast.FontFace
+	params.Size = toast.TextSize
+	params.Width = textWidth
+	local ok, bounds = pcall(function()
+		return TextService:GetTextBoundsAsync(params)
+	end)
+	local lineHeight = math.ceil(toast.TextSize * 1.2)
+	local height = UiTheme.toastHeight(if ok then bounds.Y else lineHeight, lineHeight)
+	toast.Size = UDim2.fromOffset(toastBox.w, height)
+end
 
 local shownAt = 0
 local function showToast(text: string, isError: boolean?)
 	Effects.play(if isError == true then "Error" else "Notice")
 	toast.Text = text
+	fitToast()
 	toastErrorBadge.Visible = isError == true
 	toastBadge.Visible = not toastErrorBadge.Visible
 	toast.Visible = true
