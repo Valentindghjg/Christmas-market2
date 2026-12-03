@@ -867,6 +867,20 @@
    "source": "icon_sheet_5.png r2c3"
   },
   {
+   "name": "art_advent_door_missed",
+   "file": "art/advent_door_missed.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_8.png r2c3"
+  },
+  {
    "name": "art_advent_door_opened",
    "file": "art/advent_door_opened.png",
    "logicalSize": [
@@ -949,6 +963,20 @@
    ],
    "tint": false,
    "source": "icon_sheet_1.png r3c5 mirrored"
+  },
+  {
+   "name": "art_badge_limited",
+   "file": "art/badge_limited.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_8.png r2c2"
   },
   {
    "name": "art_barn",
@@ -1306,6 +1334,356 @@
    ],
    "tint": false,
    "source": "icon_sheet_6.png r3c1"
+  },
+  {
+   "name": "art_decor_AdventCandyLamp",
+   "file": "art/decor_AdventCandyLamp.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_9.png r1c3"
+  },
+  {
+   "name": "art_decor_AdventGingerbreadHut",
+   "file": "art/decor_AdventGingerbreadHut.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_9.png r2c2"
+  },
+  {
+   "name": "art_decor_AdventReindeerSleigh",
+   "file": "art/decor_AdventReindeerSleigh.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_9.png r2c3"
+  },
+  {
+   "name": "art_decor_AdventSnowman",
+   "file": "art/decor_AdventSnowman.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_9.png r2c1"
+  },
+  {
+   "name": "art_decor_AdventStarLantern",
+   "file": "art/decor_AdventStarLantern.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_9.png r1c2"
+  },
+  {
+   "name": "art_decor_AdventWreath",
+   "file": "art/decor_AdventWreath.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_9.png r1c1"
+  },
+  {
+   "name": "art_decor_CandleArch",
+   "file": "art/decor_CandleArch.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r1c1"
+  },
+  {
+   "name": "art_decor_CandleLanternPost",
+   "file": "art/decor_CandleLanternPost.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r1c2"
+  },
+  {
+   "name": "art_decor_CandleMiniFir",
+   "file": "art/decor_CandleMiniFir.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r1c4"
+  },
+  {
+   "name": "art_decor_CandleStarSled",
+   "file": "art/decor_CandleStarSled.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r1c5"
+  },
+  {
+   "name": "art_decor_CandleWreathStand",
+   "file": "art/decor_CandleWreathStand.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r1c3"
+  },
+  {
+   "name": "art_decor_FrostCrystalFir",
+   "file": "art/decor_FrostCrystalFir.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r2c5"
+  },
+  {
+   "name": "art_decor_FrostIceLantern",
+   "file": "art/decor_FrostIceLantern.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r2c2"
+  },
+  {
+   "name": "art_decor_FrostIgloo",
+   "file": "art/decor_FrostIgloo.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r2c3"
+  },
+  {
+   "name": "art_decor_FrostPolarBear",
+   "file": "art/decor_FrostPolarBear.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r2c4"
+  },
+  {
+   "name": "art_decor_FrostSnowflakeArch",
+   "file": "art/decor_FrostSnowflakeArch.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_10.png r2c1"
+  },
+  {
+   "name": "art_decor_MarketCarouselHorse",
+   "file": "art/decor_MarketCarouselHorse.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r3c2"
+  },
+  {
+   "name": "art_decor_MarketChristmasPyramid",
+   "file": "art/decor_MarketChristmasPyramid.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r3c3"
+  },
+  {
+   "name": "art_decor_MarketFirewoodStack",
+   "file": "art/decor_MarketFirewoodStack.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r1c3"
+  },
+  {
+   "name": "art_decor_MarketGiftPile",
+   "file": "art/decor_MarketGiftPile.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r1c1"
+  },
+  {
+   "name": "art_decor_MarketLanternRow",
+   "file": "art/decor_MarketLanternRow.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r2c3"
+  },
+  {
+   "name": "art_decor_MarketLightArch",
+   "file": "art/decor_MarketLightArch.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r3c1"
+  },
+  {
+   "name": "art_decor_MarketSantaMailbox",
+   "file": "art/decor_MarketSantaMailbox.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r2c2"
+  },
+  {
+   "name": "art_decor_MarketSkateSign",
+   "file": "art/decor_MarketSkateSign.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r2c1"
+  },
+  {
+   "name": "art_decor_MarketSnowyBench",
+   "file": "art/decor_MarketSnowyBench.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_11.png r1c2"
   },
   {
    "name": "art_emblem_save",
@@ -1667,6 +2045,62 @@
    ],
    "sliceScale": 0.25,
    "source": "ui_frames_sheet.png r3c3"
+  },
+  {
+   "name": "art_reveal_boost",
+   "file": "art/reveal_boost.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_8.png r1c3"
+  },
+  {
+   "name": "art_reveal_cash",
+   "file": "art/reveal_cash.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_8.png r1c1"
+  },
+  {
+   "name": "art_reveal_reputation",
+   "file": "art/reveal_reputation.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_8.png r1c2"
+  },
+  {
+   "name": "art_reveal_shine",
+   "file": "art/reveal_shine.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_8.png r2c1"
   },
   {
    "name": "art_settings_find_players",
