@@ -99,3 +99,11 @@ Archived 2026-12-03 (entry CM2-50FIX reviewed, full run 108/108): [archive/PROGR
 - INVITE: Team footer button at the top row, shown only when `CanSendGameInviteAsync` passes (checked on each open), `PromptGameInvite` in a pcall; no remote, no reward. Team `footerHeight` 96 to 148 (third row): phone footer is the right column beside the list (list 80 px, minList 56), desktop list 260 px at full size: accepted as a minor layout consequence.
 - Studio: deferred (batch); no money, save or world change. Steps queued in "Studio-Test ausstehend" (goal 2/3 prompt, tutorial wait, invite button visibility, dialog, desktop and 780x281 layout).
 - Backlog: both ticked, index rows removed (36 rows).
+
+## 2026-12-03 CM2-BUSART committed (reviewer, main; plan `docs/plans/CM2-BUSART.md`, tier MODEL, art lane)
+- Model: `Vehicles/VillageBus` tier A, 1540 tris / 9 MeshParts (budget 3000 / 10), `report.json` size 4.795 x 8.28 x 14.05, bboxMin y 0, bridge clearance 12.0 - 8.28 = 3.7 (needs 0.5); collider `Body` 4.6 x 7.2 x 14.0, `DoorRight` at Roblox (+2.8, 0, -2.4), no `CargoAnchor`. Modeler self-review of checklist 1-7: PASS after 2 rounds (limit 3).
+- Provenance: original, built from scratch with the cm2 kit and `vehicle_common.py` (`build.py`), 2026-12-03; no third-party asset, mesh or texture.
+- Modeler's own decisions accepted: grille slats at z 1.3 / 1.6 and y -7.0 (0.05 ahead of the grille, as the cars), 0.15 gaps on the right side read as door studs, one MetalDark mirror bracket (0.3, 0.3, 0.08) per side so the mirror does not float.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1492/1492 (unchanged, no code). `art.luau verify` (modeler): 135 integrated, 2 pending (VillageBus, VipSportsCar, the batch), 0 failed.
+- Upload: not done (DECISION_LOG R1/R2): the owner uploads in one batch with VipSportsCar; the planner files the PC entry once CM2-VIPCARART is ready. Step 8 (commit `.rbxm`, filled `upload` block, 0 pending) follows the upload, so the task stays open (index status `pc`).
+- Studio: not run (no world reference yet; a playtest was running); after the upload the next batched smoke run's step 64 must still PASS.
