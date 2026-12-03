@@ -2704,10 +2704,10 @@ return function(t)
 	t.test("HUD follows #s3", function()
 		local m = UiTheme.metrics(1920, 1080)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide" })
-		expectBox(columns.column, 24, 474, 134, 132)
-		expectBox(columns.tiles[1], 0, 0, 64, 72)
-		expectBox(columns.tiles[2], 70, 0, 64, 72)
-		expectBox(columns.tiles[3], 0, 80, 134, 52)
+		expectBox(columns.column, 24, 467, 147, 145)
+		expectBox(columns.tiles[1], 0, 0, 70, 79)
+		expectBox(columns.tiles[2], 77, 0, 70, 79)
+		expectBox(columns.tiles[3], 0, 88, 147, 57)
 		local layout = UiTheme.hudLayout(m, 0)
 		expectBox(layout.hud, 1740, 20, 160, 153)
 		expectBox(layout.pills[1].box, 0, 0, 160, 42)
@@ -2721,7 +2721,7 @@ return function(t)
 		local m = UiTheme.metrics(844, 390)
 		local columns = UiTheme.tileColumnLayout(m, { "Square", "Square", "Wide", "Square" })
 		expect.equal(columns.column.x, 10)
-		expectBox(columns.column, 10, 134, 92, 122)
+		expectBox(columns.column, 10, 133, 95, 124)
 		expectBox(UiTheme.hudLayout(m, 0).hud, 708, 8, 128, 95)
 		expectBox(UiTheme.actionTileLayout(m, 1)[1], 400, 347, 44, 33)
 	end)
@@ -2791,6 +2791,23 @@ return function(t)
 					check(b, 128, 128, "action")
 				end
 			end
+		end
+	end)
+
+	t.test("HUD tiles 10 % larger (CM2-HUDTILE10)", function()
+		for _, key in ipairs({ "regular", "compact" }) do
+			local cfg = UiTheme.HudTiles[key]
+			expect.equal(cfg.wide.w, 2 * cfg.tile.w + cfg.gap)
+		end
+		local regular = UiTheme.HudTiles.regular
+		expect.equal(regular.tile.w, 70)
+		expect.equal(regular.tile.h, 79)
+		expect.equal(regular.wide.w, 147)
+		expect.equal(regular.wide.h, 57)
+		for _, size in ipairs({ { 666, 374 }, { 844, 390 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local column = UiTheme.tileColumnLayout(m, HALF_SHAPES).column
+			expect.truthy(column.y + column.h <= UiTheme.actionTileLayout(m, 1)[1].y - 8)
 		end
 	end)
 
