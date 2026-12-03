@@ -81,3 +81,9 @@ Archived 2026-12-03 (entries CM2-G9d-c C2b, CM2-G9d-c Amendment 3 with CM2-ARTPP
 - SHOPSCROLL A1+A2 (first run FAIL, 3 real bugs): R0, R1 (end Y 1397, Soon lit), R2 (Y 800 kept), R3 part 2, R4 PASS; R3 part 1 Y 1062 vs the plain header top 1070: the 8 px is `UiTheme.ClipInset` by design, PASS (formula added to the plan). R4 not re-run after A2 (A2 leaves the instant path alone). Open: plan steps 6-7, screenshots; SHOPART6 (d) and PCSETICONS pictures: Studio UiSkins 150/150 TimedOut (known), RC10 live check (6).
 - Same batch: CM2-35b step 1 PASS (analyticsdiff diffs 0, checked 31/25/24), step 3 PASS numeric, step 2 BLOCKED (sale helpers runner-internal); CM2-TOASTFIT all BLOCKED (no toast trigger), stays queued.
 - Queue and index lines updated; nothing ticked or removed.
+
+## 2026-12-03 CM2-41CASH Studio result, ticked; CM2-HUDTILE10 plan filed (reviewer, main; plan `docs/plans/CM2-41CASH.md`, code 1d80368)
+- Check: `CHECK PASS stylua=ok selene=ok tests=1460/1460 rojo=ok` on the tree with the HUDTILE10 plan.
+- Studio (playtester, synced): R1 smoke x3 all 13/13 PASS, step 41 PASS "+$70 +$70, sales +2". R0 snapshot after run 1: `quests.claimed` {1,2,3,4} all true (150x3 + 550 bonus = $1000), goalStep 6, `historyTail` 12 entries, all smoke activity. Verdict confirmed: the earlier +1000 was player claims, not an automatic grant, no money bug.
+- R2 (step 41 alone, holdSeconds 20) PASS, but nothing was claimable, so the `NOTE 41 cash outside the checkouts` line was not seen: open, queued as a residual (headless covers `historyTail`).
+- Ticked CM2-41CASH (the earlier review filed no backlog entry; added ticked); queue line and index updated. CM2-HUDTILE10 plan, backlog and index edits committed with a DECISION_LOG line (desktop x1.1, phones +5 % per side within the UIHALF cap). Old PROGRESS entries archived (c6c40b0).
