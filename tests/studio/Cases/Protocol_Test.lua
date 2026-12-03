@@ -646,6 +646,33 @@ return function(t)
 		expect.equal(extra, "UnexpectedField")
 	end)
 
+	-- CM2-RADIO1
+	t.test("validates Settings.SetMusicTrack", function()
+		local function set(payload: any)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "track_1234",
+				action = Protocol.Actions.SettingsSetMusicTrack,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.Actions.SettingsSetMusicTrack, "Settings.SetMusicTrack")
+		for good = 0, 4 do
+			expect.truthy(set({ track = good }))
+		end
+		for _, bad in { 5, -1, 1.5, 0 / 0, "1" } :: { any } do
+			local ok, reason = set({ track = bad })
+			expect.falsy(ok)
+			expect.equal(reason, "InvalidTrack")
+		end
+		local missingOk, missing = set({})
+		expect.falsy(missingOk)
+		expect.equal(missing, "InvalidTrack")
+		local extraOk, extra = set({ track = 1, x = 1 })
+		expect.falsy(extraOk)
+		expect.equal(extra, "UnexpectedField")
+	end)
+
 	-- CM2-NET1: Order.Net carries only the order number.
 	t.test("Order.Net payload is validated", function()
 		local function check(payload)

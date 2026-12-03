@@ -1086,6 +1086,17 @@ UiTheme.Dialogs = {
 		widthScale = 0.92,
 		heightScale = 0.6,
 	},
+	-- HQ radio picker (CM2-RADIO1): title, one row of five choice buttons.
+	Radio = {
+		plaque = true,
+		listTop = 40,
+		footerHeight = 52,
+		minList = 84,
+		maxWidth = 440,
+		maxHeight = 230,
+		widthScale = 0.94,
+		heightScale = 0.6,
+	},
 } :: { [string]: DialogSpec }
 
 -- Shop category bar (CM2-UVF8): fixed bar, seven tabs share the width; text scales between minText and maxText.

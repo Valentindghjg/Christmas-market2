@@ -12,6 +12,8 @@ Every sound the game loads is listed here (CM2-MUSIC, `docs/plans/CM2-MUSIC.md`,
 
 Track_n is the `Sound` name under `SoundService.Music`, in `TrackIds` order (owner decision 2026-11-28, "ja nimm die 4"). Playback starts at a random track and wraps in this order.
 
+CM2-RADIO1: the HQ radio picks one of these tracks per player (profile `musicTrack`, 0 = Off); no new IDs.
+
 ## Sound effects (CM2-G18): pending owner pick
 
 `GameConfig.SoundEffects.SoundIds` is empty: step 0 of `docs/plans/CM2-G18.md` was BLOCKED (fewer than 2 of the 3 keys passed, step 0d), so only `Click` plays in `SoundService.Effects`. Cash, Notice and Error wait for the owner's pick from Roblox's licensed audio library; the follow-up fills `SoundIds` and adds one row per key to the table above.

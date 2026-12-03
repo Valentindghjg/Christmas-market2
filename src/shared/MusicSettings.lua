@@ -58,6 +58,38 @@ function MusicSettings.percent(volume: number): number
 	return math.floor(volume * 100 + 0.5)
 end
 
+-- CM2-RADIO1: profile field `musicTrack` (nil = rotation, 0 = Off, 1-4 = a TrackIds index looped).
+-- Literal on purpose: save validity, never derived from config, so a config change never
+-- invalidates a stored profile.
+MusicSettings.RADIO_SLOTS = 4
+
+-- nil (rotation) or an integer in [0, RADIO_SLOTS].
+function MusicSettings.isValidTrack(value: unknown): boolean
+	if value == nil then
+		return true
+	end
+	if type(value) ~= "number" or value ~= value or value ~= math.floor(value) then
+		return false
+	end
+	return value >= 0 and value <= MusicSettings.RADIO_SLOTS
+end
+
+-- A requested track (nil is not a request); nil plus "InvalidTrack" for anything else.
+function MusicSettings.normalizeTrack(raw: unknown): (number?, string?)
+	if raw ~= nil and MusicSettings.isValidTrack(raw) then
+		return raw :: number, nil
+	end
+	return nil, "InvalidTrack"
+end
+
+-- The stored track of a profile, nil when it never picked one.
+function MusicSettings.trackOf(profile): number?
+	if type(profile) == "table" and type(profile.musicTrack) == "number" then
+		return profile.musicTrack
+	end
+	return nil
+end
+
 -- The Sound.SoundId of a GameConfig.Music.TrackIds entry (asset IDs stay out of client files).
 function MusicSettings.soundId(id: number): string
 	return "rbxassetid://" .. string.format("%d", id)

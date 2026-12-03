@@ -1,7 +1,8 @@
 --!strict
 -- Player settings (CM2-MUSIC, CM2-G18; docs/plans/CM2-MUSIC.md, docs/plans/CM2-G18.md): the
 -- validated, rate-limited Settings.SetMusicVolume and Settings.SetEffectsVolume actions and the
--- MusicVolume / EffectsVolume player attributes. The volumes live in the player profile
+-- MusicVolume / EffectsVolume player attributes; CM2-RADIO1 adds Settings.SetMusicTrack and the
+-- MusicTrack attribute (profile field `musicTrack`). The volumes live in the player profile
 -- (`musicVolume`, `effectsVolume`, nil = default, no SaveProfile.VERSION bump). Headless: every
 -- engine call comes in through injected deps (main.server.lua wires Players).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,19 +13,35 @@ local Protocol = require(Shared:WaitForChild("Protocol"))
 
 local Config = GameConfig.Music
 
--- One channel per settings action (CM2-G18); the limiter buckets per user and action.
+-- One channel per settings action (CM2-G18); the limiter buckets per user and `bucket` (CM2-RADIO1:
+-- the radio track shares the music-volume bucket).
 local CHANNELS = {
 	[Protocol.Actions.SettingsSetMusicVolume] = {
 		setter = "setMusicVolume",
 		attribute = "MusicVolume",
 		field = "musicVolume",
-		label = "music",
+		label = "music volume",
+		payloadKey = "volume",
+		normalize = MusicSettings.normalize,
+		bucket = Protocol.Actions.SettingsSetMusicVolume,
 	},
 	[Protocol.Actions.SettingsSetEffectsVolume] = {
 		setter = "setEffectsVolume",
 		attribute = "EffectsVolume",
 		field = "effectsVolume",
-		label = "effects",
+		label = "effects volume",
+		payloadKey = "volume",
+		normalize = MusicSettings.normalize,
+		bucket = Protocol.Actions.SettingsSetEffectsVolume,
+	},
+	[Protocol.Actions.SettingsSetMusicTrack] = {
+		setter = "setMusicTrack",
+		attribute = "MusicTrack",
+		field = "musicTrack",
+		label = "music track",
+		payloadKey = "track",
+		normalize = MusicSettings.normalizeTrack,
+		bucket = Protocol.Actions.SettingsSetMusicVolume,
 	},
 }
 
@@ -56,18 +73,21 @@ function PlayerSettingsService:handle(userId: number, request)
 	if channel == nil then
 		return failure("UnknownAction")
 	end
-	if not Protocol.allowRequest(self._limiter, userId, request.action, self._clock()) then
+	if not Protocol.allowRequest(self._limiter, userId, channel.bucket, self._clock()) then
 		return failure("RateLimited")
+	end
+	local value, valueError = channel.normalize(request.payload[channel.payloadKey])
+	if value == nil then
+		return failure(valueError or "InvalidRequest")
 	end
 	if self._busy[userId] then
 		return failure("SettingBusy")
 	end
 	self._busy[userId] = true
-	local volume = MusicSettings.normalize(request.payload.volume) :: number
-	local called, stored, setError = pcall(self._saveSlots[channel.setter], self._saveSlots, userId, volume)
+	local called, stored, setError = pcall(self._saveSlots[channel.setter], self._saveSlots, userId, value)
 	self._busy[userId] = nil
 	if not called then
-		warn(string.format("[ChristmasMarket2] %s volume failed for %d: %s", channel.label, userId, tostring(stored)))
+		warn(string.format("[ChristmasMarket2] %s failed for %d: %s", channel.label, userId, tostring(stored)))
 		return failure("InternalError")
 	end
 	if stored == nil then
@@ -77,7 +97,7 @@ function PlayerSettingsService:handle(userId: number, request)
 	return { ok = true, data = { [channel.field] = stored } }
 end
 
--- Sets MusicVolume and EffectsVolume for a user with an open profile; does nothing otherwise.
+-- Sets MusicVolume, EffectsVolume and MusicTrack for a user with an open profile; does nothing otherwise.
 function PlayerSettingsService:refresh(userId: number)
 	local open, volume = self._saveSlots:musicVolumeOf(userId)
 	if not open then
@@ -86,6 +106,9 @@ function PlayerSettingsService:refresh(userId: number)
 	self._setAttribute(userId, "MusicVolume", volume)
 	local _, effectsVolume = self._saveSlots:effectsVolumeOf(userId)
 	self._setAttribute(userId, "EffectsVolume", effectsVolume)
+	-- CM2-RADIO1: nil (rotation) clears the attribute.
+	local _, track = self._saveSlots:musicTrackOf(userId)
+	self._setAttribute(userId, "MusicTrack", track)
 end
 
 function PlayerSettingsService:onPlayerJoined(userId: number)

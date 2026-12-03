@@ -37,6 +37,7 @@ return function(t)
 			Decor = { 651, 301 }, -- CM2-DECO1
 			Finder = { 651, 301 },
 			Music = { 466, 253 },
+			Radio = { 466, 253 }, -- CM2-RADIO1
 			Picker = { 651, 301 },
 			Quests = { 651, 301 },
 			Shop = { 651, 301 },
@@ -60,6 +61,7 @@ return function(t)
 			Decor = { 760, 286 }, -- CM2-DECO1
 			Finder = { 760, 286 },
 			Music = { 546, 241 },
+			Radio = { 546, 241 }, -- CM2-RADIO1
 			Picker = { 760, 286 },
 			Quests = { 760, 286 },
 			Shop = { 760, 286 },
@@ -83,6 +85,7 @@ return function(t)
 			Decor = { 734, 316 }, -- CM2-DECO1
 			Finder = { 734, 316 },
 			Music = { 525, 265 },
+			Radio = { 525, 265 }, -- CM2-RADIO1
 			Picker = { 734, 316 },
 			Quests = { 734, 316 },
 			Shop = { 734, 316 },
@@ -106,6 +109,7 @@ return function(t)
 			Decor = { 650, 358 }, -- CM2-DECO1
 			Finder = { 650, 358 },
 			Music = { 466, 299 },
+			Radio = { 466, 299 }, -- CM2-RADIO1
 			Picker = { 650, 358 },
 			Quests = { 650, 358 },
 			Shop = { 650, 358 },
@@ -129,6 +133,7 @@ return function(t)
 			Decor = { 760, 265 }, -- CM2-DECO1
 			Finder = { 760, 265 },
 			Music = { 546, 224 },
+			Radio = { 546, 224 }, -- CM2-RADIO1
 			Picker = { 760, 265 },
 			Quests = { 760, 265 },
 			Shop = { 760, 265 },

@@ -2,6 +2,7 @@
 -- Shared validation for untrusted client actions. The server owns all prices and state changes.
 local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-DECO3
 local GameConfig = require(script.Parent.GameConfig)
+local MusicSettings = require(script.Parent.MusicSettings) -- CM2-RADIO1
 local SaveProfile = require(script.Parent.SaveProfile)
 local ShopConfig = require(script.Parent.ShopConfig)
 local SupplierCart = require(script.Parent.SupplierCart)
@@ -48,6 +49,8 @@ Protocol.Actions = {
 	SettingsSetMusicVolume = "Settings.SetMusicVolume",
 	-- CM2-G18: set the player's effects volume (main.server.lua -> PlayerSettingsService, never companies:handle).
 	SettingsSetEffectsVolume = "Settings.SetEffectsVolume",
+	-- CM2-RADIO1: pick the player's HQ radio track (main.server.lua -> PlayerSettingsService, never companies:handle).
+	SettingsSetMusicTrack = "Settings.SetMusicTrack",
 	-- CM2-45: buy an event shop item (companies:handle)
 	EventBuy = "Event.Buy",
 	-- CM2-NET4: drop the carried tree into the electric machine's input rack; buy the electric machine
@@ -85,6 +88,7 @@ local actionSet = {
 	[Protocol.Actions.AdventOpen] = true,
 	[Protocol.Actions.SettingsSetMusicVolume] = true,
 	[Protocol.Actions.SettingsSetEffectsVolume] = true,
+	[Protocol.Actions.SettingsSetMusicTrack] = true, -- CM2-RADIO1
 	[Protocol.Actions.EventBuy] = true,
 	[Protocol.Actions.OrderDrop] = true, -- CM2-NET4
 	[Protocol.Actions.ProgressionBuyElectricNetter] = true, -- CM2-NET4
@@ -555,6 +559,16 @@ function Protocol.validateRequest(request)
 		end
 		if not isFiniteNumber(request.payload.volume) then
 			return false, "InvalidVolume"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.SettingsSetMusicTrack then
+		-- CM2-RADIO1: exactly { track }; an integer 0..RADIO_SLOTS (0 = Off).
+		if not hasOnlyKeys(request.payload, { track = true }) then
+			return false, "UnexpectedField"
+		end
+		if MusicSettings.normalizeTrack(request.payload.track) == nil then
+			return false, "InvalidTrack"
 		end
 		return true, nil
 	end

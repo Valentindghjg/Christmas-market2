@@ -51,4 +51,30 @@ return function(t)
 		expect.equal(MusicSettings.effectsVolumeOf({ effectsVolume = 0 }), 0)
 		expect.equal(MusicSettings.effectsVolumeOf({ musicVolume = 0.2 }), 1)
 	end)
+
+	-- CM2-RADIO1: the radio track field.
+	t.test("validates radio tracks", function()
+		expect.equal(MusicSettings.RADIO_SLOTS, 4)
+		expect.truthy(MusicSettings.isValidTrack(nil))
+		for good = 0, 4 do
+			expect.truthy(MusicSettings.isValidTrack(good))
+		end
+		for _, bad in { -1, 5, 1.5, NAN, math.huge, "1" } :: { any } do
+			expect.falsy(MusicSettings.isValidTrack(bad))
+		end
+	end)
+
+	t.test("normalizes and reads tracks", function()
+		expect.equal(MusicSettings.normalizeTrack(3), 3)
+		for _, bad in { 5, "2" } :: { any } do
+			local value, code = MusicSettings.normalizeTrack(bad)
+			expect.equal(value, nil)
+			expect.equal(code, "InvalidTrack")
+		end
+		local value, code = MusicSettings.normalizeTrack(nil)
+		expect.equal(value, nil)
+		expect.equal(code, "InvalidTrack")
+		expect.equal(MusicSettings.trackOf({}), nil)
+		expect.equal(MusicSettings.trackOf({ musicTrack = 0 }), 0)
+	end)
 end

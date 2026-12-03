@@ -6,6 +6,8 @@
 -- Effects.lua (attribute EffectsVolume). The panel only sends Settings.SetMusicVolume or
 -- Settings.SetEffectsVolume {volume}; the server validates, clamps, stores and answers with the
 -- stored value. Only the local volume is optimistic. An empty TrackIds list means no music.
+-- CM2-RADIO1 (docs/plans/CM2-RADIO1.md): the attribute MusicTrack (nil = rotation, 0 = Off,
+-- 1-4 = that TrackIds index looped) picks what plays; Radio.client.lua sends the choice.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -298,7 +300,8 @@ local music = makeChannel({
 	up = upButton,
 	mute = muteButton,
 	apply = function(value: number)
-		tween(group, Config.GroupTweenSeconds, { Volume = value })
+		-- CM2-RADIO1 A1: set directly, as Effects (a frozen tween left the group at 0)
+		group.Volume = value
 	end,
 })
 
@@ -356,24 +359,87 @@ effects.render()
 
 -- Playback -----------------------------------------------------------------------------------
 
-local function playLoop(loaded: { Sound })
-	local index = math.random(1, #loaded)
+-- CM2-RADIO1: the radio choice (nil = rotation, 0 = Off, else a TrackIds index).
+local function attributeTrack(): number?
+	local value = player:GetAttribute("MusicTrack")
+	if value ~= nil and MusicSettings.isValidTrack(value) then
+		return value :: number
+	end
+	return nil
+end
+
+local trackMode: number? = nil
+local modeGeneration = 0
+player:GetAttributeChangedSignal("MusicTrack"):Connect(function()
+	local value = attributeTrack()
+	if value ~= trackMode then
+		trackMode = value
+		modeGeneration += 1
+	end
+end)
+
+-- loadedByIndex: TrackIds index -> loaded Sound; rotation: the loaded indexes in order.
+local function playLoop(loadedByIndex: { [number]: Sound }, rotation: { number })
+	local rotationPos = math.random(1, #rotation)
 	while true do
-		local sound = loaded[index]
+		local generation = modeGeneration
+		local mode = trackMode
+		local index = if mode == nil then rotation[rotationPos] else mode
+		local sound = if mode == 0 then nil else loadedByIndex[index]
+		if sound == nil then
+			-- Off, or the chosen track did not load: wait for another choice.
+			while modeGeneration == generation do
+				task.wait(POLL_SECONDS)
+			end
+			continue
+		end
 		sound.TimePosition = 0
 		sound.Volume = 0
 		sound:Play()
 		tween(sound, Config.FadeInSeconds, { Volume = Config.TrackVolume })
-		while sound.IsPlaying and sound.TimePosition < sound.TimeLength - Config.FadeOutSeconds do
+		while
+			sound.IsPlaying
+			and modeGeneration == generation
+			and sound.TimePosition < sound.TimeLength - Config.FadeOutSeconds
+		do
 			task.wait(POLL_SECONDS)
 		end
-		tween(sound, Config.FadeOutSeconds, { Volume = 0 })
-		task.wait(Config.FadeOutSeconds)
+		local switching = modeGeneration ~= generation
+		local fade = if switching then Config.SwitchFadeSeconds else Config.FadeOutSeconds
+		tween(sound, fade, { Volume = 0 })
+		task.wait(fade)
 		sound:Stop()
-		task.wait(Config.GapSeconds)
-		index = index % #loaded + 1
+		if not switching then
+			task.wait(Config.GapSeconds)
+			if mode == nil then
+				rotationPos = rotationPos % #rotation + 1
+			end
+		end
 	end
 end
+
+-- Studio hook (CM2-RADIO1): the radio mode, the playing track and the group volume.
+UiKit.setStudioAction("musicstate", function(_: string)
+	local playing = ""
+	local trackVolume = -1
+	for _, child in group:GetChildren() do
+		if child:IsA("Sound") and child.IsPlaying then
+			playing = child.Name
+			trackVolume = child.Volume
+			break
+		end
+	end
+	local musicVolume = player:GetAttribute("MusicVolume")
+	return {
+		ok = true,
+		track = trackMode or -1,
+		playing = playing,
+		volume = group.Volume,
+		musicVolume = if type(musicVolume) == "number" then musicVolume else -1,
+		channel = music.current(),
+		trackVolume = trackVolume,
+	}
+end)
 
 task.spawn(function()
 	local deadline = os.clock() + Config.SettingWaitSeconds
@@ -393,20 +459,23 @@ task.spawn(function()
 	else
 		effects.setVolume(MusicSettings.EFFECTS_DEFAULT)
 	end
+	trackMode = attributeTrack()
 	if #sounds == 0 then
 		return
 	end
 	pcall(ContentProvider.PreloadAsync, ContentProvider, sounds)
-	local loaded: { Sound } = {}
+	local loadedByIndex: { [number]: Sound } = {}
+	local rotation: { number } = {}
 	for index, sound in ipairs(sounds) do
 		if sound.IsLoaded == false or sound.TimeLength <= 0 then
 			warn(string.format("[ChristmasMarket2] music track %d did not load", TRACK_IDS[index]))
 		else
-			table.insert(loaded, sound)
+			loadedByIndex[index] = sound
+			table.insert(rotation, index)
 		end
 	end
-	if #loaded == 0 then
+	if #rotation == 0 then
 		return
 	end
-	playLoop(loaded)
+	playLoop(loadedByIndex, rotation)
 end)

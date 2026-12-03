@@ -789,7 +789,7 @@ function SaveSlotService:musicVolumeOf(userId: number): (boolean, number)
 	return true, MusicSettings.volumeOf(cached)
 end
 
--- Stores an already normalized volume in `field` of the open profile (lock-free, like
+-- Stores a normalized setting in `field` of the open profile (lock-free, like
 -- claimDaily); no write when the stored value is unchanged. Returns (updatedProfile, nil) or
 -- (nil, errorCode).
 local function setVolumeField(self, userId: number, field: string, volume: number): (any?, string?)
@@ -839,6 +839,25 @@ function SaveSlotService:setEffectsVolume(userId: number, volume: number): (numb
 		return nil, updateError
 	end
 	return MusicSettings.effectsVolumeOf(updated), nil
+end
+
+-- CM2-RADIO1: the open profile's radio track: (true, track) with a cached profile (track nil =
+-- rotation), else (false, nil).
+function SaveSlotService:musicTrackOf(userId: number): (boolean, number?)
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return false, nil
+	end
+	return true, MusicSettings.trackOf(cached)
+end
+
+-- CM2-RADIO1: stores an already normalized track; returns (storedTrack, nil) or (nil, errorCode).
+function SaveSlotService:setMusicTrack(userId: number, track: number): (number?, string?)
+	local updated, updateError = setVolumeField(self, userId, "musicTrack", track)
+	if updated == nil then
+		return nil, updateError
+	end
+	return MusicSettings.trackOf(updated), nil
 end
 
 -- Save summaries (CM2-SAVESTAT) ---------------------------------------------------------------

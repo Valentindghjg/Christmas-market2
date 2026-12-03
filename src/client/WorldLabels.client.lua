@@ -140,6 +140,11 @@ local function localizePrompt(prompt: ProximityPrompt)
 		prompt.ActionText = UiKit.localized("promptComputer")
 		prompt.ObjectText = UiKit.localized("promptComputerObject")
 		return
+	elseif kind == "Radio" then
+		-- CM2-RADIO1: the HQ radio.
+		prompt.ActionText = UiKit.localized("promptRadio")
+		prompt.ObjectText = ""
+		return
 	elseif kind == "NetTree" then
 		-- CM2-NET1: the netting machine.
 		prompt.ActionText = UiKit.localized("promptNet")

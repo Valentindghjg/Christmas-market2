@@ -708,6 +708,42 @@ local function addComputer(plot: Model, model: Model)
 	computerPrompt.Parent = spot
 end
 
+-- CM2-RADIO1: the radio prompt at the HQ art's `Radio` attachment (every tier's art has a radio on
+-- a shelf); the Primitive HQ falls back to a spot beside the computer. Key R, so it never hides
+-- the computer prompt (E).
+local function addRadio(plot: Model, model: Model)
+	local anchor: Attachment? = nil
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("Attachment") and descendant.Name == "Radio" then
+			anchor = descendant
+			break
+		end
+	end
+	local pivot = model:GetPivot()
+	local at = if anchor then anchor.WorldPosition else pivot.Position + Vector3.new(0, 3, 0) + pivot.RightVector * 2
+	local spot =
+		part(model, "RadioSpot", Vector3.new(1, 1, 1), at, paletteColor("SnowWhite"), Enum.Material.SmoothPlastic)
+	spot.CFrame = pivot.Rotation + at
+	spot.Transparency = 1
+	spot.CanCollide = false
+	spot.CanQuery = false
+	spot.CanTouch = false
+	spot.CollisionGroup = STRUCTURE_GROUP
+	local radioPrompt = Instance.new("ProximityPrompt")
+	radioPrompt.Name = "RadioPrompt"
+	radioPrompt.ActionText = "Radio"
+	radioPrompt.ObjectText = ""
+	radioPrompt.KeyboardKeyCode = Enum.KeyCode.R
+	radioPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	radioPrompt.HoldDuration = 0
+	radioPrompt.MaxActivationDistance = GameConfig.Customers.InteractDistance - 2
+	radioPrompt.RequiresLineOfSight = false
+	radioPrompt.Enabled = false
+	radioPrompt:SetAttribute("PromptKind", "Radio")
+	radioPrompt:SetAttribute("PlotId", plot.Name)
+	radioPrompt.Parent = spot
+end
+
 -- The stand of one HQ level (CM2-13W): the CM2-13a art of its tier; without it the sales tent
 -- (level 1) or the Part primitive (levels 2-4).
 local function buildHQ(plot: Model, level: number): Model
@@ -726,6 +762,7 @@ local function buildHQ(plot: Model, level: number): Model
 	model:SetAttribute("HqLevel", hq)
 	model:SetAttribute("HqTier", GameConfig.Progression.HQ.tiers[hq].id)
 	addComputer(plot, model)
+	addRadio(plot, model)
 	return model
 end
 

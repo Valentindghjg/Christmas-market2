@@ -246,10 +246,18 @@ GameConfig.Music = {
 	FadeInSeconds = 3,
 	FadeOutSeconds = 3,
 	GapSeconds = 2,
-	GroupTweenSeconds = 0.25,
 	SettingWaitSeconds = 10,
 	SendDebounceSeconds = 0.75,
 	SetLimit = { limit = 6, window = 30 },
+	-- CM2-RADIO1: picker order; track = TrackIds index, 0 = Off. Icons: existing UiKit icon names.
+	RadioChoices = {
+		{ track = 1, labelKey = "radioJolly", icon = "music" },
+		{ track = 2, labelKey = "radioCalm", icon = "tree" },
+		{ track = 3, labelKey = "radioDreamy", icon = "night" },
+		{ track = 4, labelKey = "radioMerry", icon = "gift" },
+		{ track = 0, labelKey = "radioOff", icon = "close" },
+	} :: { { track: number, labelKey: string, icon: string } },
+	SwitchFadeSeconds = 1, -- fade-out when the player picks another choice
 }
 -- Sound effects (CM2-G18, docs/plans/CM2-G18.md, docs/AUDIO.md, client/Effects.lua): short effects from
 -- Roblox's licensed audio library on the player's own client and a saved per-player effects volume

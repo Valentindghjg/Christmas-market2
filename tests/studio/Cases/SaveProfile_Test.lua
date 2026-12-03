@@ -227,6 +227,22 @@ return function(t)
 		expect.equal(SaveProfile.VERSION, 2)
 	end)
 
+	-- CM2-RADIO1: nil = rotation, no version bump.
+	t.test("validates the musicTrack field", function()
+		local profile = profileWith(1)
+		for _, good in { 0, 4 } do
+			profile.musicTrack = good :: any
+			expect.truthy(SaveProfile.validate(profile))
+		end
+		profile.musicTrack = nil
+		expect.truthy(SaveProfile.validate(profile))
+		for _, bad in { 5, 1.5, "1", 0 / 0 } :: { any } do
+			profile.musicTrack = bad
+			expect.falsy(SaveProfile.validate(profile))
+		end
+		expect.equal(SaveProfile.VERSION, 2)
+	end)
+
 	-- CM2-ONB6: welcomeGiftAt, nil = not granted, no version bump.
 	t.test("a v2 profile without welcomeGiftAt validates", function()
 		local profile = profileWith(1)

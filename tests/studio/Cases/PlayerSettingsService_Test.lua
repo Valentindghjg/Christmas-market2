@@ -1,10 +1,11 @@
 --!strict
 -- CM2-MUSIC, CM2-G18: the Settings.SetMusicVolume / Settings.SetEffectsVolume actions and the
--- MusicVolume / EffectsVolume attributes with the real
+-- MusicVolume / EffectsVolume attributes (CM2-RADIO1: Settings.SetMusicTrack and MusicTrack) with the real
 -- SaveSlotService over a fake profile store and a mutable clock. No test touches a real
 -- DataStore; no test plays a save.
 return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local GameConfig = require(Shared:WaitForChild("GameConfig"))
 	local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
 	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 	local CompanyStateService = require(Services:WaitForChild("CompanyStateService"))
@@ -351,5 +352,130 @@ return function(t)
 		expect.falsy(response.ok)
 		expect.equal(response.errorCode, "ProfileUnavailable")
 		expect.equal(closed.store.writes, 0)
+	end)
+
+	-- CM2-RADIO1: the radio track ----------------------------------------------------------------
+
+	local function trackRequest(payload: any)
+		requestNumber += 1
+		return {
+			version = 1,
+			requestId = string.format("track_req_%06d", requestNumber),
+			action = "Settings.SetMusicTrack",
+			payload = payload,
+		}
+	end
+
+	local function setTrack(env, value: any, userId: number?)
+		return env.settings:handle(userId or USER, trackRequest({ track = value }))
+	end
+
+	local function trackAttribute(env, userId: number?)
+		local attributes = env.attributes[userId or USER]
+		return if attributes then attributes.MusicTrack else nil
+	end
+
+	t.test("keeps the rotation on join", function()
+		local env = setup(true)
+		env.settings:onPlayerJoined(USER)
+		expect.equal(trackAttribute(env), nil)
+		expect.equal(stored(env).musicTrack, nil)
+		expect.equal(attribute(env), 0.5)
+	end)
+
+	t.test("stores each radio choice", function()
+		local env = setup(true)
+		expect.truthy(setVolume(env, 0.3).ok)
+		for track = 0, 4 do
+			local response = setTrack(env, track)
+			expect.truthy(response.ok)
+			expect.equal(response.data.musicTrack, track)
+			expect.equal(trackAttribute(env), track)
+			expect.equal(stored(env).musicTrack, track)
+			expect.equal(stored(env).musicVolume, 0.3)
+		end
+	end)
+
+	t.test("rejects bad tracks without a write", function()
+		local env = setup(true)
+		expect.truthy(setTrack(env, 2).ok)
+		local writes = env.store.writes
+		for _, bad in { 5, -1, 1.5, "1", NAN } :: { any } do
+			local response = setTrack(env, bad)
+			expect.falsy(response.ok)
+			expect.equal(response.errorCode, "InvalidTrack")
+		end
+		local extra = env.settings:handle(USER, trackRequest({ track = 1, x = 1 }))
+		expect.falsy(extra.ok)
+		expect.equal(extra.errorCode, "UnexpectedField")
+		expect.equal(env.store.writes, writes)
+		expect.equal(stored(env).musicTrack, 2)
+		expect.equal(trackAttribute(env), 2)
+	end)
+
+	t.test("shares the music-volume bucket", function()
+		local env = setup(true)
+		for index = 1, GameConfig.Music.SetLimit.limit do
+			expect.truthy(setVolume(env, index / 10).ok)
+		end
+		local limited = setTrack(env, 1)
+		expect.falsy(limited.ok)
+		expect.equal(limited.errorCode, "RateLimited")
+		expect.equal(stored(env).musicTrack, nil)
+		expect.truthy(setEffects(env, 0.4).ok)
+	end)
+
+	t.test("round trips the radio choice", function()
+		local env = setup(true)
+		expect.truthy(setTrack(env, 3).ok)
+		env.saveSlots:closeProfile(USER)
+		local second = newSaveSlots(env, env.store)
+		expect.truthy(second:openProfile(USER))
+		local open, track = second:musicTrackOf(USER)
+		expect.truthy(open)
+		expect.equal(track, 3)
+		local secondEnv: any = { now = env.now, attributes = {} }
+		local secondSettings = PlayerSettingsService.new({
+			saveSlots = second,
+			clock = function(): number
+				return secondEnv.now
+			end,
+			setAttribute = function(userId: number, name: string, value: any)
+				secondEnv.attributes[userId] = secondEnv.attributes[userId] or {}
+				secondEnv.attributes[userId][name] = value
+			end,
+		})
+		secondSettings:onPlayerJoined(USER)
+		expect.equal(trackAttribute(secondEnv), 3)
+	end)
+
+	t.test("keeps other players' choices", function()
+		local env = setup(true)
+		expect.truthy(env.saveSlots:openProfile(OTHER))
+		env.settings:onPlayerJoined(USER)
+		env.settings:onPlayerJoined(OTHER)
+		expect.truthy(setTrack(env, 3).ok)
+		expect.equal(trackAttribute(env, OTHER), nil)
+		local open, track = env.saveSlots:musicTrackOf(OTHER)
+		expect.truthy(open)
+		expect.equal(track, nil)
+		expect.equal(stored(env, OTHER).musicTrack, nil)
+	end)
+
+	t.test("loads an old profile without a track", function()
+		local env = setup(false)
+		local old: any = SaveProfile.new(USER, START)
+		old.legacyState = "None"
+		old.profileVersion = 1
+		expect.equal(old.musicTrack, nil)
+		env.store.records[SaveSlotService.profileKey(USER)] = deepCopy(old)
+		expect.truthy(env.saveSlots:openProfile(USER))
+		local open, track = env.saveSlots:musicTrackOf(USER)
+		expect.truthy(open)
+		expect.equal(track, nil)
+		local response = setTrack(env, 0)
+		expect.truthy(response.ok)
+		expect.equal(response.data.musicTrack, 0)
+		expect.equal(stored(env).musicTrack, 0)
 	end)
 end

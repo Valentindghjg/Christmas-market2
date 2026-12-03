@@ -350,12 +350,30 @@ return function(t)
 		expect.truthy(music.DefaultVolume >= 0 and music.DefaultVolume <= 1)
 		expect.truthy(music.TrackVolume > 0 and music.TrackVolume <= 1)
 		expect.truthy(music.VolumeStep > 0 and music.VolumeStep <= 1)
-		for _, key in { "FadeInSeconds", "FadeOutSeconds", "GapSeconds", "GroupTweenSeconds" } do
+		for _, key in { "FadeInSeconds", "FadeOutSeconds", "GapSeconds" } do
 			expect.truthy(music[key] >= 0)
 		end
 		expect.truthy(music.SettingWaitSeconds > 0)
 		expect.truthy(music.SendDebounceSeconds > 0)
 		expect.truthy(music.SetLimit.limit >= 1 and music.SetLimit.window > 0)
+	end)
+
+	-- CM2-RADIO1: the picker order (OWNER DECIDED), labels in en and de, one slot per track.
+	t.test("radio choices", function()
+		local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+		local Localization = require(Shared:WaitForChild("Localization"))
+		local MusicSettings = require(Shared:WaitForChild("MusicSettings"))
+		local music = GameConfig.Music
+		local order = { 1, 2, 3, 4, 0 }
+		expect.equal(#music.RadioChoices, #order)
+		for index, choice in ipairs(music.RadioChoices) do
+			expect.equal(choice.track, order[index])
+			expect.truthy(type(Localization.Strings.en[choice.labelKey]) == "string")
+			expect.truthy(type(Localization.Strings.de[choice.labelKey]) == "string")
+			expect.truthy(type(choice.icon) == "string" and choice.icon ~= "")
+		end
+		expect.equal(#music.TrackIds, MusicSettings.RADIO_SLOTS)
+		expect.truthy(music.SwitchFadeSeconds > 0)
 	end)
 
 	-- CM2-G18: step 0 (2026-12-02) was BLOCKED (only Notice passed), so no library effect is approved.

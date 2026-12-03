@@ -1626,6 +1626,7 @@ local function handleBusinessAction(player: Player, request)
 		and (
 			request.action == Protocol.Actions.SettingsSetMusicVolume
 			or request.action == Protocol.Actions.SettingsSetEffectsVolume
+			or request.action == Protocol.Actions.SettingsSetMusicTrack
 		)
 	then
 		return playerSettings:handle(player.UserId, request)

@@ -510,7 +510,16 @@ return function(t)
 			end
 			return keys
 		end
-		local labels = matching({ "hudLot", "hudDay", "mini", "hudSharedCompany", "computer", "promptComputer" })
+		local labels = matching({
+			"hudLot",
+			"hudDay",
+			"mini",
+			"hudSharedCompany",
+			"computer",
+			"promptComputer",
+			"radio",
+			"promptRadio",
+		})
 		for _, key in ipairs({
 			"lotManagerButton",
 			"shopButton",
