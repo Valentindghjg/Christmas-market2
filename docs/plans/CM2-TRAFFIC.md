@@ -118,3 +118,44 @@ Owner scheduled the task for RC10, before CM2-50 (DECISION_LOG "season pass late
 - **Budget gate** (Studio, step 101 (e), one client): `meanHz >= 55`, `minHz >= 40`, `meanSendKbps <= 200`. On a fail set `Traffic.TickSeconds = 1 / 20` and rerun step 101 once; still failing = not green.
 - **Phone frame time** (owner ruling, overrides "FPS gates no tick" here): in the CM2-RC10 live check (8) on the owner's real phone, traffic on: at the bridge, camera down the road 30 s while >= 3 cars move; in-game Settings > Performance Stats, CPU and GPU <= 33 ms most of the time and no stutter compared with the lot view. FAIL: the planner files a one-line hotfix `Enabled = false` for the next owner-approved publish.
 - **Freeze rule**: green = headless, Studio playtest steps 1-2 (step 101 with the budget gate) and the code pushed to `main` by **Sat 2026-12-05 12:00 CET**. Otherwise the planner commits `Traffic.Enabled = false` (one line; Passers-by fall back by themselves), files the rest as `later`, and the CM2-50 full run covers the off path. Playtest step 3 = CM2-50 full run.
+
+## Amendment 3: busy-road ruling (planner-high, 2026-12-03)
+Cause: the busy test spawned 24 arrivals in 17.6 s (one per 0.73 s), above the design rate (`arrivalPass` every 5 s, credit-based, a plot fills over minutes). Rule: the sim must drain the **design burst** with no fallback; anything beyond it is covered by the 30-s Arriving cap (force-park). Wins over the body and A1/A2.
+| Item | Ruling |
+|---|---|
+| Gate grant | Unchanged: checked when the car stands at the gate (free road 19.97 s <= 22 is PASS; left-turn test unchanged). No grant-on-approach. |
+| Turn-in block | Unchanged: virtual obstacle at σT until `arcEnd` (spacing safety). |
+| Arrival limit | Busy test: parked <= `Npc.CarArriveCapSeconds` after spawn (read from config, 30). `CarArriveCapSeconds` stays 30, `MaxVisitSeconds` stays 450. |
+| Busy schedule | New `GameConfig.Traffic.LoadSpawnSeconds = 3.3` (PROVISIONAL). Plot i space k spawns at t = 6·S·(k-1) + S·(i-1), S = LoadSpawnSeconds (one arrival per 3.3 s, a plot's 4 spaces over ~60 s). Rest unchanged (4 ambient 8 s apart, depart 20 s after Parked, dt 1/30 to 300 s, fallbacks 0, spacing 8.99, moving cap). |
+| Step 101 (e) | `trafficLoad` spawns one car every LoadSpawnSeconds, plots round-robin 1..6 (lowest `padFree` space; a full plot is skipped that turn), dismiss 20 s after Parked; expects fallbacks 0, left 0. |
+
+Ladder (settled, no new amendment): if the busy test still fails at S = 3.3, set `LoadSpawnSeconds = 5` and rerun; record the max arrival time in PROGRESS. Still failing: stop and report (freeze rule A2 applies).
+
+Implementer decisions confirmed:
+1. `padFree` false while a car is driving to that pad: yes.
+2. Calls from outside (`forcePark`, `parked`, and the leaver despawn they cause) are not counted in `stats().fallbacks`; their events carry `fallback = true`. Internal timeouts (Hold/Cross/WaitExit > GrantTimeoutSeconds, stuck) still count ("blocked waits fall back" keeps fallbacks 2).
+3. VillageTree excluded from the loop's map-piece clearance; the ring >= 20.1 check covers it. Add the reason as a test comment.
+4. Ambient refused by `AmbientHeadroom` retries each tick in the busy test: yes.
+5. Drain dismisses each car on Parked; a load error is re-raised after cleanup: yes.
+6. Step 101 (b) samples every frame: yes.
+7. Step 73 (d) comment fix: yes.
+Headless count unchanged by A3. `GameConfig_Test`: assert `LoadSpawnSeconds > 0`.
+
+## Amendment 4: Studio failures (planner-high, 2026-12-03)
+Causes (wins over body, A1-A3):
+- **D1** `direct` shortens arrivals only; every departure drives the full exit (20-40 s, was 2 s). A leaver moves to `Traffic` only if a tick's snapshot sees `WaitExit`, but the merge is mostly granted on the first tick, so `LeavingCar` stays in `CustomerOrders` until it despawns: steps 13 (4-s poll), 37/40/41/78 (reset `plotClean`), 22. Reset unchanged.
+- **D2** Burst departures (73: all plots at once; `trafficLoad` drain dismisses all parked cars at once, headless departs each 20 s after Parked) wait in `WaitExit` behind a same-side leaver or a flowing merge window > GrantTimeoutSeconds: counted Despawn in place (73: gone, never moved; 101 (e): 1-3). Not frame timing, not spawn positions.
+- **D3** `start` with `Enabled == false` disables for good; no runtime switch.
+
+| # | Fix |
+|---|---|
+| 1 | `TrafficService.depart`: `sim:depart` true -> reparent to `Traffic` at once. |
+| 2 | `_stepWaitExit`: merge refused while the side's driveway is held `Out` by another car, or a non-virtual car with v >= 0.1 is in the merge window -> `waitSince = clock`. Also counted Despawn when `clock - exitWaitStart > Traffic.ExitWaitCapSeconds` (new, 30; `exitWaitStart` set in `depart`). |
+| 3 | `stats().fallbackLog`: counted fallbacks `{id, reason, plotId, space, t}`, reason `Hold`/`Cross`/`WaitExit`/`StuckArrival`/`StuckExit`. `trafficLoad` returns its new entries; 101 (e) failure text appends `reason@plot/space`. |
+| 4 | `trafficLoad` drain: dismiss 20 s after Parked (no shortcut); deadline 60 -> 120 s. |
+| 5 | `start` when off: store `worldRoot`, `makeCar` only. New `TrafficService.setEnabled(on): boolean`: off = teardown (arrivals snap parked, rest destroyed, disconnect, folder destroyed, records cleared); on = folder, new sim, connection; false only after a sim error (sticky, warns). Command `trafficEnable({enabled})` (else `BadArgument`): sets server `Traffic.Enabled`, `setEnabled`, returns `{enabled}`. |
+| 6 | Fixtures preflight: `trafficEnable {enabled = false}` replaces `trafficMode direct`: all steps but 101 run the off path. |
+| 7 | Step 101: shipped `Enabled` true: `trafficEnable true`, `road`, (a)-(e). Always (f): `trafficEnable false`, `npcVisit`: VisitCar at `parkedAt` (0.05) within 4 s, no `Traffic` folder, snapshot `disabled`. Restore `trafficEnable false` on every exit. Step timeout +60 s if set. |
+
+Headless +1 `TrafficSim_Test` "a burst departure drains": plots 1-6 spaces 1-4 `parked`, all `depart` at t 0, 4 ambient 8 s apart, dt 1/30 to 240 s: all despawn at (SpawnX, -5), fallbacks 0, spacing 8.99; fail: stop, report.
+Ruling: `Enabled = true` stays. Playtest: smoke + 13, 22, 37, 40, 41, 73, 78, 101. 101 (e) not 0 after the A3 ladder by the freeze: A2 freeze; fix 6 already covers the off path.
