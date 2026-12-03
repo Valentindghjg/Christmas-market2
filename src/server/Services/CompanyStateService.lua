@@ -1744,6 +1744,7 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 			quantity = order.quantity,
 			createdAt = order.createdAt, -- CM2-ONB3
 			dueAt = order.dueAt,
+			requestId = order.requestId, -- CM2-50FIX
 		})
 	end
 	table.sort(pending, function(a, b)
@@ -1785,6 +1786,7 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 	for _, row in ipairs(orderRows) do
 		local order = state.customerOrders[tostring(row.orderNumber)]
 		row.rackOutAt = if order then order.rackOutAt else nil
+		row.carriedBy = if order then order.carriedBy else nil -- CM2-50FIX: who holds the tree
 	end
 	-- CM2-41CASH: the newest cash-history entries (oldest first), each a fresh table.
 	local historyTail = {}

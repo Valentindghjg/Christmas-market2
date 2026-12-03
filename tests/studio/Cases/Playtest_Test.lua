@@ -57,6 +57,20 @@ return function(t)
 		expect.equal(RunPlaytest.stallVerdict("running", nil, 1), "stalled")
 	end)
 
+	-- CM2-50FIX: PREFLIGHT resets every employee, incl. LotWorker2 and LotManager.
+	t.test("staffResetRoles covers every employee", function()
+		local GameConfig =
+			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GameConfig"))
+		local roles = RunPlaytest.staffResetRoles(GameConfig.Employees)
+		expect.equal(table.concat(roles, ","), "Cashier,LotManager,LotWorker,LotWorker2,Netter")
+		local keys = 0
+		for _ in GameConfig.Employees do
+			keys += 1
+		end
+		expect.equal(#roles, keys)
+		expect.equal(table.concat(RunPlaytest.staffResetRoles({ b = {}, a = {} }), ","), "a,b")
+	end)
+
 	t.test("guard refuses while a perf probe runs", function()
 		local probeOk, probeReason = RunPlaytest.guard(true, true, true, "done", "running")
 		expect.falsy(probeOk)

@@ -34,7 +34,9 @@ return function(ctx: any)
 	local awaitDelivery = ctx.awaitDelivery
 	local call = ctx.call
 	local rejoin = ctx.rejoin
+	local releaseHeld = ctx.releaseHeld
 	local carriedTree = ctx.carriedTree
+	local carrierText = ctx.carrierText
 	local check = ctx.check
 	local countOrderObjects = ctx.countOrderObjects
 	local displayedCount = ctx.displayedCount
@@ -228,7 +230,14 @@ return function(ctx: any)
 			local order = findOrder(snap(R.userId), orderA)
 			return order ~= nil and not order.carried and orderPart(R.plotId, "PickupTree_" .. orderA) ~= nil
 		end, 5)
-		check(ok, "order " .. orderA .. " not released with its pickup tree within 5 s")
+		check(
+			ok,
+			"order "
+				.. orderA
+				.. " not released with its pickup tree within 5 s ("
+				.. carrierText(R.userId, orderA)
+				.. ")"
+		)
 		local tree = orderPart(R.plotId, "PickupTree_" .. orderA) :: BasePart
 		local drift = (tree.Position - pickupHome).Magnitude
 		check(drift <= 0.05, string.format("pickup tree moved %.3f studs", drift))
@@ -257,7 +266,7 @@ return function(ctx: any)
 		local first = snap(R.userId)
 		local row = findOrder(first, orderA)
 		check(row ~= nil, "customer order #" .. orderA .. " from step 08 missing")
-		check(row.netted == true, "order #" .. orderA .. " not netted")
+		check(row.netted == true, "order #" .. orderA .. " not netted (" .. carrierText(R.userId, orderA) .. ")")
 		local soldAt = row.expiresAt - Customers.PickupPatienceSeconds - allowance
 		local clockNow = call("clock", nil)
 		-- CM2-G15: the review's stars set the gain; a load that crosses a star boundary while
@@ -289,6 +298,7 @@ return function(ctx: any)
 	end)
 
 	addStep("14", "ISOLATION_CARRY", { "08" }, function()
+		local released = releaseHeld() -- CM2-50FIX: clean start after a failed step 13
 		orderC = visit(S.userId, 8)
 		local ready = poll(function()
 			return hasObject(S.plotId, "PickupTree_" .. orderC)
@@ -308,7 +318,14 @@ return function(ctx: any)
 			check(not findOrder(rAfter, orderC).carried, "player order #" .. orderC .. " was carried")
 		end
 		check(carriedTree() == nil, "player carries a tree from the shadow plot")
-		return "foreign tree refused (order #" .. orderC .. ")" .. if twin then "; R has #" .. orderC .. " too" else ""
+		local detail = "foreign tree refused (order #"
+			.. orderC
+			.. ")"
+			.. (if twin then "; R has #" .. orderC .. " too" else "")
+		if released > 0 then
+			detail ..= "; released " .. released .. " leftover carry"
+		end
+		return detail
 	end)
 
 	addStep("15", "ISOLATION_LOAD", { "13", "14" }, function()
@@ -336,6 +353,11 @@ return function(ctx: any)
 	addStep("16", "EXPIRY", { "08" }, function()
 		local rBefore = snap(R.userId)
 		local open = #rBefore.customerOrders
+		-- CM2-50FIX: who held each open order before the advance.
+		local carriers = {}
+		for _, order in rBefore.customerOrders do
+			table.insert(carriers, tostring(order.orderNumber) .. ":" .. tostring(order.carriedBy))
+		end
 		advance(EXPIRY_WAIT)
 		local ok = poll(function()
 			return #snap(R.userId).customerOrders == 0 and #snap(S.userId).customerOrders == 0
@@ -345,6 +367,8 @@ return function(ctx: any)
 		check(
 			rAfter.missedPickups == rBefore.missedPickups + open,
 			string.format("missedPickups %d -> %d, expected +%d", rBefore.missedPickups, rAfter.missedPickups, open)
+				.. ", open before: "
+				.. table.concat(carriers, ", ")
 		)
 		local expectedReputation = math.max(0, rBefore.reputation - open * Customers.MissedPickupReputationPenalty)
 		check(

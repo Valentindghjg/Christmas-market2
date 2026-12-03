@@ -143,6 +143,16 @@ function RunPlaytest.stallVerdict(status: any, beat: any, now: number): string
 	return "running"
 end
 
+-- CM2-50FIX: every employee ID of GameConfig.Employees, sorted; PREFLIGHT sets each to 0 on R.
+function RunPlaytest.staffResetRoles(employees: { [string]: any }): { string }
+	local ids: { string } = {}
+	for id in employees do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	return ids
+end
+
 -- Validates the options of runPlaytest. Returns mode, minutes, holdSeconds, only; all nil on failure.
 function RunPlaytest.parseOptions(options: any): (string?, number?, number?, { string }?)
 	if type(options) ~= "table" then
@@ -340,6 +350,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 	ctx.outcome = outcome
 	ctx.addStep = addStep
 	ctx.describeVisits = RunPlaytest.describeVisits
+	ctx.staffResetRoles = RunPlaytest.staffResetRoles
 	ctx.hookTimeout = RunPlaytest.hookTimeout
 	-- Phase marker: steps call ctx.phase(text); a hung run shows where in ServerStorage.PlaytestPhase.
 	local currentId = ""

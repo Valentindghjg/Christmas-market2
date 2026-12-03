@@ -72,6 +72,8 @@ return function(ctx: any)
 		-- 1. A fresh save checks out by hand: no Cashier on this save.
 		local cashiers = snap(R.userId).staff.Cashier
 		check(cashiers == 0, "save has " .. tostring(cashiers) .. " Cashier(s), expected 0")
+		-- CM2-50FIX: a Lot Manager orders by itself and would finish the Order step.
+		check((snap(R.userId).staff.LotManager or 0) == 0, "save has a Lot Manager, expected 0")
 
 		-- 2. Start at Stock.
 		setStep("Stock")
@@ -100,7 +102,35 @@ return function(ctx: any)
 		)
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
-		expectStep("Order", "after the sale")
+		-- CM2-50FIX: a failure names the pending orders and the staff (H2: a Lot Manager order).
+		local afterSale = tutorialOf(R.userId).step
+		if afterSale ~= "Order" then
+			local afterSnap = snap(R.userId)
+			local pendingParts: { string } = {}
+			for _, order in afterSnap.pendingOrders do
+				table.insert(pendingParts, order.orderId .. "/" .. tostring(order.requestId))
+			end
+			local staffIds: { string } = {}
+			for id in afterSnap.staff do
+				table.insert(staffIds, id)
+			end
+			table.sort(staffIds)
+			local staffParts: { string } = {}
+			for _, id in staffIds do
+				table.insert(staffParts, id .. "=" .. tostring(afterSnap.staff[id]))
+			end
+			local pendingText = if #pendingParts == 0 then "none" else table.concat(pendingParts, ", ")
+			local staffText = table.concat(staffParts, ", ")
+			check(
+				false,
+				string.format(
+					"after the sale: tutorial step %s, expected Order (pending: %s; staff: %s)",
+					tostring(afterSale),
+					pendingText,
+					staffText
+				)
+			)
+		end
 		expectAttribute("Order", "after the sale")
 
 		-- 5b. Ordering finishes the tutorial.

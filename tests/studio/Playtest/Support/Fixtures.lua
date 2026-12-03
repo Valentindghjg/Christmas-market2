@@ -23,7 +23,7 @@
 -- next run (CM2-G9a A2).
 -- PREFLIGHT (03) first ends every Cash Rush (`shopClearBoosts`) and clears R's test pass overrides
 -- (`shopPasses`), so manual shop checks before a run cannot double sale cash (CM2-UVF8). It also
--- sets R's Lot Worker, Cashier and Netter (CM2-NET3) to 0 (`setStaff` with `userId`) and names the reset in its
+-- sets every employee of R (CM2-50FIX, `RunPlaytest.staffResetRoles`) to 0 (`setStaff` with `userId`) and names the reset in its
 -- detail. CM2-STORM: PREFLIGHT holds the snowstorm calm (soak: starts it), CLEANUP sets `stormNow`
 -- mode auto.
 return function(ctx: any)
@@ -74,6 +74,7 @@ return function(ctx: any)
 		check(S.plotId ~= R.plotId, "shadow plot equals player plot " .. tostring(S.plotId))
 		call("setStaff", { employeeId = "LotWorker", count = lotWorker })
 		call("setStaff", { employeeId = "Netter", count = 0 }) -- CM2-NET3: clears a Netter left in S's save
+		call("setStaff", { employeeId = "LotWorker2", count = 0 }) -- CM2-50FIX: clears a Lot Worker 2 left in S's save
 		priceToSell(S.userId)
 	end
 
@@ -241,12 +242,17 @@ return function(ctx: any)
 		return stored
 	end
 
-	-- CM2-UVF8 A1: sets R's Lot Worker, Cashier and Netter (CM2-NET3) to 0 (manual checks may leave
-	-- them) and names the reset.
+	-- CM2-UVF8 A1: sets R's staff to 0 (manual checks may leave them) and names the reset.
+	-- CM2-50FIX: every employee, incl. LotWorker2 (STAFF2) and LotManager
 	local function resetPlayerStaff(): string
 		local before = snap(R.userId).staff
 		local notes: { string } = {}
-		for _, id in { "LotWorker", "Cashier", "Netter" } do
+		local roles = ctx.staffResetRoles(GameConfig.Employees)
+		local roleSet: { [string]: boolean } = {}
+		for _, id in roles do
+			roleSet[id] = true
+		end
+		for _, id in roles do
 			local count = before[id] or 0
 			if count ~= 0 then
 				call("setStaff", { userId = R.userId, employeeId = id, count = 0 })
@@ -257,10 +263,7 @@ return function(ctx: any)
 			check(
 				poll(function()
 					for _, entry in staffSnapshot().staff do
-						if
-							entry.plotId == R.plotId
-							and (entry.role == "LotWorker" or entry.role == "Cashier" or entry.role == "Netter")
-						then
+						if entry.plotId == R.plotId and roleSet[entry.role] == true then
 							return false
 						end
 					end
@@ -309,8 +312,9 @@ return function(ctx: any)
 		check(#snapshot.customerOrders == 0, "player still has customer orders")
 		priceToSell(R.userId)
 		if not soak then
-			check(snapshot.staff.LotWorker == 0, "player has a Lot Worker hired after the staff reset")
-			check(snapshot.staff.Cashier == 0, "player has a Cashier hired after the staff reset")
+			for _, id in ctx.staffResetRoles(GameConfig.Employees) do
+				check((snapshot.staff[id] or 0) == 0, "player has " .. id .. " hired after the staff reset")
+			end
 			check(snapshot.cash >= 2 * UNIT_PRICE, "cash below " .. 2 * UNIT_PRICE)
 		else
 			check(snapshot.cash >= UNIT_PRICE, "cash below " .. UNIT_PRICE)

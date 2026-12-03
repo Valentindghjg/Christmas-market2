@@ -123,7 +123,10 @@ return function(ctx: any)
 	local function loadAndAwaitDeparture(visitId: string, number: number)
 		local order = findOrder(snap(R.userId), number)
 		check(order ~= nil, string.format("order %d gone before loading (expired or loaded)", number))
-		check(not order.carried, string.format("order %d already carried before loading", number))
+		check(
+			not order.carried,
+			string.format("order %d already carried before loading (carriedBy %s)", number, tostring(order.carriedBy))
+		)
 		local ready = poll(function()
 			return orderPart(R.plotId, "PickupTree_" .. number) ~= nil
 		end, 3)

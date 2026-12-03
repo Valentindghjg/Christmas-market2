@@ -250,6 +250,43 @@ return function(t)
 		expect.equal(next(state.layout.placements), nil)
 	end)
 
+	-- CM2-50FIX: FAIL details name who holds a tree and which request placed a pending order.
+	t.test("snapshotForTest names the carrier and the pending request", function()
+		local service = Service.new(fakePersistence(), function()
+			return 100
+		end)
+		local state = service:loadCompany("personal:42", 42)
+		state.bays[1] = { speciesId = "DouglasFir", counts = { Medium = 2 } }
+		state.customerOrders["1"] = {
+			orderNumber = 1,
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			heightTenths = 75,
+			salePrice = 70,
+			soldAt = 100,
+			expiresAt = 220,
+			parkingSpace = 1,
+			carriedBy = 42,
+			queueSeconds = 0,
+		}
+		state.nextOrderNumber = 2
+		state.pendingOrders["po_1"] = {
+			orderId = "po_1",
+			requestId = "lotmanager:3:100",
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			quantity = 1,
+			createdAt = 100,
+			dueAt = 160,
+			status = "Pending",
+			bay = 1,
+		}
+		expect.truthy(BusinessState.validate(state))
+		local snapshot = service:snapshotForTest("personal:42") :: any
+		expect.equal(snapshot.customerOrders[1].carriedBy, 42)
+		expect.equal(snapshot.pendingOrders[1].requestId, "lotmanager:3:100")
+	end)
+
 	t.test("a replayed row fill places nothing twice", function()
 		local service = Service.new(fakePersistence(), function()
 			return 100

@@ -93,7 +93,13 @@ return function(ctx: any)
 	end
 
 	local function carry(number: number)
-		teleport(orderPart(R.plotId, "PickupTree_" .. number))
+		-- CM2-50FIX: name the carrier when the pickup tree is gone (a Lot Worker 2 may hold it)
+		local part = orderPart(R.plotId, "PickupTree_" .. number)
+		check(
+			part ~= nil,
+			"PickupTree_" .. number .. " missing before carry (" .. ctx.carrierText(R.userId, number) .. ")"
+		)
+		teleport(part)
 		prompt("carry", number)
 		check(findOrder(snap(R.userId), number).carried == true, "order #" .. number .. " not carried")
 	end

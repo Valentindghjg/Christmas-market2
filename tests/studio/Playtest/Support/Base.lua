@@ -552,6 +552,40 @@ return function(ctx: any)
 		return nil
 	end
 
+	-- CM2-50FIX: who holds customer order #number of userId, for FAIL details.
+	local function carrierText(userId: number, number: number): string
+		local order = findOrder(snap(userId), number)
+		if order == nil then
+			return "#" .. number .. " gone"
+		end
+		return string.format(
+			"#%d carriedBy %s, stage %s, netted %s",
+			number,
+			tostring(order.carriedBy or "none"),
+			tostring(order.stage),
+			tostring(order.netted)
+		)
+	end
+
+	-- CM2-50FIX: releases every customer order R still holds and waits until R carries no tree.
+	-- Returns the number released.
+	local function releaseHeld(): number
+		local released = 0
+		for _, row in snap(R.userId).customerOrders do
+			if row.carriedBy == R.userId then
+				act(R.userId, "Order.Release", { orderNumber = row.orderNumber })
+				released += 1
+			end
+		end
+		check(
+			poll(function()
+				return carriedTree() == nil
+			end, 3),
+			"player still carries a tree after the release"
+		)
+		return released
+	end
+
 	local function pendingQuantity(snapshot: any): number
 		local total = 0
 		for _, order in snapshot.pendingOrders do
@@ -790,6 +824,8 @@ return function(ctx: any)
 	ctx.serveCounter = serveCounter
 	ctx.carriedTree = carriedTree
 	ctx.findOrder = findOrder
+	ctx.carrierText = carrierText
+	ctx.releaseHeld = releaseHeld
 	ctx.pendingQuantity = pendingQuantity
 	ctx.SLOTS = SLOTS
 	ctx.SLOT_SPACING = SLOT_SPACING
