@@ -7,6 +7,7 @@ local ShopConfig = require(script.Parent.ShopConfig)
 local ShopView = {}
 
 export type Picture = { art: string?, icon: string, scale: number?, model: string? }
+export type Section = { id: string, items: { ShopConfig.Product } }
 
 -- The tab of the products that are not for sale yet.
 ShopView.SOON = "Soon"
@@ -36,6 +37,9 @@ ShopView.Layout = {
 	hoverSeconds = 0.12,
 	shineSeconds = 0.6,
 	shineEvery = 4,
+	headerHeight = 30,
+	compactHeaderHeight = 26,
+	jumpSeconds = 0.25,
 }
 
 local ACTION_HEIGHT = 44
@@ -111,6 +115,38 @@ function ShopView.items(products: { ShopConfig.Product }, tab: string): { ShopCo
 		end
 	end
 	return result
+end
+
+-- The sections of the one scrolling list: one per tab, in tab order (Soon last).
+function ShopView.sections(products: { ShopConfig.Product }): { Section }
+	local result: { Section } = {}
+	for _, id in ipairs(ShopView.tabs(products)) do
+		table.insert(result, { id = id, items = ShopView.items(products, id) })
+	end
+	return result
+end
+
+-- The section in view: tops are the canvas-relative header tops in list order, y the scroll position, maxY the
+-- largest scroll position; probe is how far below the list top a header still counts as reached.
+function ShopView.activeSection(tops: { number }, y: number, maxY: number, probe: number): number
+	if #tops == 0 then
+		return 1
+	end
+	if maxY > 0 and y >= maxY - 1 then
+		return #tops
+	end
+	local found = 1
+	for index, top in ipairs(tops) do
+		if top <= y + probe then
+			found = index
+		end
+	end
+	return found
+end
+
+-- The scroll position that puts a header at the list top, kept inside the canvas.
+function ShopView.jumpTarget(top: number, maxY: number): number
+	return math.clamp(math.floor(top), 0, math.max(maxY, 0))
 end
 
 -- Cash per Robux of a product's grant; nil without both a price and a cash grant.

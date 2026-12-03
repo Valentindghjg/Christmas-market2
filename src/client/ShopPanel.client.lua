@@ -1,6 +1,7 @@
 --!strict
--- Robux shop panel (CM2-46b, CM2-SHOPVIS): picture cards with honest computed value badges, a Starter
--- hero, a gold Owned and one "Coming soon" tab. Buy only asks the server to open the Roblox prompt
+-- Robux shop panel (CM2-46b, CM2-SHOPVIS, CM2-SHOPSCROLL): picture cards with honest computed value badges,
+-- a Starter hero, a gold Owned and a "Coming soon" section, in one scrolling list with section headers; the
+-- tab buttons jump to their header and light up for the section in view. Buy only asks the server to open the Roblox prompt
 -- (Shop.Prompt); the server owns prices, states and every grant. The client never calls
 -- MarketplaceService.
 local GuiService = game:GetService("GuiService")
@@ -105,26 +106,12 @@ productList.ScrollingDirection = Enum.ScrollingDirection.Y
 productList.ScrollBarThickness = 6
 UiKit.clipInset(productList)
 productList.Parent = panel
--- The status line (LayoutOrder -1) sits above the Grid; only the cards live inside the Grid's UIGridLayout.
+-- The status line (LayoutOrder -1) sits above everything; each section is a header and a grid of cards.
 local listLayout = Instance.new("UIListLayout")
 listLayout.FillDirection = Enum.FillDirection.Vertical
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Padding = UDim.new(0, ShopView.Layout.gap)
 listLayout.Parent = productList
-local grid = Instance.new("Frame")
-grid.Name = "Grid"
-grid.BackgroundTransparency = 1
-grid.BorderSizePixel = 0
-grid.LayoutOrder = 1
-grid.Size = UDim2.fromScale(1, 0)
-grid.AutomaticSize = Enum.AutomaticSize.Y
-grid.Parent = productList
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellPadding = UDim2.fromOffset(ShopView.Layout.gap, ShopView.Layout.gap)
-gridLayout.FillDirection = Enum.FillDirection.Horizontal
-gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-gridLayout.Parent = grid
 
 local status = UiKit.listStatus(productList, "ShopStatus")
 
@@ -145,6 +132,42 @@ for _, id in ipairs(tabs) do
 	isTab[id] = true
 end
 panel:SetAttribute("Tabs", table.concat(tabs, ","))
+local sectionList = ShopView.sections(ShopConfig.Products)
+local sectionIds: { string } = {}
+local headers: { [string]: TextLabel } = {}
+local grids: { [string]: Frame } = {}
+local gridLayouts: { [string]: UIGridLayout } = {}
+for index, section in ipairs(sectionList) do
+	local id = section.id
+	table.insert(sectionIds, id)
+	local header = textLabel(
+		productList,
+		"Header_" .. id,
+		localized("shopCategory" .. id),
+		math.min(UiTheme.Heading.textSize, ShopView.Layout.headerHeight - 6)
+	)
+	header.LayoutOrder = 2 * index
+	header.Size = UDim2.new(1, 0, 0, ShopView.Layout.headerHeight)
+	header.Visible = false
+	headers[id] = header
+	local grid = Instance.new("Frame")
+	grid.Name = "Grid_" .. id
+	grid.BackgroundTransparency = 1
+	grid.BorderSizePixel = 0
+	grid.LayoutOrder = 2 * index + 1
+	grid.Size = UDim2.fromScale(1, 0)
+	grid.AutomaticSize = Enum.AutomaticSize.Y
+	grid.Visible = false
+	grid.Parent = productList
+	local gridLayout = Instance.new("UIGridLayout")
+	gridLayout.CellPadding = UDim2.fromOffset(ShopView.Layout.gap, ShopView.Layout.gap)
+	gridLayout.FillDirection = Enum.FillDirection.Horizontal
+	gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	gridLayout.Parent = grid
+	grids[id] = grid
+	gridLayouts[id] = gridLayout
+end
 local tabCount = #tabs
 local tabGap = UiTheme.ShopCategoryBar.gap
 for index, id in ipairs(tabs) do
@@ -162,11 +185,15 @@ end
 
 -- State -------------------------------------------------------------------------------------
 
-local selected = "Starter"
 local catalog: { any }? = nil
 local boostLeft = 0
 local buyInFlight = false
 local openToken = 0
+local active = "Starter" -- the section whose tab button is lit
+local pinned: string? = nil -- a tab tapped: stays lit until the player scrolls
+local pendingJump: string? = nil -- the section to scroll to once the first render has laid out
+local jumpTween: Tween? = nil
+local scrollByCode = false -- true while the code sets CanvasPosition (the listener ignores it)
 
 local function formatClock(seconds: number): string
 	return string.format("%02d:%02d", seconds // 60, seconds % 60)
@@ -260,10 +287,14 @@ end
 
 local function clearRows()
 	endEffects()
-	for _, child in grid:GetChildren() do
-		if child:IsA("Frame") and string.sub(child.Name, 1, 8) == "Product_" then
-			child:Destroy()
+	for _, id in ipairs(sectionIds) do
+		for _, child in grids[id]:GetChildren() do
+			if child:IsA("Frame") and string.sub(child.Name, 1, 8) == "Product_" then
+				child:Destroy()
+			end
 		end
+		headers[id].Visible = false
+		grids[id].Visible = false
 	end
 end
 
@@ -279,24 +310,31 @@ local function contentWidth(): number
 	return math.max(productList.AbsoluteSize.X - used, 1)
 end
 
--- Cell size and columns of the tab on screen (Starter: one hero cell, Soon: small cells, else the cards).
+-- Header size and cell size of every section (Starter: one hero cell, Soon: small cells, else the cards).
 local function applyGrid()
 	local width = contentWidth()
 	local gap = viewLayout.gap
-	if selected == "Starter" then
-		local height = if compactMode then viewLayout.compactHeroHeight else viewLayout.heroHeight
-		gridLayout.CellSize = UDim2.fromOffset(width, height)
-		gridLayout.FillDirectionMaxCells = 1
-	elseif selected == ShopView.SOON then
-		local cell = if compactMode then viewLayout.compactSoonCell else viewLayout.soonCell
-		local height = if compactMode then viewLayout.compactSoonHeight else viewLayout.soonHeight
-		gridLayout.CellSize = UDim2.fromOffset(cell, height)
-		gridLayout.FillDirectionMaxCells = 0
-	else
-		local columns = ShopView.columns(width, compactMode)
-		local cell = math.floor((width - gap * (columns - 1)) / columns)
-		gridLayout.CellSize = UDim2.fromOffset(cell, ShopView.cardHeight(compactMode))
-		gridLayout.FillDirectionMaxCells = columns
+	local headerHeight = if compactMode then viewLayout.compactHeaderHeight else viewLayout.headerHeight
+	for _, id in ipairs(sectionIds) do
+		local header = headers[id]
+		header.Size = UDim2.new(1, 0, 0, headerHeight)
+		header.TextSize = math.min(UiTheme.Heading.textSize, headerHeight - 6)
+		local gridLayout = gridLayouts[id]
+		if id == "Starter" then
+			local height = if compactMode then viewLayout.compactHeroHeight else viewLayout.heroHeight
+			gridLayout.CellSize = UDim2.fromOffset(width, height)
+			gridLayout.FillDirectionMaxCells = 1
+		elseif id == ShopView.SOON then
+			local cell = if compactMode then viewLayout.compactSoonCell else viewLayout.soonCell
+			local height = if compactMode then viewLayout.compactSoonHeight else viewLayout.soonHeight
+			gridLayout.CellSize = UDim2.fromOffset(cell, height)
+			gridLayout.FillDirectionMaxCells = 0
+		else
+			local columns = ShopView.columns(width, compactMode)
+			local cell = math.floor((width - gap * (columns - 1)) / columns)
+			gridLayout.CellSize = UDim2.fromOffset(cell, ShopView.cardHeight(compactMode))
+			gridLayout.FillDirectionMaxCells = columns
+		end
 	end
 end
 
@@ -528,7 +566,14 @@ local function textOf(parent: GuiObject, name: string, text: string, size: numbe
 	return value
 end
 
-local function buildCard(order: number, entry: any, product: ShopConfig.Product, badge: string?, bonus: number?)
+local function buildCard(
+	parent: Frame,
+	order: number,
+	entry: any,
+	product: ShopConfig.Product,
+	badge: string?,
+	bonus: number?
+)
 	local compact = compactMode
 	local pictureHeight = if compact then viewLayout.compactPicture else viewLayout.picture
 	local nameHeight = if compact then viewLayout.compactName else viewLayout.name
@@ -557,10 +602,10 @@ local function buildCard(order: number, entry: any, product: ShopConfig.Product,
 	if badge == "BestValue" then
 		addShine(card)
 	end
-	card.Parent = grid
+	card.Parent = parent
 end
 
-local function buildHero(order: number, entry: any, product: ShopConfig.Product, badge: string?)
+local function buildHero(parent: Frame, order: number, entry: any, product: ShopConfig.Product, badge: string?)
 	local compact = compactMode
 	local height = if compact then viewLayout.compactHeroHeight else viewLayout.heroHeight
 	local side = height - 2 * viewLayout.pad
@@ -614,10 +659,10 @@ local function buildHero(order: number, entry: any, product: ShopConfig.Product,
 	action.Position = UDim2.fromScale(1, 1)
 	action.Size = UDim2.fromOffset(actionWidth, BUTTON_HEIGHT)
 	addShine(card)
-	card.Parent = grid
+	card.Parent = parent
 end
 
-local function buildSoon(order: number, product: ShopConfig.Product)
+local function buildSoon(parent: Frame, order: number, product: ShopConfig.Product)
 	local compact = compactMode
 	local inner = (if compact then viewLayout.compactSoonHeight else viewLayout.soonHeight) - 2 * viewLayout.pad
 	local nameHeight = if compact then 26 else 28
@@ -639,16 +684,129 @@ local function buildSoon(order: number, product: ShopConfig.Product)
 	chip.Position = UDim2.fromScale(0, 1)
 	chip.Size = UDim2.new(1, 0, 0, chipHeight)
 	chip.TextXAlignment = Enum.TextXAlignment.Center
-	card.Parent = grid
+	card.Parent = parent
 end
 
-local function render()
-	clearRows()
-	panel:SetAttribute("Category", selected)
-	for _, id in ipairs(tabs) do
-		categoryButtons[id].BackgroundColor3 = if id == selected then SELECTED else SAND
-		UiKit.setSelected(categoryButtons[id], id == selected)
+-- Scroll and highlight ----------------------------------------------------------------------
+
+local function setActive(id: string)
+	active = id
+	panel:SetAttribute("Category", id)
+	for _, tabId in ipairs(tabs) do
+		local button = categoryButtons[tabId]
+		button.BackgroundColor3 = if tabId == active then SELECTED else SAND
+		UiKit.setSelected(button, tabId == active)
 	end
+end
+
+local function insetTop(): number
+	local inset = productList:FindFirstChild("ClipInset")
+	if inset ~= nil and inset:IsA("UIPadding") then
+		return inset.PaddingTop.Offset
+	end
+	return 0
+end
+
+-- Canvas-relative tops of the visible headers, in list order, with their section ids.
+local function headerTops(): ({ number }, { string })
+	local tops: { number } = {}
+	local ids: { string } = {}
+	local base = productList.AbsolutePosition.Y - productList.CanvasPosition.Y + insetTop()
+	for _, id in ipairs(sectionIds) do
+		local header = headers[id]
+		if header.Visible then
+			table.insert(tops, header.AbsolutePosition.Y - base)
+			table.insert(ids, id)
+		end
+	end
+	return tops, ids
+end
+
+local function maxY(): number
+	return math.max(productList.AbsoluteCanvasSize.Y - productList.AbsoluteWindowSize.Y, 0)
+end
+
+local function updateActive()
+	if pinned ~= nil then
+		setActive(pinned)
+		return
+	end
+	local tops, ids = headerTops()
+	if #ids == 0 then
+		setActive("Starter")
+		return
+	end
+	local probe = if compactMode then viewLayout.compactHeaderHeight else viewLayout.headerHeight
+	setActive(ids[ShopView.activeSection(tops, productList.CanvasPosition.Y, maxY(), probe)])
+end
+
+local function setScroll(y: number)
+	scrollByCode = true
+	productList.CanvasPosition = Vector2.new(0, y)
+	scrollByCode = false
+end
+
+local function cancelJump()
+	if jumpTween ~= nil then
+		jumpTween:Cancel()
+		jumpTween = nil
+	end
+end
+
+local function jumpTo(id: string, instant: boolean)
+	local header = headers[id]
+	if header == nil or not header.Visible then
+		return
+	end
+	cancelJump()
+	local tops, ids = headerTops()
+	local top = tops[table.find(ids, id) :: number]
+	local target = ShopView.jumpTarget(top, maxY())
+	pinned = id
+	setActive(id)
+	if instant or calm or reducedMotion() then
+		setScroll(target)
+	else
+		local tween = TweenService:Create(
+			productList,
+			TweenInfo.new(viewLayout.jumpSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ CanvasPosition = Vector2.new(0, target) }
+		)
+		jumpTween = tween
+		tween:Play()
+	end
+end
+
+-- After a render the layout needs a frame: then go to the pending section or back to where the list was.
+local function restoreScroll(keepY: number)
+	local token = openToken
+	task.spawn(function()
+		RunService.RenderStepped:Wait()
+		if openToken ~= token or not panel.Visible then
+			return
+		end
+		local jump = pendingJump
+		if jump ~= nil then
+			pendingJump = nil
+			jumpTo(jump, true)
+		else
+			setScroll(math.min(keepY, maxY()))
+		end
+		updateActive()
+	end)
+end
+
+productList:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+	if scrollByCode or (jumpTween ~= nil and jumpTween.PlaybackState == Enum.PlaybackState.Playing) then
+		return
+	end
+	pinned = nil
+	updateActive()
+end)
+
+local function render()
+	local keepY = productList.CanvasPosition.Y
+	clearRows()
 	applyGrid()
 	if catalog == nil or not panel.Visible then
 		return
@@ -661,28 +819,38 @@ local function render()
 		end
 	end
 	local products = ShopConfig.Products
-	local index = 0
-	for _, product in ipairs(ShopView.items(products, selected)) do
-		local entry = entries[product.key]
-		if selected == ShopView.SOON then
-			index += 1
-			buildSoon(index, product)
-		elseif entry ~= nil then
-			index += 1
-			if selected == "Starter" then
-				buildHero(index, entry, product, ShopView.badge(product, products))
-			else
-				buildCard(
-					index,
-					entry,
-					product,
-					ShopView.badge(product, products),
-					ShopView.bonusPercent(product, products)
-				)
+	for _, section in ipairs(sectionList) do
+		local id = section.id
+		local parent = grids[id]
+		local index = 0
+		for _, product in ipairs(section.items) do
+			local entry = entries[product.key]
+			if id == ShopView.SOON then
+				index += 1
+				buildSoon(parent, index, product)
+			elseif entry ~= nil then
+				index += 1
+				if id == "Starter" then
+					buildHero(parent, index, entry, product, ShopView.badge(product, products))
+				else
+					buildCard(
+						parent,
+						index,
+						entry,
+						product,
+						ShopView.badge(product, products),
+						ShopView.bonusPercent(product, products)
+					)
+				end
 			end
+		end
+		if index >= 1 then
+			headers[id].Visible = true
+			parent.Visible = true
 		end
 	end
 	startEffects()
+	restoreScroll(keepY)
 end
 
 -- Requests ----------------------------------------------------------------------------------
@@ -751,7 +919,11 @@ local function open(category: string?)
 	UiKit.claimModal("Shop", close)
 	openToken += 1
 	panel.Visible = true
-	selected = if category ~= nil and isTab[category] then category else "Starter"
+	pendingJump = if category ~= nil and isTab[category] and category ~= "Starter" then category else nil
+	pinned = nil
+	cancelJump()
+	setScroll(0)
+	setActive(pendingJump or "Starter")
 	catalog = nil
 	boostLeft = 0
 	updateBoostLabel()
@@ -766,13 +938,14 @@ close = function()
 	UiKit.releaseModal("Shop")
 	openToken += 1
 	panel.Visible = false
+	cancelJump()
+	pendingJump = nil
 	clearRows()
 end
 
 for id, button in pairs(categoryButtons) do
 	UiKit.onActivated(button, function()
-		selected = id
-		render()
+		jumpTo(id, false)
 	end)
 end
 
@@ -797,11 +970,10 @@ UiKit.onActivated(shopButton, function()
 end)
 
 UiKit.onActivated(gamepassButton, function()
-	if panel.Visible and selected == "Passes" then
+	if panel.Visible and active == "Passes" then
 		close()
 	elseif panel.Visible then
-		selected = "Passes"
-		render()
+		jumpTo("Passes", false)
 	else
 		open("Passes")
 	end

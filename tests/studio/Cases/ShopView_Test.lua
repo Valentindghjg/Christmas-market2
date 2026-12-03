@@ -4,6 +4,7 @@ return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 	local ShopView = require(Shared:WaitForChild("ShopView"))
+	local Localization = require(Shared:WaitForChild("Localization"))
 	local expect = t.expect
 	local products = ShopConfig.Products
 
@@ -94,5 +95,39 @@ return function(t)
 		expect.equal(ShopView.columns(100, true), 1)
 		expect.equal(ShopView.cardHeight(false), 192)
 		expect.equal(ShopView.cardHeight(true), 130)
+	end)
+
+	t.test("sections: order and contents", function()
+		local sections = ShopView.sections(products)
+		local ids = {}
+		for _, section in ipairs(sections) do
+			table.insert(ids, section.id)
+			expect.equal(
+				table.concat(keysOf(section.items), ","),
+				table.concat(keysOf(ShopView.items(products, section.id)), ",")
+			)
+			expect.truthy(Localization.get("en", "shopCategory" .. section.id) ~= "shopCategory" .. section.id)
+		end
+		expect.equal(table.concat(ids, ","), "Starter,Passes,Cash,Boosts,Soon")
+		expect.equal(table.concat(keysOf(sections[1].items), ","), "StarterPack")
+		expect.equal(#sections[#sections].items, 15)
+	end)
+
+	t.test("activeSection: the header in view, the last at the end", function()
+		local tops = { 0, 200, 600, 900, 1100 }
+		expect.equal(ShopView.activeSection(tops, 0, 1500, 30), 1)
+		expect.equal(ShopView.activeSection(tops, 171, 1500, 30), 2)
+		expect.equal(ShopView.activeSection(tops, 169, 1500, 30), 1)
+		expect.equal(ShopView.activeSection(tops, 950, 1500, 30), 4)
+		expect.equal(ShopView.activeSection(tops, 1499, 1500, 30), 5)
+		expect.equal(ShopView.activeSection({}, 0, 0, 30), 1)
+		expect.equal(ShopView.activeSection(tops, 0, 0, 30), 1)
+	end)
+
+	t.test("jumpTarget: whole pixels inside the canvas", function()
+		expect.equal(ShopView.jumpTarget(600.7, 1500), 600)
+		expect.equal(ShopView.jumpTarget(-4, 1500), 0)
+		expect.equal(ShopView.jumpTarget(1600, 1500), 1500)
+		expect.equal(ShopView.jumpTarget(50, -10), 0)
 	end)
 end
