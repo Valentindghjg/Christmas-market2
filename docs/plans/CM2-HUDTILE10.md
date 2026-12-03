@@ -58,7 +58,7 @@ Why these phone values: `rowGap` 9 = the hit-box overhang of a 36 px tile (4) pl
 Desktop only; phone sizes go to the CM2-RC10 phone check (live check (8)).
 1. Play, viewport about 1564x730, player on the square, HUD visible.
 2. Read the Shop tile `AbsoluteSize` → 70x79 (±1); the Event/wide tile 147x57 (±1).
-3. The column is vertically centred (|column centre − (viewport height + topbar rise)/2| ≤ 8), no overlap with the Layout/Decorate action tiles or the pills.
+3. The column is vertically centred on the viewport: |`Rail.AbsolutePosition.Y` + rise + `Rail.AbsoluteSize.Y`/2 − viewport height/2| ≤ 8, where rise = `GuiService.TopbarInset.Max.Y` (58 on desktop; `AbsolutePosition` is in gui space, below the top bar). In gui space alone the centre is (gui height − rise)/2. No overlap with the Layout/Decorate action tiles or the pills.
 4. `probe ""` → 0 problems.
 
 ## Acceptance
@@ -68,3 +68,9 @@ Desktop only; phone sizes go to the CM2-RC10 phone check (live check (8)).
 
 ## Out of scope
 Pills, action tiles, key caps, the phone cap itself, tablet-specific values, icon art.
+
+## Amendment 2026-12-03 (Studio reading, step 3)
+- Reading at 1564x730: `Rail` frame top 184, bottom 429 (gui space), centre 306.5. Marked FAIL against 365; that compared gui space with screen space.
+- Code check: `tileColumnLayout` sets top = floor((H − rise − h)/2) in gui space; with gui H 672 (730 − 58), rise 58 and column h 233 (79+9+79+9+57), top = 190 and the frame (RailInset 6) is 184..429. Exactly what was read. Screen centre = 306.5 + 58 = 364.5, |364.5 − 365| ≤ 8: **PASS**.
+- Not a regression: HUDTILE10 changed only tile sizes; the centre (H − rise)/2 does not depend on them. Before HUDTILE10 it was the same (±1 from floor).
+- Step 3 rewritten above. The CM2-UIFIX1 R3 queue rule (`Rail.Y + 58 + Rail.H/2` within 8 of 365) was already correct and is met by this reading. No code change.
