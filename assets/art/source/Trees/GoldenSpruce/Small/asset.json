@@ -3,9 +3,13 @@
 	"artPath": "Trees/GoldenSpruce/Small",
 	"displayName": "Golden Spruce Small",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 800,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "113502919721041",
+		"sourceSha256": "05570d229b03b754e98fd4c4748304b28fdbd604369c592b7aeb8d980d22e2da",
+		"uploadedAt": "2026-12-03T15:27:59Z"
+	}
 }

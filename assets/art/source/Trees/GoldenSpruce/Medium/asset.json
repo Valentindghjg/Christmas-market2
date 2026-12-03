@@ -3,9 +3,13 @@
 	"artPath": "Trees/GoldenSpruce/Medium",
 	"displayName": "Golden Spruce Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "119494963778886",
+		"sourceSha256": "912e06312bec1c43704d78269d5645549fc6277f825a2821129b97efa4b1f347",
+		"uploadedAt": "2026-12-03T15:28:21Z"
+	}
 }
