@@ -42,27 +42,7 @@ Archived 2026-12-03 (entries CM2-DECO2a, CM2-NET1, CM2-DECO2b, CM2-ONB6WIN): [ar
 Archived 2026-12-03 (entries CM2-DECO2c, CM2-DECO4a, CM2-DECO4b, CM2-DECO4c): [archive/PROGRESS_2026-12-03_to_2026-12-03_DECO2c-DECO4a-DECO4b-DECO4c.md](archive/PROGRESS_2026-12-03_to_2026-12-03_DECO2c-DECO4a-DECO4b-DECO4c.md).
 Archived 2026-12-03 (entries CM2-ONB4, CM2-ONB5, CM2-SLIM run 16, CM2-ONB7): [archive/PROGRESS_2026-12-03_to_2026-12-03_ONB4-ONB5-SLIM16-ONB7.md](archive/PROGRESS_2026-12-03_to_2026-12-03_ONB4-ONB5-SLIM16-ONB7.md).
 Archived 2026-12-03 (entries CM2-DECO1, CM2-DECO3, CM2-NET3): [archive/PROGRESS_2026-12-03_to_2026-12-03_DECO1-DECO3-NET3.md](archive/PROGRESS_2026-12-03_to_2026-12-03_DECO1-DECO3-NET3.md).
-## 2026-12-03 CM2-NET4 Electric netting machine at HQ 2 (tier L, plan `docs/plans/CM2-NET4.md` + Amendment 1)
-- `Progression.BuyElectricNetter {level=1}` ($10,000, HQ 2, one debit, replay `DuplicateRequest`, `AlreadyOwned`); `Order.Drop` (members, exact payload, reach to the input rack) fills a 5-tree input rack; the machine nets one tree per 5 s on server time into a 5-tree output rack; rack time costs no stars; loading pays `floor(salePrice x 0.25)` once on the base price (never multiplied); Netter and Lot Worker use the racks. No schema bump (optional fields).
-- Check: `CHECK PASS stylua=ok selene=ok tests=1251/1251 rojo=ok` (reviewer rerun); ui_scan 0.
-- Studio (playtester): smoke + steps 88, 89, 93, 45, 94 `steps=20 pass=20` (94: "bought $10,000, 4 trees netted in turn, bonus $17 with 5 stars"); full run `steps=98 pass=98 fail=0 seconds=1608` (unit 1241/1241); soak `steps=8 pass=8` (03b HQ2_MIRROR 0.000).
-- Studio not run: Land card look and UI probe BLOCKED (capture timeout); phone 844x390 probe needs PC-14; queued in "Studio-Test ausstehend".
-- Docs: GAME_DESIGN, TEST_PLAN row + step 94, MODEL_INTEGRATION "wired", DECISION_LOG R1-R6, backlog NET4 and NET2 ticked, queue and index updated.
-
-## 2026-12-03 CM2-45c 3rd and 4th Advent event content (tier L, plan `docs/plans/CM2-45c.md`; code `2e2ee5c`)
-- `EventConfig.Events` gets Advent3 "Winter Fair" (2026-12-13 to 12-20 UTC, Fair Pack $5,000, 5 market ids x3) and Advent4 "Christmas Eve Market" (12-20 to 12-27, Christmas Eve Pack $8,500, 4 premium market ids x1), once per save, no Robux rows, no new decor ids; 6 en/de keys. `Event.Buy`, Protocol, schema and EventShopPanel unchanged (diff checked); Unix windows verified with `date -u`.
-- Tests: EventCalendar 3 assertions fixed + 1 test, CompanyEvents 2 tests fixed + 1 test, DecorShop `isDecorItem` now truthy for the 9 shop ids; steps 72 and 72b close on Dec 27, new 72c and 72d.
-- Check: `CHECK PASS stylua=ok selene=ok tests=1253/1253 rojo=ok` (reviewer rerun); ui_scan 0.
-- Studio (playtester): smoke + steps 72, 72b, 72c, 72d `steps=17 pass=17` (72c "Fair pack -$5000 +5x3 once ... closed on Dec 20"; 72d "Eve pack -$8500 +4x1 once ... closed on Dec 27").
-- Studio not run: the two panel screenshots BLOCKED (capture timeout); queued in "Studio-Test ausstehend".
-- Docs: GAME_DESIGN, DECISION_LOG R1-R5, backlog 45c ticked, queue and index updated.
-
-## 2026-12-03 CM2-DECO2d Hot chocolate machine and cocoa cup models (MODEL, plan `docs/plans/CM2-DECO2d.md`; commit `de50959`)
-- `Decor/CocoaMachine` (tier A, 1172 tris, 10 MeshParts, asset 111798077711898) and `Props/CocoaCup` (tier B, 168 tris, 2 MeshParts, asset 134086181476217); `Collider_Body` 3.6 x 6.6 x 2.6 at (0, 3.3, 1.6), mat outside it, attachments CupSpot (0,0,-1.5), Dispenser (0,3.2,0.1), Grip (0,0.3,0), Neon only `Glow`.
-- Reviewer: previews checked against the quality reference (front reads as a vending machine with a lit panel and a cup in the nook; cup reads as a cocoa cup); no code references the models yet; modeler self-review 7/7.
-- Check: `CHECK PASS stylua=ok selene=ok tests=1261/1261 rojo=ok` (the tree also holds the uncommitted CM2-PEDS code); `art.luau verify` 99 integrated, 0 pending, 0 failed.
-- Studio: deferred (batch); look check in COCOA1 step 96 (g), queued in "Studio-Test ausstehend".
-- Docs: MODEL_INTEGRATION "Cocoa machine art (CM2-DECO2d)", plan COCOA1 committed, backlog status line and index row (readings, ticked by COCOA1).
+Archived 2026-12-03 (entries CM2-NET4, CM2-45c, CM2-DECO2d): [archive/PROGRESS_2026-12-03_to_2026-12-03_NET4-45c-DECO2d.md](archive/PROGRESS_2026-12-03_to_2026-12-03_NET4-45c-DECO2d.md).
 
 ## 2026-12-03 CM2-PEDS Passers-by on the village sidewalks (tier M, plan `docs/plans/CM2-PEDS.md`; code `fb62ca2`)
 - 4 static template rigs built once by the server (`PassersbyTemplates`); each client clones and animates 6 walkers (3 at quality 1-3) on 9 fixed polylines (S1-S4, N1-N4, Square), speed 6, one Heartbeat, no pathfinding, no collisions, no remote, no economy effect; DECISION_LOG "CM2-PEDS rulings" records the deviation from "no server NPCs".
