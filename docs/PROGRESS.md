@@ -99,3 +99,8 @@ Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive
 - Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1396/1396 rojo=ok`; implementer ui_scan 0.
 - Studio: not run. Code reviewed 2026-12-03, Studio step 100 (sightseer visit, tip once, analytics) pending; not merged to main (owner pause), run after merge in the main checkout.
 - Own decisions of the implementer (all minor): `DecorAppeal` own placement check; private helpers; `sightCredit` rename; `resetForTest` clears `_sightseerCredit`; `decorStats` returns `NoActiveSave`; hook placement. Outside the plan: `run.luau` registration, `CustomerNpcService_Test` FSM count 16 to 18.
+
+## 2026-12-03 CM2-35c Studio run (playtester, reviewed by reviewer)
+- Studio: smoke + step `100 DECOR_SIGHTSEERS` 16/16 PASS (appeal 16 % after place and move, extra customers 2 %, sightseer 1.41 studs from the moved stand, tip +$7 once, no-tip visit counted with cash unchanged, sales/visits unchanged, counters kept after rejoin, cleanup OK); `analyticsdiff week` 31 checked, 0 diffs; no [ChristmasMarket2] errors.
+- Not taken: Decorations block screenshot (numeric checks only), queued in the RC10 checks.
+- CM2-35c ticked; backlog stub, queue entry and index row 3 updated (index 45 rows, consecutive).
