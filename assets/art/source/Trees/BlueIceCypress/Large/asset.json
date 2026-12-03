@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/BlueIceCypress/Large",
+	"displayName": "Blue Ice Cypress Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "112994000059747",
+		"sourceSha256": "032ffda67d064eff4b889e7f51079233ca140b5112b0fdd4f447b0b5bdcea196",
+		"uploadedAt": "2026-12-03T15:29:23Z"
+	}
+}

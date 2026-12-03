@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/BlueIceCypress/Small",
+	"displayName": "Blue Ice Cypress Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "80041672696361",
+		"sourceSha256": "87af89822cda8bbe75b69c2853857bfda03f5363815e16e420b242e0d79eed73",
+		"uploadedAt": "2026-12-03T15:28:52Z"
+	}
+}

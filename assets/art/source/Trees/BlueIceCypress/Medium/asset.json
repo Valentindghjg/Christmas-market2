@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/BlueIceCypress/Medium",
+	"displayName": "Blue Ice Cypress Medium",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1000,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "129901194126970",
+		"sourceSha256": "fb705c48f1d116d46418eaf83c48ca0ca6f1c7c20be162ca0bd828adb1410a8b",
+		"uploadedAt": "2026-12-03T15:29:06Z"
+	}
+}

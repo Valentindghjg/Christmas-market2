@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/GiantNobleFir/Small",
+	"displayName": "Giant Noble Fir Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 800,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "74040045722275",
+		"sourceSha256": "61e736572425d412da92069cb445d7a00d27f5b2346166ca9c8a630db718caa9",
+		"uploadedAt": "2026-12-03T15:30:26Z"
+	}
+}

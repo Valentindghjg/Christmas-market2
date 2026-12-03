@@ -261,6 +261,10 @@ return function(ctx: any)
 			call("setProgression", { hqLevel = 3 })
 			local atThree = actOk(S.userId, "Company.GetSummary", {})
 			check(#atThree.pricing.species == 12, "pricing at HQ 3 lists " .. #atThree.pricing.species)
+			-- (3c) CM2-G9d-c: HQ 4 lists 16 species.
+			call("setProgression", { hqLevel = 4 })
+			local atFour = actOk(S.userId, "Company.GetSummary", {})
+			check(#atFour.pricing.species == 16, "pricing at HQ 4 lists " .. #atFour.pricing.species)
 			call("setProgression", { hqLevel = 2 })
 
 			-- (4) the same order is placed at the server price and lands in a bay.

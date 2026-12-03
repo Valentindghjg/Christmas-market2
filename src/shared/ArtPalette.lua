@@ -90,6 +90,14 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	NeedleLushKoreanShade = { rgb = { 28, 80, 58 }, material = "SmoothPlastic" },
 	NeedleLushPinsapo = { rgb = { 74, 124, 116 }, material = "SmoothPlastic" },
 	NeedleLushPinsapoShade = { rgb = { 48, 90, 84 }, material = "SmoothPlastic" },
+	NeedleLushGolden = { rgb = { 176, 160, 66 }, material = "SmoothPlastic" },
+	NeedleLushGoldenShade = { rgb = { 108, 112, 48 }, material = "SmoothPlastic" },
+	NeedleLushIce = { rgb = { 138, 176, 206 }, material = "SmoothPlastic" },
+	NeedleLushIceShade = { rgb = { 92, 128, 160 }, material = "SmoothPlastic" },
+	NeedleLushAtlas = { rgb = { 112, 156, 160 }, material = "SmoothPlastic" },
+	NeedleLushAtlasShade = { rgb = { 74, 112, 118 }, material = "SmoothPlastic" },
+	NeedleLushGiantNoble = { rgb = { 64, 128, 118 }, material = "SmoothPlastic" },
+	NeedleLushGiantNobleShade = { rgb = { 40, 94, 86 }, material = "SmoothPlastic" },
 	ConeViolet = { rgb = { 96, 70, 140 }, material = "SmoothPlastic" },
 }
 

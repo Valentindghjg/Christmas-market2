@@ -105,6 +105,16 @@ return function(t)
 		expect.equal(summary.species[9].typicalMedium, 300)
 	end)
 
+	-- CM2-G9d-c: HQ 4 lists the sixteen species in supplier order.
+	t.test("summary at HQ 4", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.progression.hqLevel = 4
+		local summary = PricingService.summary(state)
+		expect.equal(#summary.species, 16)
+		expect.equal(summary.species[16].speciesId, "GiantNobleFir")
+		expect.equal(summary.species[16].typicalMedium, 580)
+	end)
+
 	-- The four reference cards (REFERENCE_GAME_LIVE_TEST §4.3) at 146/164/192/210.
 	t.test("summary reports server prices, margins and sentiment", function()
 		local state = BusinessState.new("personal:42", 42)

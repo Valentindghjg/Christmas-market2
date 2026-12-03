@@ -101,3 +101,17 @@ Species icons (D9 fallback), checkout stations (G9d-b), balance retune (CM2-28),
 ## Amendment 1 (2026-12-03, batch 1 review)
 - **Accepted:** `CONE_RADIUS = 0.9` (constant in `tree_common.py`, with its comment), not 0.6. Reason: at 0.6 the next tier covered the cones and only violet slivers showed (render round 2). This is a fixed plan value, not a ±0.1 tuning. Cones stay KoreanFir only; batch 2 has no `cones` users, so nothing else changes.
 - **Accepted:** batch 1 did not add `profile`, `lean`, `core_h`. Batch 2 adds them exactly as Part M2 item 2 says (defaults 1.0 / 0.0 / 1.0), so all 12 HQ 3 models stay unchanged. The cone `loc` gets the `lean` X offset like the other accents. After the change, re-export and re-render one HQ 3 species (Medium) and one Part M species: the geometry must be the same as before, or the modeler stops and reports.
+
+## Amendment 2 (2026-12-03, batch 2 review)
+Round 4 is allowed for batch 2 only (one more render round). Still failing after it: stop and report; do not tune further.
+- **Accepted as tunings:** GoldenSpruce as built; cypress snow 0.28 (+0.10, at the limit); cedar droop 0.30, inner 0.80.
+- **BlueIceCypress (FAIL 1):** `hf` 0.24, `profile` 3.0 (the scratch values; fixed plan values, not ±0.1 tunings). Comment: `# plan hf 0.42 / profile 2.6; G9d-c review (read as a bullet with a bare spire)`. Rest unchanged.
+- **WeepingBlueAtlasCedar (FAIL 2):** `lean` is used by the cedar only, so its formula may change; every other model must stay identical.
+  - `tree_common.py`: `x` becomes cubic and clamped. New constant `LEAN_STEP = 0.8  # a tier's lean-side rim never passes the tier below (CM2-G9d-c)`. In the tier loop: `x = lean * R * (i/(n-1)) ** 3`; for `i > 0`, `x = min(x, prev_x + LEAN_STEP * (prev_R - R_i))`. Update the `lean` key comment ("cubic, clamped by LEAN_STEP").
+  - New key `nod` (default 0.0, degrees): leader is tilted toward +X: `K.cone("Leader", ..., loc, rot=(0, nod, 0))` with `loc = (x_top + sin(a) * leader_h / 2, 0, tip - leader_h + cos(a) * leader_h / 2)`, `a = math.radians(nod)`. With `nod` 0 this equals today's `loc`.
+  - New key `snow_on` (default True): False skips the Snow loop for that species.
+  - Cedar values: `lean` 0.35, `nod` 35, `leader` 0.14 (plan 0.08; carries the arch), `snow_on` False (snow on hanging points always shards; the cedar reads by colour and silhouette). Comments in Part M's form.
+  - Self-review check for the cedar changes to: the leader visibly arches over toward +X; no tier rim steps out past the tier below on either side; no snow parts.
+- **GiantNobleFir (FAIL 3):** `r` 0.95 (Medium 2.375, Large 2.945, Small 1.805). Rule: new species must stay within class R. EasternWhitePine (1.05) stays as built (accepted under CM2-G9d, models not rebuilt); record it in the PROGRESS entry as a known deviation.
+- **Identity check (as Amendment 1):** after the `tree_common.py` change rebuild DouglasFir Medium and KoreanFir Medium; geometry and triangle counts must be the same as before, else stop and report.
+- **Docs:** add `nod` and `snow_on` to the MODEL_INTEGRATION key list in Part M2 item 6.

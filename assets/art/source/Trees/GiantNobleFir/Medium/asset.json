@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/GiantNobleFir/Medium",
+	"displayName": "Giant Noble Fir Medium",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1000,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "138230604712989",
+		"sourceSha256": "cc118014425da6e89d9c578320987e028c20055af6f721d44e12fc45f0e21833",
+		"uploadedAt": "2026-12-03T15:30:48Z"
+	}
+}

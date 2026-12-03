@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/GiantNobleFir/Large",
+	"displayName": "Giant Noble Fir Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "71016081975936",
+		"sourceSha256": "255c69e92c9301b855da55cea89f15a7a02045cd1f645503eb5e40669ade469c",
+		"uploadedAt": "2026-12-03T15:31:04Z"
+	}
+}

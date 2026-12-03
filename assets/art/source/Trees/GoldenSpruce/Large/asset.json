@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/GoldenSpruce/Large",
+	"displayName": "Golden Spruce Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1200,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "120865078917400",
+		"sourceSha256": "f134070f7763b796513d37959385521290ae236b0fdd71e2f17e1e553a2b80ca",
+		"uploadedAt": "2026-12-03T15:28:38Z"
+	}
+}
