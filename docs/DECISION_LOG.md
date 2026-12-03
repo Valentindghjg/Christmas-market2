@@ -306,3 +306,8 @@ Owner chat, OWNER DECIDED: in the HQ, next to the computer, a radio stands on a 
 - (R3) No pre-leave client hook exists: the "Come back tomorrow!" card opens from the Saves rail button and `GuiService.MenuOpened`.
 - (R4) The notification opt-in follows the save's first sale (`FirstSaleAt`), once per session; Roblox's own prompt rules respect declines; no persisted flag.
 - (R5) Sending notifications needs an owner-created notification string and an Open Cloud key (PC-32); this task ships only the opt-in prompt.
+## 2026-12-03 — planner: other players visible rulings (CM2-ONB7)
+- (R1) The lot sign (name, rating, likes) gains an "HQ level N" line; no other sign change.
+- (R2) The village list goes on the square as a fifth board `Board_Village` (x 270, z 0, faces the village tree), not on the HUD (phone HUD at its 20 % limit, CM2-UIHALF); it adds 1 model, 1500 triangles, 8 MeshParts to the map budget (map 587 / 275660 / 1860, world 683 / 290900 / 2028; caps unchanged).
+- (R3) Value = lifetime revenue, ties by company ID, names only from the filtered `WorldService.lotSignName`; only live companies with a plot; top 5 plus the viewer's "You" row, refreshed every 10 s (PROVISIONAL).
+- (R4) No save field, schema bump, remote or DataStore write; `Village` stays out of `Leaderboards.Keys`.

@@ -85,3 +85,11 @@ Due: many `feat`/`fix` commits since run 15 (`0d22dc2`) and `docs/CLAUDE_BACKLOG
 | `docs/PROGRESS.md` | 17,344 B | this entry added |
 | `CLAUDE.md` | 8,062 B | unchanged |
 Moved verbatim to `docs/archive/BACKLOG_DONE_2026-12-03_SLIM16.md` (findable by ID, `grep -rn <ID> docs/`): header lines "Für dich am PC" and "Next run" (shortened, the pick order stays in the index and "Launch order" item 1), launch item 0e order text, the CM2-NET1 acceptance list (a)-(h) (task done), and the original Studio-queue entries now grouped: SKINRETRY and desktop-batch paragraphs, PLACEICONS/ADVTILE/ADVART/NOLAYOUT detail, the phone-only entries (UIHALF, LMSTYLE-0/a/b/c, PCMENU P2, LMFIX L2, UICENTER U2, PLACEBAR), DECO2a/2b/2c/4a/4b/4c look checks. All open queue items, PC-24, 28, 12, 14, 1, 29, 20, 32 and the reserved PC-31, and the 64 `[ ] **` rows (= index rows) are intact. No dead files or code removed; follow-up tasks: none.
+
+## 2026-12-03 CM2-ONB7 Other players visible (tier M, plan `docs/plans/CM2-ONB7.md`; code `fd94b3d`)
+- Lot signs show "HQ level N" (updates on progression change); fifth board `Board_Village` on the square lists this server's top 5 lots by lifetime revenue plus "You", published every 10 s from `publishVillage` (no DataStore, no remote, no save field; `Village` outside `Leaderboards.Keys`).
+- Check: `CHECK PASS stylua=ok selene=ok tests=1176/1176 rojo=ok`; ui_scan 0.
+- Outside the plan (accepted): `MapLayout.COUNTS[BOARD]` 4 to 5 and the two MapLayout budget tests (map 587/275660/1860, world 683/290900/2028; caps unchanged).
+- Studio (playtester, desktop): smoke `SUMMARY mode=smoke steps=16 pass=16`; step 63 PASS; 63b PASS ("2 village rows; LbVillageValue 147394 = row value; sign levels shown"); desktop UI probe 0.
+- Studio not run: screenshots BLOCKED (capture timeout); phone 844x390 probe waits for PC-14; both queued in "Studio-Test ausstehend".
+- Docs: GAME_DESIGN, TECHNICAL_ARCHITECTURE, TEST_PLAN lines, DECISION_LOG R1-R4, backlog ticked, index row removed.
