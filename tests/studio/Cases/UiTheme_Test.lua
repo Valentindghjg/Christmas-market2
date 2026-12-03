@@ -3263,12 +3263,14 @@ return function(t)
 		expect.equal(L.cellH, 0)
 		-- opened wins over ready; door 24 is bit 23.
 		expect.equal(UiTheme.adventDoorState(1, 3, 1), "opened")
-		expect.equal(UiTheme.adventDoorState(2, 3, 1), "ready")
+		expect.equal(UiTheme.adventDoorState(2, 3, 1), "missed")
+		expect.equal(UiTheme.adventDoorState(3, 3, 1), "ready")
+		expect.equal(UiTheme.adventDoorState(1, 0, 0), "closed")
 		expect.equal(UiTheme.adventDoorState(4, 3, 1), "closed")
 		expect.equal(UiTheme.adventDoorState(24, 24, 0), "ready")
 		expect.equal(UiTheme.adventDoorState(24, 24, bit32.lshift(1, 23)), "opened")
 		expect.equal(UiTheme.adventDoorState(24, 23, 0), "closed")
-		for _, state in ipairs({ "closed", "ready", "opened", "special" }) do
+		for _, state in ipairs({ "closed", "ready", "opened", "missed", "special" }) do
 			expect.truthy(UiAssets.Pieces[UiTheme.AdventDoorArt[state]], state)
 		end
 		expect.truthy(UiAssets.Pieces[UiTheme.AdventBoard.piece])
@@ -3327,5 +3329,38 @@ return function(t)
 		expect.equal(UiTheme.decorShopColumns(100, true), 1)
 		expect.equal(UiTheme.decorShopColumns(1920, false), 3)
 		expect.equal(UiTheme.decorShopColumns(346, false), 2)
+	end)
+
+	-- CM2-ADVREVEAL
+	t.test("Advent reveal items (CM2-ADVREVEAL)", function()
+		local function kinds(items: any): string
+			local names = {}
+			for _, item in ipairs(items) do
+				table.insert(names, item.kind)
+			end
+			return table.concat(names, ",")
+		end
+		local cash = UiTheme.adventRevealItems({ cash = 500 })
+		expect.equal(#cash, 1)
+		expect.equal(cash[1].kind, "cash")
+		expect.equal(cash[1].amount, 500)
+		local special = UiTheme.adventRevealItems({
+			cash = 3000,
+			reputation = 250,
+			boostSeconds = 0,
+			decor = "AdventStarLantern",
+		})
+		expect.equal(kinds(special), "cash,reputation,decor")
+		expect.equal(special[3].id, "AdventStarLantern")
+		local decor = UiTheme.adventRevealItems({ decor = "AdventWreath" })
+		expect.equal(#decor, 1)
+		expect.equal(decor[1].kind, "decor")
+		expect.equal(UiTheme.adventRevealItems({ boostSeconds = 900 })[1].amount, 15)
+		expect.equal(UiTheme.adventRevealItems({ boostSeconds = 61 })[1].amount, 2)
+		expect.equal(#UiTheme.adventRevealItems({ cash = 0, reputation = 0, boostSeconds = 0 }), 0)
+		expect.equal(#UiTheme.adventRevealItems({ cash = 0 / 0, reputation = -5, decor = "" }), 0)
+		expect.equal(#UiTheme.adventRevealItems(nil), 0)
+		local config = UiTheme.AdventReveal
+		expect.truthy(config.popSeconds + config.rollSeconds + config.extrasSeconds + config.holdSeconds <= 5)
 	end)
 end

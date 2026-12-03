@@ -14,6 +14,7 @@ local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
+local AdventReveal = require(script.Parent:WaitForChild("AdventReveal") :: ModuleScript)
 
 local AdventPanel = {}
 
@@ -23,7 +24,11 @@ local MODAL_ID = "Advent"
 local BUTTON_HEIGHT = UiTheme.MinTouch
 local CLOSE_WIDTH = 120
 local DOOR_COUNT = GameConfig.Advent.LastDay
-local SPECIAL_DOORS = { [6] = true, [24] = true }
+-- CM2-ADVRULES: the Advent Sunday doors plus Christmas Eve, from config.
+local SPECIAL_DOORS: { [number]: boolean } = {}
+for _, door in ipairs(GameConfig.Advent.SpecialDoors) do
+	SPECIAL_DOORS[door] = true
+end
 
 local localized = UiKit.localized
 local localizedFormat = UiKit.localizedFormat
@@ -41,12 +46,15 @@ local DARK_TEXT = UiKit.Colors.DarkText
 local ART_FILL_RGB = { 250, 232, 192 }
 local ART_FILL = Color3.fromRGB(ART_FILL_RGB[1], ART_FILL_RGB[2], ART_FILL_RGB[3])
 local BOARD = UiTheme.AdventBoard
+local MISSED_TINT = Color3.fromRGB(BOARD.missedTint[1], BOARD.missedTint[2], BOARD.missedTint[3])
+local NO_TINT = UiKit.Colors.ArtTint -- white (255, 255, 255): the art untinted
 
 local ERROR_KEYS: { [string]: string } = {
 	CalendarClosed = "adventErrorClosed",
 	AlreadyClaimed = "rewardErrorClaimed",
 	RateLimited = "shopErrorBusy",
 	ClaimBusy = "shopErrorBusy",
+	DoorMissed = "adventErrorMissed", -- CM2-ADVRULES
 }
 
 local function numberAttribute(name: string): number
@@ -312,6 +320,8 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 				stateKey, color, active = "adventDoorOpened", SAND, false
 			elseif state == "ready" then
 				stateKey, color, active = "adventDoorOpen", PRIMARY, not inFlight
+			elseif state == "missed" then
+				stateKey, color, active = "adventDoorMissed", ROW, false -- CM2-ADVRULES
 			else
 				stateKey, color, active = "adventDoorLocked", ROW, false
 			end
@@ -330,6 +340,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 					stroke.Enabled = false
 				end
 				art.Image = content
+				art.ImageColor3 = if state == "missed" then MISSED_TINT else NO_TINT
 				art.Visible = true
 				plate.Visible = true
 				if badge then
@@ -410,6 +421,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		if response.ok and type(response.data) == "table" then
 			status.Text = successText(door, response.data)
 			UiKit.setStatusError(status, false)
+			AdventReveal.show(response.data) -- CM2-ADVREVEAL
 		else
 			status.Text = errorText(response.errorCode, door)
 			UiKit.setStatusError(status, true)

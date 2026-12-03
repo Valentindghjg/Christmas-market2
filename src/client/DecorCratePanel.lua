@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -165,6 +166,26 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 			local picture = textLabel(cell, "Picture", "", UiTheme.TextSize.Small)
 			picture.Size = UDim2.fromScale(1, share)
 			UiKit.setIcon(picture, "decor", "top")
+		end
+
+		-- CM2-ADVRULES: the calendar-only Advent decor carries a "Limited" pill on its picture.
+		if AdventCalendar.isLimitedDecor(id) then
+			local picture = cell:FindFirstChild("Picture") :: GuiObject
+			local tag = textLabel(cell, "LimitedTag", localized("decorLimited"), UiTheme.TextSize.Small)
+			tag.BackgroundTransparency = 0
+			tag.BackgroundColor3 = UiKit.Colors.Red
+			tag.TextColor3 = UiKit.Colors.Cream
+			tag.Position = UDim2.fromOffset(4, 4)
+			tag.Size = UDim2.fromOffset(0, 20)
+			tag.AutomaticSize = Enum.AutomaticSize.X
+			tag.ZIndex = picture.ZIndex + 1
+			local tagCorner = Instance.new("UICorner")
+			tagCorner.CornerRadius = UDim.new(0, 6)
+			tagCorner.Parent = tag
+			local tagPadding = Instance.new("UIPadding")
+			tagPadding.PaddingLeft = UDim.new(0, 6)
+			tagPadding.PaddingRight = UDim.new(0, 6)
+			tagPadding.Parent = tag
 		end
 
 		local body = Instance.new("Frame")

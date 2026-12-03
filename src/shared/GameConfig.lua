@@ -121,7 +121,8 @@ GameConfig.DailyRewards = {
 	RefreshSeconds = 30, -- PROVISIONAL attribute refresh
 }
 -- Advent calendar per player (CM2-A1, docs/plans/CM2-A1.md, shared/AdventCalendar.lua): one
--- door per UTC day Dec 1-24, missed doors until Dec 24, each paid once into the active save.
+-- door per UTC day Dec 1-24, only today's door; a missed door lapses (owner 2026-12-03); each
+-- door paid once into the active save.
 GameConfig.Advent = {
 	Month = 12,
 	LastDay = 24, -- OWNER DECIDED (PRODUCT_SPEC): Dec 1-24, server UTC date
@@ -136,7 +137,9 @@ GameConfig.Advent = {
 		"AdventGingerbreadHut",
 		"AdventReindeerSleigh",
 	},
-	Doors = { -- PROVISIONAL; specials Dec 6, Dec 24
+	SundayDoors = { 6, 13, 20 }, -- OWNER DECIDED 2026-12-03: Advent Sundays 2026 inside Dec 1-24 (1st Advent Nov 29 is before door 1)
+	SpecialDoors = { 6, 13, 20, 24 }, -- the Sunday doors plus Christmas Eve; badge on the board
+	Doors = { -- PROVISIONAL; specials Dec 6, 13, 20 (Advent Sundays) and Dec 24
 		{ cash = 500 },
 		{ reputation = 100 },
 		{ cash = 750 },
@@ -149,15 +152,15 @@ GameConfig.Advent = {
 		{ boostSeconds = 1200 },
 		{ decor = "AdventCandyLamp" },
 		{ cash = 1500 },
-		{ reputation = 300 },
+		{ cash = 4000, reputation = 350, decor = "AdventSnowman" },
 		{ cash = 1750 },
 		{ boostSeconds = 1800 },
-		{ decor = "AdventSnowman" },
+		{ reputation = 300 },
 		{ cash = 2000 },
 		{ reputation = 400 },
 		{ cash = 2500 },
+		{ cash = 5000, reputation = 450, decor = "AdventGingerbreadHut" },
 		{ boostSeconds = 2400 },
-		{ decor = "AdventGingerbreadHut" },
 		{ cash = 3000 },
 		{ reputation = 500 },
 		{ cash = 10000, reputation = 1000, decor = "AdventReindeerSleigh" },
