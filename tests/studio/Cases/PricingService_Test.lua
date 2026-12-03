@@ -134,4 +134,15 @@ return function(t)
 		expect.equal(summary.species[1].minPrice, 70)
 		expect.equal(summary.species[1].maxPrice, 350)
 	end)
+
+	-- CM2-G9d D4: the pricing summary lists only the species unlocked at the HQ level.
+	t.test("summary lists unlocked species", function()
+		local state = BusinessState.new("personal:42", 42)
+		expect.equal(#PricingService.summary(state).species, 4)
+		state.progression.hqLevel = 2
+		local summary = PricingService.summary(state)
+		expect.equal(#summary.species, 8)
+		expect.equal(summary.species[5].speciesId, "BalsamFir")
+		expect.equal(summary.species[5].typicalMedium, 225)
+	end)
 end

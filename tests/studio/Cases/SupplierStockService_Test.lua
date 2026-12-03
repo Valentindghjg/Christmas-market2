@@ -174,13 +174,14 @@ return function(t)
 		for _ in pairs(wholesale) do
 			count += 1
 		end
-		expect.equal(count, 12)
+		expect.equal(count, 24)
 		expect.equal(wholesale["DouglasFir:Medium"], 28)
+		expect.equal(wholesale["BalsamFir:Medium"], 45)
 		expect.equal(wholesale["FrasierFir:Large"], 46)
 		expect.equal(wholesale["BlueSpruce:Large"], 61)
 	end)
 
-	t.test("an existing save gains Douglas Fir supplier stock at the next refresh", function()
+	t.test("an existing save gains Douglas Fir supplier stock at load (CM2-G9d backfill)", function()
 		local state = BusinessState.new("personal:42", 42)
 		state.cash = 1000
 		state.bays[1] = { speciesId = "FrasierFir", counts = { Medium = 3 } }
@@ -190,6 +191,7 @@ return function(t)
 			state.supplier.stock["DouglasFir:" .. sizeId] = nil
 		end
 		state.supplier.refreshAt = 1000
+		state.supplier.stock["FrasierFir:Small"] = 0
 		local migrated, err = BusinessState.migrate(state, "personal:42", 42)
 		expect.equal(err, nil)
 		expect.truthy(migrated)
@@ -198,12 +200,11 @@ return function(t)
 		expect.equal(migrated.bays[1].counts.Medium, 3)
 		expect.equal(migrated.mediumPrices.FrasierFir, 90)
 		expect.equal(migrated.mediumPrices.DouglasFir, GameConfig.typicalMediumFor("DouglasFir"))
-		local early, reason = BusinessState.placeOrder(migrated, "douglas_early", "DouglasFir", "Small", 1, 100)
-		expect.falsy(early)
-		expect.equal(reason, "SupplierOutOfStock")
-		expect.equal(migrated.cash, 1000)
-		expect.truthy(Supplier.refreshIfDue(migrated, 1000, constant(0.5)))
-		local ok, order = BusinessState.placeOrder(migrated, "douglas_after", "DouglasFir", "Small", 1, 1000)
+		for _, sizeId in ipairs(GameConfig.SizeIds) do
+			expect.equal(migrated.supplier.stock["DouglasFir:" .. sizeId], GameConfig.Supplier.BaseStock[sizeId])
+		end
+		expect.equal(migrated.supplier.stock["FrasierFir:Small"], 0)
+		local ok, order = BusinessState.placeOrder(migrated, "douglas_after", "DouglasFir", "Small", 1, 100)
 		expect.truthy(ok)
 		expect.equal(order.cost, 21)
 		expect.equal(migrated.cash, 979)
@@ -290,5 +291,25 @@ return function(t)
 		expect.falsy(more)
 		expect.equal(reason, "NotEnoughTrees")
 		expect.equal(state.cash, cash + 32)
+	end)
+
+	-- CM2-G9d D5: the recommendation never proposes a species locked at the HQ level.
+	t.test("recommend skips locked species", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 100000
+		for key in pairs(state.supplier.stock) do
+			state.supplier.stock[key] = 0
+		end
+		state.supplier.stock["BalsamFir:Small"] = 5
+		state.supplier.stock["BalsamFir:Medium"] = 5
+		local locked = Supplier.recommend(state)
+		expect.equal(#locked.lines, 0)
+		expect.equal(locked.reason, "OutOfStock")
+		state.progression.hqLevel = 2
+		local unlocked = Supplier.recommend(state)
+		expect.truthy(#unlocked.lines > 0)
+		for _, line in ipairs(unlocked.lines) do
+			expect.equal(line.speciesId, "BalsamFir")
+		end
 	end)
 end

@@ -74,4 +74,19 @@ return function(t)
 			expect.truthy(profile.budget <= math.ceil(typical * 1.55))
 		end
 	end)
+
+	-- CM2-G9d D6: HQ 2 appends its species to the cycle; HQ 1 profiles stay unchanged.
+	t.test("HQ 2 widens the cycle", function()
+		for n = 1, 12 do
+			local plain = CustomerProfile.create(n)
+			local hqOne = CustomerProfile.create(n, 1)
+			expect.equal(plain.preferredSpeciesId, hqOne.preferredSpeciesId)
+			expect.equal(plain.preferredSizeId, hqOne.preferredSizeId)
+			expect.equal(plain.budget, hqOne.budget)
+			expect.equal(plain.budgetPercent, hqOne.budgetPercent)
+			expect.equal(plain.patienceSeconds, hqOne.patienceSeconds)
+		end
+		expect.equal(CustomerProfile.create(5, 2).preferredSpeciesId, "BalsamFir")
+		expect.equal(CustomerProfile.create(8, 2).preferredSpeciesId, "ConcolorFir")
+	end)
 end

@@ -1,5 +1,6 @@
 --!strict
--- Playtest step 70 (full mode): the supplier cart (CM2-SUP, docs/plans/CM2-SUP.md). Installed by
+-- Playtest steps 70 and 99 (full mode): the supplier cart (CM2-SUP, docs/plans/CM2-SUP.md) and
+-- the HQ 2 species (CM2-G9d, step details above step 99). Installed by
 -- RunPlaytest.execute after Steps/Quests. Drives the shadow company S through act/actOk; every
 -- cost comes from GameConfig.wholesaleFor, never from a client figure.
 -- Step details:
@@ -179,5 +180,132 @@ return function(ctx: any)
 			douglasBay,
 			fraserBay
 		)
+	end)
+
+	-- CM2-G9d: `99 HQ_SPECIES` (needs 03, full mode, shadow S; docs/plans/CM2-G9d.md): (1) save S's
+	-- hqLevel and cash, pause customers, empty the bays, set hqLevel 1 and cash 2000, restock the
+	-- supplier. (2) `Supplier.PlaceOrder` BalsamFir Medium x2 is `SpeciesLocked`, cash stays 2000 and
+	-- `GetSummary.pricing.species` has 4 entries. (3) at hqLevel 2 the summary shows HQ level 2, 8
+	-- pricing entries and recommended lines of unlocked species only. (4) the same order costs 90
+	-- (cash 1910) and after DELIVERY_WAIT a bay holds BalsamFir Medium 2. (5) one BalsamFir placed
+	-- from the bay is an art display tree (`Trees/BalsamFir/Medium`) whose label names "Balsam Fir".
+	-- (6) cleanup always runs (empty bays, sell back the placed tree, restore hqLevel and cash,
+	-- resume customers); a failure is rethrown after it.
+	local BALSAM_LINES = { { speciesId = "BalsamFir", sizeId = "Medium", quantity = 2 } }
+
+	local function balsamLines(): { any }
+		local lines = {}
+		for _, line in BALSAM_LINES do
+			table.insert(lines, table.clone(line))
+		end
+		return lines
+	end
+
+	local function placedBalsam(userId: number): number
+		local count = 0
+		for _, placement in snap(userId).placements do
+			if placement.speciesId == "BalsamFir" and placement.sizeId == "Medium" then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	local function balsamDisplayModel(): Model?
+		local plot = ctx.plotFolder(S.plotId)
+		local display = plot and plot:FindFirstChild("DisplayedTrees")
+		if display == nil then
+			return nil
+		end
+		for _, child in display:GetChildren() do
+			if child:IsA("Model") and child:GetAttribute("SpeciesId") == "BalsamFir" then
+				return child
+			end
+		end
+		return nil
+	end
+
+	addStep("99", "HQ_SPECIES", { "03" }, function()
+		local summary = actOk(S.userId, "Company.GetSummary", {})
+		local savedHq = summary.progression.hq.level
+		local savedCash = snap(S.userId).cash
+		call("pauseCustomers", true)
+
+		local ok, result = pcall(function()
+			-- (1) a clean HQ 1 company with 2000 cash and fresh supplier stock.
+			emptyBays(S.userId)
+			call("setProgression", { hqLevel = 1, cash = 2000 })
+			call("supplierRestock", S.userId)
+
+			-- (2) the HQ 2 species is refused at HQ 1 and hidden from the pricing table.
+			local locked = act(S.userId, "Supplier.PlaceOrder", { lines = balsamLines() })
+			check(codeOf(locked) == "SpeciesLocked", "BalsamFir at HQ 1: " .. codeOf(locked))
+			check(snap(S.userId).cash == 2000, "cash moved on a refused order")
+			local atOne = actOk(S.userId, "Company.GetSummary", {})
+			check(#atOne.pricing.species == 4, "pricing at HQ 1 lists " .. #atOne.pricing.species)
+
+			-- (3) HQ 2 unlocks the four species.
+			call("setProgression", { hqLevel = 2 })
+			local atTwo = actOk(S.userId, "Company.GetSummary", {})
+			check(atTwo.progression.hq.level == 2, "summary HQ level " .. tostring(atTwo.progression.hq.level))
+			check(#atTwo.pricing.species == 8, "pricing at HQ 2 lists " .. #atTwo.pricing.species)
+			for _, line in atTwo.supplier.recommended.lines do
+				check(GameConfig.speciesUnlocked(line.speciesId, 2), "recommended locked " .. tostring(line.speciesId))
+			end
+
+			-- (4) the same order is placed at the server price and lands in a bay.
+			local placed = act(S.userId, "Supplier.PlaceOrder", { lines = balsamLines() })
+			check(type(placed) == "table" and placed.ok == true, "BalsamFir at HQ 2: " .. codeOf(placed))
+			check(placed.data.cost == 90, "BalsamFir Medium x2 cost " .. tostring(placed.data.cost))
+			check(snap(S.userId).cash == 1910, "cash " .. snap(S.userId).cash .. " after the order, expected 1910")
+			advance(DELIVERY_WAIT)
+			check(noPending(S.userId), "BalsamFir order still pending after 8 s")
+			local bayIndex = placed.data.bays[1]
+			local bay = bayCounts(snap(S.userId), bayIndex)
+			check(
+				bay ~= nil and bay.speciesId == "BalsamFir" and bay.counts.Medium == 2,
+				"bay " .. tostring(bayIndex) .. " does not hold BalsamFir Medium 2"
+			)
+
+			-- (5) one BalsamFir on the lot is an art display tree named "Balsam Fir".
+			placeOne(S.userId, bayIndex)
+			check(placedBalsam(S.userId) == 1, "no BalsamFir placement after placing")
+			local model: Model? = nil
+			poll(function()
+				model = balsamDisplayModel()
+				return model ~= nil
+			end, 8)
+			check(model ~= nil, "no BalsamFir display model on the plot")
+			local tree = model :: Model
+			check(tree:GetAttribute("TreeArtMode") == "Art", "BalsamFir display tree is not art")
+			check(
+				tree:GetAttribute("TreeArtPath") == "Trees/BalsamFir/Medium",
+				"BalsamFir display tree has path " .. tostring(tree:GetAttribute("TreeArtPath"))
+			)
+			local adornee = tree.PrimaryPart
+			local gui = adornee and adornee:FindFirstChild("Label")
+			local text = gui and gui:FindFirstChild("Text")
+			check(
+				text ~= nil and text:IsA("TextLabel") and string.find(text.Text, "Balsam Fir", 1, true) ~= nil,
+				"BalsamFir label does not name Balsam Fir"
+			)
+			return "BalsamFir refused at HQ 1 (4 pricing entries), ordered at HQ 2 for $90 (8 entries), landed M2, placed as art"
+		end)
+
+		-- (6) cleanup always runs, then a failure is rethrown.
+		local cleaned, cleanupError = pcall(function()
+			emptyBays(S.userId)
+			local onLot = placedBalsam(S.userId)
+			if onLot > 0 then
+				sellBack(S.userId, "BalsamFir", "Medium", onLot)
+			end
+			call("setProgression", { hqLevel = savedHq, cash = savedCash })
+		end)
+		call("pauseCustomers", false)
+		if not ok then
+			error(result, 0)
+		end
+		check(cleaned, "HQ_SPECIES cleanup failed: " .. tostring(cleanupError))
+		return result
 	end)
 end

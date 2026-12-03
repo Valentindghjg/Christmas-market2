@@ -475,8 +475,18 @@ GameConfig.Pricing = {
 }
 
 -- OBSERVED supplier row order, which is also the unlock order of the starter species
--- (docs/REFERENCE_GAME_LIVE_TEST.md §4.1). Every key of GameConfig.Trees appears here once.
-GameConfig.SpeciesOrder = { "DouglasFir", "FrasierFir", "NobleFir", "BlueSpruce" }
+-- (docs/REFERENCE_GAME_LIVE_TEST.md §4.1): starters, then the HQ 2 species.
+-- Every key of GameConfig.Trees appears here once.
+GameConfig.SpeciesOrder = {
+	"DouglasFir",
+	"FrasierFir",
+	"NobleFir",
+	"BlueSpruce",
+	"BalsamFir",
+	"NorwaySpruce",
+	"EasternWhitePine",
+	"ConcolorFir",
+}
 
 GameConfig.Trees = {
 	-- Wholesale per species and size and the rarity are OBSERVED (docs/REFERENCE_GAME_LIVE_TEST.md §4.1).
@@ -485,28 +495,64 @@ GameConfig.Trees = {
 	DouglasFir = {
 		displayName = "Douglas Fir",
 		rarity = "Common",
+		requiredHqLevel = 1,
 		evidence = GameConfig.Evidence.Observed,
 		wholesale = { Small = 21, Medium = 28, Large = 41 },
 	},
 	FrasierFir = {
 		displayName = "Fraser Fir",
 		rarity = "Uncommon",
+		requiredHqLevel = 1,
 		evidence = GameConfig.Evidence.Observed,
 		wholesale = { Small = 24, Medium = 32, Large = 46 },
 	},
 	NobleFir = {
 		displayName = "Noble Fir",
 		rarity = "Rare",
+		requiredHqLevel = 1,
 		evidence = GameConfig.Evidence.Observed,
 		wholesale = { Small = 28, Medium = 37, Large = 54 },
 	},
 	BlueSpruce = {
 		displayName = "Blue Spruce",
 		rarity = "Uncommon",
+		requiredHqLevel = 1,
 		evidence = GameConfig.Evidence.Observed,
 		wholesale = { Small = 32, Medium = 42, Large = 61 },
 	},
+	-- CM2-G9d: names and order OBSERVED (REFERENCE_GAME_LIVE_TEST §4.1 HQ 2); wholesale PROVISIONAL
+	BalsamFir = {
+		displayName = "Balsam Fir",
+		rarity = "Common",
+		requiredHqLevel = 2,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 34, Medium = 45, Large = 66 },
+	},
+	NorwaySpruce = {
+		displayName = "Norway Spruce",
+		rarity = "Uncommon",
+		requiredHqLevel = 2,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 36, Medium = 48, Large = 70 },
+	},
+	EasternWhitePine = {
+		displayName = "Eastern White Pine",
+		rarity = "Uncommon",
+		requiredHqLevel = 2,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 38, Medium = 51, Large = 74 },
+	},
+	ConcolorFir = {
+		displayName = "Concolor Fir",
+		rarity = "Rare",
+		requiredHqLevel = 2,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 42, Medium = 56, Large = 81 },
+	},
 }
+
+-- CM2-G9d D10: placement bar title, fits the 264 px plaque
+GameConfig.SpeciesShortNames = { EasternWhitePine = "White Pine" }
 
 function GameConfig.isValidSize(size: unknown): boolean
 	return type(size) == "string" and validSizes[size] == true
@@ -533,6 +579,54 @@ function GameConfig.wholesaleFor(species: unknown, size: unknown): number?
 	end
 	local tree = GameConfig.Trees[species]
 	return tree and tree.wholesale[size] or nil
+end
+
+-- CM2-G9d: species gate by HQ level (a missing requiredHqLevel counts as 1).
+function GameConfig.speciesUnlocked(speciesId: unknown, hqLevel: number): boolean
+	if type(speciesId) ~= "string" then
+		return false
+	end
+	local tree = GameConfig.Trees[speciesId]
+	if not tree then
+		return false
+	end
+	return (tree.requiredHqLevel or 1) <= hqLevel
+end
+
+-- SpeciesOrder filtered to the species unlocked at hqLevel.
+function GameConfig.unlockedSpecies(hqLevel: number): { string }
+	local list = {}
+	for _, speciesId in GameConfig.SpeciesOrder do
+		if GameConfig.speciesUnlocked(speciesId, hqLevel) then
+			table.insert(list, speciesId)
+		end
+	end
+	return list
+end
+
+-- SpeciesOrder filtered to the species that unlock exactly at hqLevel.
+function GameConfig.speciesAtHqLevel(hqLevel: number): { string }
+	local list = {}
+	for _, speciesId in GameConfig.SpeciesOrder do
+		local tree = GameConfig.Trees[speciesId]
+		if tree and (tree.requiredHqLevel or 1) == hqLevel then
+			table.insert(list, speciesId)
+		end
+	end
+	return list
+end
+
+-- D10: the short name if one is set, else the display name, else "".
+function GameConfig.speciesShortName(speciesId: unknown): string
+	if type(speciesId) ~= "string" then
+		return ""
+	end
+	local short = GameConfig.SpeciesShortNames[speciesId]
+	if short ~= nil then
+		return short
+	end
+	local tree = GameConfig.Trees[speciesId]
+	return if tree then tree.displayName else ""
 end
 
 -- CM2-G9c: the Lot Manager's computer job (docs/plans/CM2-G9c.md); all PROVISIONAL.

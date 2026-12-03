@@ -80,7 +80,7 @@ return function(t)
 				end
 			end
 		end
-		expect.equal(checked, 5 * 12)
+		expect.equal(checked, 5 * 24)
 	end)
 
 	t.test("falls back to the primitive for every role without art", function()

@@ -1051,4 +1051,56 @@ return function(t)
 		expect.equal(loaded.salesStats.treesBought, 3)
 		expect.equal(loaded.salesStats.supplierSpent, first.data.cost)
 	end)
+
+	-- CM2-G9d D5: a species locked at the HQ level is refused before anything changes.
+	t.test("locked species refused", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 1000
+		local balsamStock = state.supplier.stock["BalsamFir:Medium"]
+		local douglasStock = state.supplier.stock["DouglasFir:Medium"]
+		local revision = state.revision
+		local balsam = { speciesId = "BalsamFir", sizeId = "Medium", quantity = 1 }
+		local ok, code = BusinessState.placeCart(state, "locked_0001", { balsam }, 100)
+		expect.falsy(ok)
+		expect.equal(code, "SpeciesLocked")
+		local mixed = { { speciesId = "DouglasFir", sizeId = "Medium", quantity = 1 }, balsam }
+		local mixedOk, mixedCode = BusinessState.placeCart(state, "locked_0002", mixed, 100)
+		expect.falsy(mixedOk)
+		expect.equal(mixedCode, "SpeciesLocked")
+		expect.equal(state.cash, 1000)
+		expect.equal(state.supplier.stock["BalsamFir:Medium"], balsamStock)
+		expect.equal(state.supplier.stock["DouglasFir:Medium"], douglasStock)
+		expect.equal(next(state.pendingOrders), nil)
+		expect.equal(state.revision, revision)
+	end)
+
+	t.test("HQ 2 species orderable", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 1000
+		state.progression.hqLevel = 2
+		local stock = state.supplier.stock["BalsamFir:Medium"]
+		local lines = { { speciesId = "BalsamFir", sizeId = "Medium", quantity = 1 } }
+		local ok = BusinessState.placeCart(state, "hq2_0001", lines, 100)
+		expect.truthy(ok)
+		expect.equal(state.cash, 1000 - 45)
+		expect.equal(state.supplier.stock["BalsamFir:Medium"], stock - 1)
+	end)
+
+	-- CM2-G9d D8: no schema bump; prices and supplier stock of new species are backfilled on load.
+	t.test("load backfills new species", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.mediumPrices.BalsamFir = nil
+		for _, sizeId in ipairs(GameConfig.SizeIds) do
+			state.supplier.stock["BalsamFir:" .. sizeId] = nil
+		end
+		local migrated, err = BusinessState.migrate(state, "personal:42", 42)
+		expect.equal(err, nil)
+		expect.truthy(migrated)
+		expect.equal(migrated.mediumPrices.BalsamFir, 225)
+		for _, sizeId in ipairs(GameConfig.SizeIds) do
+			expect.equal(migrated.supplier.stock["BalsamFir:" .. sizeId], GameConfig.Supplier.BaseStock[sizeId])
+		end
+		expect.equal(migrated.schemaVersion, 29)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
 end

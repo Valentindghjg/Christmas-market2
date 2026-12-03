@@ -64,7 +64,7 @@ return function(t)
 
 	t.test("full assortment stays at 25-35 % (CM2-SALE2, no runaway)", function()
 		local trees = {}
-		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+		for _, speciesId in ipairs(GameConfig.unlockedSpecies(1)) do
 			for _, sizeId in ipairs({ "Small", "Medium", "Large" }) do
 				table.insert(trees, { speciesId, sizeId })
 			end

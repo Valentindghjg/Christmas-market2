@@ -656,9 +656,10 @@ return function(t)
 	t.test("placement bar title fits its plaque (CM2-PLACEBAR)", function()
 		local GameConfig = require(Shared:WaitForChild("GameConfig"))
 		local longest = ""
-		for _, tree in pairs(GameConfig.Trees) do
-			if #tree.displayName > #longest then
-				longest = tree.displayName
+		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+			local name = GameConfig.speciesShortName(speciesId)
+			if #name > #longest then
+				longest = name
 			end
 		end
 		local text = "Placing " .. longest
@@ -2107,7 +2108,7 @@ return function(t)
 	t.test("batch 2 icon maps", function()
 		local GameConfig = require(Shared:WaitForChild("GameConfig"))
 		local count = 0
-		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+		for _, speciesId in ipairs(GameConfig.unlockedSpecies(1)) do
 			local icon = UiTheme.SpeciesIcons[speciesId]
 			expect.truthy(icon, speciesId)
 			expect.truthy(UiTheme.ArtIcons[icon], speciesId)

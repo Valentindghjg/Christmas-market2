@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Progression = require(Shared:WaitForChild("Progression")) -- CM2-G9d
 
 local PricingService = {}
 
@@ -95,9 +96,10 @@ function PricingService.marginPercent(price: number, wholesale: number): number
 end
 
 -- Presentation-safe pricing table for Company.GetSummary (CM2-G7). Reads the state only.
+-- Lists only the species unlocked at the company's HQ level (CM2-G9d).
 function PricingService.summary(state)
 	local species = {}
-	for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+	for _, speciesId in ipairs(GameConfig.unlockedSpecies(Progression.hqLevel(state))) do
 		local mediumPrice = state.mediumPrices[speciesId]
 		local typicalMedium = GameConfig.typicalMediumFor(speciesId) :: number
 		local wholesaleMedium = GameConfig.wholesaleFor(speciesId, "Medium") :: number

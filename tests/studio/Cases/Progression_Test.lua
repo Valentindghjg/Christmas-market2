@@ -446,4 +446,26 @@ return function(t)
 		expect.falsy(ok)
 		expect.equal(code, "AlreadyOwned")
 	end)
+
+	-- CM2-G9d D7: the NewSpecies unlock is active once the config holds the level's species.
+	t.test("NewSpecies active by config", function()
+		local function newSpecies(target: number)
+			for _, unlock in ipairs(Progression.unlocks("HQ", target)) do
+				if unlock.id == "NewSpecies" then
+					return unlock
+				end
+			end
+			return nil
+		end
+		local two = newSpecies(2) :: any
+		expect.truthy(two)
+		expect.equal(two.value, 4)
+		expect.equal(two.active, true)
+		local three = newSpecies(3) :: any
+		expect.truthy(three)
+		expect.equal(three.active, false)
+		local four = newSpecies(4) :: any
+		expect.truthy(four)
+		expect.equal(four.active, false)
+	end)
 end

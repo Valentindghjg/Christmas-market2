@@ -371,4 +371,23 @@ return function(t)
 		expect.equal(LotStatsView.analytics(analyticsSummary(), de).title, "Tag 3")
 		expect.equal(LotStatsView.catalog(catalogSummary(), de).cells[1].note, "5 auf Lager")
 	end)
+
+	-- CM2-G9d D4: the catalog shows only the species unlocked at the summary's HQ level.
+	t.test("catalog hides locked species", function()
+		local state = BusinessState.new("personal:42", 42)
+		local one = LotStatsView.catalog({
+			pricing = PricingService.summary(state),
+			stock = {},
+			progression = { hq = { level = 1 } },
+		}, en)
+		expect.equal(#one.cells, 4)
+		state.progression.hqLevel = 2
+		local two = LotStatsView.catalog({
+			pricing = PricingService.summary(state),
+			stock = {},
+			progression = { hq = { level = 2 } },
+		}, en)
+		expect.equal(#two.cells, 8)
+		expect.equal(two.cells[5].id, "BalsamFir")
+	end)
 end

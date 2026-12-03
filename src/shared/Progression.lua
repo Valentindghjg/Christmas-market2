@@ -214,7 +214,8 @@ function Progression.check(state, kind: string, target: unknown): (boolean, stri
 end
 
 -- What buying `target` of `kind` unlocks (derived, never stored). Inactive entries show
--- "coming soon" (new species and more counters come with CM2-G9d, the workshop's content later).
+-- "coming soon": new species are active once GameConfig.Trees holds them for that HQ level
+-- (CM2-G9d); more counters still come with CM2-G9d-b, the workshop's content later.
 function Progression.unlocks(kind: string, target: number): { Unlock }
 	if kind == "LotExpansion" then
 		return {
@@ -241,7 +242,11 @@ function Progression.unlocks(kind: string, target: number): { Unlock }
 	local previous = Config.HQ.tiers[target - 1]
 	local list: { Unlock } = {}
 	if tier.newSpecies > 0 then
-		table.insert(list, { id = "NewSpecies", value = tier.newSpecies, active = false })
+		table.insert(list, {
+			id = "NewSpecies",
+			value = tier.newSpecies,
+			active = #GameConfig.speciesAtHqLevel(target) >= tier.newSpecies,
+		})
 	end
 	if previous == nil or tier.checkoutStations > previous.checkoutStations then
 		table.insert(list, { id = "CheckoutStations", value = tier.checkoutStations, active = false })
