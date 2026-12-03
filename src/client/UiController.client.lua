@@ -260,6 +260,20 @@ local function canPop(): boolean
 		and not (toastLabel ~= nil and toastLabel.Visible)
 end
 
+local slideTween: Tween? = nil
+
+local function finishSlide(token: number, want: boolean, box: UiTheme.Box)
+	if token ~= slideToken then
+		return
+	end
+	if slideTween ~= nil then
+		slideTween:Cancel()
+		slideTween = nil
+	end
+	goalSlot.Position = UDim2.fromOffset(box.x, box.y)
+	goalSlot.Visible = want
+end
+
 local function setGoalShown(want: boolean, slide: boolean)
 	if want == goalShown then
 		return
@@ -267,6 +281,10 @@ local function setGoalShown(want: boolean, slide: boolean)
 	goalShown = want
 	slideToken += 1
 	local token = slideToken
+	if slideTween ~= nil then
+		slideTween:Cancel()
+		slideTween = nil
+	end
 	local box = goalBox
 	if box == nil then
 		goalSlot.Visible = want
@@ -276,24 +294,23 @@ local function setGoalShown(want: boolean, slide: boolean)
 	if want then
 		goalSlot.Position = UDim2.fromOffset(box.x, box.y - motion.toastSlide)
 		goalSlot.Visible = true
-		TweenService:Create(
+		local tween = TweenService:Create(
 			goalSlot,
 			TweenInfo.new(motion.toastTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ Position = UDim2.fromOffset(box.x, box.y) }
-		):Play()
+		)
+		slideTween = tween
+		tween:Play()
+		task.delay(motion.toastTime, finishSlide, token, true, box)
 	elseif slide then
 		local tween = TweenService:Create(
 			goalSlot,
 			TweenInfo.new(motion.toastTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 			{ Position = UDim2.fromOffset(box.x, box.y - motion.toastSlide) }
 		)
-		tween.Completed:Connect(function()
-			if token == slideToken then
-				goalSlot.Visible = false
-				goalSlot.Position = UDim2.fromOffset(box.x, box.y)
-			end
-		end)
+		slideTween = tween
 		tween:Play()
+		task.delay(motion.toastTime, finishSlide, token, false, box)
 	else
 		goalSlot.Visible = false
 		goalSlot.Position = UDim2.fromOffset(box.x, box.y)
@@ -794,6 +811,9 @@ UiKit.setStudioAction("goalcard", function(arg: string)
 	return {
 		ok = true,
 		visible = goalSlot.Visible,
+		shown = goalShown,
+		y = goalSlot.Position.Y.Offset,
+		restY = goalBox and goalBox.y or false,
 		text = goalSlot.Text,
 		bar = goalBar.Visible,
 		fill = goalFill.Size.X.Scale,

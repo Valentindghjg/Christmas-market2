@@ -108,3 +108,16 @@ Toast layout (TOASTFIT); badges on other tiles; persisted seen state; quest or l
 ## Amendment 2026-12-03 (summary order)
 - `refreshSummary`: `ladderGoal = response.data.goal` is set **before** `questPanel.render(response.data)` (accepted implementer decision; keep its comment). Reason: `render` fires `onGoal` → `computeGoal()`; with the old ladder goal (nil on first load or after a save switch) the quest key would be marked shown and never pop once the ladder ends. The final `computeGoal()` after the renders stays.
 - No headless test (client-only wiring). Studio check, added to step 3: after the welcome toast ends, `goalcard` `pop.key` is the ladder key (`"ladder:<step>"`) while the ladder is active, else `"quest:<period>:<slot>"`, and `visible` is true with `pop.remaining` > 0 (the pop was not burned during the toast).
+
+## Amendment 2026-12-03 b (Studio FAIL steps 1-2: card stuck visible)
+**Verdict: real bug, exposed by a Studio session with frozen tweens (viewport 1x1).** The slide-out sets `Visible = false` only in `tween.Completed`; Heartbeat still ran (`remaining` 0.00), the tween did not, so the card stayed visible. `setGoalShown` then no-ops (`want == goalShown`, already false), so nothing ever hides it again: step 2's "visible true" is the same stuck card (it was visible before the open). SPAWNPOP's 5 s auto-open delay is not a cause (see re-check 1). Implementer tier: **S** (one client function plus hook fields, no save, money or remote).
+
+Fix in `src/client/UiController.client.lua` only:
+- New local `slideTween: Tween? = nil`. Local `finishSlide(token: number, want: boolean, box)`: if `token ~= slideToken` return; cancel `slideTween` if set, set it nil; `goalSlot.Position = UDim2.fromOffset(box.x, box.y)`; `goalSlot.Visible = want`.
+- `setGoalShown`: after `slideToken += 1`, cancel and clear any `slideTween`. Show: as today, store the tween in `slideTween`, then `task.delay(motion.toastTime, finishSlide, token, true, box)`. Slide-out: store the tween, **drop the `Completed` handler**, `task.delay(motion.toastTime, finishSlide, token, false, box)`. Instant hide and `box == nil`: unchanged. The end state no longer depends on the tween running.
+- `goalcard` hook result adds `shown = goalShown`, `y = goalSlot.Position.Y.Offset`, `restY = goalBox and goalBox.y or false`.
+- No headless test (client wiring; GoalPop logic unchanged).
+
+Studio re-check (replaces steps 1-2; steps 3-5 as before). Precondition: the Studio window restored, not minimized; record the client viewport (must not be 1x1; if it is, record BLOCKED, not FAIL). Judge by state (`shown`, `pop.remaining`, `y`), `visible` as well:
+1. Tutorial-Done save, after join: before the delayed auto-open the card may pop (its timer runs); once Quests opens, `goalcard` `shown` false, `visible` false, `pop.remaining` unchanged over 2 s (paused). Close Quests, then `goalcard settle`: `shown` true, `visible` true, `pop.remaining` about 6. Poll every 1 s: by 7 s `pop.remaining` 0, `shown` false, `visible` false, `y == restY`.
+2. Then `questbadge forget` → `shown` true, `size` ≥ 24; open Quests → badge `shown` false, `goalcard` `visible` false; close → `goalcard` `shown` false, `visible` false (the pop is used up).
