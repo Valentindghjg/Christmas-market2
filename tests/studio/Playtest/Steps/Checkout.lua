@@ -16,6 +16,7 @@
 -- Option `holdSeconds` (integer 0..60, default 0; e.g. `{ mode = "full", holdSeconds = 20 }`) makes
 -- step 41 print `[PLAYTEST] HOLD 41 checkout queue ready for capture` and wait that long at the
 -- counter for screen captures.
+-- CM2-41CASH: money is compared against a snapshot taken just before each checkout; cash from other sources during the walk is a NOTE.
 return function(ctx: any)
 	local ACTION_PAUSE = ctx.ACTION_PAUSE
 	local GameConfig = ctx.GameConfig
@@ -237,6 +238,7 @@ return function(ctx: any)
 		-- 9. Double trigger in the same frame: exactly one sale at the reserved price.
 		ctx.phase("9 double")
 		teleport(counterPart())
+		local before9 = snap(R.userId)
 		local responses = 0
 		for _ = 1, 2 do
 			task.spawn(function()
@@ -255,8 +257,8 @@ return function(ctx: any)
 			string.format("double trigger: sales %d -> %d, expected +1", start.sales, afterFirst.sales)
 		)
 		check(
-			afterFirst.cash == start.cash + p1,
-			string.format("double trigger: cash %d -> %d, expected +%d", start.cash, afterFirst.cash, p1)
+			afterFirst.cash == before9.cash + p1,
+			string.format("double trigger: cash %d -> %d, expected +%d", before9.cash, afterFirst.cash, p1)
 		)
 		local counterState = stateOf(counter)
 		check(
@@ -274,12 +276,13 @@ return function(ctx: any)
 		local waitingVisit = findNpc(npcSnapshot(), waiting)
 		check(waitingVisit ~= nil and type(waitingVisit.salePrice) == "number", waiting .. " has no salePrice")
 		local p2 = waitingVisit.salePrice
+		local before10 = snap(R.userId)
 		prompt("checkout", 0)
 		local final = snap(R.userId)
 		check(final.sales == start.sales + 2, string.format("sales %d -> %d, expected +2", start.sales, final.sales))
 		check(
-			final.cash == start.cash + p1 + p2,
-			string.format("cash %d -> %d, expected +%d", start.cash, final.cash, p1 + p2)
+			final.cash == before10.cash + p2,
+			string.format("second checkout: cash %d -> %d, expected +%d", before10.cash, final.cash, p2)
 		)
 		local npcs = npcSnapshot()
 		local firstOrder, secondOrder = findNpc(npcs, counter), findNpc(npcs, waiting)
@@ -295,6 +298,18 @@ return function(ctx: any)
 				tostring(secondOrder and secondOrder.orderNumber)
 			)
 		)
+		-- CM2-41CASH: cash from other sources during the step is named, not failed.
+		local foreign = final.cash - start.cash - p1 - p2
+		if foreign ~= 0 then
+			local parts = {}
+			for _, entry in final.historyTail do
+				if entry.kind ~= "Sale" then
+					table.insert(parts, entry.kind .. " " .. entry.amount)
+				end
+			end
+			local tail = if #parts > 0 then table.concat(parts, ", ") else "none in tail"
+			emit("NOTE 41 cash outside the checkouts " .. foreign .. ": " .. tail)
+		end
 
 		-- 11. Nobody at the counter: the prompt hides.
 		ctx.phase("11 hide")

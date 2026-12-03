@@ -67,6 +67,8 @@ CompanyDecorVisit.install(CompanyStateService) -- CM2-35c: decor appeal, sightse
 local FAIL_CLOSED_SAVE_ERRORS = { SessionLocked = true, NotLoaded = true }
 -- A second unload caller polls the first one's retrying unload at this interval (CM2-R5).
 local UNLOAD_POLL_SECONDS = 0.1
+-- CM2-41CASH: snapshotForTest copies this many of the newest cash-history entries.
+local HISTORY_TAIL = 12
 
 local function now(): number
 	return os.time()
@@ -1784,6 +1786,12 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 		local order = state.customerOrders[tostring(row.orderNumber)]
 		row.rackOutAt = if order then order.rackOutAt else nil
 	end
+	-- CM2-41CASH: the newest cash-history entries (oldest first), each a fresh table.
+	local historyTail = {}
+	for index = math.max(1, #state.history - HISTORY_TAIL + 1), #state.history do
+		local e = state.history[index]
+		table.insert(historyTail, { kind = e.kind, amount = e.amount, at = e.at })
+	end
 	return {
 		saveName = state.saveName,
 		cash = state.cash,
@@ -1838,6 +1846,7 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 			treesBought = state.salesStats.treesBought,
 			supplierSpent = state.salesStats.supplierSpent,
 		},
+		historyTail = historyTail, -- CM2-41CASH
 	}
 end
 

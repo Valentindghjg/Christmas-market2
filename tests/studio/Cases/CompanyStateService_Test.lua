@@ -1354,6 +1354,13 @@ return function(t)
 		local last = state.history[#state.history]
 		expect.equal(last.kind, "GoalReward")
 		expect.equal(last.amount, 150)
+		-- CM2-41CASH: the snapshot carries a copied tail of the cash history.
+		local tail = service:snapshotForTest("personal:42").historyTail
+		expect.equal(tail[#tail].kind, "GoalReward")
+		expect.equal(tail[#tail].amount, 150)
+		expect.truthy(#tail <= 12)
+		tail[#tail].amount = 0
+		expect.equal(state.history[#state.history].amount, 150)
 		local replay = claim(42, "goal_00001")
 		expect.equal(replay.errorCode, "DuplicateRequest")
 		expect.equal(state.cash, before + 150)
