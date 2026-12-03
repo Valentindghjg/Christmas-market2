@@ -1,0 +1,4 @@
+## 2026-12-03 CM2-FIRSMALL reviewed (tier S with plan `docs/plans/CM2-FIRSMALL.md`; implementer commit de70b95, cherry-picked as 6ab44cc; reviewer, main)
+- Plan decision: no Small model and no upload. The console line came from playtest step 64 (e), which asks for `Trees/FrostcrownFir/Small` on purpose; the step now probes the reserved species `FallbackProbe` (`Trees/FallbackProbe/Small`), plus one sentence in `docs/MODEL_INTEGRATION.md`. Diff matches the plan (2 files, no game code); grep for `FrostcrownFir/Small` in `src`, `tests` and MODEL_INTEGRATION: no match. No own decisions.
+- Check: `CHECK PASS stylua=ok selene=ok tests=1459/1459 rojo=ok` (count unchanged, as the plan says).
+- Studio: deferred (batch): queued "Studio-Test ausstehend" (step 64 alone, expect one `[ART] MissingArtAsset Trees/FallbackProbe/Small` and no FrostcrownFir/Small line). CM2-FIRSMALL stays open until then; option B (4 special-tree models) filed as CM2-FIRSMALL-B (`later`).

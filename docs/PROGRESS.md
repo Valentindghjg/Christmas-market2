@@ -57,11 +57,7 @@ Archived 2026-12-03 (entry CM2-SHOPART6 and CM2-PCSETICONS owner upload committe
 Archived 2026-12-03 (entry Studio batch at 014737b): [archive/PROGRESS_2026-12-03_to_2026-12-03_StudioBatch-014737b.md](archive/PROGRESS_2026-12-03_to_2026-12-03_StudioBatch-014737b.md).
 Archived 2026-12-03 (entries CM2-NETANIM Amendment 1, CM2-ARTPP): [archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-A1-ARTPP.md](archive/PROGRESS_2026-12-03_to_2026-12-03_NETANIM-A1-ARTPP.md).
 Archived 2026-12-03 (entries CM2-G9d-c C2b, CM2-G9d-c Amendment 3 with CM2-ARTPP and CM2-SPAWNPOP): [archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2b-A3-SPAWNPOP.md](archive/PROGRESS_2026-12-03_to_2026-12-03_G9dc-C2b-A3-SPAWNPOP.md).
-
-## 2026-12-03 CM2-FIRSMALL reviewed (tier S with plan `docs/plans/CM2-FIRSMALL.md`; implementer commit de70b95, cherry-picked as 6ab44cc; reviewer, main)
-- Plan decision: no Small model and no upload. The console line came from playtest step 64 (e), which asks for `Trees/FrostcrownFir/Small` on purpose; the step now probes the reserved species `FallbackProbe` (`Trees/FallbackProbe/Small`), plus one sentence in `docs/MODEL_INTEGRATION.md`. Diff matches the plan (2 files, no game code); grep for `FrostcrownFir/Small` in `src`, `tests` and MODEL_INTEGRATION: no match. No own decisions.
-- Check: `CHECK PASS stylua=ok selene=ok tests=1459/1459 rojo=ok` (count unchanged, as the plan says).
-- Studio: deferred (batch): queued "Studio-Test ausstehend" (step 64 alone, expect one `[ART] MissingArtAsset Trees/FallbackProbe/Small` and no FrostcrownFir/Small line). CM2-FIRSMALL stays open until then; option B (4 special-tree models) filed as CM2-FIRSMALL-B (`later`).
+Archived 2026-12-03 (entry CM2-FIRSMALL reviewed): [archive/PROGRESS_2026-12-03_to_2026-12-03_FIRSMALL-review.md](archive/PROGRESS_2026-12-03_to_2026-12-03_FIRSMALL-review.md).
 
 ## 2026-12-03 CM2-50 full Studio regression on 17c40bf (playtesters; run record, CM2-50 not ticked)
 - `SUMMARY mode=full steps=108 pass=107 fail=1 skip=0 seconds=2065`; `FAIL 97 APPEAL_STATS | soldToday 1, expected 147`. Re-run of only step 97: PASS 14/14 (`appeal 48.10 after 35 s, sold today 15, kept across rejoin`), so it depends on state left by earlier steps. Unit tests in Studio 1446/1446.
