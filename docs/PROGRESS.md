@@ -85,3 +85,10 @@ Archived 2026-12-03 (entries CM2-44, CM2-35a, CM2-STORMWIND, CM2-G18S): [archive
 - Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1373/1373 rojo=ok` after rebase onto main with STAFF2 (1364 + 9); implementer ui_scan 0.
 - Own decisions of the implementer (all minor): helper `setSelection`; test spots (-30,6)/(-30,0); selection clears the last result line and survives a Decor folder rebuild; Turn does not refresh(); `open` requires CompanyReady; 92c free-spot scan skips the entry's own x/z; DecorPlaceMode re-looks-up `Decor_<id>` at exit.
 - Studio: not run (lane 2). Code reviewed 2026-12-03, Studio pending (step 92c and client checks a-h); queued in "Studio-Test ausstehend", run in the main checkout after a local fast-forward and before any push.
+
+## 2026-12-03 CM2-STAFF2 and CM2-32/33a Studio PASS, owner pause (reviewer, final commit before the pause)
+- CM2-STAFF2 Amendment 2: step 58 now checks staff capacity 3 (HQ 1), 4 (HQ 2), 6 (HQ 4); Studio PASS, step 58 14/14.
+- CM2-32/33a Amendments 1-2: Studio-only `layout` hook (settle/toggle/select), `PlaytestHoldLayout` hold and pause-state restore in step 92c, `turnedWithout`/`newSpot`, Turn shows the real refusal reason (`TURN_REASON_KEYS`, existing keys), test "turn in place"; Studio PASS: step 92c 16/16, client checks b/c/e/f/h, `customersPaused` true during the hold, smoke 13/13.
+- Check (reviewer): `CHECK PASS stylua=ok selene=ok tests=1374/1374 rojo=ok`; ui_scan 0 hits in 50 client files.
+- Both tasks stay ticked; their Studio queue lines are removed. G9c Studio PASS, CM2-G9d split into G9d-a/G9d-c/G9d-b, PC-33 tree upload and the PAUSE header with the resume pick order are in the backlog; index 39 rows = open `[ ] **` lines.
+- Untracked `docs/plans/CM2-G9d.md` differs from the wip branches and stays unstaged; the identical `CM2-35c.md` copy was deleted (lives on `wip/CM2-35c`).

@@ -328,3 +328,21 @@ Rulings of `docs/plans/CM2-32-33a.md` (layout mode for decor and the Cocoa Machi
 - R4: L opens layout mode; the NOLAYOUT "L starts stocking" shortcut goes; inside stocking L still toggles the row (its modal blocks layout mode).
 - R5: a cocoa visit under way keeps its old stand spot; the cup pays while the machine is placed (COCOA1 R5).
 - R6: gamepad selection in layout mode is out of scope (gamepad keeps the DECO3 hold-E pick-up); follow-up in CM2-32/33c.
+
+## 2026-12-03 — owner: pause; display trees are not movable in layout mode
+Source: owner via the base chat, 2026-12-03 ~12:30: „Wir machen eine Pause die 2 Sitzungen sollen die Aufgaben beenden und dann stoppen Bäume sind nicht verschiebbar“. OWNER DECIDED.
+- R1: pause. The two running sessions finish their current tasks and stop; no new pick until the owner resumes.
+- R2: display trees are NOT movable in layout mode. This closes the "Open" item of "the Layout tile comes back and opens layout mode" (same day): no follow-up for moving trees. Layout mode (CM2-32/33) moves decor and the Cocoa Machine (32/33a) and later the HQ (32/33b); the netting machine stays fixed (R3 there).
+
+## 2026-12-03 — owner: new tree species for every HQ before release (CM2-G9d-c into RC10)
+Source: owner via the base chat, 2026-12-03 ~12:40: „Wir brauchen auf jeden Fall bis zu Release noch für alle hqs neue Baumarten“. OWNER DECIDED.
+- R1: CM2-G9d-c (HQ 3/4 species: Serbian Spruce, Nordmann Fir, Korean Fir, Spanish Fir; Golden Spruce, Blue Ice Cypress, Weeping Blue Atlas Cedar, Giant Noble Fir; 8 config entries and 24 tree models, cypress and cedar with new shapes) moves from "after the ad" to CM2-RC10 scope.
+- R2 (planner): pick order on resume: wip/CM2-G9d-a + wip/CM2-G9d-M (upload pending) → CM2-G9d-c → wip/CM2-35c → CM2-28 → CM2-50 → CM2-RC10. G9d-c goes ahead of 35c and CM2-28.
+- R3 (planner): G9d-c runs art first: the art lane starts the 24 models at once; the config entries follow when the models are near. No new gating code: the G9d-a gate covers HQ 3/4 (plan `docs/plans/CM2-G9d.md` D7: the `NewSpecies` unlock turns active once the config holds the species).
+- R4 (planner): the CM2-28 balance pass includes the prices of all new species (HQ 2, 3 and 4).
+- R5 (planner): the freeze rule stands: no Part placeholder live; a species ships only with its three models landed and uploaded.
+
+## 2026-12-03 — owner: art uploads run by the owner in batches
+Source: base chat, 2026-12-03: the auto-mode permission check refused `lune run tools/art/art.luau build` (the upload step) for the agents. OWNER DECIDED (owner via the base chat).
+- R1: agents do not route around the permission check (no other tool, script or flag to upload).
+- R2: the owner runs the uploads himself, one PowerShell loop per batch; the dispatcher sends the base chat the exact command as soon as a batch is ready, and the planner files it as a PC entry ("Für den Owner am PC"). First batch: PC-33 (CM2-G9d Part M, 12 tree models).
