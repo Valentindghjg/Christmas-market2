@@ -93,3 +93,10 @@ Moved verbatim to `docs/archive/BACKLOG_DONE_2026-12-03_SLIM16.md` (findable by 
 - Studio (playtester, desktop): smoke `SUMMARY mode=smoke steps=16 pass=16`; step 63 PASS; 63b PASS ("2 village rows; LbVillageValue 147394 = row value; sign levels shown"); desktop UI probe 0.
 - Studio not run: screenshots BLOCKED (capture timeout); phone 844x390 probe waits for PC-14; both queued in "Studio-Test ausstehend".
 - Docs: GAME_DESIGN, TECHNICAL_ARCHITECTURE, TEST_PLAN lines, DECISION_LOG R1-R4, backlog ticked, index row removed.
+
+## 2026-12-03 CM2-DECO1 Cash decor shop (tier L, plan `docs/plans/CM2-DECO1.md` + Amendment 1; code `3d44a85`)
+- `Decor.Buy {itemId}` (members, requestId-idempotent, 10/10 s limiter, exact payload): checks first, then one cash debit and one crate grant; gate = `GameConfig.DecorShop.Enabled` AND model `Decor/<id>`; ships `Enabled = false` (DECO3 turns it on), so the tile is hidden and `Decor.Buy` answers `UnknownItem` live. Studio-only `decorGate` override; no schema bump.
+- Check: `CHECK PASS stylua=ok selene=ok tests=1191/1191 rojo=ok`; ui_scan 0.
+- Studio (playtester): smoke + step 91 14/14; step 91 PASS ("gate cleared: 0 rows, UnknownItem; open: 9 rows; $249 refused; GiftPile -$250 once, Pyramid -$7500, price refused, kept after rejoin"); full run `steps=94 pass=94 fail=0 seconds=1346` (unit 1181/1181). Console in the full run showed transient `DataStoreService: InternalServerError` and `AccessForbidden` on UpdateAsync `ChristmasMarket2_CompanyState_v1` before step 55; the run still passed (Studio DataStore noise, watch it).
+- Studio not run: open-panel UI checks (HUD hidden, "$" prices, probe with panel open) and screenshot BLOCKED (MCP mouse input and capture timed out); phone 844x390 needs PC-14; all queued in "Studio-Test ausstehend".
+- Docs: GAME_DESIGN, TEST_PLAN lines, DECISION_LOG R1-R6, backlog ticked, index row removed.
