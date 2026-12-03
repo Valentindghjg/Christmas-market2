@@ -115,3 +115,26 @@ Round 4 is allowed for batch 2 only (one more render round). Still failing after
 - **GiantNobleFir (FAIL 3):** `r` 0.95 (Medium 2.375, Large 2.945, Small 1.805). Rule: new species must stay within class R. EasternWhitePine (1.05) stays as built (accepted under CM2-G9d, models not rebuilt); record it in the PROGRESS entry as a known deviation.
 - **Identity check (as Amendment 1):** after the `tree_common.py` change rebuild DouglasFir Medium and KoreanFir Medium; geometry and triangle counts must be the same as before, else stop and report.
 - **Docs:** add `nod` and `snow_on` to the MODEL_INTEGRATION key list in Part M2 item 6.
+
+## Amendment 3 (2026-12-03, C2b Studio FAIL)
+Evidence: Studio step 64 FAIL `Trees/WeepingBlueAtlasCedar/Small has fewer than 5 MeshParts`. The cedar has Trunk, RootFlare, NeedlesCore, Needles (4) because Amendment 2 set `snow_on` False; the other HQ 4 species have 5-6. Supplier at HQ 4 (16 cards, cedar label fits) PASS.
+
+**Decision: adjust the test rule, no model change, no new upload.** The 4 meshes are the cedar's full authored set (Amendment 2 removed Snow on purpose); a 5th mesh would mean rebuild, re-export and an owner upload before the freeze for no visual gain. The rule stays 5 for every other species, so a lost Snow mesh elsewhere still fails.
+
+Implementer tier: **S** (one playtest step file, test-only; no runtime code, config or art).
+
+1. `tests/studio/Playtest/Steps/Trees.lua` (step 64), next to `TOLERANCE`:
+   ```lua
+   -- MeshParts per display tree: Trunk, RootFlare, NeedlesCore, Needles, Snow (+ accents).
+   local MIN_MESH_PARTS = 5
+   -- The cedar has no Snow mesh (snow_on false, plan CM2-G9d-c Amendment 2).
+   local MIN_MESH_PARTS_BY_SPECIES: { [string]: number } = { WeepingBlueAtlasCedar = 4 }
+   ```
+   `artMode` gets a 4th parameter `speciesId: string`; the check becomes `local minimum = MIN_MESH_PARTS_BY_SPECIES[speciesId] or MIN_MESH_PARTS` and `check(#meshParts(model) >= minimum, string.format("%s has %d MeshParts, expected at least %d", label, #meshParts(model), minimum))`. `artTree` passes `speciesId` through; the `artTree`/`artMode` calls on combos pass `combo.speciesId`; the roof-tree call passes the car's local `speciesId`. No other change in step 64.
+2. `tests/studio/Playtest/Steps/Supplier.lua` step 99: the HQ 3/4 asserts (3b, 3c) already run and check 12 and 16; only the detail string is stale. New return string: `"BalsamFir refused at HQ 1 (4 pricing entries), 12 at HQ 3, 16 at HQ 4, ordered at HQ 2 for $90 (8 entries), landed M2, placed as art"`.
+3. **Acceptance wording** (Playtest section, manual item): replace "Land tab HQ 3/4 \"4 new tree species\" without \"(coming soon)\"" with "Land tab at HQ 2 and HQ 3 lists the next upgrade's \"4 new tree species\" without \"(coming soon)\"; at HQ 4 it shows \"Fully upgraded\"". The HQ 3 observation from this run satisfies the HQ 4 part.
+4. PROGRESS entry (with the C2b record): Amendment 3 rule change and its reason, one line.
+
+Checks: `lune run tools/check.luau` CHECK PASS, test count unchanged (no new unit tests); ui_scan 0. One commit `test(playtest): per-species mesh minimum for the cedar (CM2-G9d-c)`.
+
+**Studio re-check** (playtester, full mode, synced main with this commit): steps 64 and 99 only (plus smoke). Pass: `[PLAYTEST] PASS 64 TREE_ART` with header 50 trees and no MeshPart failure for any of the 16 species x 3 sizes; `[PLAYTEST] PASS 99 HQ_SPECIES` detail naming "12 at HQ 3, 16 at HQ 4". Any other failure: stop and report.

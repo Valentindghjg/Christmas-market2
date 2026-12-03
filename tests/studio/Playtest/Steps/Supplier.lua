@@ -315,7 +315,7 @@ return function(ctx: any)
 				text ~= nil and text:IsA("TextLabel") and string.find(text.Text, "Balsam Fir", 1, true) ~= nil,
 				"BalsamFir label does not name Balsam Fir"
 			)
-			return "BalsamFir refused at HQ 1 (4 pricing entries), ordered at HQ 2 for $90 (8 entries), landed M2, placed as art"
+			return "BalsamFir refused at HQ 1 (4 pricing entries), 12 at HQ 3, 16 at HQ 4, ordered at HQ 2 for $90 (8 entries), landed M2, placed as art"
 		end)
 
 		-- (6) cleanup always runs, then a failure is rethrown.

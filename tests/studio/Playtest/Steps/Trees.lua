@@ -37,6 +37,10 @@ return function(ctx: any)
 	}
 	local SPECIALS = { "FrostcrownFir", "HollyberrySpruce" }
 	local TOLERANCE = 0.06
+	-- MeshParts per display tree: Trunk, RootFlare, NeedlesCore, Needles, Snow (+ accents).
+	local MIN_MESH_PARTS = 5
+	-- The cedar has no Snow mesh (snow_on false, plan CM2-G9d-c Amendment 2).
+	local MIN_MESH_PARTS_BY_SPECIES: { [string]: number } = { WeepingBlueAtlasCedar = 4 }
 	local NPC_HEIGHTS: { [string]: number } = { Small = 0.35, Medium = 0.4, Large = 0.45 }
 
 	addStep("64", "TREE_ART", { "02a" }, function()
@@ -139,17 +143,21 @@ return function(ctx: any)
 			return bottom
 		end
 
-		local function artMode(model: Model, path: string, label: string)
+		local function artMode(model: Model, path: string, label: string, speciesId: string)
 			check(model:GetAttribute("TreeArtMode") == "Art", label .. " is not art")
 			check(
 				model:GetAttribute("TreeArtPath") == path,
 				label .. " has path " .. tostring(model:GetAttribute("TreeArtPath"))
 			)
-			check(#meshParts(model) >= 5, label .. " has fewer than 5 MeshParts")
+			local minimum = MIN_MESH_PARTS_BY_SPECIES[speciesId] or MIN_MESH_PARTS
+			check(
+				#meshParts(model) >= minimum,
+				string.format("%s has %d MeshParts, expected at least %d", label, #meshParts(model), minimum)
+			)
 		end
 
-		local function artTree(model: Model, path: string, height: number, label: string)
-			artMode(model, path, label)
+		local function artTree(model: Model, path: string, height: number, label: string, speciesId: string)
+			artMode(model, path, label, speciesId)
 			local _, size = model:GetBoundingBox()
 			check(
 				math.abs(size.Y - height) <= TOLERANCE,
@@ -220,7 +228,7 @@ return function(ctx: any)
 				check(model ~= nil, "no display tree " .. combo.index)
 				local tree = model :: Model
 				local label = "display tree " .. combo.path
-				artTree(tree, combo.path, heights[combo.path], label)
+				artTree(tree, combo.path, heights[combo.path], label, combo.speciesId)
 				grounded(tree, label)
 				labelAbove(tree, 0.9, label)
 				counts.display += 1
@@ -246,7 +254,7 @@ return function(ctx: any)
 				check(model ~= nil, "no pickup tree " .. combo.index)
 				local tree = model :: Model
 				local label = "pickup tree " .. combo.path
-				artTree(tree, combo.path, heights[combo.path], label)
+				artTree(tree, combo.path, heights[combo.path], label, combo.speciesId)
 				grounded(tree, label)
 				labelAbove(tree, 1.4, label)
 				counts.pickup += 1
@@ -270,7 +278,7 @@ return function(ctx: any)
 					local speciesId, sizeId = car:GetAttribute("TreeSpeciesId"), car:GetAttribute("TreeSizeId")
 					local path = TreeArt.path(speciesId, sizeId)
 					local label = "roof tree " .. path
-					artMode(tree, path, label)
+					artMode(tree, path, label, speciesId)
 					local scale = tree:GetAttribute("TreeArtScale")
 					check(type(scale) == "number", label .. " has no TreeArtScale")
 					check(
@@ -306,7 +314,7 @@ return function(ctx: any)
 				check(carried ~= nil, "no carried tree " .. combo.path)
 				local tree = carried :: Model
 				local label = "carried tree " .. combo.path
-				artMode(tree, combo.path, label)
+				artMode(tree, combo.path, label, combo.speciesId)
 				local scale = tree:GetAttribute("TreeArtScale") :: number
 				check(
 					math.abs(scale * heights[combo.path] - 4.6) <= TOLERANCE,
@@ -328,7 +336,7 @@ return function(ctx: any)
 				check(walking ~= nil, "no walking-customer tree " .. combo.path)
 				local npcTree = walking :: Model
 				local npcLabel = "npc tree " .. combo.path
-				artMode(npcTree, combo.path, npcLabel)
+				artMode(npcTree, combo.path, npcLabel, combo.speciesId)
 				local npcScale = npcTree:GetAttribute("TreeArtScale") :: number
 				local expected = TreeArt.PRIMITIVE_TOP * NPC_HEIGHTS[combo.sizeId]
 				check(
