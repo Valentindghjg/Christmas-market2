@@ -58,6 +58,30 @@ for _, path in ipairs(clientFiles) do
 	end
 end
 
+-- CM2-SHOPVIS amendment 1: a status line made by UiKit.listStatus must not share a parent with a UIGridLayout
+-- (the grid would size it as a cell). Per file: the parents of every UIGridLayout, then the listStatus calls.
+for _, path in ipairs(clientFiles) do
+	local fileLines = lines(path)
+	local gridNames: { [string]: boolean } = {}
+	local gridParents: { [string]: boolean } = {}
+	for _, line in ipairs(fileLines) do
+		local name = string.match(line, 'local%s+([%w_]+)%s*=%s*Instance%.new%("UIGridLayout"%)')
+		if name then
+			gridNames[name] = true
+		end
+		local owner, parent = string.match(line, "^%s*([%w_]+)%.Parent%s*=%s*([%w_]+)%s*$")
+		if owner and parent and gridNames[owner] then
+			gridParents[parent] = true
+		end
+	end
+	for number, line in ipairs(fileLines) do
+		local parent = string.match(line, "UiKit%.listStatus%(%s*([%w_]+)%s*,")
+		if parent and gridParents[parent] then
+			hit(path, number, "listStatus under a UIGridLayout", line)
+		end
+	end
+end
+
 -- Asset IDs of the third-party pack must not appear in src.
 -- The pack files were removed from the repo (CM2-CLEAN1); its asset IDs stay listed here.
 local packIds = {}

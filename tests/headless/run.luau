@@ -144,6 +144,7 @@ local sourcePaths = {
 	SaveProfile = "src/shared/SaveProfile.lua",
 	SaveSummary = "src/shared/SaveSummary.lua",
 	ShopConfig = "src/shared/ShopConfig.lua",
+	ShopView = "src/shared/ShopView.lua", -- CM2-SHOPVIS
 	SkinPreload = "src/shared/SkinPreload.lua",
 	Staff = "src/shared/Staff.lua",
 	StaffView = "src/shared/StaffView.lua",

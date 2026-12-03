@@ -1,16 +1,23 @@
 --!strict
--- Robux shop panel (CM2-46b): seven categories, every product with name, description, price
--- and Buy, Owned or Coming soon. Buy only asks the server to open the Roblox prompt
+-- Robux shop panel (CM2-46b, CM2-SHOPVIS): picture cards with honest computed value badges, a Starter
+-- hero, a gold Owned and one "Coming soon" tab. Buy only asks the server to open the Roblox prompt
 -- (Shop.Prompt); the server owns prices, states and every grant. The client never calls
 -- MarketplaceService.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+local ShopView = require(Shared:WaitForChild("ShopView"))
+local UiAssets = require(Shared:WaitForChild("UiAssets"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local shopAction = remotes:WaitForChild("ShopAction") :: RemoteFunction
 local businessAction = remotes:WaitForChild("BusinessAction") :: RemoteFunction
@@ -19,11 +26,11 @@ local localized = UiKit.localized
 local localizedFormat = UiKit.localizedFormat
 
 local BUTTON_HEIGHT = UiTheme.MinTouch
-local ROW_HEIGHT = 96
 local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
 local SELECTED = UiKit.Colors.Selected
 local GOLD_TEXT = UiKit.Colors.GoldText
+local GOLD = UiKit.Colors.Gold
 local PRIMARY = UiKit.Colors.Primary
 local SAND = UiKit.Colors.Sand
 
@@ -98,10 +105,26 @@ productList.ScrollingDirection = Enum.ScrollingDirection.Y
 productList.ScrollBarThickness = 6
 UiKit.clipInset(productList)
 productList.Parent = panel
+-- The status line (LayoutOrder -1) sits above the Grid; only the cards live inside the Grid's UIGridLayout.
 local listLayout = Instance.new("UIListLayout")
-listLayout.Padding = UDim.new(0, 6)
+listLayout.FillDirection = Enum.FillDirection.Vertical
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0, ShopView.Layout.gap)
 listLayout.Parent = productList
+local grid = Instance.new("Frame")
+grid.Name = "Grid"
+grid.BackgroundTransparency = 1
+grid.BorderSizePixel = 0
+grid.LayoutOrder = 1
+grid.Size = UDim2.fromScale(1, 0)
+grid.AutomaticSize = Enum.AutomaticSize.Y
+grid.Parent = productList
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellPadding = UDim2.fromOffset(ShopView.Layout.gap, ShopView.Layout.gap)
+gridLayout.FillDirection = Enum.FillDirection.Horizontal
+gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = grid
 
 local status = UiKit.listStatus(productList, "ShopStatus")
 
@@ -116,9 +139,15 @@ UiKit.cornerClose(closeButton)
 UiKit.bindDialog(gui, { frame = panel, list = productList, footer = footer }, UiTheme.Dialogs.Shop)
 
 local categoryButtons: { [string]: TextButton } = {}
-local tabCount = #ShopConfig.Categories
+local tabs = ShopView.tabs(ShopConfig.Products)
+local isTab: { [string]: boolean } = {}
+for _, id in ipairs(tabs) do
+	isTab[id] = true
+end
+panel:SetAttribute("Tabs", table.concat(tabs, ","))
+local tabCount = #tabs
 local tabGap = UiTheme.ShopCategoryBar.gap
-for index, id in ipairs(ShopConfig.Categories) do
+for index, id in ipairs(tabs) do
 	local button = textButton(categoryBar, "Category_" .. id, localized("shopCategory" .. id), SAND)
 	button.LayoutOrder = index
 	button.Size = UDim2.new(1 / tabCount, -math.ceil(tabGap * (tabCount - 1) / tabCount), 0, BUTTON_HEIGHT)
@@ -150,18 +179,88 @@ local function updateBoostLabel()
 	end
 end
 
-local function describe(entry: any, product: ShopConfig.Product): string
-	local _, descKey = ShopConfig.textKeys(product)
-	if descKey == "shopDescCash" then
-		local grant = entry.grant
-		local cash = if type(grant) == "table" and type(grant.cash) == "number" then grant.cash else 0
-		return localizedFormat(descKey, UiTheme.formatMoney(cash))
+-- Cards -------------------------------------------------------------------------------------
+
+local viewLayout = ShopView.Layout
+local VIEW_DIRECTION = Vector3.new(1, 0.7, 1).Unit
+local RIBBONS: { [string]: { key: string, tint: string } } = {
+	OneTime = { key = "shopBadgeOneTime", tint = "Red" },
+	BestValue = { key = "shopBadgeBestValue", tint = "Red" },
+	OurPick = { key = "shopBadgeOurPick", tint = "Pine" },
+}
+
+type Turner = { camera: Camera, center: Vector3, distance: number }
+
+local compactMode = false
+local calm = false -- reduced motion: no hover, shine or turning (read at each render)
+local turners: { Turner } = {}
+local shines: { UIGradient } = {}
+local viewportsUsed = 0
+local turnAngle = 0
+local turnConnection: RBXScriptConnection? = nil
+local effectToken = 0
+
+local function reducedMotion(): boolean
+	local ok, value = pcall(function()
+		return (GuiService :: any).ReducedMotionEnabled
+	end)
+	return ok and value == true
+end
+
+-- Ends the turning connection and the shine task, and forgets every effect of the cards on screen.
+local function endEffects()
+	effectToken += 1
+	if turnConnection ~= nil then
+		turnConnection:Disconnect()
+		turnConnection = nil
 	end
-	return localized(descKey)
+	turners = {}
+	shines = {}
+	viewportsUsed = 0
+	turnAngle = 0
+end
+
+local function orbit(center: Vector3, distance: number, degrees: number): CFrame
+	local direction = CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(VIEW_DIRECTION)
+	return CFrame.lookAt(center + direction * distance, center)
+end
+
+local function startEffects()
+	if #turners > 0 and turnConnection == nil then
+		turnConnection = RunService.RenderStepped:Connect(function(dt: number)
+			turnAngle = (turnAngle + viewLayout.turnDegPerSec * dt) % 360
+			for _, item in ipairs(turners) do
+				item.camera.CFrame = orbit(item.center, item.distance, turnAngle)
+			end
+		end)
+	end
+	if #shines > 0 then
+		local token = effectToken
+		local gradients = shines
+		task.spawn(function()
+			while effectToken == token and panel.Visible do
+				task.wait(viewLayout.shineEvery)
+				if effectToken ~= token or not panel.Visible then
+					break
+				end
+				for _, gradient in ipairs(gradients) do
+					if gradient.Parent ~= nil then
+						gradient.Offset = Vector2.new(-1, 0)
+						TweenService:Create(
+							gradient,
+							TweenInfo.new(viewLayout.shineSeconds, Enum.EasingStyle.Linear),
+							{ Offset = Vector2.new(1, 0) }
+						):Play()
+					end
+				end
+			end
+		end)
+	end
 end
 
 local function clearRows()
-	for _, child in productList:GetChildren() do
+	endEffects()
+	for _, child in grid:GetChildren() do
 		if child:IsA("Frame") and string.sub(child.Name, 1, 8) == "Product_" then
 			child:Destroy()
 		end
@@ -170,43 +269,247 @@ end
 
 local buy: (key: string) -> ()
 
-local function buildRow(index: number, entry: any, product: ShopConfig.Product)
-	local row = Instance.new("Frame")
-	row.Name = "Product_" .. product.key
-	row.LayoutOrder = index
-	row.BackgroundColor3 = ROW
-	row.BorderSizePixel = 0
-	row.Size = UDim2.new(1, -8, 0, ROW_HEIGHT)
-	UiKit.card(row)
-	local rowPadding = Instance.new("UIPadding")
-	rowPadding.PaddingTop = UDim.new(0, 6)
-	rowPadding.PaddingBottom = UDim.new(0, 6)
-	rowPadding.PaddingLeft = UDim.new(0, 8)
-	rowPadding.PaddingRight = UDim.new(0, 8)
-	rowPadding.Parent = row
+-- The list width the cells share: inside the clip padding, which already holds the scroll bar.
+local function contentWidth(): number
+	local inset = productList:FindFirstChild("ClipInset")
+	local used = 0
+	if inset ~= nil and inset:IsA("UIPadding") then
+		used = inset.PaddingLeft.Offset + inset.PaddingRight.Offset
+	end
+	return math.max(productList.AbsoluteSize.X - used, 1)
+end
 
-	local nameKey = ShopConfig.textKeys(product)
-	local nameLabel = textLabel(row, "Name", localized(nameKey), 18)
-	nameLabel.Size = UDim2.new(1, -150, 0, 24)
+-- Cell size and columns of the tab on screen (Starter: one hero cell, Soon: small cells, else the cards).
+local function applyGrid()
+	local width = contentWidth()
+	local gap = viewLayout.gap
+	if selected == "Starter" then
+		local height = if compactMode then viewLayout.compactHeroHeight else viewLayout.heroHeight
+		gridLayout.CellSize = UDim2.fromOffset(width, height)
+		gridLayout.FillDirectionMaxCells = 1
+	elseif selected == ShopView.SOON then
+		local cell = if compactMode then viewLayout.compactSoonCell else viewLayout.soonCell
+		local height = if compactMode then viewLayout.compactSoonHeight else viewLayout.soonHeight
+		gridLayout.CellSize = UDim2.fromOffset(cell, height)
+		gridLayout.FillDirectionMaxCells = 0
+	else
+		local columns = ShopView.columns(width, compactMode)
+		local cell = math.floor((width - gap * (columns - 1)) / columns)
+		gridLayout.CellSize = UDim2.fromOffset(cell, ShopView.cardHeight(compactMode))
+		gridLayout.FillDirectionMaxCells = columns
+	end
+end
 
-	local description = textLabel(row, "Description", describe(entry, product), 13)
-	description.Position = UDim2.fromOffset(0, 26)
-	description.Size = UDim2.new(1, -150, 0, 34)
-	description.TextWrapped = true
-	description.TextYAlignment = Enum.TextYAlignment.Top
-	description.TextTruncate = Enum.TextTruncate.AtEnd
+local function perkText(product: ShopConfig.Product, bonus: number?): string
+	local category = product.category
+	if category == "Passes" or category == "Boosts" then
+		local key = "shopPerk" .. product.key
+		if product.key == "BoostCashX2" then
+			local grant = product.grant
+			local seconds = if grant ~= nil and grant.boostSeconds ~= nil then grant.boostSeconds else 0
+			return localizedFormat(key, seconds // 60)
+		end
+		return localized(key)
+	elseif category == "Cash" then
+		local grant = product.grant
+		local money = UiTheme.formatMoney(if grant ~= nil and grant.cash ~= nil then grant.cash else 0)
+		if bonus ~= nil then
+			return localizedFormat("shopPerkCashBonus", money, bonus)
+		end
+		return localizedFormat("shopPerkCash", money)
+	end
+	return ""
+end
 
-	local price = if type(entry.price) == "number" then entry.price else product.price
-	local priceLabel = textLabel(row, "Price", localizedFormat("shopPrice", price), 15)
-	priceLabel.Position = UDim2.new(0, 0, 1, -22)
-	priceLabel.Size = UDim2.new(0.4, 0, 0, 22)
+-- A viewport with a clone of a tree model, framed like DecorPicture; false when the model is missing.
+local function fillViewport(parent: GuiObject, path: string, turn: boolean): boolean
+	local template = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), path)
+	if template == nil then
+		return false
+	end
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name = "Viewport"
+	viewport.BackgroundTransparency = 1
+	viewport.BorderSizePixel = 0
+	viewport.Size = UDim2.fromScale(1, 1)
+	local world = Instance.new("WorldModel")
+	world.Parent = viewport
+	local model = ArtLibrary.prepareClone(template)
+	model.Parent = world
+	local boxCFrame, size = model:GetBoundingBox()
+	local center = boxCFrame.Position
+	local distance = math.max(size.X, size.Y, size.Z) * 1.6
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 40
+	camera.CFrame = orbit(center, distance, 0)
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	viewport.Parent = parent
+	if turn then
+		table.insert(turners, { camera = camera, center = center, distance = distance })
+	end
+	return true
+end
 
+-- The picture of a product in `frame`: the Batch 6 art once it is ready, a tree viewport, else the icon badge.
+local function fillPicture(frame: GuiObject, product: ShopConfig.Product, side: number)
+	local info = ShopView.picture(product.key)
+	if info.model ~= nil and not compactMode and viewportsUsed < viewLayout.maxViewports then
+		if fillViewport(frame, info.model, not calm) then
+			viewportsUsed += 1
+			return
+		end
+	end
+	local badge = UiKit.iconBadge(frame, info.icon, math.floor(side * (info.scale or 1)), "Header")
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.fromScale(0.5, 0.5)
+	local art = info.art
+	if art ~= nil and UiAssets.Pieces[art] ~= nil then
+		local function paint()
+			local content = UiSkins.content(art)
+			if content == nil or frame.Parent == nil then
+				return
+			end
+			local found = frame:FindFirstChild("Art")
+			local image: ImageLabel
+			if found ~= nil and found:IsA("ImageLabel") then
+				image = found
+			else
+				image = Instance.new("ImageLabel")
+				image.Name = "Art"
+				image.BackgroundTransparency = 1
+				image.BorderSizePixel = 0
+				image.ScaleType = Enum.ScaleType.Fit
+				image.Size = UDim2.fromScale(1, 1)
+				image.Parent = frame
+			end
+			image.Image = content
+			image.ImageColor3 = UiKit.Colors.ArtTint
+			badge.Visible = false
+		end
+		paint()
+		UiSkins.onReady(paint, frame)
+	end
+end
+
+local function newPictureFrame(parent: GuiObject, size: UDim2): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = "Picture"
+	frame.BackgroundColor3 = UiKit.Colors.ListWell
+	frame.BorderSizePixel = 0
+	frame.Size = size
+	frame.Parent = parent
+	UiKit.corner(frame, UiTheme.CornerRadius.Button)
+	UiKit.setCardKind(frame, "well")
+	return frame
+end
+
+local function addRibbon(parent: GuiObject, badge: string)
+	local spec = RIBBONS[badge]
+	if spec == nil then
+		return
+	end
+	local ribbon = textLabel(parent, "Ribbon", localized(spec.key), 12)
+	ribbon.AnchorPoint = Vector2.new(1, 0)
+	ribbon.Position = UDim2.new(1, -2, 0, 2)
+	ribbon.Size = UDim2.fromOffset(0, 20)
+	ribbon.AutomaticSize = Enum.AutomaticSize.X
+	ribbon.TextXAlignment = Enum.TextXAlignment.Center
+	ribbon.ZIndex = 5
+	local sides = Instance.new("UIPadding")
+	sides.PaddingLeft = UDim.new(0, 6)
+	sides.PaddingRight = UDim.new(0, 6)
+	sides.Parent = ribbon
+	UiKit.setCardKind(ribbon, "tint", spec.tint)
+end
+
+-- Hover grows the card a little and back (MouseEnter and MouseLeave only); off with reduced motion.
+local function addHover(card: Frame)
+	if calm then
+		return
+	end
+	local scale = Instance.new("UIScale")
+	scale.Parent = card
+	local function to(target: number)
+		TweenService:Create(scale, TweenInfo.new(viewLayout.hoverSeconds), { Scale = target }):Play()
+	end
+	card.MouseEnter:Connect(function()
+		to(viewLayout.hoverScale)
+	end)
+	card.MouseLeave:Connect(function()
+		to(1)
+	end)
+end
+
+-- A soft light band that sweeps over the card now and then (the shine task moves its Offset).
+local function addShine(card: Frame)
+	if calm then
+		return
+	end
+	local overlay = Instance.new("Frame")
+	overlay.Name = "ShineBand"
+	overlay.BackgroundColor3 = UiKit.Colors.ArtTint
+	overlay.BorderSizePixel = 0
+	overlay.Active = false
+	overlay.Interactable = false
+	overlay.Size = UDim2.new(1, 12, 1, 12)
+	overlay.Position = UDim2.fromOffset(-6, -6)
+	overlay.ZIndex = 9
+	overlay.Parent = card
+	UiKit.corner(overlay, UiTheme.CornerRadius.Row)
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "Shine"
+	gradient.Rotation = 20
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.42, 1),
+		NumberSequenceKeypoint.new(0.5, 0.72),
+		NumberSequenceKeypoint.new(0.58, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	gradient.Offset = Vector2.new(-1, 0)
+	gradient.Parent = overlay
+	table.insert(shines, gradient)
+end
+
+local function newCard(
+	order: number,
+	product: ShopConfig.Product,
+	badge: string?,
+	bonus: number?,
+	owned: boolean
+): Frame
+	local card = Instance.new("Frame")
+	card.Name = "Product_" .. product.key
+	card.LayoutOrder = order
+	card.BackgroundColor3 = ROW
+	card.BorderSizePixel = 0
+	UiKit.card(card)
+	UiKit.padding(card, viewLayout.pad)
+	card:SetAttribute("Badge", badge)
+	card:SetAttribute("BonusPercent", bonus)
+	card:SetAttribute("Owned", owned)
+	addHover(card)
+	return card
+end
+
+-- The Buy, Owned or Coming soon button of a card, from the catalog state.
+local function addAction(parent: GuiObject, entry: any, product: ShopConfig.Product): TextButton
 	local state = entry.state
-	local textKey = if state == "Buy" then "shopBuy" elseif state == "Owned" then "shopOwned" else "shopComingSoon"
-	local action = textButton(row, "Action", localized(textKey), if state == "Buy" then PRIMARY else SAND)
-	action.AnchorPoint = Vector2.new(1, 0.5)
-	action.Position = UDim2.fromScale(1, 0.5)
-	action.Size = UDim2.fromOffset(140, BUTTON_HEIGHT)
+	local text: string
+	local color: Color3
+	if state == "Buy" then
+		local price = if type(entry.price) == "number" then entry.price else product.price
+		text = localizedFormat("shopPriceTag", price)
+		color = PRIMARY
+	elseif state == "Owned" then
+		text = localized("shopOwned")
+		color = GOLD
+	else
+		text = localized("shopComingSoon")
+		color = SAND
+	end
+	local action = textButton(parent, "Action", text, color)
 	if state == "Buy" then
 		UiKit.onActivated(action, function()
 			buy(product.key)
@@ -214,30 +517,172 @@ local function buildRow(index: number, entry: any, product: ShopConfig.Product)
 	else
 		action.Active = false
 	end
+	return action
+end
 
-	row.Parent = productList
+local function textOf(parent: GuiObject, name: string, text: string, size: number, color: Color3?): TextLabel
+	local value = textLabel(parent, name, text, size)
+	if color ~= nil then
+		value.TextColor3 = color
+	end
+	return value
+end
+
+local function buildCard(order: number, entry: any, product: ShopConfig.Product, badge: string?, bonus: number?)
+	local compact = compactMode
+	local pictureHeight = if compact then viewLayout.compactPicture else viewLayout.picture
+	local nameHeight = if compact then viewLayout.compactName else viewLayout.name
+	local perkHeight = if compact then viewLayout.compactPerk else viewLayout.perk
+	local card = newCard(order, product, badge, bonus, entry.state == "Owned")
+
+	local picture = newPictureFrame(card, UDim2.new(1, 0, 0, pictureHeight))
+	fillPicture(picture, product, pictureHeight)
+	if badge ~= nil then
+		addRibbon(picture, badge)
+	end
+
+	local name = textOf(card, "Name", localized("shopName" .. product.key), if compact then 12 else 15)
+	name.Position = UDim2.fromOffset(0, pictureHeight)
+	name.Size = UDim2.new(1, 0, 0, nameHeight)
+
+	local perk = textOf(card, "Perk", perkText(product, bonus), if compact then 11 else 13, UiKit.Colors.Muted)
+	perk.Position = UDim2.fromOffset(0, pictureHeight + nameHeight)
+	perk.Size = UDim2.new(1, 0, 0, perkHeight)
+	perk.TextWrapped = not compact
+	perk.TextYAlignment = Enum.TextYAlignment.Top
+
+	local action = addAction(card, entry, product)
+	action.Position = UDim2.fromOffset(0, pictureHeight + nameHeight + perkHeight)
+	action.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
+	if badge == "BestValue" then
+		addShine(card)
+	end
+	card.Parent = grid
+end
+
+local function buildHero(order: number, entry: any, product: ShopConfig.Product, badge: string?)
+	local compact = compactMode
+	local height = if compact then viewLayout.compactHeroHeight else viewLayout.heroHeight
+	local side = height - 2 * viewLayout.pad
+	local card = newCard(order, product, badge, nil, entry.state == "Owned")
+
+	local picture = newPictureFrame(card, UDim2.fromOffset(side, side))
+	fillPicture(picture, product, side)
+
+	local left = side + 8
+	local nameHeight = if compact then viewLayout.compactName else viewLayout.name
+	local name = textOf(card, "Name", localized("shopName" .. product.key), nameHeight - 4)
+	name.Position = UDim2.fromOffset(left, 0)
+	name.Size = UDim2.new(1, -left, 0, nameHeight)
+	if badge ~= nil then
+		-- The ribbon sits on the card's top-right corner, clear of the name.
+		name.Size = UDim2.new(1, -left - 96, 0, nameHeight)
+		addRibbon(card, badge)
+	end
+
+	local grant = product.grant
+	local cash = if grant ~= nil and grant.cash ~= nil then grant.cash else 0
+	local reputation = if grant ~= nil and grant.reputation ~= nil then grant.reputation else 0
+	local contents = textOf(
+		card,
+		"Contents",
+		localizedFormat("shopHeroContents", UiTheme.formatMoney(cash), UiTheme.formatMoney(reputation)),
+		if compact then 12 else 14,
+		GOLD_TEXT
+	)
+	contents.Position = UDim2.fromOffset(left, nameHeight)
+	contents.Size = UDim2.new(1, -left, 0, if compact then 14 else 18)
+
+	local multiple = ShopView.starterMultiple(ShopConfig.Products)
+	if multiple ~= nil then
+		local value = textOf(
+			card,
+			"Value",
+			localizedFormat("shopHeroValue", multiple, localized("shopNameCashPinecone")),
+			if compact then 11 else 12,
+			UiKit.Colors.Muted
+		)
+		value.Position = UDim2.fromOffset(left, nameHeight + (if compact then 14 else 18))
+		value.Size = UDim2.new(1, -left, 0, if compact then 14 else 34)
+		value.TextWrapped = not compact
+		value.TextYAlignment = Enum.TextYAlignment.Top
+	end
+
+	local action = addAction(card, entry, product)
+	local actionWidth = if compact then 120 else 160
+	action.AnchorPoint = Vector2.new(1, 1)
+	action.Position = UDim2.fromScale(1, 1)
+	action.Size = UDim2.fromOffset(actionWidth, BUTTON_HEIGHT)
+	addShine(card)
+	card.Parent = grid
+end
+
+local function buildSoon(order: number, product: ShopConfig.Product)
+	local compact = compactMode
+	local inner = (if compact then viewLayout.compactSoonHeight else viewLayout.soonHeight) - 2 * viewLayout.pad
+	local nameHeight = if compact then 26 else 28
+	local chipHeight = if compact then 18 else 20
+	local pictureHeight = inner - nameHeight - chipHeight - 4
+	local card = newCard(order, product, nil, nil, false)
+
+	local picture = newPictureFrame(card, UDim2.new(1, 0, 0, pictureHeight))
+	fillPicture(picture, product, pictureHeight)
+
+	local name = textOf(card, "Name", localized("shopName" .. product.key), if compact then 11 else 12)
+	name.Position = UDim2.fromOffset(0, pictureHeight + 2)
+	name.Size = UDim2.new(1, 0, 0, nameHeight)
+	name.TextWrapped = true
+	name.TextYAlignment = Enum.TextYAlignment.Top
+
+	local chip = textOf(card, "Chip", localized("shopComingSoon"), if compact then 10 else 11, UiKit.Colors.Muted)
+	chip.AnchorPoint = Vector2.new(0, 1)
+	chip.Position = UDim2.fromScale(0, 1)
+	chip.Size = UDim2.new(1, 0, 0, chipHeight)
+	chip.TextXAlignment = Enum.TextXAlignment.Center
+	card.Parent = grid
 end
 
 local function render()
 	clearRows()
 	panel:SetAttribute("Category", selected)
-	for _, id in ipairs(ShopConfig.Categories) do
+	for _, id in ipairs(tabs) do
 		categoryButtons[id].BackgroundColor3 = if id == selected then SELECTED else SAND
 		UiKit.setSelected(categoryButtons[id], id == selected)
 	end
-	if catalog == nil then
+	applyGrid()
+	if catalog == nil or not panel.Visible then
 		return
 	end
-	local index = 0
+	calm = reducedMotion()
+	local entries: { [string]: any } = {}
 	for _, entry in ipairs(catalog) do
-		if type(entry) == "table" and entry.category == selected then
-			local product = ShopConfig.byKey(entry.key)
-			if product ~= nil then
-				index += 1
-				buildRow(index, entry, product)
+		if type(entry) == "table" and type(entry.key) == "string" then
+			entries[entry.key] = entry
+		end
+	end
+	local products = ShopConfig.Products
+	local index = 0
+	for _, product in ipairs(ShopView.items(products, selected)) do
+		local entry = entries[product.key]
+		if selected == ShopView.SOON then
+			index += 1
+			buildSoon(index, product)
+		elseif entry ~= nil then
+			index += 1
+			if selected == "Starter" then
+				buildHero(index, entry, product, ShopView.badge(product, products))
+			else
+				buildCard(
+					index,
+					entry,
+					product,
+					ShopView.badge(product, products),
+					ShopView.bonusPercent(product, products)
+				)
 			end
 		end
 	end
+	startEffects()
 end
 
 -- Requests ----------------------------------------------------------------------------------
@@ -306,7 +751,7 @@ local function open(category: string?)
 	UiKit.claimModal("Shop", close)
 	openToken += 1
 	panel.Visible = true
-	selected = category or "Starter"
+	selected = if category ~= nil and isTab[category] then category else "Starter"
 	catalog = nil
 	boostLeft = 0
 	updateBoostLabel()
@@ -321,6 +766,7 @@ close = function()
 	UiKit.releaseModal("Shop")
 	openToken += 1
 	panel.Visible = false
+	clearRows()
 end
 
 for id, button in pairs(categoryButtons) do
@@ -329,6 +775,17 @@ for id, button in pairs(categoryButtons) do
 		render()
 	end)
 end
+
+-- Cards follow the screen: cell size at once, a rebuild when the phone state flips.
+UiKit.onLayout(gui, function(m)
+	if m.compact ~= compactMode then
+		compactMode = m.compact
+		render()
+	else
+		applyGrid()
+	end
+end)
+productList:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyGrid)
 
 UiKit.onActivated(closeButton, close)
 UiKit.onActivated(shopButton, function()

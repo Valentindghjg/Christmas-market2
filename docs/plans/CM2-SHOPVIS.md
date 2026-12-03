@@ -112,3 +112,20 @@ Expected: `<baseline>+9` passed of `<baseline>+9` (baseline = count on `main` at
 
 ## Out of scope
 Prices, IDs, grants, server; sale ribbon or real discount (owner, R4); OfferPopup/EventShopPanel; gamepad; Batch 6 wiring.
+
+## Amendment 1 (2026-12-03): status line outside the grid
+Problem: `UiKit.listStatus(productList, …)` sits under the `UIGridLayout`, so a shown status takes the first grid cell.
+Fix in `ShopPanel.client.lua` (no UiKit change; status stays the list's first entry like every other dialog):
+| # | Change |
+|---|---|
+| 1 | `ProductList` gets a `UIListLayout` (`SortOrder` LayoutOrder, `Padding` `UDim.new(0, ShopView.Layout.gap)`, `FillDirection` Vertical). |
+| 2 | New `Frame "Grid"` in `ProductList`: `BackgroundTransparency` 1, `BorderSizePixel` 0, `LayoutOrder` 1, `Size` `UDim2.new(1, 0, 0, 0)`, `AutomaticSize` Y. The existing `gridLayout` is parented to `Grid`, not `ProductList`. |
+| 3 | `status = UiKit.listStatus(productList, "ShopStatus")` unchanged (LayoutOrder −1 → above `Grid`). |
+| 4 | All three `card.Parent = productList` → `card.Parent = grid`; `clearRows` iterates `grid:GetChildren()`. |
+| 5 | `contentWidth()` and the `productList` `AbsoluteSize` hook stay as they are (`Grid` spans the inset width). |
+| 6 | Playtest step 5 adds: during "Loading…" and after a Buy error the cards start below the status line, the first card keeps its cell size. |
+
+Headless check, `tests/tools/ui_scan.luau` (client files loop): per file, collect `X` from `local X = Instance.new("UIGridLayout")`, then the parent `P` from a later `X.Parent = P`; a line `UiKit.listStatus(P,` with `P` in that set → `hit(path, n, "listStatus under a UIGridLayout", line)`. Verify the rule hits the pre-fix line once (stash or temp revert), then ui_scan 0 after the fix.
+Test delta: none (ShopView tests stay 9; ui_scan is a scan, not a counted test). Acceptance unchanged: `<baseline>+9`, ui_scan 0.
+
+Implementer decisions reviewed, all accepted: content width minus `ClipInset`; hero ribbon on the card's top-right; OneTime tinted Red (never shares a tab with BestValue); perk 2 lines desktop (fits `perk=32`) / 1 truncated compact; `ShineBand` overlay (ZIndex 9) carrying the `UIGradient "Shine"`; ListWell + corner wells; Soon cards always shown; `close()` clears rows and `render()` returns early while hidden, provided `open()` sets `panel.Visible = true` before it calls `render()`.
