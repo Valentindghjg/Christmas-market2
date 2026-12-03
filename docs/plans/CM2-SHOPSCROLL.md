@@ -89,3 +89,67 @@ This run **replaces CM2-SHOPVIS steps 1-5** in "Studio-Test ausstehend" (the rev
 
 ## Out of scope
 Prices, IDs, grants, server; card visuals (SHOPVIS/SHOPART6); sticky headers; gamepad; OfferPopup.
+
+## Amendment 1 (2026-12-03): Studio FAIL steps 2, 3, 5
+Run on 14a33b4, client viewport 1x1 (tweens, `RenderStepped` frozen).
+| Failure | Verdict | Cause in code |
+|---|---|---|
+| 5: tap does not scroll | Real (artefact exposed it) | `jumpTo` moves only by tween |
+| 2: Soon not lit at max | Real, follows 5 | listener skips while `jumpTween` `Playing`; frozen tween blocks it (end rule is fine) |
+| 3: scroll reset | Real | `clearRows()` hides all sections, canvas collapses, Y clamps to 0; `restoreScroll` waits on `RenderStepped` |
+Tier **M**. Only `ShopPanel.client.lua` changes; tests unchanged.
+
+### Fix steps
+A1. `clearRows(hide: boolean)`: `endEffects()`, destroy `Product_*`; set header/grid `Visible = false` only when `hide`. `close()` → `clearRows(true)`. `render()` → `clearRows(catalog == nil or not panel.Visible)`; at the end of `render` each section sets header and grid `Visible = (index >= 1)` (both ways); no canvas collapse.
+A2. New `local jumpTarget: number? = nil`. New `finishJump()`: if `jumpTween ~= nil` → `Cancel()`, `jumpTween = nil`; if `jumpTarget ~= nil` → `setScroll(jumpTarget)`, `jumpTarget = nil`. `cancelJump()` = cancel tween and set `jumpTarget = nil` (no scroll). In `jumpTo`, tween branch: `jumpTarget = target`, `jumpTween = tween`, `tween.Completed:Connect(function() if jumpTween == tween then jumpTween = nil; jumpTarget = nil end end)`, `Play()`, then `task.delay(viewLayout.jumpSeconds + 0.05, function() if jumpTween == tween then finishJump() end end)`.
+A3. Listener gate: `if scrollByCode or jumpTween ~= nil then return end`.
+A4. `restoreScroll(keepY)`: replace `RunService.RenderStepped:Wait()` by `RunService.Heartbeat:Wait()`; take `jump = pendingJump`, clear it; `apply()` = `if jump then jumpTo(jump, true) else setScroll(math.min(keepY, maxY())) end`; run `apply()` after Heartbeat 1, again after Heartbeat 2, then `updateActive()`; token/visible check before each apply.
+A5. `close()`: `cancelJump()` before `clearRows(true)`.
+
+### Studio re-check (replaces steps 2, 3 scroll, 5; reads state)
+R0. Game window to front; record `workspace.CurrentCamera.ViewportSize` (R1-R4 must pass even at 1x1).
+R1. Set `CanvasPosition.Y` to 0, 400, 800, 1200, then `m = AbsoluteCanvasSize.Y - AbsoluteWindowSize.Y`, then `m`: `Category` ends `Soon`; `Category_Soon` colour ≠ `Category_Starter`; final Y = `m` ±1.
+R2. Set `CanvasPosition.Y = 800`, record `Category`; trigger `shopPasses {PassCashX2}`; after 1 s `CanvasPosition.Y` = 800 ±1 and `Category` unchanged.
+R3. Set Y 0, activate `Category_Boosts`: `Category = Boosts` at once; at 0.5 s `CanvasPosition.Y` = `min(floor(header.AbsolutePosition.Y - productList.AbsolutePosition.Y + CanvasPosition.Y - ClipInset.PaddingTop.Offset), m)` ±1 (the 8 px `UiTheme.ClipInset` padding is by design, `headerTops()` subtracts it; Studio 2026-12-03: 1062 vs the plain top 1070 = PASS). Then set Y +50: `Category` follows the scroll (not pinned). Activate `Category_Starter`: Y = 0 ±1 at 0.5 s.
+R4. Close; HUD game-pass tile: at 0.5 s `Category = Passes`, Y = `Header_Passes` top ±1.
+Acceptance adds R0-R4 PASS; check.luau at baseline.
+
+## Amendment 2 (2026-12-03): Studio re-check R3 FAIL
+Re-check on the uncommitted Amendment 1 fix, viewport 1x1: R0, R1, R2, R4 PASS; R3 FAIL (tap `Category_Boosts` from Y 0: `Category = Boosts` at once, Y stays 0 for 2 s; tap `Category_Starter` from Y 50: Y stays 50).
+| Finding | Cause in code (`jumpTo`, A2) |
+|---|---|
+| Animated jump never lands | `tween.Completed` clears `jumpTween` and `jumpTarget` without scrolling. With the window not rendering the tween ends (Completed fires) while `CanvasPosition` is never written, so the safety `task.delay` sees `jumpTween ~= tween` and does nothing. |
+| R4 passes | `open("Passes")` reaches `jumpTo(.., true)` via `restoreScroll`: instant `setScroll`, no tween. |
+Fix: a jump token instead of tween identity; Completed and the delay both end with `setScroll(target)` while the token is current (idempotent), so the list ends at the target whether or not the tween animated.
+Tier **M** (unchanged: client UI state only, `ShopPanel.client.lua`; tests unchanged).
+
+### Fix steps (replace A2; A1, A3-A5 stay)
+B1. Remove `jumpTarget` (line ~196) and `finishJump()`. Add `local jumpToken = 0` next to `jumpTween`.
+B2. `cancelJump()`: `jumpToken += 1`; `if jumpTween ~= nil then local t = jumpTween; jumpTween = nil; t:Cancel() end`. (No scroll.)
+B3. `jumpTo`, tween branch, after `TweenService:Create(..)` (unchanged):
+```lua
+local token = jumpToken -- cancelJump() at the top of jumpTo already bumped it
+local function land()
+	if jumpToken ~= token then
+		return
+	end
+	jumpToken += 1
+	local t = jumpTween
+	jumpTween = nil
+	if t ~= nil then
+		t:Cancel()
+	end
+	setScroll(target)
+end
+jumpTween = tween
+tween.Completed:Connect(land)
+tween:Play()
+task.delay(viewLayout.jumpSeconds + 0.05, land)
+```
+`jumpTween = nil` before `Cancel()` and the token bump make the Completed fired by `Cancel()` a no-op. Instant branch unchanged (`setScroll(target)`).
+B4. Listener gate (A3) unchanged: `scrollByCode or jumpTween ~= nil`. `open()`/`close()` keep calling `cancelJump()`.
+B5. Comment above `jumpTo`: "A jump always ends at its target: the tween's Completed or the safety delay, whichever comes first, sets the final position."
+
+### Studio re-check
+Run R3 as written in Amendment 1, plus R4 and the GOALPOP b check again (regression). If R3 still fails, the playtester records `CanvasPosition.Y`, `productList.AbsoluteCanvasSize.Y` and `Category` at 0.1 s and 0.5 s and stops (no further amendment guessing).
+Acceptance: R0-R4 PASS; check.luau and headless tests at baseline.

@@ -193,6 +193,7 @@ local active = "Starter" -- the section whose tab button is lit
 local pinned: string? = nil -- a tab tapped: stays lit until the player scrolls
 local pendingJump: string? = nil -- the section to scroll to once the first render has laid out
 local jumpTween: Tween? = nil
+local jumpToken = 0 -- bumped by every jump, cancel and landing; a stale tween callback does nothing
 local scrollByCode = false -- true while the code sets CanvasPosition (the listener ignores it)
 
 local function formatClock(seconds: number): string
@@ -285,7 +286,8 @@ local function startEffects()
 	end
 end
 
-local function clearRows()
+-- hide: also hide the headers and grids; a re-render keeps them so the canvas does not collapse.
+local function clearRows(hide: boolean)
 	endEffects()
 	for _, id in ipairs(sectionIds) do
 		for _, child in grids[id]:GetChildren() do
@@ -293,8 +295,10 @@ local function clearRows()
 				child:Destroy()
 			end
 		end
-		headers[id].Visible = false
-		grids[id].Visible = false
+		if hide then
+			headers[id].Visible = false
+			grids[id].Visible = false
+		end
 	end
 end
 
@@ -747,12 +751,16 @@ local function setScroll(y: number)
 end
 
 local function cancelJump()
+	jumpToken += 1
 	if jumpTween ~= nil then
-		jumpTween:Cancel()
+		local t = jumpTween
 		jumpTween = nil
+		t:Cancel()
 	end
 end
 
+-- A jump always ends at its target: the tween's Completed or the safety delay, whichever comes first, sets the
+-- final position.
 local function jumpTo(id: string, instant: boolean)
 	local header = headers[id]
 	if header == nil or not header.Visible then
@@ -772,32 +780,58 @@ local function jumpTo(id: string, instant: boolean)
 			TweenInfo.new(viewLayout.jumpSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ CanvasPosition = Vector2.new(0, target) }
 		)
+		local token = jumpToken -- cancelJump() at the top of jumpTo already bumped it
+		local function land()
+			if jumpToken ~= token then
+				return
+			end
+			jumpToken += 1
+			local t = jumpTween
+			jumpTween = nil
+			if t ~= nil then
+				t:Cancel()
+			end
+			setScroll(target)
+		end
 		jumpTween = tween
+		tween.Completed:Connect(land)
 		tween:Play()
+		task.delay(viewLayout.jumpSeconds + 0.05, land)
 	end
 end
 
--- After a render the layout needs a frame: then go to the pending section or back to where the list was.
+-- After a render the layout needs a frame (Heartbeat runs even when the window is not rendering): then go to
+-- the pending section or back to where the list was; applied twice because the canvas size settles late.
 local function restoreScroll(keepY: number)
 	local token = openToken
-	task.spawn(function()
-		RunService.RenderStepped:Wait()
+	local jump = pendingJump
+	pendingJump = nil
+	local function apply()
 		if openToken ~= token or not panel.Visible then
-			return
+			return false
 		end
-		local jump = pendingJump
 		if jump ~= nil then
-			pendingJump = nil
 			jumpTo(jump, true)
 		else
 			setScroll(math.min(keepY, maxY()))
+		end
+		return true
+	end
+	task.spawn(function()
+		RunService.Heartbeat:Wait()
+		if not apply() then
+			return
+		end
+		RunService.Heartbeat:Wait()
+		if not apply() then
+			return
 		end
 		updateActive()
 	end)
 end
 
 productList:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-	if scrollByCode or (jumpTween ~= nil and jumpTween.PlaybackState == Enum.PlaybackState.Playing) then
+	if scrollByCode or jumpTween ~= nil then
 		return
 	end
 	pinned = nil
@@ -806,7 +840,7 @@ end)
 
 local function render()
 	local keepY = productList.CanvasPosition.Y
-	clearRows()
+	clearRows(catalog == nil or not panel.Visible)
 	applyGrid()
 	if catalog == nil or not panel.Visible then
 		return
@@ -844,10 +878,8 @@ local function render()
 				end
 			end
 		end
-		if index >= 1 then
-			headers[id].Visible = true
-			parent.Visible = true
-		end
+		headers[id].Visible = index >= 1
+		parent.Visible = index >= 1
 	end
 	startEffects()
 	restoreScroll(keepY)
@@ -940,7 +972,7 @@ close = function()
 	panel.Visible = false
 	cancelJump()
 	pendingJump = nil
-	clearRows()
+	clearRows(true)
 end
 
 for id, button in pairs(categoryButtons) do
