@@ -1,0 +1,133 @@
+--!strict
+-- CM2-LAYOUTCAM: the overhead camera's pure maths and state machine.
+return function(t)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local LayoutView = require(Shared:WaitForChild("LayoutView"))
+	local expect = t.expect
+
+	-- Every lot corner must land inside the area between the insets.
+	local function cornersInside(width: number, height: number, insetBottom: number)
+		local config = LayoutView.CONFIG
+		local view = { width = width, height = height, fov = 70, insetBottom = insetBottom }
+		local side = config.SideInsetScale * width
+		local top = config.TopInsetScale * height
+		local bottom = math.clamp(insetBottom, 0, config.MaxBottomScale * height)
+		for _, level in ipairs({ 0, 6 }) do
+			local frame = LayoutView.frame(level, view)
+			local bounds = LayoutView.bounds(level)
+			for _, x in ipairs({ bounds.minX, bounds.maxX }) do
+				for _, z in ipairs({ bounds.minZ, bounds.maxZ }) do
+					local px, py = LayoutView.project(frame, view, x, z)
+					local tolerance = 0.5
+					expect.truthy(px >= side - tolerance and px <= width - side + tolerance)
+					expect.truthy(py >= top - tolerance and py <= height - bottom + tolerance)
+				end
+			end
+		end
+	end
+
+	local function run(state: string, events: { string })
+		local actions: { string } = {}
+		for _, event in ipairs(events) do
+			local nextState, list = LayoutView.step(state :: any, event :: any)
+			state = nextState
+			for _, action in ipairs(list) do
+				table.insert(actions, action)
+			end
+		end
+		return state, actions
+	end
+
+	local function count(list: { string }, name: string): number
+		local total = 0
+		for _, action in ipairs(list) do
+			if action == name then
+				total += 1
+			end
+		end
+		return total
+	end
+
+	t.test("bounds per level", function()
+		local zero = LayoutView.bounds(0)
+		expect.equal(zero.minX, -40)
+		expect.equal(zero.maxX, 40)
+		expect.equal(zero.minZ, -27)
+		expect.equal(zero.maxZ, 27)
+		expect.equal(LayoutView.bounds(2).minZ, -43)
+		expect.equal(LayoutView.bounds(99).minZ, -75)
+		expect.equal(LayoutView.bounds(-1).minZ, -27)
+		expect.equal(LayoutView.bounds(0 / 0).minZ, -27)
+	end)
+
+	t.test("corners at 1564x730", function()
+		cornersInside(1564, 730, 150)
+	end)
+
+	t.test("corners at 666x374", function()
+		cornersInside(666, 374, 125)
+	end)
+
+	t.test("height clamps", function()
+		local config = LayoutView.CONFIG
+		local tall = LayoutView.frame(6, { width = 1564, height = 730, fov = 70, insetBottom = 1000 })
+		expect.truthy(tall.height == tall.height and tall.height <= config.MaxHeight)
+		expect.truthy(tall.height < math.huge)
+		local wide = LayoutView.frame(0, { width = 1564, height = 730, fov = 170, insetBottom = 150 })
+		expect.equal(wide.height, config.MinHeight)
+	end)
+
+	t.test("enter", function()
+		local state, actions = LayoutView.step("Idle", "enter")
+		expect.equal(state, "Entering")
+		expect.equal(table.concat(actions, ","), "save,lockControls,tweenIn")
+		local again, none = LayoutView.step("Entering", "enter")
+		expect.equal(again, "Entering")
+		expect.equal(#none, 0)
+	end)
+
+	t.test("exit then restore", function()
+		local state, actions = LayoutView.step("Overhead", "exit")
+		expect.equal(state, "Leaving")
+		expect.equal(table.concat(actions, ","), "tweenOut")
+		state, actions = LayoutView.step("Leaving", "tweenDone")
+		expect.equal(state, "Idle")
+		expect.equal(table.concat(actions, ","), "restore,unlockControls")
+		state, actions = LayoutView.step("Entering", "tweenDone")
+		expect.equal(state, "Overhead")
+		expect.equal(#actions, 0)
+		state, actions = LayoutView.step("Entering", "exit")
+		expect.equal(state, "Leaving")
+		expect.equal(table.concat(actions, ","), "cancelTween,tweenOut")
+	end)
+
+	t.test("exitNow", function()
+		for _, from in ipairs({ "Entering", "Leaving" }) do
+			local state, actions = LayoutView.step(from :: any, "exitNow")
+			expect.equal(state, "Idle")
+			expect.equal(table.concat(actions, ","), "cancelTween,restore,unlockControls")
+		end
+		local state, actions = LayoutView.step("Overhead", "exitNow")
+		expect.equal(state, "Idle")
+		expect.equal(table.concat(actions, ","), "restore,unlockControls")
+		for _, event in ipairs({ "exit", "exitNow", "tweenDone" }) do
+			local same, none = LayoutView.step("Idle", event :: any)
+			expect.equal(same, "Idle")
+			expect.equal(#none, 0)
+		end
+	end)
+
+	t.test("re-enter, balance", function()
+		local state, actions = LayoutView.step("Leaving", "enter")
+		expect.equal(state, "Entering")
+		expect.equal(table.concat(actions, ","), "cancelTween,tweenIn")
+		local endState, all = run("Idle", { "enter", "tweenDone", "exit", "tweenDone" })
+		expect.equal(endState, "Idle")
+		expect.equal(count(all, "lockControls"), 1)
+		expect.equal(count(all, "unlockControls"), 1)
+		endState, all = run("Idle", { "enter", "exitNow" })
+		expect.equal(endState, "Idle")
+		expect.equal(count(all, "lockControls"), 1)
+		expect.equal(count(all, "unlockControls"), 1)
+	end)
+end

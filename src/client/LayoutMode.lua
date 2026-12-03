@@ -5,6 +5,9 @@
 -- Decor.PickUp; Done (or L, Q) leaves. Only the plot's Decor folder can be picked: display trees,
 -- the netting machine and the HQ stay fixed. The client check is only a preview; the server
 -- checks every move again. Gamepad selection is out of scope (R6).
+-- CM2-LAYOUTCAM (docs/plans/CM2-LAYOUTCAM.md): while the mode is open the camera hangs over the own
+-- lot (LayoutCamera); a tap or click on a decoration selects it and starts its pointer move ghost
+-- at once; leaving swings the camera back (instantly for the INSTANT exit reasons).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -15,6 +18,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
+local LayoutCamera = require(script.Parent:WaitForChild("LayoutCamera") :: ModuleScript)
 
 local LayoutMode = {}
 
@@ -27,6 +31,8 @@ local PICK_DISTANCE = 1000
 local BAR_PADDING = 8
 local BAR_GAP = 6
 local BUTTON_MAX_WIDTH = 160
+-- Exit reasons that restore the camera at once; every other reason swings it back.
+local INSTANT: { [string]: boolean } = { died = true, character = true, company = true, save = true, plot = true }
 
 -- Decor.Move error codes and the sentence shown for each one (else rewardErrorFailed); a copy of
 -- DecorPlaceMode's map.
@@ -161,6 +167,16 @@ local function setSelection(current: Mode, placementId: string?)
 	render(current)
 end
 
+local move: (current: Mode) -> ()
+
+-- Selects the placement and, when it exists, starts its move ghost (CM2-LAYOUTCAM C1).
+local function choose(current: Mode, placementId: string?)
+	setSelection(current, placementId)
+	if current.selected then
+		move(current)
+	end
+end
+
 -- Picks the Decor model under a screen ray; a miss clears the selection.
 local function pick(current: Mode, ray: Ray)
 	local folder = current.plot:FindFirstChild("Decor")
@@ -177,12 +193,12 @@ local function pick(current: Mode, ray: Ray)
 		node = node.Parent
 	end
 	local id = if node and node:IsA("Model") then node:GetAttribute("PlacementId") else nil
-	setSelection(current, if type(id) == "string" then id else nil)
+	choose(current, if type(id) == "string" then id else nil)
 end
 
 -- Close ----------------------------------------------------------------------------------------
 
-local function close(_reason: string)
+local function close(reason: string)
 	local current = mode
 	if current == nil then
 		return
@@ -196,6 +212,9 @@ local function close(_reason: string)
 	end
 	current.gui:Destroy()
 	UiKit.releaseModal(MODAL_ID)
+	if reason ~= "move" then
+		LayoutCamera.exit(not INSTANT[reason])
+	end
 end
 
 -- Actions --------------------------------------------------------------------------------------
@@ -260,7 +279,7 @@ end
 
 local open: (selectId: string?) -> ()
 
-local function move(current: Mode)
+move = function(current: Mode)
 	local id = current.selected
 	local model = if id then findModel(current.plot, id) else nil
 	local entry = if model then entryOf(model) else nil
@@ -269,11 +288,20 @@ local function move(current: Mode)
 	end
 	close("move")
 	local placementId = entry.placementId
-	DecorPlaceMode.startMove(entry, request, refresh, function(reason: string)
+	local started = DecorPlaceMode.startMove(entry, request, refresh, function(reason: string)
 		if reason == "moved" or reason == "cancel" or reason == "keyQ" then
 			open(placementId)
 		end
-	end)
+		if mode == nil then
+			LayoutCamera.exit(not INSTANT[reason])
+		end
+	end, true)
+	if not started then
+		open(placementId)
+		if mode == nil then
+			LayoutCamera.exit(true)
+		end
+	end
 end
 
 -- Bar ------------------------------------------------------------------------------------------
@@ -333,6 +361,7 @@ local function buildBar(current: Mode)
 			local buttonY = first.y
 			local height = buttonY + first.h + BAR_PADDING
 			placeBox(frame, box.x, box.y + box.h - height, box.w, height)
+			LayoutCamera.setBottomInset(m.height - (box.y + box.h - height))
 			placeBox(header, layout.header.x, layout.header.y, layout.header.w, layout.header.h)
 			placeBox(reason, layout.reason.x, layout.reason.y, layout.reason.w, layout.reason.h)
 			local width =
@@ -373,6 +402,7 @@ open = function(selectId: string?)
 		close("claim")
 	end)
 	buildBar(current)
+	LayoutCamera.enter(plot)
 
 	local function track(connection: RBXScriptConnection)
 		table.insert(current.connections, connection)
@@ -453,6 +483,9 @@ end
 local function toggle()
 	if mode ~= nil then
 		close("toggle")
+	elseif LayoutCamera.isActive() then
+		-- A move ghost is running over the overhead camera: closing it swings the camera back.
+		UiKit.closeModals()
 	elseif tile.Visible then
 		open(nil)
 	end
@@ -484,7 +517,7 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			return
 		end
 		local held = UiKit.heldModal()
-		if held ~= nil and held ~= MODAL_ID then
+		if held ~= nil and held ~= MODAL_ID and not LayoutCamera.isActive() then
 			return
 		end
 		toggle()
@@ -504,8 +537,22 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 				return { ok = false, errorCode = "NotOpen" }
 			end
 			setSelection(current, string.sub(arg, 8))
+		elseif string.sub(arg, 1, 5) == "pick " then
+			-- CM2-LAYOUTCAM: the tap path (select and start the move ghost).
+			local current = mode
+			if current == nil then
+				return { ok = false, errorCode = "NotOpen" }
+			end
+			choose(current, string.sub(arg, 6))
+		elseif string.sub(arg, 1, 6) == "ghost " then
+			local gx, gz = string.match(arg, "^ghost (%-?[%d%.]+) (%-?[%d%.]+)$")
+			local x, z = tonumber(gx), tonumber(gz)
+			if x == nil or z == nil or not DecorPlaceMode.setPointerSpot(x, z) then
+				return { ok = false, errorCode = "NoGhost" }
+			end
 		end
 		local current = mode
+		local camera = workspace.CurrentCamera
 		return {
 			ok = true,
 			ready = player:GetAttribute("CompanyReady") == true,
@@ -517,6 +564,14 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			selected = current and current.selected or false,
 			header = current and current.header.Text or false,
 			reason = current and current.reason.Text or false,
+			camera = LayoutCamera.state(),
+			cameraType = if camera then camera.CameraType.Name else false,
+			zoom = if camera
+				then math.floor((camera.CFrame.Position - camera.Focus.Position).Magnitude * 10 + 0.5) / 10
+				else false,
+			moveOff = LayoutCamera.controlsLocked(),
+			corners = LayoutCamera.cornersInView(),
+			ghost = DecorPlaceMode.ghostState(),
 		}
 	end)
 end

@@ -119,6 +119,7 @@ local sourcePaths = {
 	JoinRoute = "src/shared/JoinRoute.lua",
 	LabelDeclutter = "src/shared/LabelDeclutter.lua",
 	LandView = "src/shared/LandView.lua",
+	LayoutView = "src/shared/LayoutView.lua", -- CM2-LAYOUTCAM
 	LeaderboardView = "src/shared/LeaderboardView.lua",
 	LightingBlend = "src/shared/LightingBlend.lua",
 	Localization = "src/shared/Localization.lua",
@@ -369,6 +370,27 @@ do
 	else
 		failures += 1
 		warn("[FAIL] client > Layout tile and key L (CM2-32/33a) | " .. tostring(err))
+	end
+end
+-- CM2-LAYOUTCAM: layout mode swings the camera over the own lot and moves with the pointer.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
+			end
+		end
+		has("src/client/LayoutMode.lua", { "LayoutCamera.enter(", "LayoutCamera.exit(", "setBottomInset(" })
+		has("src/client/LayoutCamera.lua", { "GetControls()", "CameraType.Scriptable", "LayoutView.step(" })
+		has("src/client/DecorPlaceMode.lua", { "ScreenPointToRay(" })
+	end)
+	if ok then
+		print("[PASS] client > layout camera (CM2-LAYOUTCAM)")
+	else
+		failures += 1
+		warn("[FAIL] client > layout camera (CM2-LAYOUTCAM) | " .. tostring(err))
 	end
 end
 -- CM2-RC8FIX1: the lot computer spot rotates with its HQ (soak 03b HQ2_MIRROR).

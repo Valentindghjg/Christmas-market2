@@ -5,6 +5,8 @@
 -- (Q). The client check is only a preview: the server checks Decor.Place again and decides.
 -- bindPickUp enables the `DecorPickUp` prompts of the own plot and sends Decor.PickUp.
 -- CM2-32/33a: startMove runs the same ghost for one placed entry and sends Decor.Move.
+-- CM2-LAYOUTCAM: with `pointer` the ghost starts on the entry's spot and follows a held click or
+-- touch (ScreenPointToRay onto the lot ground) instead of walking with the character.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -93,6 +95,9 @@ type Session = {
 	buttons: { [string]: TextButton },
 	moving: MoveEntry?, -- CM2-32/33a
 	onExit: ((reason: string) -> ())?, -- CM2-32/33a
+	pointer: boolean, -- CM2-LAYOUTCAM: the ghost follows a held click or touch
+	aim: Vector2?, -- CM2-LAYOUTCAM: the last pointer position
+	dragInput: InputObject?, -- CM2-LAYOUTCAM: the button or finger that began off the GUI, while held
 }
 
 local session: Session? = nil
@@ -312,6 +317,24 @@ local function follow(current: Session)
 	current.z = snapGrid((point.Z - center.Z) * plotFacing(current.plot))
 end
 
+-- CM2-LAYOUTCAM: the lot point under the pointer (the camera ray onto the lot ground).
+local function followPointer(current: Session)
+	local aim = current.aim
+	local camera = workspace.CurrentCamera
+	if aim == nil or camera == nil then
+		return
+	end
+	local ray = camera:ScreenPointToRay(aim.X, aim.Y)
+	if ray.Direction.Y > -1e-3 then
+		return
+	end
+	local plot = current.plot
+	local hit = ray.Origin + ray.Direction * ((groundY(plot) - ray.Origin.Y) / ray.Direction.Y)
+	local center = plotCenter(plot)
+	current.x = snapGrid(hit.X - center.X)
+	current.z = snapGrid((hit.Z - center.Z) * plotFacing(plot))
+end
+
 local function render(current: Session)
 	local plot = current.plot
 	local base = worldPoint(plot, current.x, current.z)
@@ -507,21 +530,22 @@ local function begin(
 	request: Request,
 	refresh: () -> (),
 	moving: MoveEntry?,
-	onExit: ((reason: string) -> ())?
-)
+	onExit: ((reason: string) -> ())?,
+	pointer: boolean
+): boolean
 	trace("start requested " .. tostring(itemId))
 	if session ~= nil or DecorFootprint.size(itemId) == nil then
-		return
+		return false
 	end
 	if player:GetAttribute("CompanyReady") ~= true then
-		return
+		return false
 	end
 	local plot = plotModel(player:GetAttribute("PlotId"))
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if plot == nil or character == nil or humanoid == nil then
 		trace("start skipped noPlot/noCharacter")
-		return
+		return false
 	end
 
 	local gui = UiKit.screenGui("DecorPlaceUI", 20)
@@ -533,8 +557,8 @@ local function begin(
 	local current: Session = {
 		plot = plot,
 		itemId = itemId,
-		x = 0,
-		z = 0,
+		x = if pointer and moving then moving.x else 0,
+		z = if pointer and moving then moving.z else 0,
 		yaw = if moving then moving.yaw else 0,
 		input = plotInput(plot, if moving then moving.placementId else nil),
 		valid = false,
@@ -554,6 +578,9 @@ local function begin(
 		buttons = {},
 		moving = moving,
 		onExit = onExit,
+		pointer = pointer,
+		aim = nil,
+		dragInput = nil,
 	}
 	session = current
 	if moving then
@@ -599,12 +626,52 @@ local function begin(
 			end
 		end
 	end))
+	if pointer then
+		-- A press that begins off the GUI aims the ghost until it is released; no hover follow.
+		track(UserInputService.InputBegan:Connect(function(input, processed)
+			if processed or session ~= current or UserInputService:GetFocusedTextBox() ~= nil then
+				return
+			end
+			local kind = input.UserInputType
+			if
+				(kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch)
+				and current.dragInput == nil
+			then
+				current.dragInput = input
+				current.aim = Vector2.new(input.Position.X, input.Position.Y)
+			end
+		end))
+		track(UserInputService.InputChanged:Connect(function(input, processed)
+			local drag = current.dragInput
+			if processed or session ~= current or drag == nil or UserInputService:GetFocusedTextBox() ~= nil then
+				return
+			end
+			if
+				input == drag
+				or (
+					drag.UserInputType == Enum.UserInputType.MouseButton1
+					and input.UserInputType == Enum.UserInputType.MouseMovement
+				)
+			then
+				current.aim = Vector2.new(input.Position.X, input.Position.Y)
+			end
+		end))
+		track(UserInputService.InputEnded:Connect(function(input)
+			if session == current and input == current.dragInput then
+				current.dragInput = nil
+			end
+		end))
+	end
 	track(RunService.RenderStepped:Connect(function()
 		if session ~= current or current.inFlight then
 			return
 		end
 		local x, z = current.x, current.z
-		follow(current)
+		if current.pointer then
+			followPointer(current)
+		else
+			follow(current)
+		end
 		if x ~= current.x or z ~= current.z then
 			current.result = nil
 		end
@@ -615,21 +682,57 @@ local function begin(
 		end
 		render(current)
 	end))
-	follow(current)
+	if not pointer then
+		follow(current)
+	end
 	evaluate(current)
 	render(current)
 	trace("start ok")
+	return true
 end
 
 -- Opens the mode for one crate item on the player's own plot.
 function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> ())
-	begin(itemId, request, refresh, nil, nil)
+	begin(itemId, request, refresh, nil, nil, false)
 end
 
 -- CM2-32/33a: moves one placed entry with the same ghost; Place! sends Decor.Move. onExit runs
--- deferred with the exit reason ("moved", "cancel", "keyQ", "died", ...).
-function DecorPlaceMode.startMove(entry: MoveEntry, request: Request, refresh: () -> (), onExit: (reason: string) -> ())
-	begin(entry.itemId, request, refresh, entry, onExit)
+-- deferred with the exit reason ("moved", "cancel", "keyQ", "died", ...). CM2-LAYOUTCAM: `pointer`
+-- starts the ghost on the entry's spot and follows a held click or touch; returns false when the
+-- mode did not start.
+function DecorPlaceMode.startMove(
+	entry: MoveEntry,
+	request: Request,
+	refresh: () -> (),
+	onExit: (reason: string) -> (),
+	pointer: boolean?
+): boolean
+	return begin(entry.itemId, request, refresh, entry, onExit, pointer == true)
+end
+
+-- CM2-LAYOUTCAM, Studio only: puts a pointer-mode ghost on the lot spot (x, z) as a held pointer
+-- would; false when no pointer session runs or a request is in flight.
+function DecorPlaceMode.setPointerSpot(x: number, z: number): boolean
+	local current = session
+	if current == nil or not current.pointer or current.inFlight then
+		return false
+	end
+	current.aim = nil
+	current.x = snapGrid(x)
+	current.z = snapGrid(z)
+	current.result = nil
+	evaluate(current)
+	render(current)
+	return true
+end
+
+-- CM2-LAYOUTCAM, Studio only: the ghost's lot spot and whether it is valid, else false.
+function DecorPlaceMode.ghostState(): any
+	local current = session
+	if current == nil then
+		return false
+	end
+	return { x = current.x, z = current.z, valid = current.valid }
 end
 
 -- Pick up --------------------------------------------------------------------------------------

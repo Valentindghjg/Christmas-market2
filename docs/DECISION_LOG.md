@@ -378,3 +378,9 @@ Rulings of `docs/plans/CM2-GOALPOP.md` (goal banner only when a goal is new; "!"
 - R5: a save switch (`ActiveSaveId`) resets the banner's shown keys and the seen set. Seen state is per session, not saved.
 - R6: a visible centre toast hides the card.
 - 6 s, badge 24 px: PROVISIONAL.
+
+## 2026-12-03 - Overhead camera in layout mode (CM2-LAYOUTCAM)
+- C1: a tap or click on a Decor model (decoration or the Cocoa Machine) selects it and starts the move ghost; Turn and Put away stay on the bar (after Place! or Cancel). The Studio hook `select` stays select-only; `pick` is the tap path.
+- C2: moves started from layout mode use pointer mode: the ghost starts on the entry's spot and follows the pointer only while the button or finger that began off the GUI is held; no hover follow. Crate placing keeps walk-follow.
+- C3: the camera hangs straight down over the own lot (screen up = lot back), FOV unchanged, tween 0.6 s Quad Out both ways; whole lot in view above the bar (PROVISIONAL `LayoutView.CONFIG`).
+- C4: the camera is restored at once for the exit reasons `died`, `character`, `company`, `save`, `plot`; every other exit tweens back.
