@@ -127,6 +127,28 @@ SOURCES = [
         ],
     },
     {
+        "file": "icon_sheet_6.png",
+        "cols": 4,
+        "rows": 3,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": [
+            "pass_cash_x2", "pass_rep_x2", "pass_instant", "pass_vip",
+            "shop_starter", "cash_pinecone", "cash_sleigh", "cash_cabin",
+            "cash_village", "cash_mountain", "boost_cash", "boost_rested",
+        ],
+    },
+    {
+        "file": "icon_sheet_7.png",
+        "cols": 2,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["settings_find_players", "settings_sound"],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,

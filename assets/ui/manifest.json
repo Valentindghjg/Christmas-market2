@@ -965,6 +965,34 @@
    "source": "title_banner_empty.png r1c2"
   },
   {
+   "name": "art_boost_cash",
+   "file": "art/boost_cash.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r3c3"
+  },
+  {
+   "name": "art_boost_rested",
+   "file": "art/boost_rested.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r3c4"
+  },
+  {
    "name": "art_btn_close",
    "file": "art/btn_close.png",
    "logicalSize": [
@@ -1208,6 +1236,76 @@
    ],
    "sliceScale": 0.25,
    "source": "ui_frames_sheet.png r1c4"
+  },
+  {
+   "name": "art_cash_cabin",
+   "file": "art/cash_cabin.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r2c4"
+  },
+  {
+   "name": "art_cash_mountain",
+   "file": "art/cash_mountain.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r3c2"
+  },
+  {
+   "name": "art_cash_pinecone",
+   "file": "art/cash_pinecone.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r2c2"
+  },
+  {
+   "name": "art_cash_sleigh",
+   "file": "art/cash_sleigh.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r2c3"
+  },
+  {
+   "name": "art_cash_village",
+   "file": "art/cash_village.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r3c1"
   },
   {
    "name": "art_emblem_save",
@@ -1494,6 +1592,62 @@
    "source": "icon_sheet_3.png r3c4"
   },
   {
+   "name": "art_pass_cash_x2",
+   "file": "art/pass_cash_x2.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r1c1"
+  },
+  {
+   "name": "art_pass_instant",
+   "file": "art/pass_instant.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r1c3"
+  },
+  {
+   "name": "art_pass_rep_x2",
+   "file": "art/pass_rep_x2.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r1c2"
+  },
+  {
+   "name": "art_pass_vip",
+   "file": "art/pass_vip.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r1c4"
+  },
+  {
    "name": "art_pill_card",
    "file": "art/pill_card.png",
    "logicalSize": [
@@ -1513,6 +1667,48 @@
    ],
    "sliceScale": 0.25,
    "source": "ui_frames_sheet.png r3c3"
+  },
+  {
+   "name": "art_settings_find_players",
+   "file": "art/settings_find_players.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_7.png r1c1"
+  },
+  {
+   "name": "art_settings_sound",
+   "file": "art/settings_sound.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_7.png r1c2"
+  },
+  {
+   "name": "art_shop_starter",
+   "file": "art/shop_starter.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_6.png r2c1"
   },
   {
    "name": "art_snow_cap",

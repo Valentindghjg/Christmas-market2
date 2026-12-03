@@ -157,6 +157,20 @@ local ART_NAMES = {
 	"art_advent_door_opened",
 	"art_snow_cap",
 	"art_advent_backdrop",
+	"art_pass_cash_x2",
+	"art_pass_rep_x2",
+	"art_pass_instant",
+	"art_pass_vip",
+	"art_shop_starter",
+	"art_cash_pinecone",
+	"art_cash_sleigh",
+	"art_cash_cabin",
+	"art_cash_village",
+	"art_cash_mountain",
+	"art_boost_cash",
+	"art_boost_rested",
+	"art_settings_find_players",
+	"art_settings_sound",
 }
 
 function Pipeline.requiredNames(): { string }
