@@ -84,3 +84,8 @@ Archived 2026-12-03 (entries CM2-PEDS, CM2-NET4FIX): [archive/PROGRESS_2026-12-0
 - Studio (playtester): smoke 13/13; HQ 4 and HQ 3: smoke enabled (rate 3), light enabled, Shadows false, no duplicates; HQ 1: light on, no smoke; camera 1993 studs away: 0 enabled / 6 disabled after 2.5 s; cleanup HQ 1 and `HqFxStudioOff` cleared; no HqFx console errors.
 - BLOCKED: FPS on vs off (`RenderStepped` did not fire during MCP calls) and all screenshots (`screen_capture` timeout, no phone emulation); queued in "Studio-Test ausstehend" (on-device look and frame rate in the RC10 live/phone check).
 - Own decisions: none beyond names. Docs: backlog ticked, queue and index updated (row removed, rows renumbered).
+
+## 2026-12-03 CM2-SLIM run 17 (tier S, standing plan `docs/plans/CM2-SLIM.md`; docs only)
+- DECISION_LOG: owner entries 2026-11-29..12-01 moved verbatim to `docs/archive/DECISION_LOG_2026-11-29_to_2026-12-01_owner.md` (80,017 to 44,909 B), pointer section with the headings kept; BACKLOG: 12 long done entries (RC8, NET1-4, PEDS, NET4FIX, DECO1, DECO2a-d, DECO4a-c) moved verbatim to `docs/archive/BACKLOG_DONE_2026-12-03_SLIM17.md`, one `[x]` line each (79,163 to 71,061 B).
+- Check (reviewer): every removed line found in its archive (grep -vxFf: 0 missing in the log; 0 missing in the backlog except the two replaced header lines); 44 open tasks = 44 index rows; no open entry removed. `CHECK PASS stylua=ok selene=ok tests=1313/1313 rojo=ok`.
+- Not run: the Find step (dead files and code), because of the code freeze. Studio: not applicable (docs only).
