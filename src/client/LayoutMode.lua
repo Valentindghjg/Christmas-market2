@@ -1,0 +1,485 @@
+--!strict
+-- Layout mode (CM2-32/33a, docs/plans/CM2-32-33a.md): the Layout tile [L] opens a modal bar on the
+-- own lot. Tap (or click) a placed decoration or the Cocoa Machine to select it; Move starts the
+-- DecorPlaceMode ghost for it (Decor.Move), Turn sends Decor.Move with yaw + YawStep, Put away sends
+-- Decor.PickUp; Done (or L, Q) leaves. Only the plot's Decor folder can be picked: display trees,
+-- the netting machine and the HQ stay fixed. The client check is only a preview; the server
+-- checks every move again. Gamepad selection is out of scope (R6).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
+
+local LayoutMode = {}
+
+local player = Players.LocalPlayer :: Player
+
+local MODAL_ID = "Layout"
+local TAP_SECONDS = 0.3
+local TAP_PIXELS = 12
+local PICK_DISTANCE = 1000
+local BAR_PADDING = 8
+local BAR_GAP = 6
+local BUTTON_MAX_WIDTH = 160
+
+-- Decor.Move error codes and the sentence shown for each one (else rewardErrorFailed); a copy of
+-- DecorPlaceMode's map.
+local MOVE_ERROR_KEYS: { [string]: string } = {
+	InvalidPlacement = "decorBlocked",
+	UnknownPlacement = "layoutGone",
+	RateLimited = "shopErrorBusy",
+	DuplicateRequest = "shopErrorBusy",
+}
+
+local PICK_UP_ERROR_KEYS: { [string]: string } = {
+	DecorFull = "decorErrorFull",
+}
+
+type Request = (action: string, payload: { [string]: any }) -> any
+
+type Mode = {
+	plot: Model,
+	selected: string?,
+	result: string?,
+	inFlight: boolean,
+	connections: { RBXScriptConnection },
+	gui: ScreenGui,
+	highlight: Highlight?,
+	header: TextLabel,
+	reason: TextLabel,
+	buttons: { [string]: TextButton },
+}
+
+local mode: Mode? = nil
+local bound = false
+local request: Request = nil :: any
+local refresh: () -> () = function() end
+local tile: TextButton = nil :: any
+
+-- Lot helpers ----------------------------------------------------------------------------------
+
+local function plotModel(plotId: unknown): Model?
+	if type(plotId) ~= "string" then
+		return nil
+	end
+	local world = workspace:FindFirstChild("ChristmasMarketWorld")
+	local plots = world and world:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild(plotId)
+	if plot and plot:IsA("Model") and plot.PrimaryPart then
+		return plot
+	end
+	return nil
+end
+
+-- The placed model with `placementId` in the plot's Decor folder, else nil.
+local function findModel(plot: Model, placementId: string): Model?
+	local folder = plot:FindFirstChild("Decor")
+	if folder == nil then
+		return nil
+	end
+	for _, child in folder:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("PlacementId") == placementId then
+			return child
+		end
+	end
+	return nil
+end
+
+-- The selected model's entry from its attributes, else nil.
+local function entryOf(model: Model): DecorPlaceMode.MoveEntry?
+	local id, itemId = model:GetAttribute("PlacementId"), model:GetAttribute("ItemId")
+	local x, z, yaw = model:GetAttribute("LotX"), model:GetAttribute("LotZ"), model:GetAttribute("Yaw")
+	if
+		type(id) ~= "string"
+		or type(itemId) ~= "string"
+		or type(x) ~= "number"
+		or type(z) ~= "number"
+		or type(yaw) ~= "number"
+	then
+		return nil
+	end
+	return { placementId = id, itemId = itemId, x = x, z = z, yaw = yaw }
+end
+
+-- Render ---------------------------------------------------------------------------------------
+
+local function render(current: Mode)
+	local model = if current.selected then findModel(current.plot, current.selected) else nil
+	local itemId = if model then model:GetAttribute("ItemId") else nil
+	current.header.Text = if type(itemId) == "string"
+		then UiKit.localized("decorName" .. itemId)
+		else UiKit.localized("layoutTitle")
+	local folder = current.plot:FindFirstChild("Decor")
+	local empty = folder == nil or #folder:GetChildren() == 0
+	current.reason.Text = current.result or UiKit.localized(if empty then "layoutEmpty" else "layoutPick")
+	local buttons = current.buttons
+	buttons.MoveButton.Text = UiKit.localized("layoutMove")
+	buttons.TurnButton.Text = UiKit.localized("decorTurn")
+	buttons.PutAwayButton.Text = UiKit.localized("layoutPutAway")
+	buttons.DoneButton.Text = UiKit.localized("layoutDone")
+	local enabled = model ~= nil and not current.inFlight
+	UiKit.setEnabled(buttons.MoveButton, enabled, UiKit.Colors.Primary)
+	UiKit.setEnabled(buttons.TurnButton, enabled, UiKit.Colors.Sand)
+	UiKit.setEnabled(buttons.PutAwayButton, enabled, UiKit.Colors.Sand)
+end
+
+-- Selection ------------------------------------------------------------------------------------
+
+local function setSelection(current: Mode, placementId: string?)
+	local model = if placementId then findModel(current.plot, placementId) else nil
+	current.selected = if model then placementId else nil
+	current.result = nil
+	if model then
+		local highlight = current.highlight
+		if highlight == nil then
+			local created = Instance.new("Highlight")
+			created.Name = "LayoutSelection"
+			created.FillTransparency = 0.75
+			created.OutlineColor = UiKit.Colors.Valid
+			created.Parent = workspace.CurrentCamera
+			current.highlight = created
+			highlight = created
+		end
+		(highlight :: Highlight).Adornee = model
+	elseif current.highlight then
+		(current.highlight :: Highlight):Destroy()
+		current.highlight = nil
+	end
+	render(current)
+end
+
+-- Picks the Decor model under a screen ray; a miss clears the selection.
+local function pick(current: Mode, ray: Ray)
+	local folder = current.plot:FindFirstChild("Decor")
+	if folder == nil then
+		setSelection(current, nil)
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * PICK_DISTANCE, params)
+	local node: Instance? = if result then result.Instance else nil
+	while node ~= nil and node.Parent ~= folder do
+		node = node.Parent
+	end
+	local id = if node and node:IsA("Model") then node:GetAttribute("PlacementId") else nil
+	setSelection(current, if type(id) == "string" then id else nil)
+end
+
+-- Close ----------------------------------------------------------------------------------------
+
+local function close(_reason: string)
+	local current = mode
+	if current == nil then
+		return
+	end
+	mode = nil
+	for _, connection in current.connections do
+		connection:Disconnect()
+	end
+	if current.highlight then
+		(current.highlight :: Highlight):Destroy()
+	end
+	current.gui:Destroy()
+	UiKit.releaseModal(MODAL_ID)
+end
+
+-- Actions --------------------------------------------------------------------------------------
+
+local function errorKey(response: any, keys: { [string]: string }): string
+	local code = if type(response) == "table" then response.errorCode else nil
+	local key = if type(code) == "string" then keys[code] else nil
+	return key or "rewardErrorFailed"
+end
+
+local function turn(current: Mode)
+	local id = current.selected
+	local model = if id then findModel(current.plot, id) else nil
+	local entry = if model then entryOf(model) else nil
+	if id == nil or entry == nil or current.inFlight then
+		return
+	end
+	local newYaw = (entry.yaw + GameConfig.DecorPlacement.YawStep) % 360
+	if not DecorPlacement.check(DecorPlaceMode.plotInput(current.plot, id), entry.itemId, entry.x, entry.z, newYaw) then
+		current.result = UiKit.localized("decorBlocked")
+		render(current)
+		return
+	end
+	current.inFlight = true
+	current.result = nil
+	render(current)
+	local response = request("Decor.Move", { placementId = id, x = entry.x, z = entry.z, yaw = newYaw })
+	if mode ~= current then
+		return
+	end
+	current.inFlight = false
+	if not (type(response) == "table" and response.ok == true) then
+		current.result = UiKit.localized(errorKey(response, MOVE_ERROR_KEYS))
+	end
+	render(current)
+end
+
+local function putAway(current: Mode)
+	local id = current.selected
+	if id == nil or current.inFlight then
+		return
+	end
+	current.inFlight = true
+	current.result = nil
+	render(current)
+	local response = request("Decor.PickUp", { placementId = id })
+	if mode ~= current then
+		return
+	end
+	current.inFlight = false
+	if type(response) == "table" and response.ok == true then
+		setSelection(current, nil)
+		DecorPlaceMode.toast(UiKit.localized("decorBackInCrate"), false)
+		refresh()
+		return
+	end
+	current.result = UiKit.localized(errorKey(response, PICK_UP_ERROR_KEYS))
+	render(current)
+end
+
+local open: (selectId: string?) -> ()
+
+local function move(current: Mode)
+	local id = current.selected
+	local model = if id then findModel(current.plot, id) else nil
+	local entry = if model then entryOf(model) else nil
+	if entry == nil or current.inFlight then
+		return
+	end
+	close("move")
+	local placementId = entry.placementId
+	DecorPlaceMode.startMove(entry, request, refresh, function(reason: string)
+		if reason == "moved" or reason == "cancel" or reason == "keyQ" then
+			open(placementId)
+		end
+	end)
+end
+
+-- Bar ------------------------------------------------------------------------------------------
+
+local function placeBox(item: GuiObject, x: number, y: number, w: number, h: number)
+	item.Position = UDim2.fromOffset(x, y)
+	item.Size = UDim2.fromOffset(w, h)
+end
+
+-- Laid out like DecorPlaceMode's bar: the stocking bar's frame, header and reason boxes; one row.
+local function buildBar(current: Mode)
+	local gui = current.gui
+	local frame = Instance.new("Frame")
+	frame.Name = "LayoutBar"
+	frame.BackgroundColor3 = UiKit.Colors.Panel
+	frame.BackgroundTransparency = 0.05
+	frame.Active = true
+	frame.Parent = gui
+	UiKit.window(frame)
+	local header = UiKit.label(frame, "Header", "", UiTheme.TextSize.Body)
+	UiKit.headerBand(header, "layout", "left")
+	local reason = UiKit.label(frame, "Reason", "", UiTheme.TextSize.Small)
+	reason.TextColor3 = UiKit.Colors.Muted
+	current.header = header
+	current.reason = reason
+	local order = { "MoveButton", "TurnButton", "PutAwayButton", "DoneButton" }
+	local actions: { [string]: () -> () } = {
+		MoveButton = function()
+			move(current)
+		end,
+		TurnButton = function()
+			turn(current)
+		end,
+		PutAwayButton = function()
+			putAway(current)
+		end,
+		DoneButton = function()
+			close("done")
+		end,
+	}
+	for _, id in ipairs(order) do
+		local color = if id == "MoveButton" then UiKit.Colors.Primary else UiKit.Colors.Sand
+		local button = UiKit.button(frame, id, "", color, UiTheme.TextSize.Small)
+		UiKit.onActivated(button, actions[id])
+		current.buttons[id] = button
+	end
+	UiKit.setIcon(current.buttons.MoveButton, "layout", "left")
+	UiKit.setIcon(current.buttons.TurnButton, UiTheme.StockingIcons.Rotate, "left")
+	UiKit.setIcon(current.buttons.PutAwayButton, UiTheme.StockingIcons.Store, "left")
+	UiKit.setIcon(current.buttons.DoneButton, UiTheme.StockingIcons.Done, "left")
+	table.insert(
+		current.connections,
+		UiKit.onLayout(gui, function(m)
+			local layout = UiTheme.stockingBarLayout(m)
+			local box = layout.frame
+			local first = layout.controls.SizeSmall
+			local buttonY = first.y
+			local height = buttonY + first.h + BAR_PADDING
+			placeBox(frame, box.x, box.y + box.h - height, box.w, height)
+			placeBox(header, layout.header.x, layout.header.y, layout.header.w, layout.header.h)
+			placeBox(reason, layout.reason.x, layout.reason.y, layout.reason.w, layout.reason.h)
+			local width =
+				math.min(BUTTON_MAX_WIDTH, math.floor((box.w - 2 * BAR_PADDING - (#order - 1) * BAR_GAP) / #order))
+			for index, id in ipairs(order) do
+				placeBox(current.buttons[id], BAR_PADDING + (index - 1) * (width + BAR_GAP), buttonY, width, first.h)
+			end
+		end)
+	)
+end
+
+-- Open -----------------------------------------------------------------------------------------
+
+open = function(selectId: string?)
+	if mode ~= nil or player:GetAttribute("CompanyReady") ~= true then
+		return
+	end
+	local plot = plotModel(player:GetAttribute("PlotId"))
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if plot == nil or character == nil or humanoid == nil then
+		return
+	end
+	local current: Mode = {
+		plot = plot,
+		selected = nil,
+		result = nil,
+		inFlight = false,
+		connections = {},
+		gui = UiKit.screenGui("LayoutModeUI", 20),
+		highlight = nil,
+		header = nil :: any,
+		reason = nil :: any,
+		buttons = {},
+	}
+	mode = current
+	UiKit.claimModal(MODAL_ID, function()
+		close("claim")
+	end)
+	buildBar(current)
+
+	local function track(connection: RBXScriptConnection)
+		table.insert(current.connections, connection)
+	end
+	track((humanoid :: Humanoid).Died:Connect(function()
+		close("died")
+	end))
+	track(player.CharacterRemoving:Connect(function()
+		close("character")
+	end))
+	track(player:GetAttributeChangedSignal("CompanyReady"):Connect(function()
+		if player:GetAttribute("CompanyReady") ~= true then
+			close("company")
+		end
+	end))
+	track(player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
+		close("save")
+	end))
+	track(player:GetAttributeChangedSignal("PlotId"):Connect(function()
+		close("plot")
+	end))
+	-- The Decor folder is rebuilt on every change: find the selection again by its id.
+	track(plot.ChildAdded:Connect(function(child)
+		if mode ~= current or child.Name ~= "Decor" then
+			return
+		end
+		local id = current.selected
+		if id ~= nil and findModel(plot, id) ~= nil then
+			local result = current.result
+			setSelection(current, id)
+			current.result = result
+			render(current)
+		else
+			setSelection(current, nil)
+		end
+	end))
+	local touchStarts: { [InputObject]: { at: number, position: Vector3 } } = {}
+	track(UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or mode ~= current or UserInputService:GetFocusedTextBox() ~= nil then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.Touch then
+			touchStarts[input] = { at = os.clock(), position = input.Position }
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+			local mouse = UserInputService:GetMouseLocation()
+			pick(current, workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y))
+		elseif input.UserInputType == Enum.UserInputType.Keyboard then
+			if input.KeyCode == Enum.KeyCode.R then
+				turn(current)
+			elseif input.KeyCode == Enum.KeyCode.Q then
+				close("keyQ")
+			end
+		end
+	end))
+	track(UserInputService.InputEnded:Connect(function(input, processed)
+		if input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local began = touchStarts[input]
+		touchStarts[input] = nil
+		if processed or began == nil or mode ~= current then
+			return
+		end
+		local moved = (input.Position - began.position).Magnitude
+		if os.clock() - began.at >= TAP_SECONDS or moved >= TAP_PIXELS then
+			return
+		end
+		pick(current, workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y))
+	end))
+	render(current)
+	if selectId ~= nil then
+		setSelection(current, selectId)
+	end
+end
+
+-- Bind -----------------------------------------------------------------------------------------
+
+local function toggle()
+	if mode ~= nil then
+		close("toggle")
+	elseif tile.Visible then
+		open(nil)
+	end
+end
+
+-- Adds the Layout tile and the global L key. request sends one business action; refresh asks for
+-- a new summary after a change. Call once.
+function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
+	if bound then
+		return
+	end
+	bound = true
+	request = requestFn
+	refresh = refreshFn
+	tile = UiKit.addActionTile("LayoutTile", "layoutTile", 10, "layout", Enum.KeyCode.L)
+
+	local function update()
+		local shown = player:GetAttribute("CompanyReady") == true and type(player:GetAttribute("PlotId")) == "string"
+		tile.Visible = shown
+	end
+	player:GetAttributeChangedSignal("CompanyReady"):Connect(update)
+	player:GetAttributeChangedSignal("PlotId"):Connect(update)
+	update()
+	UiKit.onActivated(tile, toggle)
+
+	-- L toggles layout mode; never while typing, inside a game-processed input or over another modal.
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed or input.KeyCode ~= Enum.KeyCode.L or UserInputService:GetFocusedTextBox() ~= nil then
+			return
+		end
+		local held = UiKit.heldModal()
+		if held ~= nil and held ~= MODAL_ID then
+			return
+		end
+		toggle()
+	end)
+end
+
+return LayoutMode

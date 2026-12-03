@@ -29,6 +29,7 @@ Protocol.Actions = {
 	-- CM2-DECO3 (companies:handle): place decor from the crate and pick it up again
 	DecorPlace = "Decor.Place",
 	DecorPickUp = "Decor.PickUp",
+	DecorMove = "Decor.Move", -- CM2-32/33a (companies:handle)
 	CocoaBuy = "Cocoa.Buy", -- CM2-COCOA1 (companies:handle)
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
@@ -80,6 +81,7 @@ local actionSet = {
 	[Protocol.Actions.DecorBuy] = true, -- CM2-DECO1
 	[Protocol.Actions.DecorPlace] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorPickUp] = true, -- CM2-DECO3
+	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	[Protocol.Actions.LotLike] = true,
 	[Protocol.Actions.StaffMoveBreakArea] = true,
@@ -264,6 +266,24 @@ end
 -- coordinate bound, yaw an integer step of YawStep in [0, 360).
 local DECOR_PLACE_KEYS = { itemId = true, x = true, z = true, yaw = true }
 
+-- CM2-32/33a: the x/z/yaw checks shared by Decor.Place and Decor.Move.
+local function validDecorSpot(x, z, yaw): boolean
+	local decor = GameConfig.DecorPlacement
+	for _, value in { x, z } do
+		if not isFiniteNumber(value) or math.abs(value) > GameConfig.Placement.CoordinateLimit then
+			return false
+		end
+		local steps = value / decor.Grid
+		if steps ~= math.floor(steps) then
+			return false
+		end
+	end
+	if not isFiniteInteger(yaw) or yaw < 0 or yaw >= 360 or yaw % decor.YawStep ~= 0 then
+		return false
+	end
+	return true
+end
+
 local function validDecorPlace(payload): (boolean, string?)
 	if not hasExactKeys(payload, DECOR_PLACE_KEYS) then
 		return false, "UnexpectedField"
@@ -271,18 +291,7 @@ local function validDecorPlace(payload): (boolean, string?)
 	if DecorFootprint.size(payload.itemId) == nil then
 		return false, "UnknownItem"
 	end
-	local decor = GameConfig.DecorPlacement
-	for _, value in { payload.x, payload.z } do
-		if not isFiniteNumber(value) or math.abs(value) > GameConfig.Placement.CoordinateLimit then
-			return false, "InvalidPlacement"
-		end
-		local steps = value / decor.Grid
-		if steps ~= math.floor(steps) then
-			return false, "InvalidPlacement"
-		end
-	end
-	local yaw = payload.yaw
-	if not isFiniteInteger(yaw) or yaw < 0 or yaw >= 360 or yaw % decor.YawStep ~= 0 then
+	if not validDecorSpot(payload.x, payload.z, payload.yaw) then
 		return false, "InvalidPlacement"
 	end
 	return true, nil
@@ -605,6 +614,20 @@ function Protocol.validateRequest(request)
 		local placementId = request.payload.placementId
 		if type(placementId) ~= "string" or #placementId < 1 or #placementId > 96 then
 			return false, "InvalidPlacementId"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.DecorMove then
+		-- CM2-32/33a: exactly { placementId, x, z, yaw }; the spot is checked again on the server.
+		if not hasExactKeys(request.payload, { placementId = true, x = true, z = true, yaw = true }) then
+			return false, "UnexpectedField"
+		end
+		local placementId = request.payload.placementId
+		if type(placementId) ~= "string" or #placementId < 1 or #placementId > 96 then
+			return false, "InvalidPlacementId"
+		end
+		if not validDecorSpot(request.payload.x, request.payload.z, request.payload.yaw) then
+			return false, "InvalidPlacement"
 		end
 		return true, nil
 	end

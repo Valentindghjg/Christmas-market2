@@ -14,6 +14,9 @@
 -- fail, gate never forced open; Amendment 1); lot expansion max; all 25 ids placed at yaw 0 in the back area; each
 -- "Art", extents within the envelope + 0.05, Neon only in Glow/Lights/Flames/Flame/Star; holds 60 s
 -- (ServerStorage `PlaytestDecorLookReady`) for the playtester's screenshots; picks all up.
+-- `92c LAYOUT_MOVE` (needs 03, 92; CM2-32/33a): Decor.Move of GiftPile A (same id, attributes,
+-- crate unchanged), refused onto B and into the bays, replay DuplicateRequest, the Cocoa Machine
+-- moved as one, B picked up, both moves kept after `flush` and `rejoin`.
 return function(ctx: any)
 	local ArtLibrary = ctx.ArtLibrary
 	local GameConfig = ctx.GameConfig
@@ -382,6 +385,167 @@ return function(ctx: any)
 	addStep("92b", "DECOR_LOOK", { "92" }, function()
 		local ok, result = pcall(lookBody)
 		ServerStorage:SetAttribute("PlaytestDecorLookReady", nil)
+		pcall(call, "decorClear", { userId = R.userId })
+		pcall(call, "decorGate", { clear = true })
+		if not ok then
+			error(result, 0)
+		end
+		return result
+	end)
+
+	-- 92c (CM2-32/33a) ------------------------------------------------------------------------
+
+	local COCOA = GameConfig.CocoaMachine.Id
+
+	local function moveDecor(placementId: string, x: number, z: number, yaw: number, requestId: string?): any
+		return act(R.userId, "Decor.Move", { placementId = placementId, x = x, z = z, yaw = yaw }, requestId or newId())
+	end
+
+	local function entryOf(placementId: string): any
+		for _, entry in ipairs(snap(R.userId).decorPlacements or {}) do
+			if entry.id == placementId then
+				return entry
+			end
+		end
+		return nil
+	end
+
+	-- The snapshot layout without the entry `ignoreId` (the one being moved).
+	local function layoutWithout(ignoreId: string): Stocking.LayoutInput
+		local data = snap(R.userId)
+		local input = layoutOf(data)
+		input.decor = DecorPlacement.boxes(data.decorPlacements or {}, ignoreId)
+		return input
+	end
+
+	-- The first free spot for the entry other than its current x/z, or nil.
+	local function newSpot(entry: any, yaw: number): (number?, number?)
+		local input = layoutWithout(entry.id)
+		local half = GameConfig.Placement.LotHalfWidth
+		for z = 26, -26, -1 do
+			for x = -half, half, 1 do
+				local sx = math.floor(x / GRID + 0.5) * GRID
+				local sz = math.floor(z / GRID + 0.5) * GRID
+				if (sx ~= entry.x or sz ~= entry.z) and DecorPlacement.check(input, entry.itemId, sx, sz, yaw) then
+					return sx, sz
+				end
+			end
+		end
+		return nil, nil
+	end
+
+	local function placeAt(itemId: string): string
+		local x, z = freeSpot(layoutOf(snap(R.userId)), itemId, 0, 26, -26)
+		check(x ~= nil, "no free spot for " .. itemId)
+		local placed = placeDecor(itemId, x :: number, z :: number, 0)
+		check(type(placed) == "table" and placed.ok == true, itemId .. " place failed: " .. codeOf(placed))
+		return placed.data.placementId :: string
+	end
+
+	local function layoutBody(): string
+		-- 1. setup.
+		call("pauseCustomers", true)
+		check(call("decorGate", { open = true }) == true, "decorGate open")
+		call("decorClear", { userId = R.userId })
+		check(call("decorCrate", { userId = R.userId, itemId = GIFT, count = 2 }) == true, "decorCrate GiftPile")
+		check(call("cocoaOwned", { userId = R.userId, owned = true }) == true, "cocoaOwned true")
+
+		-- 2. GiftPile A and B and the machine.
+		local a = placeAt(GIFT)
+		local b = placeAt(GIFT)
+		local machine = placeAt(COCOA)
+
+		-- 3. A moves to a new free spot at yaw 90.
+		local before = entryOf(a)
+		check(before ~= nil, "GiftPile A missing")
+		local ax, az = newSpot(before, 90)
+		check(ax ~= nil, "no new free spot for GiftPile A")
+		local requestId = newId()
+		local moved = moveDecor(a, ax :: number, az :: number, 90, requestId)
+		check(type(moved) == "table" and moved.ok == true, "A move failed: " .. codeOf(moved))
+		check(moved.data.placementId == a, "placement id changed to " .. tostring(moved.data.placementId))
+		check(
+			poll(function()
+				local model = decorModel(a)
+				return model ~= nil
+					and model:GetAttribute("LotX") == ax
+					and model:GetAttribute("LotZ") == az
+					and model:GetAttribute("Yaw") == 90
+			end, WORLD_WAIT),
+			"Decor_" .. a .. " attributes do not show the move"
+		)
+		check(crate(GIFT) == 0, string.format("GiftPile crate %d after the move, expected 0", crate(GIFT)))
+
+		-- 4. refused moves leave A unchanged.
+		local bEntry = entryOf(b)
+		check(bEntry ~= nil, "GiftPile B missing")
+		local onB = moveDecor(a, bEntry.x, bEntry.z, 0)
+		check(codeOf(onB) == "InvalidPlacement", "A onto B returned " .. codeOf(onB))
+		local bays = moveDecor(a, 35, -10, 0)
+		check(codeOf(bays) == "InvalidPlacement", "A into the bays returned " .. codeOf(bays))
+		local still = entryOf(a)
+		check(still ~= nil and still.x == ax and still.z == az and still.yaw == 90, "A moved on a refused move")
+
+		-- 5. replay.
+		local replay = moveDecor(a, ax :: number, az :: number, 90, requestId)
+		check(codeOf(replay) == "DuplicateRequest", "replay returned " .. codeOf(replay))
+
+		-- 6. the machine moves as one.
+		local machineEntry = entryOf(machine)
+		check(machineEntry ~= nil, "machine entry missing")
+		local mx, mz = newSpot(machineEntry, 0)
+		check(mx ~= nil, "no new free spot for the machine")
+		local machineMoved = moveDecor(machine, mx :: number, mz :: number, 0)
+		check(
+			type(machineMoved) == "table" and machineMoved.ok == true,
+			"machine move failed: " .. codeOf(machineMoved)
+		)
+		local machines = 0
+		for _, entry in ipairs(snap(R.userId).decorPlacements or {}) do
+			if entry.itemId == COCOA then
+				machines += 1
+			end
+		end
+		check(machines == 1, string.format("%d machine entries, expected 1", machines))
+		local summary = act(R.userId, "Company.GetSummary", {}, newId())
+		local cocoa = type(summary) == "table" and summary.ok == true and summary.data.cocoa or nil
+		check(type(cocoa) == "table" and cocoa.owned == true and cocoa.placed == true, "cocoa not owned and placed")
+
+		-- 7. B goes back into the crate.
+		local picked = pickUp(b)
+		check(type(picked) == "table" and picked.ok == true, "B pick up failed: " .. codeOf(picked))
+		check(crate(GIFT) == 1, string.format("GiftPile crate %d after pick up, expected 1", crate(GIFT)))
+		check(
+			poll(function()
+				return decorModel(b) == nil
+			end, WORLD_WAIT),
+			"GiftPile B model still stands"
+		)
+
+		-- 8. the moves survive a rejoin.
+		call("flush", nil)
+		rejoin(R.userId)
+		local keptA = entryOf(a)
+		check(keptA ~= nil and keptA.x == ax and keptA.z == az and keptA.yaw == 90, "A move lost on rejoin")
+		local keptMachine = entryOf(machine)
+		check(
+			keptMachine ~= nil and keptMachine.x == mx and keptMachine.z == mz and keptMachine.yaw == 0,
+			"machine move lost on rejoin"
+		)
+		return string.format(
+			"A moved to (%.1f, %.1f) yaw 90, same id; onto B and bays InvalidPlacement; replay DuplicateRequest; "
+				.. "machine moved to (%.1f, %.1f), owned and placed; B picked up; kept after rejoin",
+			ax :: number,
+			az :: number,
+			mx :: number,
+			mz :: number
+		)
+	end
+
+	addStep("92c", "LAYOUT_MOVE", { "03", "92" }, function()
+		local ok, result = pcall(layoutBody)
+		pcall(call, "pauseCustomers", false)
+		pcall(call, "cocoaOwned", { userId = R.userId, owned = false })
 		pcall(call, "decorClear", { userId = R.userId })
 		pcall(call, "decorGate", { clear = true })
 		if not ok then

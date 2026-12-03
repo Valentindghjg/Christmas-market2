@@ -319,3 +319,12 @@ PROVISIONAL gameplay rulings of `docs/plans/CM2-G9c.md`:
 - R5 No cash reserve and no pause toggle (recommend never exceeds cash).
 - R6 Walk: routed to the HQ door (`Entrance` attachment), then a straight leg to the desk; leaving is the reverse straight leg, then the normal route to the break area; without an HQ computer it stands at `FallbackPost`.
 - R7 Desk point = `ComputerSpot.Position + hqPivot.LookVector * DeskOffset * FitScale` (DeskOffset 1.4), facing the `ComputerSpot`; checked in step 98 (e).
+
+## 2026-12-03 — planner: CM2-32/33a rulings
+Rulings of `docs/plans/CM2-32-33a.md` (layout mode for decor and the Cocoa Machine):
+- R1: `Decor.Move {placementId, x, z, yaw}` keeps the id, the list position and the crate counts; `DecorPlacement.check` runs against everything but the entry itself. A missing id is `UnknownPlacement` (as PickUp). No shop-gate check (already placed). The own spot is allowed.
+- R2: Turn in layout mode is a `Decor.Move` with the same x/z and yaw + 45 (mod 360).
+- R3: Put away is the existing `Decor.PickUp` (the Cocoa Machine goes back to its flag crate, COCOA1 R1).
+- R4: L opens layout mode; the NOLAYOUT "L starts stocking" shortcut goes; inside stocking L still toggles the row (its modal blocks layout mode).
+- R5: a cocoa visit under way keeps its old stand spot; the cup pays while the machine is placed (COCOA1 R5).
+- R6: gamepad selection in layout mode is out of scope (gamepad keeps the DECO3 hold-E pick-up); follow-up in CM2-32/33c.

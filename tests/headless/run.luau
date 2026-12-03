@@ -317,26 +317,53 @@ do
 		warn("[FAIL] main.server > Notify drains client sends | " .. tostring(err))
 	end
 end
--- CM2-NOLAYOUT: no Layout tile; key L stays an invisible shortcut and Stock points at the bay's prompt.
+-- CM2-NOLAYOUT: the L stocking shortcut is gone (CM2-32/33a R4); Stock points at the bay's prompt.
 total += 1
 do
 	local ok, err = pcall(function()
 		local stocking = fs.readFile("src/client/StockingMode.client.lua")
 		assert(not string.find(stocking, "LayoutTile", 1, true), "StockingMode still names LayoutTile")
 		assert(not string.find(stocking, "addActionTile", 1, true), "StockingMode still adds an action tile")
-		assert(string.find(stocking, "input.KeyCode ~= Enum.KeyCode.L", 1, true), "key L handler missing")
-		assert(string.find(stocking, "startFromKey()", 1, true), "startFromKey missing")
-		assert(string.find(stocking, "firstStockPrompt()", 1, true), "firstStockPrompt missing")
+		assert(not string.find(stocking, "startFromKey", 1, true), "startFromKey still present")
+		assert(not string.find(stocking, "firstStockPrompt", 1, true), "firstStockPrompt still present")
 		local tutorial = fs.readFile("src/client/Tutorial.client.lua")
 		assert(not string.find(tutorial, "LayoutTile", 1, true), "Tutorial still names LayoutTile")
 		assert(string.find(tutorial, '"tutorialStockPrompt"', 1, true), "tutorialStockPrompt missing")
 		assert(string.find(tutorial, "nearStockPrompt(", 1, true), "nearStockPrompt missing")
 	end)
 	if ok then
-		print("[PASS] client > no Layout tile, key L kept (CM2-NOLAYOUT)")
+		print("[PASS] client > no L stocking shortcut, Stock prompt kept (CM2-NOLAYOUT)")
 	else
 		failures += 1
-		warn("[FAIL] client > no Layout tile, key L kept (CM2-NOLAYOUT) | " .. tostring(err))
+		warn("[FAIL] client > no L stocking shortcut, Stock prompt kept (CM2-NOLAYOUT) | " .. tostring(err))
+	end
+end
+-- CM2-32/33a: the Layout tile [L] opens layout mode; Decor.Move from the ghost and the bar.
+total += 1
+do
+	local ok, err = pcall(function()
+		local layout = fs.readFile("src/client/LayoutMode.lua")
+		local needles = {
+			'addActionTile("LayoutTile", "layoutTile", 10, "layout", Enum.KeyCode.L)',
+			"input.KeyCode ~= Enum.KeyCode.L",
+			"GetFocusedTextBox()",
+			"UiKit.heldModal()",
+			'"Decor.Move"',
+			'"Decor.PickUp"',
+		}
+		for _, needle in ipairs(needles) do
+			assert(string.find(layout, needle, 1, true), "LayoutMode misses " .. needle)
+		end
+		local place = fs.readFile("src/client/DecorPlaceMode.lua")
+		assert(string.find(place, '"Decor.Move"', 1, true), "DecorPlaceMode misses Decor.Move")
+		local controller = fs.readFile("src/client/UiController.client.lua")
+		assert(string.find(controller, "LayoutMode.bind(", 1, true), "UiController misses LayoutMode.bind(")
+	end)
+	if ok then
+		print("[PASS] client > Layout tile and key L (CM2-32/33a)")
+	else
+		failures += 1
+		warn("[FAIL] client > Layout tile and key L (CM2-32/33a) | " .. tostring(err))
 	end
 end
 -- CM2-RC8FIX1: the lot computer spot rotates with its HQ (soak 03b HQ2_MIRROR).

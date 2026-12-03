@@ -210,6 +210,78 @@ return function(t)
 		expect.equal(reloaded.decorInventory[SNOWMAN], nil)
 	end)
 
+	-- CM2-32/33a: Decor.Move via handle.
+	local function move(
+		service,
+		userId: number,
+		placementId: string,
+		x: number,
+		z: number,
+		yaw: number,
+		requestId: string?
+	)
+		return send(service, userId, "Decor.Move", { placementId = placementId, x = x, z = z, yaw = yaw }, requestId)
+	end
+
+	t.test("move via handle", function()
+		local service, state = setup()
+		service:setDecorGateForTest(true)
+		state.decorInventory[GIFT] = 2
+		expect.truthy(place(service, 42, gift(-30, 0), "move_place_0001").ok)
+		local calls, last = 0, nil
+		service:setDecorChangedHandler(function(_companyId: string, placements)
+			calls += 1
+			last = placements
+		end)
+		local revision = state.revision
+		local moved = move(service, 42, "decor:move_place_0001", -30, 6, 90)
+		expect.truthy(moved.ok)
+		expect.equal(state.revision, revision + 1)
+		expect.equal(moved.decorChanged, nil)
+		expect.equal(calls, 1)
+		expect.equal(#last, 1)
+		expect.equal(last[1].id, "decor:move_place_0001")
+		expect.equal(last[1].x, -30)
+		expect.equal(last[1].z, 6)
+		expect.equal(last[1].yaw, 90)
+		expect.equal(state.decorInventory[GIFT], 1)
+	end)
+
+	t.test("move replay moves once", function()
+		local service, state = setup()
+		service:setDecorGateForTest(true)
+		state.decorInventory[GIFT] = 1
+		expect.truthy(place(service, 42, gift(-30, 0), "move_replay_0001").ok)
+		local id = "decor:move_replay_0001"
+		expect.truthy(move(service, 42, id, -30, 6, 0, "move_replay_req1").ok)
+		local replay = move(service, 42, id, -30, 0, 0, "move_replay_req1")
+		expect.falsy(replay.ok)
+		expect.equal(replay.errorCode, "DuplicateRequest")
+		expect.equal(replay.previousResult, "Success")
+		expect.equal(state.decorPlacements[1].z, 6)
+		service:setDecorGateForTest(false)
+		expect.truthy(move(service, 42, id, -30, 0, 0).ok)
+		expect.equal(state.decorPlacements[1].z, 0)
+	end)
+
+	t.test("move members only, rate limited", function()
+		local service, state = setup()
+		service:setDecorGateForTest(true)
+		state.decorInventory[GIFT] = 1
+		state.members["77"] = "Member"
+		expect.truthy(place(service, 42, gift(-30, 0), "move_member_0001").ok)
+		local id = "decor:move_member_0001"
+		local before = deepCopy(state.decorPlacements)
+		expect.equal(move(service, 99, id, -30, 6, 0).errorCode, "Forbidden")
+		expect.truthy(deepEqual(state.decorPlacements, before))
+		for index = 1, 10 do
+			local z = if index % 2 == 1 then 6 else 0
+			expect.truthy(move(service, 77, id, -30, z, 0).ok)
+		end
+		expect.equal(move(service, 77, id, -30, 6, 0).errorCode, "RateLimited")
+		expect.equal(state.decorPlacements[1].z, 0)
+	end)
+
 	t.test("crate view", function()
 		local service, state = setup()
 		service:setDecorGateForTest(true)

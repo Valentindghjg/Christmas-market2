@@ -23,6 +23,7 @@ local DecorShopPanel = require(script.Parent:WaitForChild("DecorShopPanel") :: M
 -- CM2-DECO3
 local DecorCratePanel = require(script.Parent:WaitForChild("DecorCratePanel") :: ModuleScript)
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
+local LayoutMode = require(script.Parent:WaitForChild("LayoutMode") :: ModuleScript) -- CM2-32/33a
 local EventShopPanel = require(script.Parent:WaitForChild("EventShopPanel") :: ModuleScript)
 
 local localized = UiKit.localized
@@ -229,6 +230,7 @@ local decorPanel = DecorShopPanel.new(context) -- CM2-DECO1
 -- CM2-DECO3: the Decorate tile renders summary.decorCrate; the own plot's pick-up prompts.
 local decorCratePanel = DecorCratePanel.new(context)
 DecorPlaceMode.bindPickUp(context.request, context.refresh)
+LayoutMode.bind(context.request, context.refresh) -- CM2-32/33a
 
 local goalLine: string? = nil
 local hintBar: GuiObject? = nil

@@ -38,6 +38,11 @@ function CompanyDecorPlace.install(CompanyStateService)
 		return DecorPlacement.pickUp(state, payload.placementId)
 	end
 
+	-- CM2-32/33a R1: Decor.Move changes x/z/yaw of one placement (spot checked on the saved state).
+	function CompanyStateService:_moveDecor(state, payload): (boolean, any)
+		return DecorPlacement.move(state, payload)
+	end
+
 	function CompanyStateService:decorCrateView(state)
 		return DecorPlacement.crateView(state, function(id: string): boolean
 			return self:decorPlaceable(id)

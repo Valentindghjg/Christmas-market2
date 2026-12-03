@@ -4,6 +4,7 @@
 return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local BusinessState = require(Shared:WaitForChild("BusinessState"))
+	local CocoaMachine = require(Shared:WaitForChild("CocoaMachine")) -- CM2-32/33a
 	local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 	local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 	local EventConfig = require(Shared:WaitForChild("EventConfig"))
@@ -293,6 +294,78 @@ return function(t)
 		expect.falsy(full)
 		expect.equal(fullCode, "DecorFull")
 		expect.truthy(deepEqual(state, before))
+	end)
+
+	-- CM2-32/33a R1: Decor.Move keeps the id, the list position and the crate.
+	t.test("move keeps id and crate", function()
+		local state = newState()
+		state.decorInventory[GIFT] = 2
+		expect.truthy(DecorPlacement.place(state, payload(GIFT, -30, 0, 0), "decor:move_0001", true))
+		local ok, result = DecorPlacement.move(state, { placementId = "decor:move_0001", x = -30, z = 6, yaw = 90 })
+		expect.truthy(ok)
+		expect.equal(#state.decorPlacements, 1)
+		local entry = state.decorPlacements[1]
+		expect.equal(entry.id, "decor:move_0001")
+		expect.equal(entry.x, -30)
+		expect.equal(entry.z, 6)
+		expect.equal(entry.yaw, 90)
+		expect.equal(state.decorInventory[GIFT], 1)
+		expect.equal(result.placementId, "decor:move_0001")
+		expect.equal(result.itemId, GIFT)
+		expect.equal(result.x, -30)
+		expect.equal(result.z, 6)
+		expect.equal(result.yaw, 90)
+		expect.equal(result.placed, 1)
+		expect.truthy(BusinessState.validate(state))
+	end)
+
+	t.test("move ignores itself", function()
+		local state = newState()
+		state.decorInventory[GIFT] = 1
+		expect.truthy(DecorPlacement.place(state, payload(GIFT, -30, 0, 0), "decor:self_0001", true))
+		local ok = DecorPlacement.move(state, { placementId = "decor:self_0001", x = -30, z = 1, yaw = 0 })
+		expect.truthy(ok)
+		expect.equal(state.decorPlacements[1].z, 1)
+	end)
+
+	t.test("move refuses unchanged", function()
+		local function refused(state, input, code: string)
+			local before = deepCopy(state)
+			local ok, result = DecorPlacement.move(state, input)
+			expect.falsy(ok)
+			expect.equal(result, code)
+			expect.truthy(deepEqual(state, before))
+		end
+		local state = newState()
+		state.decorInventory[GIFT] = 2
+		expect.truthy(DecorPlacement.place(state, payload(GIFT, -30, 0, 0), "decor:first_0001", true))
+		expect.truthy(DecorPlacement.place(state, payload(GIFT, -30, 8, 0), "decor:second_001", true))
+		refused(state, { placementId = "decor:first_0001", x = -30, z = 8, yaw = 0 }, "InvalidPlacement")
+		refused(state, { placementId = "decor:first_0001", x = 35, z = -10, yaw = 0 }, "InvalidPlacement")
+		refused(
+			state,
+			{ placementId = "decor:first_0001", x = GameConfig.Placement.LotHalfWidth, z = 0, yaw = 0 },
+			"InvalidPlacement"
+		)
+		refused(state, { placementId = "decor:nope", x = -30, z = 0, yaw = 0 }, "UnknownPlacement")
+	end)
+
+	t.test("machine moves as one", function()
+		local state = newState()
+		state.cocoaMachine = true
+		expect.truthy(DecorPlacement.place(state, payload("CocoaMachine", -30, 0, 0), "decor:cocoa_0001", true))
+		local ok = DecorPlacement.move(state, { placementId = "decor:cocoa_0001", x = -30, z = 6, yaw = 90 })
+		expect.truthy(ok)
+		local machines = 0
+		for _, entry in ipairs(state.decorPlacements) do
+			if entry.itemId == "CocoaMachine" then
+				machines += 1
+			end
+		end
+		expect.equal(machines, 1)
+		expect.equal(state.cocoaMachine, true)
+		expect.equal(CocoaMachine.crateCount(state), 0)
+		expect.equal(state.decorInventory.CocoaMachine, nil)
 	end)
 
 	t.test("normalize returns bad entries", function()

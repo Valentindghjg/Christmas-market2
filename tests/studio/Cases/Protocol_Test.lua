@@ -739,6 +739,38 @@ return function(t)
 		expect.equal(long, "InvalidPlacementId")
 	end)
 
+	-- CM2-32/33a: Decor.Move {placementId, x, z, yaw}.
+	t.test("Decor.Move validates", function()
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "move_request",
+				action = Protocol.Actions.DecorMove,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.Actions.DecorMove, "Decor.Move")
+		expect.truthy(check({ placementId = "decor:a", x = -30, z = 0.5, yaw = 315 }))
+		local codes = {
+			{ { placementId = "decor:a", x = 0, z = 0, yaw = 0, extra = 1 }, "UnexpectedField" },
+			{ { placementId = "decor:a", x = 0, z = 0 }, "UnexpectedField" },
+			{ { placementId = 5, x = 0, z = 0, yaw = 0 }, "InvalidPlacementId" },
+			{ { placementId = "", x = 0, z = 0, yaw = 0 }, "InvalidPlacementId" },
+			{ { placementId = string.rep("a", 97), x = 0, z = 0, yaw = 0 }, "InvalidPlacementId" },
+			{ { placementId = "decor:a", x = 0.3, z = 0, yaw = 0 }, "InvalidPlacement" },
+			{ { placementId = "decor:a", x = 0, z = 0 / 0, yaw = 0 }, "InvalidPlacement" },
+			{ { placementId = "decor:a", x = 200.5, z = 0, yaw = 0 }, "InvalidPlacement" },
+			{ { placementId = "decor:a", x = 0, z = 0, yaw = 30 }, "InvalidPlacement" },
+			{ { placementId = "decor:a", x = 0, z = 0, yaw = 360 }, "InvalidPlacement" },
+			{ { placementId = "decor:a", x = 0, z = 0, yaw = 45.5 }, "InvalidPlacement" },
+		}
+		for _, case in ipairs(codes) do
+			local ok, code = check(case[1])
+			expect.falsy(ok)
+			expect.equal(code, case[2])
+		end
+	end)
+
 	-- CM2-NET3: Employee.Hire accepts the Netter; the payload stays exactly { employeeId }.
 	t.test("Employee.Hire accepts the Netter", function()
 		local function check(payload)

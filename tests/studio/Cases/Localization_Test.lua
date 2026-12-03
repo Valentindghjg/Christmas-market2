@@ -452,12 +452,27 @@ return function(t)
 		end
 	end)
 
-	-- CM2-NOLAYOUT: the Layout tile and its tutorial hint are gone; Stock points at the bay's prompt.
-	t.test("has no Layout tile keys (CM2-NOLAYOUT)", function()
+	-- CM2-32/33a: the Layout tile and its mode are back; the tutorial hint stays gone (CM2-NOLAYOUT).
+	t.test("has the Layout mode keys (CM2-32/33a)", function()
+		local keys = {
+			"layoutTile",
+			"layoutTitle",
+			"layoutPick",
+			"layoutEmpty",
+			"layoutMove",
+			"layoutPutAway",
+			"layoutDone",
+			"layoutMovedToast",
+			"layoutGone",
+		}
 		for _, language in ipairs({ "en", "de" }) do
-			expect.equal(Localization.Strings[language].layoutTile, nil)
+			for _, key in ipairs(keys) do
+				expect.equal(type(Localization.Strings[language][key]), "string")
+			end
 			expect.equal(Localization.Strings[language].tutorialLayoutTile, nil)
 		end
+		expect.equal(Localization.get("en", "layoutTile"), "Layout")
+		expect.equal(Localization.get("de", "layoutTile"), "Aufbau")
 		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Press Stock at the bay")
 		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Drück am Platz auf Einräumen")
 	end)

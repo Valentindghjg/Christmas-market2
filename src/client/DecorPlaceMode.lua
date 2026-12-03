@@ -4,6 +4,7 @@
 -- GhostDistance in front of the character on the decor Grid; Turn (R), Place! (Enter) and Cancel
 -- (Q). The client check is only a preview: the server checks Decor.Place again and decides.
 -- bindPickUp enables the `DecorPickUp` prompts of the own plot and sends Decor.PickUp.
+-- CM2-32/33a: startMove runs the same ghost for one placed entry and sends Decor.Move.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,7 +54,20 @@ local PICK_UP_ERROR_KEYS: { [string]: string } = {
 	DecorFull = "decorErrorFull",
 }
 
+-- CM2-32/33a: Decor.Move error codes and the sentence shown for each one (else rewardErrorFailed).
+local MOVE_ERROR_KEYS: { [string]: string } = {
+	InvalidPlacement = "decorBlocked",
+	UnknownPlacement = "layoutGone",
+	RateLimited = "shopErrorBusy",
+	DuplicateRequest = "shopErrorBusy",
+}
+
+-- The faded original while it is being moved (CM2-32/33a).
+local MOVING_FADE = 0.6
+
 type Request = (action: string, payload: { [string]: any }) -> any
+
+export type MoveEntry = { placementId: string, itemId: string, x: number, z: number, yaw: number }
 
 type Session = {
 	plot: Model,
@@ -77,6 +91,8 @@ type Session = {
 	header: TextLabel,
 	reason: TextLabel,
 	buttons: { [string]: TextButton },
+	moving: MoveEntry?, -- CM2-32/33a
+	onExit: ((reason: string) -> ())?, -- CM2-32/33a
 }
 
 local session: Session? = nil
@@ -167,7 +183,26 @@ local function showToast(text: string, isError: boolean)
 	end)
 end
 
+-- CM2-32/33a: the toast for other modes (LayoutMode).
+function DecorPlaceMode.toast(text: string, isError: boolean)
+	showToast(text, isError)
+end
+
 -- Exit -----------------------------------------------------------------------------------------
+
+-- CM2-32/33a: fades (or restores) the original model of the entry being moved, when it exists.
+local function fadeOriginal(plot: Model, placementId: string, value: number)
+	local folder = plot:FindFirstChild("Decor")
+	local model = folder and folder:FindFirstChild("Decor_" .. placementId)
+	if model == nil then
+		return
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.LocalTransparencyModifier = value
+		end
+	end
+end
 
 local function trace(message: string)
 	if RunService:IsStudio() then
@@ -188,12 +223,21 @@ local function exit(reason: string)
 	UiKit.releaseModal(MODAL_ID)
 	current.ghostFolder:Destroy()
 	current.gui:Destroy()
+	local moving = current.moving
+	if moving then
+		fadeOriginal(current.plot, moving.placementId, 0)
+	end
+	local onExit = current.onExit
+	if onExit then
+		task.defer(onExit, reason)
+	end
 end
 
 -- Preview --------------------------------------------------------------------------------------
 
--- The plot's trees, level, break area and placed decor, read from the replicated world.
-local function plotInput(plot: Model): Stocking.LayoutInput
+-- The plot's trees, level, break area and placed decor, read from the replicated world. The Decor
+-- model whose PlacementId is `ignoreId` is skipped (CM2-32/33a: the entry being moved).
+local function plotInput(plot: Model, ignoreId: string?): Stocking.LayoutInput
 	local trees: { Stocking.Tree } = {}
 	local display = plot:FindFirstChild("DisplayedTrees")
 	if display then
@@ -209,7 +253,8 @@ local function plotInput(plot: Model): Stocking.LayoutInput
 	if folder then
 		for _, model in folder:GetChildren() do
 			local x, z, yaw = model:GetAttribute("LotX"), model:GetAttribute("LotZ"), model:GetAttribute("Yaw")
-			if type(x) == "number" and type(z) == "number" and type(yaw) == "number" then
+			local skip = ignoreId ~= nil and model:GetAttribute("PlacementId") == ignoreId
+			if not skip and type(x) == "number" and type(z) == "number" and type(yaw) == "number" then
 				local box = DecorFootprint.box(model:GetAttribute("ItemId"), x, z, yaw)
 				if box then
 					table.insert(decor, box)
@@ -225,6 +270,14 @@ local function plotInput(plot: Model): Stocking.LayoutInput
 		breakArea = if type(areaX) == "number" and type(areaZ) == "number" then { x = areaX, z = areaZ } else nil,
 		decor = decor,
 	}
+end
+
+DecorPlaceMode.plotInput = plotInput -- CM2-32/33a
+
+-- The placement id to leave out of the preview input (the entry being moved), else nil.
+local function ignoredId(current: Session): string?
+	local moving = current.moving
+	return if moving then moving.placementId else nil
 end
 
 local function reasonText(current: Session): string
@@ -297,7 +350,7 @@ local function place()
 	if current == nil or current.inFlight then
 		return
 	end
-	current.input = plotInput(current.plot)
+	current.input = plotInput(current.plot, ignoredId(current))
 	evaluate(current)
 	if not current.valid then
 		render(current)
@@ -305,24 +358,42 @@ local function place()
 	end
 	current.inFlight = true
 	render(current)
-	local response = current.request("Decor.Place", {
-		itemId = current.itemId,
-		x = current.x,
-		z = current.z,
-		yaw = current.yaw,
-	})
+	local moving = current.moving
+	local response
+	if moving then
+		-- CM2-32/33a: the moved entry keeps its id; the server checks the spot again.
+		response = current.request("Decor.Move", {
+			placementId = moving.placementId,
+			x = current.x,
+			z = current.z,
+			yaw = current.yaw,
+		})
+	else
+		response = current.request("Decor.Place", {
+			itemId = current.itemId,
+			x = current.x,
+			z = current.z,
+			yaw = current.yaw,
+		})
+	end
 	if session ~= current then
 		return
 	end
 	current.inFlight = false
 	if type(response) == "table" and response.ok == true then
-		exit("placed")
-		showToast(UiKit.localized("decorPlacedToast"), false)
+		if moving then
+			exit("moved")
+			showToast(UiKit.localized("layoutMovedToast"), false)
+		else
+			exit("placed")
+			showToast(UiKit.localized("decorPlacedToast"), false)
+		end
 		current.refresh()
 		return
 	end
 	local code = if type(response) == "table" then response.errorCode else nil
-	local key = if type(code) == "string" then PLACE_ERROR_KEYS[code] else nil
+	local keys = if moving then MOVE_ERROR_KEYS else PLACE_ERROR_KEYS
+	local key = if type(code) == "string" then keys[code] else nil
 	current.result = UiKit.localized(key or "rewardErrorFailed")
 	render(current)
 end
@@ -428,9 +499,16 @@ end
 
 -- Entry ----------------------------------------------------------------------------------------
 
--- Opens the mode for one crate item on the player's own plot. request sends one business action;
--- refresh asks for a new summary after a placement.
-function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> ())
+-- Opens the mode for one crate item (or, CM2-32/33a, one placed entry `moving`) on the player's
+-- own plot. request sends one business action; refresh asks for a new summary after a change;
+-- onExit runs deferred with the exit reason.
+local function begin(
+	itemId: string,
+	request: Request,
+	refresh: () -> (),
+	moving: MoveEntry?,
+	onExit: ((reason: string) -> ())?
+)
 	trace("start requested " .. tostring(itemId))
 	if session ~= nil or DecorFootprint.size(itemId) == nil then
 		return
@@ -457,8 +535,8 @@ function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> (
 		itemId = itemId,
 		x = 0,
 		z = 0,
-		yaw = 0,
-		input = plotInput(plot),
+		yaw = if moving then moving.yaw else 0,
+		input = plotInput(plot, if moving then moving.placementId else nil),
 		valid = false,
 		code = nil,
 		lastPreviewAt = 0,
@@ -474,8 +552,13 @@ function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> (
 		header = nil :: any,
 		reason = nil :: any,
 		buttons = {},
+		moving = moving,
+		onExit = onExit,
 	}
 	session = current
+	if moving then
+		fadeOriginal(plot, moving.placementId, MOVING_FADE)
+	end
 	UiKit.claimModal(MODAL_ID, function()
 		exit("claim")
 	end)
@@ -527,7 +610,7 @@ function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> (
 		end
 		if os.clock() - current.lastPreviewAt >= CONFIG.PreviewSeconds then
 			current.lastPreviewAt = os.clock()
-			current.input = plotInput(plot)
+			current.input = plotInput(plot, ignoredId(current))
 			evaluate(current)
 		end
 		render(current)
@@ -536,6 +619,17 @@ function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> (
 	evaluate(current)
 	render(current)
 	trace("start ok")
+end
+
+-- Opens the mode for one crate item on the player's own plot.
+function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> ())
+	begin(itemId, request, refresh, nil, nil)
+end
+
+-- CM2-32/33a: moves one placed entry with the same ghost; Place! sends Decor.Move. onExit runs
+-- deferred with the exit reason ("moved", "cancel", "keyQ", "died", ...).
+function DecorPlaceMode.startMove(entry: MoveEntry, request: Request, refresh: () -> (), onExit: (reason: string) -> ())
+	begin(entry.itemId, request, refresh, entry, onExit)
 end
 
 -- Pick up --------------------------------------------------------------------------------------

@@ -785,6 +785,16 @@ Localization.Strings = {
 		decorPlacedToast = "Placed!",
 		decorPickUp = "Pick up",
 		decorBackInCrate = "Back in your crate!",
+		-- CM2-32/33a: layout mode
+		layoutTile = "Layout",
+		layoutTitle = "Layout",
+		layoutPick = "Tap a decoration to move it",
+		layoutEmpty = "Nothing to move yet",
+		layoutMove = "Move",
+		layoutPutAway = "Put away",
+		layoutDone = "Done",
+		layoutMovedToast = "Moved!",
+		layoutGone = "That one is gone",
 	},
 	de = {
 		cash = "Geld",
@@ -1563,6 +1573,16 @@ Localization.Strings = {
 		decorPlacedToast = "Hingestellt!",
 		decorPickUp = "Aufheben",
 		decorBackInCrate = "Zurück in der Kiste!",
+		-- CM2-32/33a: layout mode
+		layoutTile = "Aufbau",
+		layoutTitle = "Aufbau",
+		layoutPick = "Tippe auf eine Deko",
+		layoutEmpty = "Noch nichts zum Verschieben",
+		layoutMove = "Verschieben",
+		layoutPutAway = "Wegräumen",
+		layoutDone = "Fertig",
+		layoutMovedToast = "Verschoben!",
+		layoutGone = "Das ist nicht mehr da",
 	},
 }
 

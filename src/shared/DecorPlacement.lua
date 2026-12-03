@@ -258,6 +258,41 @@ function DecorPlacement.pickUp(state, placementId: unknown): (boolean, any)
 	return true, { placementId = entry.id, itemId = entry.itemId, count = count + 1, placed = #list }
 end
 
+-- CM2-32/33a R1: Decor.Move {placementId, x, z, yaw} changes x/z/yaw of one placement; id, list
+-- position and crate counts stay. The spot is checked against everything but the entry itself.
+-- Every check runs before the first change.
+function DecorPlacement.move(state, payload): (boolean, any)
+	local list = state.decorPlacements
+	local index: number? = nil
+	for position, entry in ipairs(list) do
+		if entry.id == payload.placementId then
+			index = position
+			break
+		end
+	end
+	if index == nil then
+		return false, "UnknownPlacement"
+	end
+	local entry = list[index]
+	local input = Stocking.layoutInput(state)
+	input.decor = DecorPlacement.boxes(list, entry.id)
+	if not DecorPlacement.check(input, entry.itemId, payload.x, payload.z, payload.yaw) then
+		return false, "InvalidPlacement"
+	end
+	entry.x = payload.x
+	entry.z = payload.z
+	entry.yaw = payload.yaw
+	return true,
+		{
+			placementId = entry.id,
+			itemId = entry.itemId,
+			x = entry.x,
+			z = entry.z,
+			yaw = entry.yaw,
+			placed = #list,
+		}
+end
+
 -- R5 on load: keeps valid, unique, in-limit entries on a free spot (trees and other decor are not
 -- checked); every other entry with a known item goes back into the crate (capped at
 -- DecorMaxCount), never deleting an owned item. Returns how many went back.

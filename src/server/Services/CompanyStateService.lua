@@ -910,6 +910,7 @@ local MEMBER_ACTIONS = {
 	-- CM2-DECO3
 	[Protocol.Actions.DecorPlace] = true,
 	[Protocol.Actions.DecorPickUp] = true,
+	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	-- CM2-NET4
 	[Protocol.Actions.OrderDrop] = true,
@@ -1130,6 +1131,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = self:_placeDecor(state, payload, request.requestId)
 	elseif action == Protocol.Actions.DecorPickUp then -- CM2-DECO3
 		succeeded, result = self:_pickUpDecor(state, payload)
+	elseif action == Protocol.Actions.DecorMove then -- CM2-32/33a
+		succeeded, result = self:_moveDecor(state, payload)
 	elseif action == Protocol.Actions.CocoaBuy then -- CM2-COCOA1
 		succeeded, result = self:_buyCocoa(state)
 	end
@@ -1153,6 +1156,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		-- CM2-DECO3
 		decorChanged = action == Protocol.Actions.DecorPlace
 			or action == Protocol.Actions.DecorPickUp
+			or action == Protocol.Actions.DecorMove -- CM2-32/33a
 			or action == Protocol.Actions.ProgressionBuyElectricNetter, -- CM2-NET4 Amendment 1
 	}
 end
