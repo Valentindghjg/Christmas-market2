@@ -3,9 +3,13 @@
 	"artPath": "Trees/WeepingBlueAtlasCedar/Medium",
 	"displayName": "Weeping Blue Atlas Cedar Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1000,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "101619165479934",
+		"sourceSha256": "9c71acd4fdbfc8444978447cbe54ce0717ffd084ee0237129f0b9aa39e81b22c",
+		"uploadedAt": "2026-12-03T15:29:52Z"
+	}
 }
