@@ -9,6 +9,7 @@ Every sound the game loads is listed here (CM2-MUSIC, `docs/plans/CM2-MUSIC.md`,
 | Track_3 | 119871365837884 | Silent Night (Dreamy Christmas Ambient) | DistrokidOfficial, 7135127272 | Audio (3) | 174.0 | Roblox licensed music library (partner upload), usable in any experience | 2026-11-28, playtester, Studio Edit, GetProductInfo + PreloadAsync; owner approved by preview link, owner listening done via store preview |
 | Track_4 | 1838667168 | We Wish You A Merry Christmas (Instrumental) | APMOfficial, 7462718749 | Audio (3) | 133.0 | Roblox licensed music library (partner upload), usable in any experience | 2026-11-28, playtester, Studio Edit, GetProductInfo + PreloadAsync; owner approved by preview link, owner listening done via store preview |
 | `Click` | `rbxasset://sounds/volume_slider.ogg` | volume_slider (engine content) | Roblox client, built-in | built-in sound file | short click | ships with the Roblox client; no upload, no asset ID | `UiTheme.ClickSound`; built-in, no Creator Store check needed; plays in `SoundService.Effects` (CM2-G18) |
+| StormWind | 97357579003831 | Wind Sounds: Strong Wind Through Swedish Forest | DistrokidOfficial, 7135127272 | Audio (3) | ~210 (planner note, unverified; loop, limit 5-240 s) | Roblox licensed music library (partner upload), usable in any experience | 2026-12-03 Creator Store search (`search_asset`, free), agent pick; GetProductInfo + PreloadAsync + TimeLength to be verified in the Studio batch; query `wind`; alternates 88733565266906 "Wind Loop", 116565742544806 "The Wind (Ambience Version)" |
 
 Track_n is the `Sound` name under `SoundService.Music`, in `TrackIds` order (owner decision 2026-11-28, "ja nimm die 4"). Playback starts at a random track and wraps in this order.
 
@@ -27,12 +28,14 @@ Step 0 evidence (2026-12-02, playtester, Studio Edit, `search_asset` + GetProduc
 | Error | FAIL | closest 140009716850576 "ERROR 264", DistrokidOfficial (7135127272), 94.8 s (over the 3 s maximum) |
 | Click | built-in | `rbxasset://sounds/volume_slider.ogg` (row above) |
 
-## Snowstorm wind (CM2-STORM): pending owner pick
+## Snowstorm wind (CM2-STORM): shipped
 
-`GameConfig.Storm.WindSoundId` is nil: step 0 of `docs/plans/CM2-STORM.md` was BLOCKED, so the snowstorm ships without wind (`Effects` adds no `StormWind`; `Effects.setLoop` ignores the key). The follow-up sets `WindSoundId` and adds a row to the table above.
+`GameConfig.Storm.WindSoundId` = 97357579003831 (agents' pick 2026-12-03, a loop, limit 5-240 s); length and load are unverified until the Studio batch (`TimeLength`, `PreloadAsync`).
 
 Step 0 evidence (2026-12-02, playtester, Studio Edit, queries `wind`, `blizzard`, `winter wind`, `howling wind`; PASS = `AssetTypeId == 3`, allowed creator, loaded, 5–120 s):
 
 | Key | Result | First PASS row or closest candidate |
 |---|---|---|
 | StormWind | FAIL | 6 candidates by allowed creators, all longer than 120 s |
+
+Search 2026-12-03 (agent, read-only Studio `search_asset`): StormWind 97357579003831 picked (DistrokidOfficial, free, ~210 s per planner note, within 5-240 s loop limit, R3).

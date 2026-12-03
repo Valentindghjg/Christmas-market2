@@ -298,8 +298,8 @@ GameConfig.Storm = {
 	LightSnowRate = 25, -- quality 1 to 3 (no regular snow there)
 	MaxParticles = 900, -- budget: SnowRate x Snow.LifetimeMax must stay within it
 	Wind = { x = 14, y = 0, z = 4 }, -- emitter acceleration at full storm
-	-- step 0 2026-12-02; docs/AUDIO.md (BLOCKED: no candidate within 5-120 s; wind ships later)
-	WindSoundId = nil :: number?,
+	-- agents' pick 2026-12-03; docs/AUDIO.md
+	WindSoundId = 97357579003831 :: number?,
 	WindVolume = 0.35,
 	AtmosphereMaxDensity = 0.48, -- Atmosphere Density stays below 0.5
 	-- additive deltas at full storm on top of the day/night look (shared/LightingBlend.lua)

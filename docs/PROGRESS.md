@@ -101,3 +101,9 @@ Archived 2026-12-03 (entries CM2-PEDS, CM2-NET4FIX): [archive/PROGRESS_2026-12-0
 - Check (reviewer rerun): `CHECK PASS stylua=ok selene=ok tests=1332/1332 rojo=ok`.
 - Studio (playtester): full run 103 steps, 102 PASS, step 97 FAIL (test-step bugs, fixed by A3/A4); unit runner 1321/1321 (1332 minus 11 headless-only checks). Re-run after A4: smoke 13/13 PASS, step 97 PASS ("appeal 89.75 after 35 s, sold today 27, kept across rejoin"). No [ChristmasMarket2] errors; pre-existing "[ART] MissingArtAsset Trees/FrostcrownFir/Small" filed as CM2-FIRSMALL.
 - Docs: backlog ticked, FIRSMALL filed, index row removed, new row added and renumbered.
+
+## 2026-12-03 CM2-STORMWIND Wind loop for the snowstorm (tier S, no plan; lane 2)
+- `GameConfig.Storm.WindSoundId = 97357579003831` (DistrokidOfficial "Strong Wind Through Swedish Forest", ~210 s loop per the 2026-12-02 note); `docs/AUDIO.md` StormWind row, heading "shipped", alternates 88733565266906 and 116565742544806. No test checks `WindSoundId` (none added, per the entry).
+- Check (reviewer, worktree): `CHECK PASS stylua=ok selene=ok tests=1310/1310 rojo=ok`.
+- Search: read-only Studio `search_asset` 2026-12-03 (playtester; creator and type via GetProductInfo). Length and load were not verifiable in Edit mode, so the row says "unverified".
+- Studio: deferred (batch): `TimeLength` and `PreloadAsync` of the ID, then `stormNow` warning/end/auto check (queued in "Studio-Test ausstehend"). Not claimed as run.
