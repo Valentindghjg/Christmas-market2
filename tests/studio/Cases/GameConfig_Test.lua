@@ -18,7 +18,7 @@ return function(t)
 	end)
 
 	t.test("lists the species in supplier order", function()
-		expect.equal(#GameConfig.SpeciesOrder, 12)
+		expect.equal(#GameConfig.SpeciesOrder, 16)
 		local order = {
 			"DouglasFir",
 			"FrasierFir",
@@ -32,6 +32,10 @@ return function(t)
 			"NordmannFir",
 			"KoreanFir",
 			"SpanishFir",
+			"GoldenSpruce",
+			"BlueIceCypress",
+			"WeepingBlueAtlasCedar",
+			"GiantNobleFir",
 		}
 		for index, speciesId in ipairs(order) do
 			expect.equal(GameConfig.SpeciesOrder[index], speciesId)
@@ -40,7 +44,7 @@ return function(t)
 		for _ in pairs(GameConfig.Trees) do
 			treeCount += 1
 		end
-		expect.equal(treeCount, 12)
+		expect.equal(treeCount, 16)
 		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
 			expect.truthy(GameConfig.Trees[speciesId])
 		end
@@ -74,7 +78,7 @@ return function(t)
 		for _, speciesId in ipairs(GameConfig.unlockedSpecies(1)) do
 			expect.equal(GameConfig.Trees[speciesId].evidence, GameConfig.Evidence.Observed)
 		end
-		for level = 2, 3 do
+		for level = 2, 4 do
 			for _, speciesId in ipairs(GameConfig.speciesAtHqLevel(level)) do
 				expect.equal(GameConfig.Trees[speciesId].evidence, GameConfig.Evidence.Provisional)
 			end
@@ -132,7 +136,7 @@ return function(t)
 			expect.truthy(type(value) == "number" and value == math.floor(value) and value > 0)
 		end
 		expect.equal(keyCount, 1)
-		local expected = { 140, 160, 184, 210, 225, 240, 255, 280, 300, 320, 340, 380 }
+		local expected = { 140, 160, 184, 210, 225, 240, 255, 280, 300, 320, 340, 380, 440, 480, 520, 580 }
 		for index, speciesId in ipairs(GameConfig.SpeciesOrder) do
 			expect.equal(GameConfig.typicalMediumFor(speciesId), expected[index])
 		end
@@ -706,6 +710,34 @@ return function(t)
 		expect.equal(#atThree, 4)
 		for index, speciesId in ipairs({ "SerbianSpruce", "NordmannFir", "KoreanFir", "SpanishFir" }) do
 			expect.equal(atThree[index], speciesId)
+		end
+	end)
+
+	-- CM2-G9d-c: the HQ 4 species (E1-E3).
+	t.test("HQ 4 species follow the 5x rule", function()
+		local expected = {
+			GoldenSpruce = { Small = 66, Medium = 88, Large = 128, rarity = "Uncommon" },
+			BlueIceCypress = { Small = 72, Medium = 96, Large = 140, rarity = "Rare" },
+			WeepingBlueAtlasCedar = { Small = 78, Medium = 104, Large = 152, rarity = "Rare" },
+			GiantNobleFir = { Small = 87, Medium = 116, Large = 169, rarity = "Rare" },
+		}
+		for speciesId, sizes in pairs(expected) do
+			local tree: any = GameConfig.Trees[speciesId]
+			expect.equal(tree.requiredHqLevel, 4, speciesId)
+			expect.equal(tree.rarity, sizes.rarity, speciesId)
+			for _, sizeId in ipairs(GameConfig.SizeIds) do
+				expect.equal(GameConfig.wholesaleFor(speciesId, sizeId), (sizes :: any)[sizeId], speciesId)
+			end
+			expect.equal(GameConfig.typicalMediumFor(speciesId), 5 * sizes.Medium, speciesId)
+		end
+		expect.equal(GameConfig.speciesShortName("BlueIceCypress"), "Ice Cypress")
+		expect.equal(GameConfig.speciesShortName("WeepingBlueAtlasCedar"), "Atlas Cedar")
+		expect.equal(GameConfig.speciesShortName("GiantNobleFir"), "Giant Noble")
+		expect.equal(GameConfig.speciesShortName("GoldenSpruce"), "Golden Spruce")
+		local atFour = GameConfig.speciesAtHqLevel(4)
+		expect.equal(#atFour, 4)
+		for index, speciesId in ipairs({ "GoldenSpruce", "BlueIceCypress", "WeepingBlueAtlasCedar", "GiantNobleFir" }) do
+			expect.equal(atFour[index], speciesId)
 		end
 	end)
 end

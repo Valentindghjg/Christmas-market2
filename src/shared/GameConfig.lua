@@ -490,6 +490,10 @@ GameConfig.SpeciesOrder = {
 	"NordmannFir",
 	"KoreanFir",
 	"SpanishFir",
+	"GoldenSpruce",
+	"BlueIceCypress",
+	"WeepingBlueAtlasCedar",
+	"GiantNobleFir",
 }
 
 GameConfig.Trees = {
@@ -582,10 +586,45 @@ GameConfig.Trees = {
 		evidence = GameConfig.Evidence.Provisional,
 		wholesale = { Small = 57, Medium = 76, Large = 111 },
 	},
+	-- CM2-G9d-c: HQ 4 names and order OBSERVED (REFERENCE_GAME_LIVE_TEST §4.1 HQ 4); wholesale PROVISIONAL
+	GoldenSpruce = {
+		displayName = "Golden Spruce",
+		rarity = "Uncommon",
+		requiredHqLevel = 4,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 66, Medium = 88, Large = 128 },
+	},
+	BlueIceCypress = {
+		displayName = "Blue Ice Cypress",
+		rarity = "Rare",
+		requiredHqLevel = 4,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 72, Medium = 96, Large = 140 },
+	},
+	WeepingBlueAtlasCedar = {
+		displayName = "Weeping Blue Atlas Cedar",
+		rarity = "Rare",
+		requiredHqLevel = 4,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 78, Medium = 104, Large = 152 },
+	},
+	GiantNobleFir = {
+		displayName = "Giant Noble Fir",
+		rarity = "Rare",
+		requiredHqLevel = 4,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 87, Medium = 116, Large = 169 },
+	},
 }
 
 -- CM2-G9d D10: placement bar title, fits the 264 px plaque
-GameConfig.SpeciesShortNames = { EasternWhitePine = "White Pine", SerbianSpruce = "Serb. Spruce" }
+GameConfig.SpeciesShortNames = {
+	EasternWhitePine = "White Pine",
+	SerbianSpruce = "Serb. Spruce",
+	BlueIceCypress = "Ice Cypress",
+	WeepingBlueAtlasCedar = "Atlas Cedar",
+	GiantNobleFir = "Giant Noble",
+}
 
 function GameConfig.isValidSize(size: unknown): boolean
 	return type(size) == "string" and validSizes[size] == true

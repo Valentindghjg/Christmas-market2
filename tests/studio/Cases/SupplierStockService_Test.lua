@@ -174,7 +174,7 @@ return function(t)
 		for _ in pairs(wholesale) do
 			count += 1
 		end
-		expect.equal(count, 36)
+		expect.equal(count, 48)
 		expect.equal(wholesale["DouglasFir:Medium"], 28)
 		expect.equal(wholesale["BalsamFir:Medium"], 45)
 		expect.equal(wholesale["FrasierFir:Large"], 46)

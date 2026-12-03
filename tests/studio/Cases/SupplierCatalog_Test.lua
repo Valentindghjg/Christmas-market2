@@ -16,7 +16,7 @@ return function(t)
 		local GameConfig =
 			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GameConfig"))
 		local list = SupplierCatalog.list()
-		expect.equal(#list, 36)
+		expect.equal(#list, 48)
 		expect.equal(list[1].speciesId, "DouglasFir")
 		expect.equal(list[1].sizeId, "Small")
 		expect.equal(list[1].unitCost, 21)
