@@ -68,13 +68,7 @@ Archived 2026-12-03 (entries CM2-DECOPICS part 1, CM2-25HANG and CM2-50 run 2, C
 Archived 2026-12-03 (entry CM2-50FIX reviewed, full run 108/108): [archive/PROGRESS_2026-12-03_to_2026-12-03_50FIX-review.md](archive/PROGRESS_2026-12-03_to_2026-12-03_50FIX-review.md).
 Archived 2026-12-03 (entries CM2-DECOPICS steps 2-4 reviewed, CM2-OWNEDART reviewed): [archive/PROGRESS_2026-12-03_to_2026-12-03_DECOPICS2-OWNEDART.md](archive/PROGRESS_2026-12-03_to_2026-12-03_DECOPICS2-OWNEDART.md).
 Archived 2026-12-03 (entries CM2-ADVNEW reviewed, CM2-COMMBOOST reviewed): [archive/PROGRESS_2026-12-03_to_2026-12-03_ADVNEW-COMMBOOST.md](archive/PROGRESS_2026-12-03_to_2026-12-03_ADVNEW-COMMBOOST.md).
-## 2026-12-03 CM2-FAVPROMPT and CM2-INVITE reviewed and committed (reviewer, main; tier S, no plan; backlog entries)
-- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1492/1492 (+2 FavoritePrompt); ui_scan 0 (implementer).
-- FAVPROMPT: pure `FavoritePrompt.shouldPrompt` (step 2, not yet prompted), `UiController` sets pending after a successful claim of step 2, prompts 3 s later once the tutorial gate (TutorialStep Done/Skipped) is open, session flag set before the pcall; no remote, no reward.
-- INVITE: Team footer button at the top row, shown only when `CanSendGameInviteAsync` passes (checked on each open), `PromptGameInvite` in a pcall; no remote, no reward. Team `footerHeight` 96 to 148 (third row): phone footer is the right column beside the list (list 80 px, minList 56), desktop list 260 px at full size: accepted as a minor layout consequence.
-- Studio: deferred (batch); no money, save or world change. Steps queued in "Studio-Test ausstehend" (goal 2/3 prompt, tutorial wait, invite button visibility, dialog, desktop and 780x281 layout).
-- Backlog: both ticked, index rows removed (36 rows).
-
+Archived 2026-12-04 (entry CM2-FAVPROMPT and CM2-INVITE reviewed): [archive/PROGRESS_2026-12-03_to_2026-12-03_FAVPROMPT-INVITE.md](archive/PROGRESS_2026-12-03_to_2026-12-03_FAVPROMPT-INVITE.md).
 ## 2026-12-03 CM2-BUSART committed (reviewer, main; plan `docs/plans/CM2-BUSART.md`, tier MODEL, art lane)
 - Model: `Vehicles/VillageBus` tier A, 1540 tris / 9 MeshParts (budget 3000 / 10), `report.json` size 4.795 x 8.28 x 14.05, bboxMin y 0, bridge clearance 12.0 - 8.28 = 3.7 (needs 0.5); collider `Body` 4.6 x 7.2 x 14.0, `DoorRight` at Roblox (+2.8, 0, -2.4), no `CargoAnchor`. Modeler self-review of checklist 1-7: PASS after 2 rounds (limit 3).
 - Provenance: original, built from scratch with the cm2 kit and `vehicle_common.py` (`build.py`), 2026-12-03; no third-party asset, mesh or texture.
