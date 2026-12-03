@@ -43,21 +43,7 @@ Archived 2026-12-03 (entries CM2-DECO2c, CM2-DECO4a, CM2-DECO4b, CM2-DECO4c): [a
 Archived 2026-12-03 (entries CM2-ONB4, CM2-ONB5, CM2-SLIM run 16, CM2-ONB7): [archive/PROGRESS_2026-12-03_to_2026-12-03_ONB4-ONB5-SLIM16-ONB7.md](archive/PROGRESS_2026-12-03_to_2026-12-03_ONB4-ONB5-SLIM16-ONB7.md).
 Archived 2026-12-03 (entries CM2-DECO1, CM2-DECO3, CM2-NET3): [archive/PROGRESS_2026-12-03_to_2026-12-03_DECO1-DECO3-NET3.md](archive/PROGRESS_2026-12-03_to_2026-12-03_DECO1-DECO3-NET3.md).
 Archived 2026-12-03 (entries CM2-NET4, CM2-45c, CM2-DECO2d): [archive/PROGRESS_2026-12-03_to_2026-12-03_NET4-45c-DECO2d.md](archive/PROGRESS_2026-12-03_to_2026-12-03_NET4-45c-DECO2d.md).
-
-## 2026-12-03 CM2-PEDS Passers-by on the village sidewalks (tier M, plan `docs/plans/CM2-PEDS.md`; code `fb62ca2`)
-- 4 static template rigs built once by the server (`PassersbyTemplates`); each client clones and animates 6 walkers (3 at quality 1-3) on 9 fixed polylines (S1-S4, N1-N4, Square), speed 6, one Heartbeat, no pathfinding, no collisions, no remote, no economy effect; DECISION_LOG "CM2-PEDS rulings" records the deviation from "no server NPCs".
-- Check: `CHECK PASS stylua=ok selene=ok tests=1261/1261 rojo=ok` (reviewer rerun; 1253 + 8); ui_scan 0 (implementer).
-- Studio (playtester): smoke + step 95 `steps=14 pass=14` ("templates ok"); client at Automatic: 6 walkers, all on a sidewalk or the square; soak `steps=8 pass=8`, 03a min 59.0 / mean 59.8 FPS (RC soak 58.2), server worst 3.1 ms (gate 16).
-- Full run `steps=101`, 100 PASS, 1 FAIL: step 94 NET_ELECTRIC ("first cycle took 9.5 s"), a CM2-NET4 game bug (netting advances only every 5 s) plus a step measurement flaw, not PEDS; fix filed as CM2-NET4FIX (plan `docs/plans/CM2-NET4.md` Amendment 2), first in the pick order.
-- Studio not run: client counts at quality 2 and 10 BLOCKED (`SavedQualityLevel` not settable via the MCP) and the road screenshot BLOCKED; queued in "Studio-Test ausstehend"; phone with PC-14.
-- Docs: TEST_PLAN row + step 95, TECHNICAL_ARCHITECTURE line, DECISION_LOG R1-R3, backlog PEDS ticked, CM2-NET4FIX filed, queue and index updated.
-
-## 2026-12-03 CM2-NET4FIX Electric netting advances on its own (tier L, plan `docs/plans/CM2-NET4.md` Amendments 2 and 3; code `562232d`)
-- `GameConfig.Netting.AdvanceIntervalSeconds = 1`; `advanceElectricAll` on its own "electric netting" timer touches only saves with queued/netting orders, no yield, inside the per-company critical section; the 5-s orders pass keeps its idempotent `advance`.
-- Amendment 3: the SupplierOutOfStock cascade came from a stale saved `refreshAt` under the Studio test clock (not a game bug); Studio-only `supplierRestock` / `restockSupplierForTest` (inert live) replace the `advance(refreshIn)` workaround; step 94 checks the exact server cycle (`rackOutAt - cycleStart`) and a wall-clock window.
-- Check: `CHECK PASS stylua=ok selene=ok tests=1263/1263 rojo=ok` (reviewer rerun; plan expected 1263); ui_scan 0 (implementer).
-- Studio (playtester): `only={"94"}` PASS twice ("4 trees netted in turn, bonus $17 with 5 stars"); full run `steps=101 pass=101 fail=0`, 1447 s; soak `steps=8 pass=8`; no RateLimited or SupplierOutOfStock.
-- Docs: backlog NET4FIX ticked, PEDS acceptance (c) noted as met, index row removed and renumbered.
+Archived 2026-12-03 (entries CM2-PEDS, CM2-NET4FIX): [archive/PROGRESS_2026-12-03_to_2026-12-03_PEDS-NET4FIX.md](archive/PROGRESS_2026-12-03_to_2026-12-03_PEDS-NET4FIX.md).
 
 ## 2026-12-03 CM2-COCOA1 Hot chocolate vending machine (tier L, plan `docs/plans/CM2-COCOA1.md` + Amendment 1; code `9c0847f`)
 - Schema 28 `cocoaMachine` (27 -> 28 false, legacy path, validate, normalize drops extra machine placements without touching `decorInventory`); `Cocoa.Buy {}` (members, idempotent, one debit $2,500, `AlreadyOwned`, `UnknownItem` without the model); cup roll and `npcCocoaBuy` once per visit id, flat $25 never multiplied; arrival boost on a separate extra credit inside the room and parking limits.
@@ -91,3 +77,10 @@ Archived 2026-12-03 (entries CM2-NET4, CM2-45c, CM2-DECO2d): [archive/PROGRESS_2
 - Own decisions accepted: `num` also rejects +-inf; Catalog falls back to the "tree" icon (no `icon_catalog` in UiAssets); `run.luau` maps `LotStatsView` (needed for the headless require).
 - Owner note: the Studio console showed "Assistant plugin version changed ... Please restart Roblox Studio".
 - Docs: backlog LMTABS ticked, queue and index updated (row removed, rows renumbered 1..45; duplicate and missing numbers fixed); PROGRESS archived NET4, 45c, DECO2d (`935df22`).
+
+## 2026-12-03 CM2-HQFX Chimney smoke and warm light at the HQs (tier M, plan `docs/plans/CM2-HQFX.md`; code `0b87814`)
+- Client-only `HqFx.client.lua`: one scan per second over `StarterSalesTent` models creates `HqSmoke` (at `ChimneySmoke`) and `HqWarmLight` (at `WarmLight`, no shadows), gated by distance 200 and quality >= 4 (0 = Automatic); `GameConfig.HqFx` and `hqFxOn`; MODEL_INTEGRATION bullet and TEST_PLAN line written.
+- Check (reviewer rerun): `CHECK PASS stylua=ok selene=ok tests=1313/1313 rojo=ok` (plan expected 1313); ui_scan 0 (implementer).
+- Studio (playtester): smoke 13/13; HQ 4 and HQ 3: smoke enabled (rate 3), light enabled, Shadows false, no duplicates; HQ 1: light on, no smoke; camera 1993 studs away: 0 enabled / 6 disabled after 2.5 s; cleanup HQ 1 and `HqFxStudioOff` cleared; no HqFx console errors.
+- BLOCKED: FPS on vs off (`RenderStepped` did not fire during MCP calls) and all screenshots (`screen_capture` timeout, no phone emulation); queued in "Studio-Test ausstehend" (on-device look and frame rate in the RC10 live/phone check).
+- Own decisions: none beyond names. Docs: backlog ticked, queue and index updated (row removed, rows renumbered).
