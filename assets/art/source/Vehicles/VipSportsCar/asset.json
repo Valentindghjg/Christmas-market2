@@ -3,9 +3,13 @@
 	"artPath": "Vehicles/VipSportsCar",
 	"displayName": "VIP Sports Car",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1800,
 	"maxMeshParts": 8,
 	"requiredAttachments": ["CargoAnchor"],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "104187184516841",
+		"sourceSha256": "066fb6b8deb941d9b01d44b3bf514449e884cd86882b32ff0fe6c95fea53d1c4",
+		"uploadedAt": "2026-12-03T21:43:25Z"
+	}
 }

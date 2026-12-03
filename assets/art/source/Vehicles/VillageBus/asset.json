@@ -3,9 +3,13 @@
 	"artPath": "Vehicles/VillageBus",
 	"displayName": "Village Bus",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 3000,
 	"maxMeshParts": 10,
 	"requiredAttachments": ["DoorRight"],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "107942583601407",
+		"sourceSha256": "5d721e20aac8d17729ccf98d695f356ab052983292a89207d30fab309b2b9ac5",
+		"uploadedAt": "2026-12-03T21:43:12Z"
+	}
 }
