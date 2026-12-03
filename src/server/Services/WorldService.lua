@@ -492,15 +492,10 @@ end
 
 -- The manual netting machine right of the bays (CM2-NET1); its prompt's hold events go to the
 -- handlers main.server sets with setNettingHandlers.
-local function buildNetting(plot: Model)
-	local model = NettingWorld.machine(plot, ART_CTX)
-	local base = NettingWorld.base(plot)
-	local netPrompt = base and base:FindFirstChild("NetTree")
+-- CM2-NET4: `electric` builds the electric machine; its DropTree prompt goes to the `dropTree` handler.
+local function buildNetting(plot: Model, electric: boolean?)
+	local model = NettingWorld.machine(plot, ART_CTX, electric)
 	local plotId = plot:GetAttribute("PlotId")
-	if not (netPrompt and netPrompt:IsA("ProximityPrompt")) or type(plotId) ~= "string" then
-		warn(string.format("[ChristmasMarket2] netting machine without prompt on %s", model:GetFullName()))
-		return
-	end
 	local function relay(kind: string)
 		return function(player: Player)
 			local handler = nettingHandlers[kind]
@@ -508,6 +503,23 @@ local function buildNetting(plot: Model)
 				handler(player, plotId)
 			end
 		end
+	end
+	if electric == true then
+		local inputRack = model:FindFirstChild("InputRack")
+		local rackBase = inputRack and inputRack:FindFirstChild("RackBase", true)
+		local dropPrompt = rackBase and rackBase:FindFirstChild("DropTree")
+		if not (dropPrompt and dropPrompt:IsA("ProximityPrompt")) or type(plotId) ~= "string" then
+			warn(string.format("[ChristmasMarket2] netting machine without prompt on %s", model:GetFullName()))
+			return
+		end
+		dropPrompt.Triggered:Connect(relay("dropTree"))
+		return
+	end
+	local base = NettingWorld.base(plot)
+	local netPrompt = base and base:FindFirstChild("NetTree")
+	if not (netPrompt and netPrompt:IsA("ProximityPrompt")) or type(plotId) ~= "string" then
+		warn(string.format("[ChristmasMarket2] netting machine without prompt on %s", model:GetFullName()))
+		return
 	end
 	netPrompt.PromptButtonHoldBegan:Connect(relay("holdBegan"))
 	netPrompt.PromptButtonHoldEnded:Connect(relay("holdEnded"))
@@ -1309,6 +1321,67 @@ local function attachRoofTree(carModel: Model, artRoot: Instance?)
 	weldToCar(roof, carModel)
 end
 
+-- CM2-NET4: the electric machine's trees: a squeezed RackTree_<n> (no prompt) on each input slot and
+-- the MachineTree at PathIn; stale ones go. Then the machine's working state follows.
+local function syncMachineTrees(plot: Model, plotId: string, artRoot: Instance?, wanted)
+	local machine = plot:FindFirstChild("NettingMachine")
+	if machine == nil then
+		return
+	end
+	local machineRow = nil
+	for _, order in pairs(wanted) do
+		if order.stage == "machine" then
+			machineRow = order
+		end
+	end
+	for _, child in machine:GetChildren() do
+		local orderNumber = child:GetAttribute("OrderNumber")
+		local row = if type(orderNumber) == "number" then wanted[orderNumber] else nil
+		local keep = true
+		if child.Name == "MachineTree" then
+			keep = row ~= nil and row == machineRow
+		elseif string.sub(child.Name, 1, 9) == "RackTree_" then
+			keep = row ~= nil and row.stage == "input" and child:GetAttribute("Slot") == row.slot
+		end
+		if not keep then
+			child:Destroy()
+		end
+	end
+	local function place(name: string, order, at: Vector3?)
+		if at == nil or machine:FindFirstChild(name) then
+			return
+		end
+		local ok, err = pcall(function()
+			local model = buildTree(artRoot, machine, name, "Pickup", order.speciesId, order.sizeId, at, 0)
+			model:SetAttribute("OrderNumber", order.orderNumber)
+			model:SetAttribute("Slot", order.slot)
+			NettingWorld.squeeze(model)
+			for _, descendant in model:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					descendant.CanCollide = false
+				end
+			end
+			setCollisionGroup(model, GameConfig.Customers.Npc.CollisionGroups.Tree)
+		end)
+		if not ok then
+			local partial = machine:FindFirstChild(name)
+			if partial then
+				partial:Destroy()
+			end
+			warn(string.format("[ART] RackTreeBuildFailed %s #%d: %s", plotId, order.orderNumber, tostring(err)))
+		end
+	end
+	for orderNumber, order in pairs(wanted) do
+		if order.stage == "input" then
+			place("RackTree_" .. orderNumber, order, NettingWorld.slotPosition(plot, "Input", order.slot))
+		end
+	end
+	if machineRow ~= nil then
+		place("MachineTree", machineRow, NettingWorld.pathPosition(plot, "PathIn"))
+	end
+	NettingWorld.setWorking(plot, machineRow ~= nil, if machineRow then machineRow.cycleStart else nil)
+end
+
 -- Mirrors customer orders into the world: a numbered car per order on its parking space
 -- and the sold tree with an "Order #n – PICK UP" label until someone carries it.
 -- callbacks.carry(orderNumber, part) and callbacks.load(orderNumber, part) receive the
@@ -1386,12 +1459,21 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 
 		local treeName = "PickupTree_" .. orderNumber
 		local pickup = folder:FindFirstChild(treeName)
+		-- CM2-NET4: "pickup" (the pickup row), "output" (the output rack), "input" or "machine" (no pickup tree).
+		local stage = if type(order.stage) == "string" then order.stage else "pickup"
+		local slot = if stage == "output" and type(order.slot) == "number" then order.slot else nil
+		local inMachine = stage == "input" or stage == "machine"
 		-- CM2-NET1: a pickup tree whose net look no longer matches the order is rebuilt.
 		if pickup and not order.carried and pickup:GetAttribute("Netted") ~= (order.netted == true) then
 			pickup:Destroy()
 			pickup = nil
 		end
-		if order.carried then
+		-- CM2-NET4: also when its stage or output slot changed.
+		if pickup and (pickup:GetAttribute("Stage") ~= stage or pickup:GetAttribute("Slot") ~= slot) then
+			pickup:Destroy()
+			pickup = nil
+		end
+		if order.carried or inMachine then
 			if pickup then
 				pickup:Destroy()
 			end
@@ -1405,9 +1487,16 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 					lotTop(plot),
 					center.Z + (if center.Z < 0 then 13 else -13)
 				)
+				-- CM2-NET4: a tree on the output rack stands on its slot
+				local rackSlot = if slot ~= nil then NettingWorld.slotPosition(plot, "Output", slot) else nil
+				if rackSlot ~= nil then
+					base = rackSlot
+				end
 				local pickupTree =
 					buildTree(artRoot, folder, treeName, "Pickup", order.speciesId, order.sizeId, base, 0)
 				pickupTree:SetAttribute("OrderNumber", orderNumber)
+				pickupTree:SetAttribute("Stage", stage) -- CM2-NET4
+				pickupTree:SetAttribute("Slot", slot)
 				NettingWorld.applyNetLook(pickupTree, order.netted == true)
 				setCollisionGroup(pickupTree, GameConfig.Customers.Npc.CollisionGroups.Tree)
 				local trunk = pickupTree.PrimaryPart :: BasePart
@@ -1437,6 +1526,7 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 			end
 		end
 	end
+	syncMachineTrees(plot, plotId, artRoot, wanted) -- CM2-NET4
 	return true
 end
 
@@ -1532,6 +1622,36 @@ end
 -- holdBegan, holdEnded and triggered get (player, plotId) from the machine prompt's server events.
 function WorldService.setNettingHandlers(handlers: { [string]: (Player, string) -> () }?)
 	nettingHandlers = handlers or {}
+end
+
+-- CM2-NET4: swaps the plot's machine when its kind differs (manual <-> electric); true when it was
+-- rebuilt (the trees in the racks and the machine come back with the next syncCustomerOrders).
+function WorldService.setNettingElectric(plotId: string, electric: boolean): boolean
+	local plot = findPlot(plotId)
+	if plot == nil then
+		return false
+	end
+	local machine = plot:FindFirstChild("NettingMachine")
+	if machine ~= nil and (machine:GetAttribute("Electric") == true) == electric then
+		return false
+	end
+	if machine ~= nil then
+		machine:Destroy()
+	end
+	buildNetting(plot, electric)
+	return true
+end
+
+-- CM2-NET4: the part a player must stand near to drop a tree into the input rack (server reach check).
+function WorldService.inputRackTarget(plotId: string): BasePart?
+	local plot = findPlot(plotId)
+	local machine = plot and plot:FindFirstChild("NettingMachine")
+	local inputRack = machine and machine:FindFirstChild("InputRack")
+	local base = inputRack and inputRack:FindFirstChild("RackBase", true)
+	if base and base:IsA("BasePart") then
+		return base
+	end
+	return nil
 end
 
 -- Placed decor (CM2-DECO3) -----------------------------------------------------------------

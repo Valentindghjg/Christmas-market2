@@ -120,6 +120,12 @@ function Progression.queuePatienceSeconds(state): number
 	return Progression.queuePatienceFor(Progression.hqLevel(state))
 end
 
+-- CM2-NET4: whether the save owns the electric netting machine (ElectricNetting.owned).
+local function electricOwned(state): boolean
+	local progression = if type(state) == "table" then state.progression else nil
+	return type(progression) == "table" and progression.electricNetter == 1
+end
+
 -- Per kind: the highest target, the current level and the config entry of a target.
 local KINDS = {
 	LotExpansion = {
@@ -141,6 +147,16 @@ local KINDS = {
 		current = Progression.hqLevel,
 		entry = function(target: number)
 			return Config.HQ.tiers[target]
+		end,
+	},
+	-- CM2-NET4: the electric netting machine, bought once
+	ElectricNetter = {
+		max = 1,
+		current = function(state): number
+			return if electricOwned(state) then 1 else 0
+		end,
+		entry = function(target: number)
+			return if target == 1 then GameConfig.Netting.ElectricMachine else nil
 		end,
 	},
 }
@@ -209,6 +225,14 @@ function Progression.unlocks(kind: string, target: number): { Unlock }
 	if kind == "Parking" then
 		local tier = Config.Parking.tiers[target]
 		return if tier then { { id = "ParkingSpaces", value = tier.spaces, active = true } } else {}
+	end
+	-- CM2-NET4: the sale bonus in percent and the input rack's capacity
+	if kind == "ElectricNetter" then
+		local netting = GameConfig.Netting
+		return {
+			{ id = "NetBonus", value = math.floor(netting.ElectricSaleBonus * 100 + 0.5), active = true },
+			{ id = "NetQueue", value = netting.InputCapacity, active = true },
+		}
 	end
 	local tier = if kind == "HQ" then Config.HQ.tiers[target] else nil
 	if tier == nil then
@@ -312,6 +336,11 @@ function Progression.summary(state)
 			next = Progression.offer(state, "HQ"),
 		},
 		workshop = Progression.workshop(state),
+		-- CM2-NET4
+		electricNetter = {
+			owned = electricOwned(state),
+			next = Progression.offer(state, "ElectricNetter"),
+		},
 	}
 end
 

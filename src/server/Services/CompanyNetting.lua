@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Staff = require(Shared:WaitForChild("Staff")) -- CM2-NET3: carrierOf
+local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-NET4
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 
 local Netting = GameConfig.Netting
@@ -55,6 +56,10 @@ end
 
 -- Starts a hold for the order the user carries; refuses while another user holds a live lock.
 local function beginHold(self, session, state, userId: number, orderNumber: number?): (boolean, string?)
+	-- CM2-NET4: the electric machine replaces the manual one
+	if ElectricNetting.owned(state) then
+		return false, "UseRack"
+	end
 	local order = carriedOrder(state, userId)
 	if order == nil or (orderNumber ~= nil and order.orderNumber ~= orderNumber) then
 		return false, "NotCarrying"
@@ -111,6 +116,10 @@ function CompanyNetting.install(CompanyStateService)
 
 	-- Order.Net (no yield): nets the carried order for the holder of a completed hold.
 	function CompanyStateService:_netOrder(session, state, userId: number, orderNumber: number): (boolean, any)
+		-- CM2-NET4: the electric machine replaces the manual one
+		if ElectricNetting.owned(state) then
+			return false, "UseRack"
+		end
 		local order = findOrder(state, orderNumber)
 		if order == nil then
 			return false, "UnknownOrder"
@@ -163,6 +172,35 @@ function CompanyNetting.install(CompanyStateService)
 		local entered, ok, result = withLive(self, companyId, function(state, session)
 			local netted, value = self:_netOrder(session, state, Staff.carrierOf(role), orderNumber)
 			if not netted then
+				return false, value
+			end
+			state.revision += 1
+			session.dirty = true
+			return true, value
+		end)
+		if not entered then
+			return false, "CompanyUnavailable"
+		end
+		if ok then
+			self:_notifyOrders(companyId, self._sessions[companyId])
+		end
+		return ok, result
+	end
+
+	-- CM2-NET4: Order.Drop (no yield) puts the carried tree into the electric machine's input rack.
+	function CompanyStateService:_dropOrder(session, state, userId: number, orderNumber: number): (boolean, any)
+		local ok, result = ElectricNetting.drop(state, userId, orderNumber, self._clock())
+		if ok then
+			CompanyNetting.clearLockFor(session, userId)
+		end
+		return ok, result
+	end
+
+	-- CM2-NET4: the Lot Worker or Netter drops the order it carries into the input rack.
+	function CompanyStateService:staffDropOrder(companyId: string, orderNumber: number, role: string?): (boolean, any)
+		local entered, ok, result = withLive(self, companyId, function(state, session)
+			local dropped, value = self:_dropOrder(session, state, Staff.carrierOf(role), orderNumber)
+			if not dropped then
 				return false, value
 			end
 			state.revision += 1

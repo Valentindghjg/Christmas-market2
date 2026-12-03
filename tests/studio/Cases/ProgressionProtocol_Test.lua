@@ -35,4 +35,26 @@ return function(t)
 		expect.falsy(extraOk)
 		expect.equal(extraReason, "UnexpectedField")
 	end)
+
+	-- CM2-NET4: the electric netting machine has one level; Order.Drop is validated like Order.Carry.
+	t.test("electric payloads", function()
+		local buy = Protocol.Actions.ProgressionBuyElectricNetter
+		expect.equal(buy, "Progression.BuyElectricNetter")
+		expect.truthy(validate(buy, { level = 1 }))
+		local highOk, highReason = validate(buy, { level = 2 })
+		expect.falsy(highOk)
+		expect.equal(highReason, "InvalidLevel")
+		local extraOk, extraReason = validate(buy, { level = 1, cash = 0 })
+		expect.falsy(extraOk)
+		expect.equal(extraReason, "UnexpectedField")
+		local drop = Protocol.Actions.OrderDrop
+		expect.equal(drop, "Order.Drop")
+		expect.truthy(validate(drop, { orderNumber = 3 }))
+		local _, dropExtra = validate(drop, { orderNumber = 3, slot = 1 })
+		expect.equal(dropExtra, "UnexpectedField")
+		local _, fractional = validate(drop, { orderNumber = 1.5 })
+		expect.equal(fractional, "InvalidOrderNumber")
+		local _, carryExtra = validate(Protocol.Actions.OrderCarry, { orderNumber = 3, slot = 1 })
+		expect.equal(dropExtra, carryExtra)
+	end)
 end

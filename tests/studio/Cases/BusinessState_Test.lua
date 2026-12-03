@@ -872,4 +872,65 @@ return function(t)
 		expect.equal(migrated.staffEnergy.Netter, 40)
 		expect.truthy(BusinessState.validate(migrated))
 	end)
+
+	-- CM2-NET4: progression.electricNetter and the order queue fields are optional (no schema bump).
+	t.test("electric fields validate and round-trip", function()
+		local function deepCopy(value: any): any
+			if type(value) ~= "table" then
+				return value
+			end
+			local result = {}
+			for key, inner in pairs(value) do
+				result[key] = deepCopy(inner)
+			end
+			return result
+		end
+		local state = BusinessState.new("personal:42", 42)
+		state.customerOrders["1"] = {
+			orderNumber = 1,
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			heightTenths = 75,
+			salePrice = 140,
+			soldAt = 100,
+			expiresAt = 220,
+			parkingSpace = 1,
+			queueSeconds = 0,
+		}
+		state.nextOrderNumber = 2
+		expect.truthy(BusinessState.validate(state))
+		local order = state.customerOrders["1"]
+		state.progression.electricNetter = 2
+		expect.falsy(BusinessState.validate(state))
+		state.progression.electricNetter = 1
+		expect.truthy(BusinessState.validate(state))
+		order.netStage = "queued"
+		order.netMethod = "electric"
+		expect.falsy(BusinessState.validate(state)) -- a bare queued tree has no queuedAt
+		order.queuedAt = 110
+		expect.truthy(BusinessState.validate(state))
+		order.netStage = "netting"
+		expect.falsy(BusinessState.validate(state))
+		order.netStartedAt = 110
+		expect.truthy(BusinessState.validate(state))
+		order.netStage = "netted"
+		order.queuedAt = nil
+		order.netStartedAt = nil
+		order.rackOutAt = 115
+		order.netWaitSeconds = -1
+		expect.falsy(BusinessState.validate(state))
+		order.netWaitSeconds = 5
+		expect.truthy(BusinessState.validate(state))
+		order.netMethod = "manual"
+		expect.falsy(BusinessState.validate(state)) -- the output rack is electric only
+		order.netMethod = "electric"
+		local migrated = BusinessState.migrate(deepCopy(state), "personal:42", 42)
+		expect.truthy(migrated ~= nil)
+		expect.equal(migrated.progression.electricNetter, 1)
+		local kept = migrated.customerOrders["1"]
+		expect.equal(kept.rackOutAt, 115)
+		expect.equal(kept.netWaitSeconds, 5)
+		expect.equal(kept.netMethod, "electric")
+		expect.truthy(BusinessState.validate(migrated))
+	end)
 end

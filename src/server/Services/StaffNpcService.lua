@@ -47,6 +47,8 @@ StaffNpcService.Fsm = {
 	Netting = { timeout = Npc.LegTimeoutSeconds, leg = false },
 	-- CM2-NET3: the Netter carries the netted tree back to its pickup spot.
 	CarryingToPickup = { timeout = Npc.LegTimeoutSeconds, leg = true },
+	-- CM2-NET4: an un-netted tree goes into the electric machine's input rack.
+	CarryingToRack = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	WalkingToBay = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	CarryingToSpot = { timeout = Npc.LegTimeoutSeconds, leg = true },
 	WalkingToBreak = { timeout = Npc.LegTimeoutSeconds, leg = true },
@@ -64,6 +66,7 @@ local UI_STATUS: { [string]: string } = {
 	CarryingToMachine = "Working",
 	Netting = "Working",
 	CarryingToPickup = "Working", -- CM2-NET3
+	CarryingToRack = "Working", -- CM2-NET4
 	WalkingToBay = "Working",
 	CarryingToSpot = "Working",
 	WalkingToPost = "OnTheWay",
@@ -84,6 +87,15 @@ end
 
 local function nettingApproach(): Point
 	return { x = Config.NettingApproach.x, z = Config.NettingApproach.z }
+end
+
+-- CM2-NET4: where staff stand at the electric machine's racks.
+local function inputRackApproach(): Point
+	return { x = Config.InputRackApproach.x, z = Config.InputRackApproach.z }
+end
+
+local function outputRackApproach(): Point
+	return { x = Config.OutputRackApproach.x, z = Config.OutputRackApproach.z }
 end
 
 local function postOf(role: string): Point
@@ -300,7 +312,14 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 		return true
 	end
 	-- CM2-NET3: while a Netter is hired the Lot Worker loads only netted orders.
-	local order = self._companies:staffPeekOrder(record.companyId, if record.netterHired then "netted" else nil)
+	-- CM2-NET4: with the electric machine too; without a Netter it then drops un-netted trees into the rack.
+	local order = self._companies:staffPeekOrder(
+		record.companyId,
+		if record.netterHired or record.electric then "netted" else nil
+	)
+	if type(order) ~= "table" and record.electric and not record.netterHired then
+		order = self._companies:staffPeekOrder(record.companyId, "unnetted")
+	end
 	if type(order) == "table" then
 		record.job = {
 			kind = "Load",
@@ -312,7 +331,9 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 			claimed = false,
 			netSince = nil :: number?,
 		}
-		self:_walk(record, "WalkingToPickup", Staff.pickupApproach(order.parkingSpace), now)
+		-- CM2-NET4: a tree on the output rack is taken there
+		local pickup = if order.rackOut == true then outputRackApproach() else Staff.pickupApproach(order.parkingSpace)
+		self:_walk(record, "WalkingToPickup", pickup, now)
 		return true
 	end
 	local spot = self._companies:staffPeekRestock(record.companyId)
@@ -401,6 +422,8 @@ function STEP.WalkingToPickup(self, record, now: number)
 		self:_call("holdTree", record.id, job.sizeId, job.speciesId, job.netted)
 		if job.netted and record.role ~= "Netter" then
 			self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
+		elseif record.electric then -- CM2-NET4
+			self:_walk(record, "CarryingToRack", inputRackApproach(), now)
 		else
 			self:_walk(record, "CarryingToMachine", nettingApproach(), now)
 		end
@@ -477,6 +500,27 @@ function STEP.CarryingToPickup(self, record, now: number)
 	end
 	self._companies:staffReleaseOrder(record.companyId, record.job.orderNumber, "Netter")
 	record.job.claimed = false
+	self:_afterJob(record, now)
+end
+
+-- CM2-NET4: at the input rack the tree is dropped; a full rack is retried each step until the
+-- state times out, any other refusal releases the order at once (it waits at its pickup spot).
+function STEP.CarryingToRack(self, record, now: number)
+	if not self:_legDone(record, now) then
+		return
+	end
+	local job = record.job
+	local ok, code = self._companies:staffDropOrder(record.companyId, job.orderNumber, record.role)
+	if ok then
+		job.claimed = false
+		self:_afterJob(record, now)
+		return
+	end
+	if code == "BucketFull" and not elapsed(now, record.enteredAt, Fsm.CarryingToRack.timeout :: number) then
+		return
+	end
+	self._companies:staffReleaseOrder(record.companyId, job.orderNumber, record.role)
+	job.claimed = false
 	self:_afterJob(record, now)
 end
 
@@ -585,6 +629,7 @@ local function newRecord(id: string, plotId: string, role: string, area, at: Poi
 		snaps = 0,
 		job = nil :: any,
 		netterHired = false, -- CM2-NET3
+		electric = false, -- CM2-NET4
 	}
 end
 
@@ -641,6 +686,7 @@ function StaffNpcService:_spawn(companyId: string, plotId: string, role: string,
 	record.token = view.token
 	record.level = if type(view.lotExpansion) == "number" then view.lotExpansion else 0
 	record.netterHired = type(view.hired) == "table" and view.hired.Netter == true -- CM2-NET3
+	record.electric = view.electric == true -- CM2-NET4
 	self._records[id] = record
 	if Staff.isTired(energy) then
 		self:_stand(record, "Resting", at, areaCentre(area), now)
@@ -704,6 +750,7 @@ function StaffNpcService:tick()
 				self:_followArea(record, entry.view.breakArea, now)
 				record.level = if type(entry.view.lotExpansion) == "number" then entry.view.lotExpansion else 0
 				record.netterHired = entry.view.hired.Netter == true -- CM2-NET3
+				record.electric = entry.view.electric == true -- CM2-NET4
 			end
 		end
 	end

@@ -7,6 +7,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local Progression = require(Shared:WaitForChild("Progression"))
+local DecorPlacement = require(Shared:WaitForChild("DecorPlacement")) -- CM2-NET4
+local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-NET4
 
 local Config = GameConfig.Progression
 
@@ -53,6 +55,25 @@ function ProgressionService.buyHQ(state, level: unknown)
 	return buy(state, "HQ", level, function(target)
 		return Config.HQ.tiers[target].cashCost
 	end, "HQUpgrade", "hqLevel")
+end
+
+-- CM2-NET4: the electric netting machine (HQ 2, once). The bigger machine clears its widened box.
+function ProgressionService.buyElectricNetter(state, level: unknown)
+	local machine = GameConfig.Netting.ElectricMachine
+	if ElectricNetting.owned(state) then
+		return false, "AlreadyOwned"
+	end
+	if Progression.hqLevel(state) < machine.requiredHqLevel then
+		return false, "HqLevelTooLow"
+	end
+	local ok, result = buy(state, "ElectricNetter", level, function()
+		return machine.cashCost
+	end, "ElectricNetter", "electricNetter")
+	if ok then
+		BusinessState.clearNettingBox(state)
+		DecorPlacement.normalize(state)
+	end
+	return ok, result
 end
 
 return ProgressionService

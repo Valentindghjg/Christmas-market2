@@ -29,6 +29,21 @@ local HINT_SIZE = UDim2.fromOffset(160, 90)
 local HINT_MAX_DISTANCE = 80
 local HINT_OFFSET_Y = 4
 local ART_COLLIDER = "Collider_Body" -- the art pipeline's name for the collider box `Body`
+-- CM2-NET4: the electric machine, its racks and their attachments (MODEL_INTEGRATION "Netting machine art").
+local ELECTRIC = GameConfig.Netting.ElectricMachine
+local ELECTRIC_SIZE = Vector3.new(4, 4.2, 4.8)
+local RACK_SIZE = Vector3.new(8, 1, 1.8)
+local RACK_COLLIDER = "Collider_Rack"
+local ELECTRIC_ATTACHMENTS = {
+	InputRack = Vector3.new(0, 0, 3.9),
+	OutputRack = Vector3.new(0, 0, -3.9),
+	PathIn = Vector3.new(0, 1.6, 2.4),
+	PathOut = Vector3.new(0, 1.6, -2.4),
+	Lamp = Vector3.new(1.5, 4.95, -1.3),
+}
+local RACK_SLOT_X = { 3.2, 1.6, 0, -1.6, -3.2 }
+local RACK_SLOT_Y = 1.0
+local WORKING_PARTS = { StatusLamp = true, Leds = true }
 
 local reportedNet = false
 
@@ -126,11 +141,74 @@ local function hintLabel(gui: BillboardGui, name: string, text: string, top: num
 	return label
 end
 
--- The machine on the plot at Machine (x, z), front toward the road.
-function NettingWorld.machine(plot: Model, ctx: Ctx): Model
-	local pivot = CFrame.new(ctx.lotPosition(plot, MACHINE.x, MACHINE.z, ctx.lotTop(plot)))
-		* CFrame.Angles(0, LotArt.roadYaw(ctx.facing(plot)), 0)
-	local choice = LotArt.choose(ArtLibrary.root(ReplicatedStorage), ArtLibrary.find, LotArt.PATHS.NettingMachine)
+-- CM2-NET4: the first Attachment called `name` under `root`, or nil.
+local function findAttachment(root: Instance, name: string): Attachment?
+	for _, descendant in root:GetDescendants() do
+		if descendant.Name == name and descendant:IsA("Attachment") then
+			return descendant
+		end
+	end
+	return nil
+end
+
+-- CM2-NET4: the primitive electric machine: the invisible collidable anchor with the art's attachments.
+local function electricPrimitive(model: Model, pivot: CFrame): BasePart
+	local half = ELECTRIC_SIZE / 2
+	local base =
+		machinePart(model, "MachineBase", ELECTRIC_SIZE, pivot * CFrame.new(0, half.Y, 0), METAL, Enum.Material.Metal)
+	base.CanCollide = true
+	for name, position in ELECTRIC_ATTACHMENTS do
+		attachment(base, name, position - Vector3.new(0, half.Y, 0))
+	end
+	model.PrimaryPart = base
+	return base
+end
+
+-- CM2-NET4: one rack (`InputRack` or `OutputRack`) of the electric machine, pivoted at `pivot`;
+-- the NettingRack art when ArtAssets has it, else a Part with the art's Slot attachments.
+local function rack(machine: Model, name: string, pivot: CFrame, ctx: Ctx): BasePart
+	local choice = LotArt.choose(ArtLibrary.root(ReplicatedStorage), ArtLibrary.find, LotArt.PATHS.NettingRack)
+	if choice.mode == "Art" then
+		local model = ArtLibrary.prepareClone(choice.template)
+		local collider = model:FindFirstChild(RACK_COLLIDER, true)
+		if collider and collider:IsA("BasePart") then
+			model.Name = name
+			model:PivotTo(pivot)
+			model.Parent = machine
+			collider.Name = "RackBase"
+			collider.Transparency = 1
+			collider.Anchored = true
+			collider.CanCollide = true
+			model:SetAttribute("LotArtMode", "Art")
+			return collider
+		end
+		model:Destroy()
+	else
+		ctx.reportMissing(choice.path, choice.code or "MissingArtAsset")
+	end
+	local model = Instance.new("Model")
+	model.Name = name
+	model.Parent = machine
+	local half = RACK_SIZE / 2
+	local base = machinePart(model, "RackBase", RACK_SIZE, pivot * CFrame.new(0, half.Y, 0), METAL, Enum.Material.Metal)
+	base.CanCollide = true
+	for index, x in RACK_SLOT_X do
+		attachment(base, "Slot" .. index, Vector3.new(x, RACK_SLOT_Y - half.Y, 0))
+	end
+	model.PrimaryPart = base
+	model:SetAttribute("LotArtMode", "Primitive")
+	return base
+end
+
+-- The machine on the plot at Machine (x, z), front toward the road. CM2-NET4: `electric` builds the
+-- electric machine at ElectricMachine (x, z) with its input and output racks and the DropTree prompt.
+function NettingWorld.machine(plot: Model, ctx: Ctx, electric: boolean?): Model
+	local isElectric = electric == true
+	local yaw = LotArt.roadYaw(ctx.facing(plot))
+	local centre = if isElectric then ELECTRIC else MACHINE
+	local pivot = CFrame.new(ctx.lotPosition(plot, centre.x, centre.z, ctx.lotTop(plot))) * CFrame.Angles(0, yaw, 0)
+	local artPath = if isElectric then LotArt.PATHS.NettingElectric else LotArt.PATHS.NettingMachine
+	local choice = LotArt.choose(ArtLibrary.root(ReplicatedStorage), ArtLibrary.find, artPath)
 	local model: Model
 	local base: BasePart? = nil
 	if choice.mode == "Art" then
@@ -157,20 +235,46 @@ function NettingWorld.machine(plot: Model, ctx: Ctx): Model
 		model = Instance.new("Model")
 		model.Name = "NettingMachine"
 		model.Parent = plot
-		base = primitive(model, pivot)
+		base = if isElectric then electricPrimitive(model, pivot) else primitive(model, pivot)
 		model:SetAttribute("LotArtMode", "Primitive")
 	end
 	local anchor = base :: BasePart
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "NetTree"
-	prompt.ActionText = "Net tree!"
-	prompt.ObjectText = ""
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = GameConfig.Netting.ManualPushSeconds
-	prompt.MaxActivationDistance = GameConfig.Customers.InteractDistance - 2
-	prompt.RequiresLineOfSight = false
-	prompt:SetAttribute("PromptKind", "NetTree")
-	prompt.Parent = anchor
+	-- CM2-NET4
+	model:SetAttribute("Electric", isElectric)
+	model:SetAttribute("Working", false)
+	model:SetAttribute("CycleStart", 0)
+	model:SetAttribute("CycleSeconds", GameConfig.Netting.ElectricCycleSeconds)
+	if isElectric then
+		local rotation = CFrame.Angles(0, yaw, 0)
+		local function rackPivot(name: string, turn: number): CFrame
+			local point = findAttachment(model, name)
+			local position = if point then point.WorldPosition else pivot:PointToWorldSpace(ELECTRIC_ATTACHMENTS[name])
+			return CFrame.new(position) * rotation * CFrame.Angles(0, turn, 0)
+		end
+		local inputBase = rack(model, "InputRack", rackPivot("InputRack", 0), ctx)
+		rack(model, "OutputRack", rackPivot("OutputRack", math.pi), ctx)
+		local drop = Instance.new("ProximityPrompt")
+		drop.Name = "DropTree"
+		drop.ActionText = "Drop tree"
+		drop.ObjectText = ""
+		drop.KeyboardKeyCode = Enum.KeyCode.E
+		drop.HoldDuration = 0
+		drop.MaxActivationDistance = GameConfig.Customers.InteractDistance - 2
+		drop.RequiresLineOfSight = false
+		drop:SetAttribute("PromptKind", "DropTree")
+		drop.Parent = inputBase
+	else
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "NetTree"
+		prompt.ActionText = "Net tree!"
+		prompt.ObjectText = ""
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.HoldDuration = GameConfig.Netting.ManualPushSeconds
+		prompt.MaxActivationDistance = GameConfig.Customers.InteractDistance - 2
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("PromptKind", "NetTree")
+		prompt.Parent = anchor
+	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NetHint"
 	gui.Enabled = false
@@ -197,6 +301,39 @@ function NettingWorld.base(plot: Model): BasePart?
 		return base
 	end
 	return nil
+end
+
+-- CM2-NET4: the world position of rack slot `slot` ("Input" or "Output" rack), or nil.
+function NettingWorld.slotPosition(plot: Model, kind: string, slot: number?): Vector3?
+	local machine = plot:FindFirstChild("NettingMachine")
+	local rackModel = machine and machine:FindFirstChild(kind .. "Rack")
+	if rackModel == nil or not rackModel:IsA("Model") or type(slot) ~= "number" then
+		return nil
+	end
+	local point = findAttachment(rackModel, "Slot" .. slot)
+	return if point then point.WorldPosition else nil
+end
+
+-- CM2-NET4: the world position of a machine attachment (`PathIn`, `PathOut`), or nil.
+function NettingWorld.pathPosition(plot: Model, name: string): Vector3?
+	local machine = plot:FindFirstChild("NettingMachine")
+	local point = machine and findAttachment(machine, name)
+	return if point then point.WorldPosition else nil
+end
+
+-- CM2-NET4: the machine's working state for NettingFx; the lamp and LEDs glow while it works.
+function NettingWorld.setWorking(plot: Model, working: boolean, cycleStart: number?)
+	local machine = plot:FindFirstChild("NettingMachine")
+	if machine == nil then
+		return
+	end
+	machine:SetAttribute("Working", working)
+	machine:SetAttribute("CycleStart", if type(cycleStart) == "number" then cycleStart else 0)
+	for _, descendant in machine:GetDescendants() do
+		if WORKING_PARTS[descendant.Name] and descendant:IsA("BasePart") then
+			descendant.Material = if working then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		end
+	end
 end
 
 -- Shows or hides the machine's arrow hint.
@@ -267,6 +404,29 @@ local function settleNet(root: Instance, primary: BasePart?)
 	end
 end
 
+-- Squeezes a tree to NET_SQUEEZE width around its trunk axis (each BasePart's Size X/Z and its offset);
+-- idempotent. CM2-NET4: extracted from applyNetLook; rack and machine trees use it without a net.
+function NettingWorld.squeeze(model: Model)
+	if model:GetAttribute("NetSqueezed") == true then
+		return
+	end
+	local pivot = model:GetPivot()
+	local primary = model.PrimaryPart
+	local axisLocal = if primary then pivot:PointToObjectSpace(primary.Position) else Vector3.zero
+	local ax, az = axisLocal.X, axisLocal.Z
+	local factor = LotArt.NET_SQUEEZE
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and not isNetPart(descendant, model) then
+			local relative = pivot:ToObjectSpace(descendant.CFrame)
+			local offset = relative.Position
+			local moved = Vector3.new(ax + (offset.X - ax) * factor, offset.Y, az + (offset.Z - az) * factor)
+			descendant.Size = squeezedSize(descendant.Size, relative.Rotation)
+			descendant.CFrame = pivot * (CFrame.new(moved) * relative.Rotation)
+		end
+	end
+	model:SetAttribute("NetSqueezed", true)
+end
+
 -- Marks a tree netted or not; a netted tree is squeezed to NET_SQUEEZE width and gets the TreeNet art
 -- (or the NetOverlay primitive). Idempotent; a netted look is never undone.
 function NettingWorld.applyNetLook(model: Model, netted: boolean)
@@ -282,17 +442,7 @@ function NettingWorld.applyNetLook(model: Model, netted: boolean)
 	local ax, az = axisLocal.X, axisLocal.Z
 	local minY = pivot:PointToObjectSpace(bboxFrame.Position).Y - bboxSize.Y / 2
 	local foot = pivot:PointToWorldSpace(Vector3.new(ax, minY, az))
-	local factor = LotArt.NET_SQUEEZE
-	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("BasePart") and not isNetPart(descendant, model) then
-			local relative = pivot:ToObjectSpace(descendant.CFrame)
-			local offset = relative.Position
-			local moved = Vector3.new(ax + (offset.X - ax) * factor, offset.Y, az + (offset.Z - az) * factor)
-			descendant.Size = squeezedSize(descendant.Size, relative.Rotation)
-			descendant.CFrame = pivot * (CFrame.new(moved) * relative.Rotation)
-		end
-	end
-	model:SetAttribute("NetSqueezed", true)
+	NettingWorld.squeeze(model)
 	local _, yaw = pivot:ToEulerAnglesYXZ()
 	local choice = LotArt.choose(ArtLibrary.root(ReplicatedStorage), ArtLibrary.find, LotArt.PATHS.TreeNet)
 	if choice.mode == "Art" and treeHeight > 0 then

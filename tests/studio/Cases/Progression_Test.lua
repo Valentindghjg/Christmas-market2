@@ -412,4 +412,38 @@ return function(t)
 		expect.equal(old.parkingTier, 2)
 		expect.truthy(result ~= old)
 	end)
+
+	-- CM2-NET4: the electric netting machine offer (HQ 2, $10,000, once).
+	t.test("electric netter offer", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 20000
+		local offer = Progression.summary(state).electricNetter
+		expect.equal(offer.owned, false)
+		local nextOffer = offer.next
+		expect.truthy(nextOffer ~= nil)
+		expect.equal(nextOffer.kind, "ElectricNetter")
+		expect.equal(nextOffer.target, 1)
+		expect.equal(nextOffer.id, "ElectricNetter")
+		expect.equal(nextOffer.cashCost, 10000)
+		expect.equal(nextOffer.rows[1].id, "HqLevel")
+		expect.equal(nextOffer.rows[1].met, false)
+		expect.equal(nextOffer.ready, false)
+		local unlocks = {}
+		for _, unlock in ipairs(nextOffer.unlocks) do
+			unlocks[unlock.id] = unlock
+		end
+		expect.equal(unlocks.NetBonus.value, 25)
+		expect.equal(unlocks.NetBonus.active, true)
+		expect.equal(unlocks.NetQueue.value, 5)
+		expect.equal(unlocks.NetQueue.active, true)
+		state.progression.hqLevel = 2
+		expect.equal(Progression.summary(state).electricNetter.next.ready, true)
+		state.progression.electricNetter = 1
+		local owned = Progression.summary(state).electricNetter
+		expect.equal(owned.owned, true)
+		expect.equal(owned.next, nil)
+		local ok, code = Progression.check(state, "ElectricNetter", 1)
+		expect.falsy(ok)
+		expect.equal(code, "AlreadyOwned")
+	end)
 end

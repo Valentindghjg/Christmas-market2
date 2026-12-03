@@ -506,8 +506,12 @@ GameConfig.Staff = {
 	VacatedSpotCap = 20,
 	LotWorkerPost = { x = 26, z = 5 }, -- faces { x = 0, z = 5 }
 	BayApproachX = 26.5, -- bay z = -22 + 6 (i - 1) (WorldService BAY_FIRST_DEPTH / BAY_DEPTH_STEP)
-	Pickup = { FirstX = 23, Step = 4.5, ApproachZ = 9 }, -- WorldService pickup row x 23 + 4.5 (space - 1), z 13
+	-- CM2-NET4 R5: ApproachZ 9 -> 17, the electric machine's output rack covers z 9
+	Pickup = { FirstX = 23, Step = 4.5, ApproachZ = 17 }, -- WorldService pickup row x 23 + 4.5 (space - 1), z 13
 	NettingApproach = { x = 28, z = 4.5 }, -- CM2-NET1: outside the inflated Bays/Netting boxes
+	-- CM2-NET4: staff stand here to drop into the input rack and take from the output rack
+	InputRackApproach = { x = 28, z = 4.5 },
+	OutputRackApproach = { x = 28, z = 9 },
 	-- Square HalfSize * 2 on a side; Logs and RestPoints in the area frame.
 	BreakArea = {
 		HalfSize = 4,
@@ -867,6 +871,19 @@ GameConfig.Netting = {
 	HoldToleranceSeconds = 0.25,
 	LockGraceSeconds = 3,
 	Machine = { x = 36, z = 3, sizeX = 4, sizeZ = 3, height = 4 },
+	-- CM2-NET4 (PROVISIONAL): the electric machine nets queued trees in turn and pays a sale bonus
+	ElectricCycleSeconds = 5,
+	InputCapacity = 5,
+	OutputCapacity = 5,
+	ElectricSaleBonus = 0.25,
+	ElectricMachine = {
+		id = "ElectricNetter",
+		x = 36,
+		z = 5,
+		cashCost = 10000,
+		requiredHqLevel = 2,
+		evidence = GameConfig.Evidence.Provisional,
+	},
 }
 
 -- Customer reviews, rating and likes (CM2-G15, docs/REFERENCE_GAME_LIVE_TEST.md §3.7).
@@ -936,7 +953,7 @@ GameConfig.Placement = {
 		{ id = "Spawn", minX = -31, maxX = -25, minZ = 11, maxZ = 17 },
 		{ id = "Bays", minX = 30, maxX = 40, minZ = -26, maxZ = 0 },
 		{ id = "Sign", minX = 18, maxX = 28, minZ = 21, maxZ = 25 }, -- lot sign (CM2-G15)
-		{ id = "Netting", minX = 32, maxX = 40, minZ = 0, maxZ = 6 }, -- netting machine (CM2-NET1)
+		{ id = "Netting", minX = 32, maxX = 40, minZ = 0, maxZ = 10 }, -- netting machine (CM2-NET1; CM2-NET4 maxZ 6 -> 10)
 	},
 	StandFitMargin = 0.1, -- PROVISIONAL (CM2-G9a A1): HQ art fits KeepClear Stand minus this per side
 	-- CM2-LOTLAY (PROVISIONAL): the centred gate in the front fence (lot frame x, post centre from the pivot)

@@ -49,6 +49,13 @@ local SPECS = {
 		section = "hq",
 		titleKey = "landHqTitle",
 	},
+	-- CM2-NET4
+	{
+		kind = "ElectricNetter",
+		name = "Land_ElectricNetter",
+		section = "electricNetter",
+		titleKey = "landNetTitle",
+	},
 }
 local WORKSHOP_NAME = "Land_Workshop"
 

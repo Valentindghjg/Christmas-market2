@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement")) -- CM2-DECO3
+local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-NET4
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
@@ -788,8 +789,12 @@ function CompanyStateService:serviceCustomerOrdersAll()
 		return next(state.customerOrders) ~= nil
 	end, function(state)
 		local reviews = {}
+		-- CM2-NET4: the electric machine's queue runs on server time, before patience is checked
+		local advanced = ElectricNetting.advance(state, self._clock())
 		local changed = CustomerOrderService.expire(state, self._clock(), reviews)
-		return changed, false, if changed > 0 then { loaded = {}, reviews = reviews } else false
+		return changed + advanced,
+			false,
+			if changed > 0 or advanced > 0 then { loaded = {}, reviews = reviews } else false
 	end)
 end
 
@@ -887,6 +892,9 @@ local MEMBER_ACTIONS = {
 	-- CM2-DECO3
 	[Protocol.Actions.DecorPlace] = true,
 	[Protocol.Actions.DecorPickUp] = true,
+	-- CM2-NET4
+	[Protocol.Actions.OrderDrop] = true,
+	[Protocol.Actions.ProgressionBuyElectricNetter] = true,
 }
 
 local function canPerformAction(state, userId: number, action: string): boolean
@@ -948,6 +956,8 @@ local PLACEMENT_ACTIONS = {
 	[Protocol.Actions.SupplierSellBack] = true,
 	-- Price labels on displayed trees follow manual price changes.
 	[Protocol.Actions.PricingSetMediumPrice] = true,
+	-- CM2-NET4 Amendment 1: the purchase clears the widened Netting box
+	[Protocol.Actions.ProgressionBuyElectricNetter] = true,
 }
 
 -- Bays, bundles and the countdown follow these actions (CM2-G14).
@@ -956,6 +966,7 @@ local RECEIVING_ACTIONS = {
 	[Protocol.Actions.StockStore] = true,
 	[Protocol.Actions.SupplierPlaceOrder] = true,
 	[Protocol.Actions.SupplierSellBack] = true,
+	[Protocol.Actions.ProgressionBuyElectricNetter] = true, -- CM2-NET4 Amendment 1
 }
 
 local ORDER_ACTIONS = {
@@ -963,6 +974,7 @@ local ORDER_ACTIONS = {
 	[Protocol.Actions.OrderLoad] = true,
 	[Protocol.Actions.OrderRelease] = true,
 	[Protocol.Actions.OrderNet] = true,
+	[Protocol.Actions.OrderDrop] = true, -- CM2-NET4
 }
 
 -- Applies one validated request to the live record. Must not yield.
@@ -1082,6 +1094,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		end
 	elseif action == Protocol.Actions.OrderNet then
 		succeeded, result = self:_netOrder(session, state, userId, payload.orderNumber)
+	elseif action == Protocol.Actions.OrderDrop then -- CM2-NET4
+		succeeded, result = self:_dropOrder(session, state, userId, payload.orderNumber)
 	elseif action == Protocol.Actions.SupplierSellBack then
 		succeeded, result = SupplierStockService.sellBack(state, payload.speciesId, payload.sizeId, payload.quantity)
 	elseif action == Protocol.Actions.StaffMoveBreakArea then
@@ -1111,10 +1125,13 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		placementsChanged = PLACEMENT_ACTIONS[action] == true,
 		ordersChanged = ORDER_ACTIONS[action] == true,
 		receivingChanged = RECEIVING_ACTIONS[action] == true,
-		breakAreaChanged = action == Protocol.Actions.StaffMoveBreakArea,
+		breakAreaChanged = action == Protocol.Actions.StaffMoveBreakArea
+			or action == Protocol.Actions.ProgressionBuyElectricNetter, -- CM2-NET4 Amendment 1
 		progressionChanged = CompanyProgression.ACTIONS[action] == true, -- CM2-G9a
 		-- CM2-DECO3
-		decorChanged = action == Protocol.Actions.DecorPlace or action == Protocol.Actions.DecorPickUp,
+		decorChanged = action == Protocol.Actions.DecorPlace
+			or action == Protocol.Actions.DecorPickUp
+			or action == Protocol.Actions.ProgressionBuyElectricNetter, -- CM2-NET4 Amendment 1
 	}
 end
 

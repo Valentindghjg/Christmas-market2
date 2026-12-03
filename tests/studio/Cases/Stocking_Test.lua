@@ -90,7 +90,7 @@ return function(t)
 		expect.equal(code, "KeepClear")
 		local box = Stocking.keepClearBox("Netting")
 		expect.equal(box.minX, 32)
-		expect.equal(box.maxZ, 6)
+		expect.equal(box.maxZ, 10) -- CM2-NET4: maxZ 6 -> 10
 		expect.falsy(pcall(Stocking.keepClearBox, "Nowhere"))
 	end)
 end

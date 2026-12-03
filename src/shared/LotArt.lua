@@ -46,6 +46,8 @@ LotArt.PATHS = {
 	Gate = "Props/LotGate",
 	NettingMachine = "Props/NettingMachineManual", -- CM2-NET2 art slot
 	TreeNet = "Props/TreeNet", -- CM2-NET2 art slot
+	NettingElectric = "Props/NettingMachineElectric", -- CM2-NET4
+	NettingRack = "Props/NettingRack", -- CM2-NET4
 }
 
 LotArt.RAIL_LENGTH = 8 -- FenceRail8 post spacing

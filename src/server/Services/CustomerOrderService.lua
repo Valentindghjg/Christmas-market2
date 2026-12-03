@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
+local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-NET4
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Reviews = require(Shared:WaitForChild("Reviews"))
@@ -171,6 +172,10 @@ function CustomerOrderService.carry(state, userId: number, orderNumber: number)
 	if not order then
 		return false, "UnknownOrder"
 	end
+	-- CM2-NET4: a tree in the input rack or the electric machine stays there
+	if order.netStage == "queued" or order.netStage == "netting" then
+		return false, "InMachine"
+	end
 	if order.carriedBy == userId then
 		return true, order.orderNumber
 	end
@@ -181,6 +186,7 @@ function CustomerOrderService.carry(state, userId: number, orderNumber: number)
 		return false, "HandsFull"
 	end
 	order.carriedBy = userId
+	order.rackOutAt = nil -- CM2-NET4: taken from the output rack
 	return true, order.orderNumber
 end
 
@@ -232,7 +238,8 @@ end
 -- (CM2-46a): Evergreen VIP lifts the stars, Shining Star doubles the reputation gain.
 local function complete(state, order, timestamp: number, perks)
 	local allowance = if order.netStage == "netted" then GameConfig.Netting.ReviewAllowanceSeconds else 0
-	local pickup = math.max(0, timestamp - order.soldAt - allowance)
+	-- CM2-NET4: the time in the electric machine's racks costs no stars
+	local pickup = math.max(0, timestamp - order.soldAt - allowance - (order.netWaitSeconds or 0))
 	local stars = Reviews.starsFor(order.queueSeconds + pickup)
 	if type(perks) == "table" and perks.vip == true then
 		stars = math.min(5, stars + ShopConfig.VipStarBonus)
@@ -246,11 +253,23 @@ local function complete(state, order, timestamp: number, perks)
 	state.loadedOrders += 1
 	Reviews.record(state, stars)
 	BusinessState.record(state, "OrderLoaded", 0)
+	-- CM2-NET4 R1: an electrically netted tree pays a bonus on its base sale price, never
+	-- multiplied by storm, Golden Till or Cash Rush; the order is gone, so it pays once.
+	local netBonus = 0
+	if order.netMethod == "electric" then
+		netBonus = math.floor(order.salePrice * GameConfig.Netting.ElectricSaleBonus)
+		if netBonus > 0 then
+			state.cash += netBonus
+			state.revenue += netBonus
+			BusinessState.record(state, "NetBonus", netBonus)
+		end
+	end
 	return {
 		orderNumber = order.orderNumber,
 		reputationGain = gain,
 		stars = stars,
 		textKey = Reviews.textKeyFor(stars, order.queueSeconds, pickup),
+		netBonus = netBonus, -- CM2-NET4
 	}
 end
 
@@ -284,7 +303,8 @@ end
 function CustomerOrderService.expire(state, timestamp: number, reviews: { any }?): number
 	local expired = 0
 	for _, order in ipairs(sortedOrders(state)) do
-		if order.expiresAt <= timestamp then
+		-- CM2-NET4: a tree in the input rack or the machine is never given up on
+		if order.expiresAt <= timestamp and order.netStage ~= "queued" and order.netStage ~= "netting" then
 			state.customerOrders[tostring(order.orderNumber)] = nil
 			local before = state.reputation
 			state.reputation = math.max(0, state.reputation - GameConfig.Customers.MissedPickupReputationPenalty)
@@ -309,7 +329,17 @@ end
 function CustomerOrderService.summary(state, claims)
 	local orders = {}
 	local unnetted = false
+	-- CM2-NET4: rack stage and slot of each order
+	local lists = ElectricNetting.lists(state)
+	local slots = {}
+	for index, order in ipairs(lists.input) do
+		slots[order.orderNumber] = index
+	end
+	for index, order in ipairs(lists.output) do
+		slots[order.orderNumber] = index
+	end
 	for _, order in ipairs(sortedOrders(state)) do
+		local stage = ElectricNetting.stageOf(order)
 		table.insert(orders, {
 			orderNumber = order.orderNumber,
 			speciesId = order.speciesId,
@@ -321,6 +351,10 @@ function CustomerOrderService.summary(state, claims)
 			salePrice = order.salePrice,
 			stormMultiplier = order.stormMultiplier or 1,
 			netted = order.netStage == "netted",
+			-- CM2-NET4
+			stage = stage,
+			slot = slots[order.orderNumber],
+			cycleStart = if stage == "machine" then order.netStartedAt else nil,
 		})
 		if order.netStage ~= "netted" then
 			unnetted = true
@@ -336,6 +370,7 @@ function CustomerOrderService.summary(state, claims)
 		drivePastCustomers = state.drivePastCustomers,
 		-- CM2-NET1: the machine's arrow shows until the first tree is netted
 		netHint = type(onboarding) == "table" and onboarding.netHintDone == false and unnetted,
+		electric = ElectricNetting.owned(state), -- CM2-NET4
 	}
 end
 

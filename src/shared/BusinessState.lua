@@ -56,6 +56,8 @@ local function validProgression(progression): boolean
 		and inRange(progression.lotExpansion, 0, config.LotExpansion.maxLevel)
 		and inRange(progression.parkingTier, 1, config.Parking.maxTier)
 		and inRange(progression.hqLevel, 1, config.HQ.maxLevel)
+		-- CM2-NET4: optional, nil = the manual machine
+		and (progression.electricNetter == nil or inRange(progression.electricNetter, 0, 1))
 end
 
 -- Schema 12 member map with only the owner. A record without a valid owner ID gets an empty
@@ -483,6 +485,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		Reviews.normalize(state)
 		Purchases.normalize(state)
 		DayCycle.normalize(state)
+		BusinessState.clearNettingBox(state) -- CM2-NET4: the widened Netting box (idempotent)
 		GoalLadder.normalize(state)
 		DecorPlacement.normalize(state) -- CM2-DECO3 R5: invalid placements go back into the crate
 		return validated(state)
@@ -602,6 +605,33 @@ local function validSupplier(supplier): boolean
 	return true
 end
 
+-- CM2-NET4: optional queue times, each nil or an integer >= 0; a queued tree has queuedAt, a tree
+-- in the machine queuedAt and netStartedAt, a tree on the output rack is netted electrically.
+local function optionalTime(value: unknown): boolean
+	return value == nil or (isFiniteInteger(value) and (value :: number) >= 0)
+end
+
+local function validElectricOrder(order): boolean
+	if
+		not optionalTime(order.queuedAt)
+		or not optionalTime(order.netStartedAt)
+		or not optionalTime(order.rackOutAt)
+		or not optionalTime(order.netWaitSeconds)
+	then
+		return false
+	end
+	if order.netStage == "queued" and order.queuedAt == nil then
+		return false
+	end
+	if order.netStage == "netting" and (order.queuedAt == nil or order.netStartedAt == nil) then
+		return false
+	end
+	if order.rackOutAt ~= nil and (order.netStage ~= "netted" or order.netMethod ~= "electric") then
+		return false
+	end
+	return true
+end
+
 local function validCustomerOrders(state): boolean
 	if type(state.customerOrders) ~= "table" or not isFiniteInteger(state.nextOrderNumber) then
 		return false
@@ -637,14 +667,8 @@ local function validCustomerOrders(state): boolean
 			or order.queueSeconds < 0
 			or order.queueSeconds > GameConfig.Reviews.MaxQueueSeconds
 			-- CM2-STORM: optional, any integer 1..10 (nil on orders saved before the storm = 1)
-			or (
-				order.stormMultiplier ~= nil
-				and (
-					not isFiniteInteger(order.stormMultiplier)
-					or order.stormMultiplier < 1
-					or order.stormMultiplier > 10
-				)
-			)
+			or (order.stormMultiplier ~= nil and (not isFiniteInteger(order.stormMultiplier) or order.stormMultiplier < 1 or order.stormMultiplier > 10))
+			or not validElectricOrder(order) -- CM2-NET4
 		then
 			return false
 		end

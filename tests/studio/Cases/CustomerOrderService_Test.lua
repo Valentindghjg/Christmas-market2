@@ -492,4 +492,81 @@ return function(t)
 		state.onboarding = nil
 		expect.equal(Orders.summary(state).netHint, false)
 	end)
+
+	-- CM2-NET4: the electric machine's sale bonus (R1).
+	local ElectricNetting = require(Shared:WaitForChild("ElectricNetting"))
+
+	local function electricLoad(state, salePrice: number, storm: number?)
+		local created, order = Orders.createFromSale(state, {
+			placementId = "placement:electric_" .. state.nextOrderNumber,
+			speciesId = "FrasierFir",
+			sizeId = "Medium",
+			salePrice = salePrice,
+			stormMultiplier = storm,
+		}, 100)
+		expect.truthy(created)
+		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		expect.truthy(ElectricNetting.drop(state, 42, order.orderNumber, 100))
+		ElectricNetting.advance(state, 100 + GameConfig.Netting.ElectricCycleSeconds)
+		expect.truthy(Orders.carry(state, 42, order.orderNumber))
+		return order
+	end
+
+	local function bonusRecords(state): number
+		local count = 0
+		for _, entry in ipairs(state.history) do
+			if entry.kind == "NetBonus" then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	t.test("electric bonus paid once", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.progression.electricNetter = 1
+		local order = electricLoad(state, 200)
+		local cash, revenue = state.cash, state.revenue
+		local loaded, result = Orders.load(state, 42, order.orderNumber, order.orderNumber, 110)
+		expect.truthy(loaded)
+		expect.equal(result.netBonus, 50)
+		expect.equal(state.cash, cash + 50)
+		expect.equal(state.revenue, revenue + 50)
+		expect.equal(bonusRecords(state), 1)
+		expect.equal(state.history[#state.history].amount, 50)
+		local again, code = Orders.load(state, 42, order.orderNumber, order.orderNumber, 111)
+		expect.falsy(again)
+		expect.equal(code, "UnknownOrder")
+		expect.equal(state.cash, cash + 50)
+		expect.equal(bonusRecords(state), 1)
+		-- Economy: the $10,000 machine pays back after 10000 / 50 = 200 sales of a $200 tree.
+		expect.equal(GameConfig.Netting.ElectricMachine.cashCost / result.netBonus, 200)
+	end)
+
+	t.test("no bonus on manual, base price in a storm", function()
+		local manual = BusinessState.new("personal:42", 42)
+		local created, order = Orders.createFromSale(
+			manual,
+			{ placementId = "placement:manual", speciesId = "FrasierFir", sizeId = "Medium", salePrice = 200 },
+			100
+		)
+		expect.truthy(created)
+		expect.truthy(Orders.carry(manual, 42, order.orderNumber))
+		expect.truthy(Orders.net(manual, 42, order.orderNumber, "manual"))
+		local cash = manual.cash
+		local loaded, result = Orders.load(manual, 42, order.orderNumber, order.orderNumber, 110)
+		expect.truthy(loaded)
+		expect.equal(result.netBonus, 0)
+		expect.equal(manual.cash, cash)
+		expect.equal(bonusRecords(manual), 0)
+		local storm = BusinessState.new("personal:42", 42)
+		storm.progression.electricNetter = 1
+		local stormy = electricLoad(storm, 200, 2)
+		expect.equal(stormy.stormMultiplier, 2)
+		local stormCash = storm.cash
+		local stormLoaded, stormResult = Orders.load(storm, 42, stormy.orderNumber, stormy.orderNumber, 110)
+		expect.truthy(stormLoaded)
+		expect.equal(stormResult.netBonus, 50)
+		expect.equal(storm.cash, stormCash + 50)
+	end)
 end

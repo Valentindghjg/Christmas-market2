@@ -24,6 +24,9 @@
 -- N netted within 60 s of the sale. (f) N loaded within 90 s (loadedOrders +1, reviewCount +1,
 -- missedPickups unchanged). (g) staff 0, no `Staff_*` left within 3 s; it always runs (Amendment 2:
 -- pcall, cleanup, then the error is rethrown).
+-- CM2-NET4 `94 NET_ELECTRIC` (needs 88, R): the electric machine bought at HQ 2 ($10,000, once), four
+-- trees dropped, netted in turn and caught up after a rejoin, the bonus load; cleanup restores the
+-- manual machine (docs/plans/CM2-NET4.md, Playtest).
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -399,4 +402,231 @@ return function(ctx: any)
 	addStep("88", "NET_FLOW", { "03" }, withNpcCleanup(netFlow))
 	addStep("89", "NET_REJOIN", { "88" }, withNpcCleanup(netRejoin))
 	addStep("93", "NET_NETTER", { "46" }, withNpcCleanup(netterStep)) -- CM2-NET3
+
+	-- CM2-NET4 `94 NET_ELECTRIC` (needs 88, R): the electric machine (docs/plans/CM2-NET4.md, R6: 4 trees).
+	local EXPIRY_WAIT = ctx.EXPIRY_WAIT
+	local emit = ctx.emit
+
+	local function machineModel(): Model
+		local plot = plotFolder(R.plotId)
+		local machine = plot and plot:FindFirstChild("NettingMachine")
+		check(machine ~= nil and machine:IsA("Model"), "R has no NettingMachine")
+		return machine :: Model
+	end
+
+	local function rackBase(name: string): BasePart?
+		local rack = machineModel():FindFirstChild(name)
+		local base = rack and rack:FindFirstChild("RackBase", true)
+		return if base and base:IsA("BasePart") then base else nil
+	end
+
+	local function slotWorld(name: string, slot: number): Vector3?
+		local rack = machineModel():FindFirstChild(name)
+		if rack == nil then
+			return nil
+		end
+		for _, descendant in rack:GetDescendants() do
+			if descendant.Name == "Slot" .. slot and descendant:IsA("Attachment") then
+				return descendant.WorldPosition
+			end
+		end
+		return nil
+	end
+
+	-- The prompts of R, with the local kind `drop`: at the input rack like the DropTree prompt.
+	local function promptKind(kind: string, number: number)
+		if kind == "drop" then
+			teleport(rackBase("InputRack"))
+			local response = act(R.userId, "Order.Drop", { orderNumber = number })
+			check(
+				type(response) == "table" and response.ok == true,
+				"Order.Drop #" .. number .. " failed: " .. errorOf(response)
+			)
+			return
+		end
+		prompt(kind, number)
+	end
+
+	local function stageOf(number: number): string?
+		local row = findOrder(snap(R.userId), number)
+		return if row then row.stage else nil
+	end
+
+	local function electricBody(): string
+		local buyId = "net4-" .. HttpService:GenerateGUID(false)
+		local againId = "net4-" .. HttpService:GenerateGUID(false)
+		local lowId = "net4-" .. HttpService:GenerateGUID(false)
+		local buy = "Progression.BuyElectricNetter"
+		-- Leftover open orders (step 89) would take the four parking spaces: they expire first.
+		if #snap(R.userId).customerOrders > 0 then
+			advance(EXPIRY_WAIT)
+			check(
+				poll(function()
+					return #snap(R.userId).customerOrders == 0
+				end, 10),
+				"R's leftover orders did not expire within 10 s"
+			)
+		end
+		-- 1. HQ 1 refuses the machine.
+		call("setProgression", { userId = R.userId, hqLevel = 1, cash = 20000, electricNetter = 0, parkingTier = 4 })
+		local low = act(R.userId, buy, { level = 1 }, lowId)
+		check(errorOf(low) == "HqLevelTooLow", "HQ 1 purchase answered " .. errorOf(low))
+		check(snap(R.userId).cash == 20000, "cash after the refused purchase is " .. tostring(snap(R.userId).cash))
+		-- 2. HQ 2 buys it once.
+		call("setProgression", { userId = R.userId, hqLevel = 2 })
+		local bought = act(R.userId, buy, { level = 1 }, buyId)
+		check(type(bought) == "table" and bought.ok == true, buy .. " failed: " .. errorOf(bought))
+		check(snap(R.userId).cash == 10000, "cash after the purchase is " .. tostring(snap(R.userId).cash))
+		local replay = act(R.userId, buy, { level = 1 }, buyId)
+		check(errorOf(replay) == "DuplicateRequest", "purchase replay answered " .. errorOf(replay))
+		local again = act(R.userId, buy, { level = 1 }, againId)
+		check(errorOf(again) == "AlreadyOwned", "second purchase answered " .. errorOf(again))
+		check(snap(R.userId).cash == 10000, "cash after the replays is " .. tostring(snap(R.userId).cash))
+		-- 3. The electric machine with its racks replaces the manual one.
+		local built = poll(function()
+			local plot = plotFolder(R.plotId)
+			local machine = plot and plot:FindFirstChild("NettingMachine")
+			if machine == nil or machine:GetAttribute("Electric") ~= true then
+				return false
+			end
+			local input = rackBase("InputRack")
+			return input ~= nil and input:FindFirstChild("DropTree") ~= nil and rackBase("OutputRack") ~= nil
+		end, 5)
+		check(built, "electric machine with InputRack.RackBase.DropTree and OutputRack missing within 5 s")
+		check(machineModel():FindFirstChild("NetTree", true) == nil, "the electric machine still has NetTree")
+		local plot = plotFolder(R.plotId) :: Model
+		local ground = (plot.PrimaryPart :: BasePart).Position
+		local base = machineBase()
+		local lot = NpcPath.fromWorld({ x = ground.X, z = ground.Z }, base.Position.X, base.Position.Z)
+		local machine = Netting.ElectricMachine
+		check(
+			math.abs(lot.x - machine.x) <= 0.1 and math.abs(lot.z - machine.z) <= 0.1,
+			string.format("electric machine centre (%.2f, %.2f)", lot.x, lot.z)
+		)
+		-- 4. Four sold trees go into the machine and the input rack.
+		local numbers: { number } = {}
+		for _ = 1, 4 do
+			table.insert(numbers, sale())
+		end
+		local firstDrop = 0
+		for index, number in numbers do
+			carry(number)
+			promptKind("drop", number)
+			if index == 1 then
+				firstDrop = os.clock()
+			end
+		end
+		local snapshot = snap(R.userId)
+		local machines, inputs, outputs = 0, {}, 0
+		for _, number in numbers do
+			local row = findOrder(snapshot, number)
+			check(row ~= nil, "order #" .. number .. " gone after the drop")
+			if row.stage == "machine" then
+				machines += 1
+			elseif row.stage == "input" then
+				table.insert(inputs, row.slot)
+			elseif row.stage == "output" then
+				outputs += 1
+			end
+		end
+		table.sort(inputs)
+		check(machines == 1, "machine rows: " .. machines)
+		for index, slot in inputs do
+			check(slot == index, "input slots are not 1.." .. #inputs)
+		end
+		check(1 + #inputs + outputs == 4, "stages do not add up to 4 trees")
+		if outputs > 0 then
+			emit(string.format("NOTE %d tree(s) already netted while dropping", outputs))
+		end
+		local working = poll(function()
+			local model = machineModel()
+			return model:FindFirstChild("MachineTree") ~= nil and model:GetAttribute("Working") == true
+		end, 3)
+		check(working, "MachineTree or Working missing within 3 s")
+		local lamp = machineModel():FindFirstChild("StatusLamp", true)
+		if lamp ~= nil and lamp:IsA("BasePart") then
+			check(lamp.Material == Enum.Material.Neon, "StatusLamp not Neon while working")
+		end
+		-- 5. The first tree reaches output slot 1 after one cycle.
+		local first = numbers[1]
+		check(
+			poll(function()
+				return stageOf(first) == "output"
+			end, Netting.ElectricCycleSeconds + 1.5),
+			"order #" .. first .. " not on the output rack in time"
+		)
+		local cycle = os.clock() - firstDrop
+		check(math.abs(cycle - Netting.ElectricCycleSeconds) <= 1.5, string.format("first cycle took %.1f s", cycle))
+		local slot1 = slotWorld("OutputRack", 1)
+		check(slot1 ~= nil, "OutputRack has no Slot1")
+		local placed = poll(function()
+			local part = orderPart(R.plotId, "PickupTree_" .. first)
+			if part == nil then
+				return false
+			end
+			local at = slot1 :: Vector3
+			return math.abs(part.Position.X - at.X) <= 1 and math.abs(part.Position.Z - at.Z) <= 1
+		end, 3)
+		check(placed, "PickupTree_" .. first .. " not at output slot 1")
+		-- 6. A rejoin with queued trees catches up by server time.
+		rejoin(R.userId)
+		check(
+			poll(function()
+				local rows = snap(R.userId)
+				for _, number in numbers do
+					local row = findOrder(rows, number)
+					if row == nil or row.stage ~= "output" then
+						return false
+					end
+				end
+				return true
+			end, 20),
+			"not all 4 trees on the output rack within 20 s of the rejoin"
+		)
+		-- 7. The newest netted tree loads with the bonus and 5 stars.
+		local last = numbers[#numbers]
+		local row = findOrder(snap(R.userId), last)
+		local bonus = math.floor(row.salePrice * Netting.ElectricSaleBonus)
+		local cash = snap(R.userId).cash
+		carry(last)
+		teleport(orderPart(R.plotId, "CustomerCar_" .. last))
+		prompt("load", last)
+		local after = snap(R.userId)
+		check(findOrder(after, last) == nil, "order #" .. last .. " still open after loading")
+		check(after.cash - cash == bonus, string.format("cash delta %d, bonus %d", after.cash - cash, bonus))
+		local recent = after.reviewsRecent
+		check(type(recent) == "table" and recent[#recent] == 5, "electric load review not 5 stars")
+		-- 8. The rest load too.
+		for index = 1, #numbers - 1 do
+			local number = numbers[index]
+			carry(number)
+			teleport(orderPart(R.plotId, "CustomerCar_" .. number))
+			prompt("load", number)
+		end
+		return string.format("bought for $10,000, 4 trees netted in turn, bonus $%d with 5 stars", bonus)
+	end
+
+	-- 8. Cleanup: the manual machine is back.
+	local function electricCleanup()
+		call("setProgression", { userId = R.userId, electricNetter = 0, hqLevel = 1, parkingTier = 1 })
+		local manual = poll(function()
+			local plot = plotFolder(R.plotId)
+			local machine = plot and plot:FindFirstChild("NettingMachine")
+			return machine ~= nil
+				and machine:GetAttribute("Electric") ~= true
+				and machine:FindFirstChild("NetTree", true) ~= nil
+		end, 5)
+		check(manual, "manual netting machine not back within 5 s")
+	end
+
+	local function electricStep(): string
+		local ok, result = pcall(electricBody)
+		electricCleanup()
+		if not ok then
+			error(result, 0)
+		end
+		return result
+	end
+
+	addStep("94", "NET_ELECTRIC", { "88" }, withNpcCleanup(electricStep)) -- CM2-NET4
 end

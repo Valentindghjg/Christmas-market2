@@ -126,7 +126,10 @@ local function localizePrompt(prompt: ProximityPrompt)
 		end
 		return
 	elseif kind == "CarryOrder" then
-		prompt.ActionText = UiKit.localized("promptCarry")
+		-- CM2-NET4: a tree on the electric machine's output rack is taken from there.
+		local tree = prompt:FindFirstAncestorWhichIsA("Model")
+		local fromRack = tree ~= nil and tree:GetAttribute("Stage") == "output"
+		prompt.ActionText = UiKit.localized(if fromRack then "promptTake" else "promptCarry")
 	elseif kind == "LoadOrder" then
 		prompt.ActionText = UiKit.localized("promptLoad")
 	elseif kind == "LikeLot" then
@@ -140,6 +143,11 @@ local function localizePrompt(prompt: ProximityPrompt)
 	elseif kind == "NetTree" then
 		-- CM2-NET1: the netting machine.
 		prompt.ActionText = UiKit.localized("promptNet")
+		prompt.ObjectText = ""
+		return
+	elseif kind == "DropTree" then
+		-- CM2-NET4: the electric machine's input rack.
+		prompt.ActionText = UiKit.localized("promptDrop")
 		prompt.ObjectText = ""
 		return
 	elseif kind == "DecorPickUp" then
@@ -216,7 +224,7 @@ local function visit(instance: Instance)
 	elseif instance:IsA("ProximityPrompt") and instance:GetAttribute("PromptKind") ~= nil then
 		localizePrompt(instance)
 		local kind = instance:GetAttribute("PromptKind")
-		if kind == "NetTree" then
+		if kind == "NetTree" or kind == "DropTree" then -- CM2-NET4: DropTree
 			netPrompts[instance] = true
 			refreshNetPrompts()
 		end

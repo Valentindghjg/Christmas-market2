@@ -16,6 +16,7 @@ local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForCh
 local EventConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EventConfig"))
 local LeaderboardView = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LeaderboardView"))
 local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
+local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme")) -- CM2-NET4: formatMoney
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
@@ -73,7 +74,7 @@ notify.Parent = remotes
 -- Drain and ignore client sends: Notify is server-to-client only (CM2-47 D2).
 notify.OnServerEvent:Connect(function() end)
 
-local function tell(player: Player, key: string, ...: number)
+local function tell(player: Player, key: string, ...: number | string) -- CM2-NET4: string args (money)
 	notify:FireClient(player, { key = key, args = { ... } })
 end
 
@@ -514,6 +515,10 @@ companies:setReviewsHandler(function(companyId: string, reviews: { any })
 		if player then
 			for _, review in ipairs(reviews) do
 				tell(player, review.textKey, review.stars, review.orderNumber)
+				-- CM2-NET4: the electric machine's sale bonus
+				if type(review.netBonus) == "number" and review.netBonus > 0 then
+					tell(player, "netBonusToast", UiTheme.formatMoney(review.netBonus))
+				end
 			end
 		end
 	end
@@ -552,6 +557,10 @@ companies:setBreakAreaChangedHandler(function(companyId: string, area)
 	end
 end)
 
+-- CM2-NET4 Amendment 1: re-syncs a plot's orders after its netting machine was rebuilt (set below,
+-- once the order prompt callbacks exist).
+local resyncNettingOrders: (plotId: string, companyId: string) -> () = function() end
+
 -- CM2-DECO3: the plot's Decor folder follows Decor.Place and Decor.PickUp.
 companies:setDecorChangedHandler(function(companyId: string, placements)
 	local plotId = plots:getPlot(companyId)
@@ -574,6 +583,10 @@ companies:setProgressionChangedHandler(function(companyId: string, progression)
 		WorldService.applyHQVisual(plotId, progression.hqLevel)
 		WorldService.applyLotExpansionVisual(plotId, progression.lotExpansion)
 		WorldService.applyParkingVisual(plotId, config.Progression.Parking.tiers[progression.parkingTier].spaces)
+		-- CM2-NET4: the machine follows the purchase; a rebuilt machine gets its rack and machine trees back at once.
+		if WorldService.setNettingElectric(plotId, progression.electricNetter == 1) then
+			resyncNettingOrders(plotId, companyId)
+		end
 	end
 	refreshLotSign(companyId)
 end)
@@ -717,6 +730,10 @@ local function orderReachAllowed(player: Player, action: string, payload): boole
 	if action == Protocol.Actions.OrderNet then
 		return withinReach(player, WorldService.nettingTarget(plotId))
 	end
+	-- CM2-NET4
+	if action == Protocol.Actions.OrderDrop then
+		return withinReach(player, WorldService.inputRackTarget(plotId))
+	end
 	return true
 end
 
@@ -726,6 +743,10 @@ local ORDER_ERROR_KEYS = {
 	OutOfReach = "outOfReach",
 	NotNetted = "notNetted",
 	MachineBusy = "machineBusy",
+	-- CM2-NET4
+	BucketFull = "rackFull",
+	InMachine = "rackFull",
+	UseRack = "useRack",
 }
 
 -- The species, size and net state (CM2-NET1) of one of the player's open orders (CM2-12W), or nil, nil, false.
@@ -767,7 +788,11 @@ local function afterOrderAction(player: Player, action: string, response, payloa
 		-- CM2-NET1: Order.Net re-attaches the carried tree with the net look.
 		local speciesId, sizeId, netted = orderLook(player, response.data)
 		WorldService.attachCarriedTree(character, response.data, speciesId, sizeId, netted)
-	elseif action == Protocol.Actions.OrderLoad or action == Protocol.Actions.OrderRelease then
+	elseif
+		action == Protocol.Actions.OrderLoad
+		or action == Protocol.Actions.OrderRelease
+		or action == Protocol.Actions.OrderDrop -- CM2-NET4: the tree now lies in the input rack
+	then
 		-- The review toast (CM2-G15, reviews handler) replaces the old orderComplete toast.
 		WorldService.detachCarriedTree(character)
 	end
@@ -863,7 +888,51 @@ local function netTriggered(player: Player, plotId: string)
 	end
 end
 
-WorldService.setNettingHandlers({ holdBegan = netHoldBegan, holdEnded = netHoldEnded, triggered = netTriggered })
+-- CM2-NET4 Amendment 1: the DropTree prompt's check: as nettingPlayer, but reach to the input rack,
+-- and an out-of-reach player is told so.
+local function dropPlayer(player: Player, plotId: string): string?
+	if player:GetAttribute("CompanyReady") ~= true then
+		return nil
+	end
+	local companyId = companyIdFor(player.UserId)
+	if
+		companyId == nil
+		or type(plotId) ~= "string"
+		or plots:getPlot(companyId) ~= plotId
+		or player:GetAttribute("PlotId") ~= plotId
+	then
+		return nil
+	end
+	if not withinReach(player, WorldService.inputRackTarget(plotId)) then
+		tell(player, "outOfReach")
+		return nil
+	end
+	return companyId
+end
+
+-- CM2-NET4: the electric machine's DropTree prompt: the input rack is the reach target.
+local function dropTreeTriggered(player: Player, plotId: string)
+	local companyId = dropPlayer(player, plotId)
+	if companyId == nil then
+		return
+	end
+	local orderNumber = companies:getCarriedOrderNumber(companyId, player.UserId)
+	if orderNumber ~= nil then
+		performOrderAction(player, Protocol.Actions.OrderDrop, { orderNumber = orderNumber })
+	end
+end
+
+WorldService.setNettingHandlers({
+	holdBegan = netHoldBegan,
+	holdEnded = netHoldEnded,
+	triggered = netTriggered,
+	dropTree = dropTreeTriggered, -- CM2-NET4
+})
+
+-- CM2-NET4 Amendment 1: the same call the orders handler makes.
+resyncNettingOrders = function(plotId: string, companyId: string)
+	WorldService.syncCustomerOrders(plotId, companies:getCustomerOrders(companyId), orderCallbacks)
+end
 
 -- StudioTestService drives the machine like the prompt does (`prompt net`).
 orderCallbacks.netBegin = function(player: Player)
@@ -1177,6 +1246,7 @@ local function syncPlotWorld(plotId: string, companyId: string, state)
 	WorldService.applyHQVisual(plotId, Progression.hqLevel(state))
 	WorldService.applyLotExpansionVisual(plotId, Progression.lotLevel(state))
 	WorldService.applyParkingVisual(plotId, Progression.parkingSpaces(state))
+	WorldService.setNettingElectric(plotId, state.progression.electricNetter == 1) -- CM2-NET4
 	WorldService.syncDisplayedTrees(plotId, state.layout.placements, state.mediumPrices)
 	local orders = companies:getCustomerOrders(companyId)
 	WorldService.syncCustomerOrders(plotId, orders, orderCallbacks)
@@ -1190,6 +1260,7 @@ local function clearPlotVisuals(plotId: string)
 	WorldService.applyHQVisual(plotId, 1)
 	WorldService.applyLotExpansionVisual(plotId, 0)
 	WorldService.applyParkingVisual(plotId, 0)
+	WorldService.setNettingElectric(plotId, false) -- CM2-NET4
 	WorldService.syncDisplayedTrees(plotId, {})
 	WorldService.syncCustomerOrders(plotId, nil, nil)
 	WorldService.setNetHint(plotId, false) -- CM2-NET1

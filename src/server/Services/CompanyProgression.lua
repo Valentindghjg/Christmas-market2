@@ -21,6 +21,7 @@ CompanyProgression.ACTIONS = {
 	[Protocol.Actions.ProgressionBuyLotExpansion] = true,
 	[Protocol.Actions.ProgressionBuyParking] = true,
 	[Protocol.Actions.ProgressionBuyHQ] = true,
+	[Protocol.Actions.ProgressionBuyElectricNetter] = true, -- CM2-NET4
 }
 
 -- One validated purchase inside _dispatch (must not yield): lot {level}, parking {tier}, HQ {level}.
@@ -31,6 +32,8 @@ function CompanyProgression.buy(state, action: string, payload): (boolean, any)
 		return ProgressionService.buyParking(state, payload.tier)
 	elseif action == Protocol.Actions.ProgressionBuyHQ then
 		return ProgressionService.buyHQ(state, payload.level)
+	elseif action == Protocol.Actions.ProgressionBuyElectricNetter then -- CM2-NET4
+		return ProgressionService.buyElectricNetter(state, payload.level)
 	end
 	return false, "UnknownAction"
 end
@@ -43,6 +46,7 @@ local TEST_FIELDS = {
 	parkingTier = { min = 1, max = Config.Parking.maxTier },
 	hqLevel = { min = 1, max = Config.HQ.maxLevel },
 	lotManager = { min = 0, max = 1 },
+	electricNetter = { min = 0, max = 1 }, -- CM2-NET4
 }
 
 local function isInteger(value: unknown): boolean

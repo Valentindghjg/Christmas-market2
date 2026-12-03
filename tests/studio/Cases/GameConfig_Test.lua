@@ -505,4 +505,51 @@ return function(t)
 			expect.truthy(other[1] ~= blue[1] or other[2] ~= blue[2] or other[3] ~= blue[3])
 		end
 	end)
+
+	-- CM2-NET4: the electric machine with its racks stays inside KeepClear Netting; the staff stand outside.
+	t.test("electric layout keeps clear", function()
+		local NpcPath = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("NpcPath"))
+		local Staff = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Staff"))
+		local netting = GameConfig.Netting
+		expect.equal(netting.ElectricCycleSeconds, 5)
+		expect.equal(netting.InputCapacity, 5)
+		expect.equal(netting.OutputCapacity, 5)
+		expect.equal(netting.ElectricSaleBonus, 0.25)
+		local machine = netting.ElectricMachine
+		expect.equal(machine.id, "ElectricNetter")
+		expect.equal(machine.x, 36)
+		expect.equal(machine.z, 5)
+		expect.equal(machine.cashCost, 10000)
+		expect.equal(machine.requiredHqLevel, 2)
+		expect.equal(machine.evidence, GameConfig.Evidence.Provisional)
+		local box = nil
+		for _, entry in ipairs(GameConfig.Placement.KeepClear) do
+			if entry.id == "Netting" then
+				box = entry
+			end
+		end
+		expect.truthy(box ~= nil)
+		local function inside(minX: number, maxX: number, minZ: number, maxZ: number)
+			expect.truthy(minX >= box.minX and maxX <= box.maxX and minZ >= box.minZ and maxZ <= box.maxZ)
+		end
+		-- Machine 4 x 4.8 at (36, 5); racks 8 x 1.8 at z 5 -+ 3.9 (MODEL_INTEGRATION, lot z 0.2..9.8).
+		inside(machine.x - 2, machine.x + 2, machine.z - 2.4, machine.z + 2.4)
+		for _, offset in ipairs({ -3.9, 3.9 }) do
+			inside(machine.x - 4, machine.x + 4, machine.z + offset - 0.9, machine.z + offset + 0.9)
+		end
+		local staff = GameConfig.Staff
+		local points = { staff.InputRackApproach, staff.OutputRackApproach }
+		for space = 1, 4 do
+			table.insert(points, Staff.pickupApproach(space))
+		end
+		for _, point in ipairs(points) do
+			for _, obstacle in ipairs(NpcPath.obstacles()) do
+				local blocked = point.x > obstacle.minX
+					and point.x < obstacle.maxX
+					and point.z > obstacle.minZ
+					and point.z < obstacle.maxZ
+				expect.falsy(blocked)
+			end
+		end
+	end)
 end

@@ -49,6 +49,9 @@ Protocol.Actions = {
 	SettingsSetEffectsVolume = "Settings.SetEffectsVolume",
 	-- CM2-45: buy an event shop item (companies:handle)
 	EventBuy = "Event.Buy",
+	-- CM2-NET4: drop the carried tree into the electric machine's input rack; buy the electric machine
+	OrderDrop = "Order.Drop",
+	ProgressionBuyElectricNetter = "Progression.BuyElectricNetter",
 }
 
 local actionSet = {
@@ -81,6 +84,8 @@ local actionSet = {
 	[Protocol.Actions.SettingsSetMusicVolume] = true,
 	[Protocol.Actions.SettingsSetEffectsVolume] = true,
 	[Protocol.Actions.EventBuy] = true,
+	[Protocol.Actions.OrderDrop] = true, -- CM2-NET4
+	[Protocol.Actions.ProgressionBuyElectricNetter] = true, -- CM2-NET4
 }
 
 -- Save-slot actions travel through their own remote (Remotes.SaveAction).
@@ -199,6 +204,13 @@ local PROGRESSION_TARGETS = {
 		min = 2,
 		max = GameConfig.Progression.HQ.maxLevel,
 		code = "InvalidHQ",
+	},
+	-- CM2-NET4: the electric netting machine has one level
+	[Protocol.Actions.ProgressionBuyElectricNetter] = {
+		key = "level",
+		min = 1,
+		max = 1,
+		code = "InvalidLevel",
 	},
 }
 
@@ -430,6 +442,7 @@ function Protocol.validateRequest(request)
 		request.action == Protocol.Actions.OrderCarry
 		or request.action == Protocol.Actions.OrderRelease
 		or request.action == Protocol.Actions.OrderNet
+		or request.action == Protocol.Actions.OrderDrop -- CM2-NET4
 	then
 		if not hasOnlyKeys(request.payload, { orderNumber = true }) then
 			return false, "UnexpectedField"

@@ -1635,4 +1635,166 @@ return function(t)
 		expect.equal(netter.hired, false)
 		expect.equal(netter.energy, 100)
 	end)
+
+	-- CM2-NET4: the electric netting machine (Progression.BuyElectricNetter, Order.Drop, the orders pass).
+	local ElectricNetting = require(game:GetService("ReplicatedStorage").Shared.ElectricNetting)
+
+	t.test("BuyElectricNetter debits once", function()
+		local service, state = sharedService(copyingPersistence(), 20000)
+		local calls = 0
+		service:setProgressionChangedHandler(function()
+			calls += 1
+		end)
+		local buy = "Progression.BuyElectricNetter"
+		local low = act(service, 42, "electric_low_1", buy, { level = 1 })
+		expect.falsy(low.ok)
+		expect.equal(low.errorCode, "HqLevelTooLow")
+		expect.equal(state.cash, 20000)
+		state.progression.hqLevel = 2
+		state.cash = 9999
+		local poor = act(service, 42, "electric_poor_1", buy, { level = 1 })
+		expect.falsy(poor.ok)
+		expect.equal(poor.errorCode, "InsufficientFunds")
+		expect.equal(state.cash, 9999)
+		expect.equal(calls, 0)
+		state.cash = 20000
+		local spent = state.spent
+		local bought = act(service, 43, "electric_buy_1", buy, { level = 1 })
+		expect.truthy(bought.ok)
+		expect.equal(state.cash, 10000)
+		expect.equal(state.spent, spent + 10000)
+		expect.equal(state.progression.electricNetter, 1)
+		expect.equal(state.history[#state.history].kind, "ElectricNetter")
+		expect.equal(calls, 1)
+		local replay = act(service, 43, "electric_buy_1", buy, { level = 1 })
+		expect.falsy(replay.ok)
+		expect.equal(replay.errorCode, "DuplicateRequest")
+		local again = act(service, 42, "electric_buy_2", buy, { level = 1 })
+		expect.falsy(again.ok)
+		expect.equal(again.errorCode, "AlreadyOwned")
+		expect.equal(state.cash, 10000)
+		expect.equal(calls, 1)
+		expect.truthy(BusinessState.validate(state))
+	end)
+
+	t.test("purchase clears the widened box", function()
+		local service, state = sharedService(copyingPersistence(), 20000)
+		state.progression.hqLevel = 2
+		state.bays[1] = { speciesId = "DouglasFir", counts = { Medium = 1 } }
+		state.layout.placements.boxed = {
+			speciesId = "DouglasFir",
+			sizeId = "Medium",
+			transform = { x = 36, y = 0, z = 8, rotation = 0 },
+		}
+		expect.truthy(act(service, 42, "electric_box_1", "Progression.BuyElectricNetter", { level = 1 }).ok)
+		expect.equal(state.layout.placements.boxed, nil)
+		expect.equal(state.bays[1].counts.Medium, 2)
+		expect.equal(state.cash, 10000)
+		expect.truthy(BusinessState.validate(state))
+	end)
+
+	-- Amendment 1: the purchase refreshes placements, receiving, the break area and decor.
+	t.test("electric purchase refreshes placements", function()
+		local service, state = sharedService(copyingPersistence(), 20000)
+		state.progression.hqLevel = 2
+		local calls = { placements = 0, receiving = 0, breakArea = 0, decor = 0, progression = 0 }
+		service:setPlacementsChangedHandler(function()
+			calls.placements += 1
+		end)
+		service:setReceivingChangedHandler(function()
+			calls.receiving += 1
+		end)
+		service:setBreakAreaChangedHandler(function()
+			calls.breakArea += 1
+		end)
+		service:setDecorChangedHandler(function()
+			calls.decor += 1
+		end)
+		service:setProgressionChangedHandler(function()
+			calls.progression += 1
+		end)
+		local captured = nil
+		local dispatch = service._dispatch
+		service._dispatch = function(self, ...)
+			local response = dispatch(self, ...)
+			captured = table.clone(response)
+			return response
+		end
+		expect.truthy(act(service, 42, "electric_refresh_1", "Progression.BuyElectricNetter", { level = 1 }).ok)
+		expect.truthy(captured ~= nil)
+		expect.equal(captured.placementsChanged, true)
+		expect.equal(captured.receivingChanged, true)
+		expect.equal(captured.breakAreaChanged, true)
+		expect.equal(captured.progressionChanged, true)
+		expect.equal(captured.decorChanged, true)
+		expect.equal(calls.placements, 1)
+		expect.equal(calls.receiving, 1)
+		expect.equal(calls.breakArea, 1)
+		expect.equal(calls.decor, 1)
+		expect.equal(calls.progression, 1)
+	end)
+
+	local function electricService()
+		local h = nettingService()
+		h.state.progression.electricNetter = 1
+		h.notified = 0
+		h.service:setCustomerOrdersChangedHandler(function()
+			h.notified += 1
+		end)
+		return h
+	end
+
+	t.test("drop, and manual net refused", function()
+		local h = electricService()
+		expect.truthy(netAct(h, 42, "drop_carry_1", "Order.Carry", 1).ok)
+		local notified = h.notified
+		local dropped = netAct(h, 42, "drop_tree_1", "Order.Drop", 1)
+		expect.truthy(dropped.ok)
+		expect.equal(dropped.data, 1)
+		expect.truthy(h.notified > notified)
+		expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "machine")
+		expect.truthy(netAct(h, 42, "drop_carry_2", "Order.Carry", 2).ok)
+		local net = netAct(h, 42, "drop_net_2", "Order.Net", 2)
+		expect.falsy(net.ok)
+		expect.equal(net.errorCode, "UseRack")
+		local began, code = h.service:netHoldBegin(NET_COMPANY, 42)
+		expect.falsy(began)
+		expect.equal(code, "UseRack")
+		h.clock += GameConfig.Netting.ElectricCycleSeconds
+		h.service:serviceCustomerOrdersAll()
+		expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "output")
+		expect.truthy(netAct(h, 43, "drop_take_1", "Order.Carry", 1).ok)
+		local cash = h.state.cash
+		local load = {
+			version = 1,
+			requestId = "drop_load_1",
+			action = "Order.Load",
+			payload = { orderNumber = 1, carNumber = 1 },
+		}
+		local loaded = h.service:handle(NET_COMPANY, 43, load)
+		expect.truthy(loaded.ok)
+		expect.equal(loaded.data.netBonus, 35)
+		expect.equal(h.state.cash, cash + 35)
+		local replay = h.service:handle(NET_COMPANY, 43, load)
+		expect.falsy(replay.ok)
+		expect.equal(replay.errorCode, "DuplicateRequest")
+		expect.equal(h.state.cash, cash + 35)
+	end)
+
+	t.test("orders pass advances the queue", function()
+		local h = electricService()
+		for number = 1, 2 do
+			expect.truthy(netAct(h, 42, "pass_carry_" .. number, "Order.Carry", number).ok)
+			expect.truthy(netAct(h, 42, "pass_drop_" .. number, "Order.Drop", number).ok)
+		end
+		local notified, revision = h.notified, h.state.revision
+		h.clock += GameConfig.Netting.ElectricCycleSeconds
+		h.service:serviceCustomerOrdersAll()
+		expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "output")
+		expect.equal(ElectricNetting.stageOf(h.state.customerOrders["2"]), "machine")
+		expect.equal(h.notified, notified + 1)
+		expect.equal(h.state.revision, revision + 1)
+		h.service:serviceCustomerOrdersAll()
+		expect.equal(h.notified, notified + 1)
+	end)
 end

@@ -105,7 +105,7 @@ return function(t)
 		expect.equal(post.z, 14)
 		local pickup = Staff.pickupApproach(3)
 		expect.equal(pickup.x, 32)
-		expect.equal(pickup.z, 9)
+		expect.equal(pickup.z, 17) -- CM2-NET4 R5: ApproachZ 9 -> 17
 		expect.equal(Staff.pickupApproach(9).x, 36.5)
 		local bay = Staff.bayApproach(2)
 		expect.equal(bay.x, 26.5)

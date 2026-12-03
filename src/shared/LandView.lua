@@ -16,6 +16,7 @@ LandView.BUY_ACTIONS = {
 	LotExpansion = { action = "Progression.BuyLotExpansion", field = "level" },
 	Parking = { action = "Progression.BuyParking", field = "tier" },
 	HQ = { action = "Progression.BuyHQ", field = "level" },
+	ElectricNetter = { action = "Progression.BuyElectricNetter", field = "level" }, -- CM2-NET4
 } :: { [string]: { action: string, field: string } }
 
 LandView.ERROR_KEYS = {
@@ -25,6 +26,7 @@ LandView.ERROR_KEYS = {
 	InsufficientReputation = "landErrorReputation",
 	InsufficientFunds = "insufficientFunds",
 	RateLimited = "saveErrorRateLimited",
+	HqLevelTooLow = "landErrorRequirements", -- CM2-NET4
 }
 
 local function money(value: number): string
@@ -86,6 +88,8 @@ function LandView.statusLine(kind: string, section: any): Line
 			return { key = "landParkingStatusOne", args = { section.tier, section.maxTier } }
 		end
 		return { key = "landParkingStatus", args = { section.tier, section.maxTier, section.spaces } }
+	elseif kind == "ElectricNetter" then -- CM2-NET4
+		return { key = if section.owned == true then "landNetOwned" else "landNetManual", args = {} }
 	end
 	return {
 		key = "landHqStatus",
@@ -110,6 +114,8 @@ function LandView.nextLine(kind: string, offer: any?): Line
 			end
 		end
 		return { key = "landNextParking", args = { offer.target, spaces, money(offer.cashCost) } }
+	elseif kind == "ElectricNetter" then -- CM2-NET4
+		return { key = "landNextNet", args = { money(offer.cashCost) } }
 	end
 	return {
 		key = "landNextHq",

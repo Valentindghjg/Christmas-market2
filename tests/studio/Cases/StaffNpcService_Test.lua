@@ -643,7 +643,7 @@ return function(t)
 				expect.truthy(entry.timeout ~= nil and entry.timeout > 0)
 			end
 		end
-		expect.equal(legs, 8) -- CM2-NET1: CarryingToMachine; CM2-NET3: CarryingToPickup
+		expect.equal(legs, 9) -- CM2-NET1: CarryingToMachine; CM2-NET3: CarryingToPickup; CM2-NET4: CarryingToRack
 		expect.truthy((StaffNpcService.Fsm.Resting.timeout :: number) > 0)
 		expect.truthy((StaffNpcService.Fsm.LoadLoop.timeout :: number) > 0)
 		local h = harness()
@@ -1019,5 +1019,88 @@ return function(t)
 		expect.equal(state.staffEnergy.Netter, 40)
 		expect.equal(state.staffEnergy.Netter, math.floor(state.staffEnergy.Netter))
 		expect.truthy(BusinessState.validate(state))
+	end)
+
+	-- CM2-NET4: with the electric machine staff drop un-netted trees into the input rack and take
+	-- netted ones from the output rack.
+	local ElectricNetting = require(Shared:WaitForChild("ElectricNetting"))
+
+	local function movedTo(h, staffId: string, point): boolean
+		for _, call in ipairs(h.world.calls) do
+			if
+				(call.name == "moveTo" or call.name == "snapTo")
+				and call.args[1] == staffId
+				and math.abs(call.args[2].x - point.x) < 1e-6
+				and math.abs(call.args[2].z - point.z) < 1e-6
+			then
+				return true
+			end
+		end
+		return false
+	end
+
+	t.test("netter drops into the input rack", function()
+		local h = harness()
+		local state = addCompany(h)
+		state.progression.electricNetter = 1
+		local order = addOrder(h, state, 1, false)
+		hire(h, "Netter")
+		local seen: { string } = {}
+		local afterRack = nil
+		for _ = 1, 120 * TICKS_PER_SECOND do
+			tick(h)
+			local current = stateOf(h, NETTER)
+			if current ~= nil and seen[#seen] ~= current then
+				if seen[#seen] == "CarryingToRack" then
+					afterRack = current
+				end
+				table.insert(seen, current)
+			end
+			if afterRack ~= nil then
+				break
+			end
+		end
+		local path = table.concat(seen, ",")
+		expect.truthy(string.find(path, "WalkingToPickup,CarryingToRack", 1, true) ~= nil)
+		expect.falsy(string.find(path, "Netting", 1, true) ~= nil)
+		expect.truthy(afterRack == "Idle" or afterRack == "WalkingToPost")
+		expect.truthy(movedTo(h, NETTER, GameConfig.Staff.InputRackApproach))
+		local open = state.customerOrders[tostring(order.orderNumber)]
+		expect.equal(ElectricNetting.stageOf(open), "machine")
+		expect.equal(open.carriedBy, nil)
+		expect.equal(open.netMethod, "electric")
+		expect.equal(lastCall(h, "dropTree", NETTER) ~= nil, true)
+	end)
+
+	t.test("lot worker takes from the output rack", function()
+		local h = harness()
+		local state = addCompany(h)
+		state.progression.electricNetter = 1
+		local order = addOrder(h, state, 1, false)
+		local key = tostring(order.orderNumber)
+		local cash = state.cash
+		hire(h, "LotWorker")
+		local advanced = false
+		for _ = 1, 180 * TICKS_PER_SECOND do
+			tick(h)
+			local open = state.customerOrders[key]
+			if not advanced and open ~= nil and ElectricNetting.stageOf(open) == "machine" then
+				advanced = true
+				h.clock += GameConfig.Netting.ElectricCycleSeconds
+				h.service:serviceCustomerOrdersAll()
+				expect.equal(ElectricNetting.stageOf(open), "output")
+			end
+			if state.loadedOrders >= 1 then
+				break
+			end
+		end
+		expect.truthy(advanced)
+		expect.equal(state.loadedOrders, 1)
+		expect.equal(state.customerOrders[key], nil)
+		expect.truthy(movedTo(h, WORKER, GameConfig.Staff.InputRackApproach))
+		expect.truthy(movedTo(h, WORKER, GameConfig.Staff.OutputRackApproach))
+		expect.equal(#h.reviews, 1)
+		expect.equal(h.reviews[1].netBonus, math.floor(140 * GameConfig.Netting.ElectricSaleBonus))
+		expect.equal(state.cash, cash + math.floor(140 * GameConfig.Netting.ElectricSaleBonus))
 	end)
 end

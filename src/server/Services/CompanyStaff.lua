@@ -12,6 +12,7 @@ local Progression = require(Shared:WaitForChild("Progression"))
 local Receiving = require(Shared:WaitForChild("Receiving"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local Staff = require(Shared:WaitForChild("Staff")) -- CM2-NET3: carrierOf
+local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-NET4
 local CompanyNetting = require(script.Parent:WaitForChild("CompanyNetting"))
 local CustomerOrderService = require(script.Parent:WaitForChild("CustomerOrderService"))
 local EmployeeService = require(script.Parent:WaitForChild("EmployeeService"))
@@ -174,6 +175,7 @@ function CompanyStaff.install(CompanyStateService)
 				energy = table.clone(state.staffEnergy),
 				breakArea = table.clone(state.breakArea),
 				lotExpansion = state.progression.lotExpansion,
+				electric = ElectricNetting.owned(state), -- CM2-NET4
 			}
 		end)
 		return if entered then view else nil
@@ -205,6 +207,8 @@ function CompanyStaff.install(CompanyStateService)
 			for _, order in pairs(state.customerOrders) do
 				local isNetted = order.netStage == "netted"
 				local skip = (filter == "netted" and not isNetted) or (filter == "unnetted" and isNetted)
+				-- CM2-NET4: a tree in the input rack or the machine is not for staff
+				skip = skip or order.netStage == "queued" or order.netStage == "netting"
 				if not skip and order.carriedBy == nil and (best == nil or order.orderNumber < best.orderNumber) then
 					best = order
 				end
@@ -218,6 +222,7 @@ function CompanyStaff.install(CompanyStateService)
 				sizeId = best.sizeId,
 				speciesId = best.speciesId,
 				netted = best.netStage == "netted", -- CM2-NET1
+				rackOut = best.rackOutAt ~= nil, -- CM2-NET4
 			}
 		end)
 		return peeked

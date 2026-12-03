@@ -808,6 +808,7 @@ UiTheme.LandIcons = {
 	Parking = "land",
 	HQ = "barn",
 	Workshop = "decorate",
+	ElectricNetter = "staffworker", -- CM2-NET4
 } :: { [string]: string }
 
 UiTheme.SentimentIcons = {

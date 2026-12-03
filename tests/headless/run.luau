@@ -102,6 +102,7 @@ local sourcePaths = {
 	DecorFootprint = "src/shared/DecorFootprint.lua", -- CM2-DECO3
 	DecorPlacement = "src/shared/DecorPlacement.lua", -- CM2-DECO3
 	DecorShop = "src/shared/DecorShop.lua", -- CM2-DECO1
+	ElectricNetting = "src/shared/ElectricNetting.lua", -- CM2-NET4
 	Demand = "src/shared/Demand.lua",
 	Economy = "src/shared/Economy.lua",
 	EventCalendar = "src/shared/EventCalendar.lua",
