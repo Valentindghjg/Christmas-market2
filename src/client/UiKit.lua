@@ -2765,7 +2765,8 @@ local function studioHook(action: string, path: string, state: string?): { [stri
 	elseif action == "skinsretry" then
 		return UiSkins.studioForceRetry()
 	elseif
-		action == "openmanager"
+		studioActions[action] ~= nil
+		or action == "openmanager"
 		or action == "usecomputer"
 		or action == "trail"
 		or action == "firstsale"

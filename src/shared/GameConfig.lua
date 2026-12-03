@@ -92,6 +92,13 @@ GameConfig.Goals = {
 		{ kind = "SellTrees", target = 150, rewardCash = 1500 },
 	},
 }
+-- Return hooks (CM2-ONB5, docs/plans/CM2-ONB5.md, shared/ReturnHooks.lua): the "Welcome back!" card of a
+-- returning save, the notification opt-in after a save's first sale. All PROVISIONAL.
+GameConfig.ReturnHooks = {
+	WelcomeDelaySeconds = 2,
+	WelcomeWaitSeconds = 20,
+	NotifyDelaySeconds = 4,
+}
 
 -- Daily reward streak per player (CM2-G11, shared/DailyRewards.lua), paid into the active save.
 GameConfig.DailyRewards = {

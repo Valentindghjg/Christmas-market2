@@ -23,6 +23,7 @@ local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local PlotPicker = require(script.Parent:WaitForChild("PlotPicker") :: ModuleScript)
 local SavePanel = require(script.Parent:WaitForChild("SavePanel") :: ModuleScript)
 local JoinPad = require(script.Parent:WaitForChild("JoinPad") :: ModuleScript)
+local ReturnPanel = require(script.Parent:WaitForChild("ReturnPanel") :: ModuleScript)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local saveAction = remotes:WaitForChild("SaveAction") :: RemoteFunction
 
@@ -798,7 +799,9 @@ end)
 
 UiKit.onActivated(confirmCancel, closeDeleteConfirm)
 UiKit.onActivated(backToGame, close)
-UiKit.onActivated(savesButton, open)
+UiKit.onActivated(savesButton, function()
+	ReturnPanel.offerSession(open)
+end)
 
 -- Opens the teammate finder; nothing happens while it is not built yet.
 UiKit.onActivated(findTeammates, function()

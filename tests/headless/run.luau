@@ -124,6 +124,7 @@ local sourcePaths = {
 	Progression = "src/shared/Progression.lua",
 	Protocol = "src/shared/Protocol.lua",
 	Purchases = "src/shared/Purchases.lua",
+	ReturnHooks = "src/shared/ReturnHooks.lua",
 	Reviews = "src/shared/Reviews.lua",
 	Receiving = "src/shared/Receiving.lua",
 	SaveListSync = "src/shared/SaveListSync.lua",
