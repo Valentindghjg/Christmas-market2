@@ -111,3 +111,10 @@ Archived 2026-12-04 (entry CM2-BREAKART2 source reviewed and committed): [archiv
 - Studio (real clicks at GUI coordinates, Amendment 2): 92c hold 16/16 and smoke 13/13 PASS; tile click opens layout (Overhead), Done closes (Idle, Custom, `moveOff` false, zoom unchanged); decor click then press-drag PASS; walking after Done, empty click and Decorate tile PASS; 10 open/close cycles clean. R1 (tile, Done: `tileClicks` 1, `doneClicks` 1, Custom), R2 (death while open) and R3 (`layout settle`) PASS. No `[ChristmasMarket2]` errors.
 - Not run, per Amendment 3: plan steps 4-5 (Cocoa Machine real click, display tree and netting machine; code unchanged), step 2 L key (headless needles cover it), phone; in the RC10 live check (8) via "Studio-Test ausstehend". The first Scriptable readings after Done were a Studio MCP tool artifact (plan Amendment 3), not a code defect.
 - Backlog: CM2-LAYOUTFIX ticked, index row 1 removed (rows renumbered, 39). PROGRESS archived first (CM2-G17 entry).
+
+## 2026-12-04 CM2-ANALYTICSBARS reviewed and committed (reviewer, main; tier S, no plan, backlog entry)
+- Review: client chart only (`AnalyticsCharts.lua`) plus the pure layout in `LotStatsView.lua` (outside the entry's file hint, but it computes the bar boxes); no schema, money, inventory or remote change; no new strings; own decisions (pixel values, UiKit colours, parameter rename) are minor.
+- Change: new pure `LotStatsView.barSlot` (fixed slot of W/count, bar 0.6 slot capped 56 px / 36 compact, zero stub 4 / 3 px), 2 px baseline in `chartsLayout`, rounded bars with gradient, today (last bar) gold, others pine, value on top.
+- Check: `lune run tools/check.luau` PASS, stylua, selene, rojo ok, tests=1534/1534 (new test: 3 slots incl. a zero day, heights scaled, baseline, width cap).
+- Studio: deferred (batch), queued in "Studio-Test ausstehend"; runs with the next CM2-NETSELF playtest; phone 844x390 in the RC10 phone check (8). Not run: no Studio readings, no ui_scan (needs Studio).
+- Backlog: CM2-ANALYTICSBARS ticked, index row 4 removed (rows renumbered, 49). PROGRESS archived first (CM2-BREAKART2 entry).

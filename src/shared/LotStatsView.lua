@@ -44,6 +44,7 @@ export type ChartsLayout = {
 	ranges: { Box },
 	chart: Box,
 	chartEmpty: Box,
+	baseline: Box,
 	bars: { Box },
 	barValues: { Box },
 	barLabels: { Box },
@@ -342,6 +343,33 @@ local function box(x: number, y: number, w: number, h: number): Box
 	return { x = x, y = y, w = math.max(0, w), h = math.max(0, h) }
 end
 
+-- CM2-ANALYTICSBARS: one chart slot, pure. Every bar owns a fixed slot of W / count; the bar is centred in it
+-- (0.6 of the slot, at most maxBarW wide) and its height is relative to the largest value. A zero day keeps a
+-- small stub of stubH so the slot never looks empty. `room` is the chart height above the baseline.
+function LotStatsView.barSlot(
+	index: number,
+	total: number,
+	W: number,
+	room: number,
+	valueH: number,
+	value: number,
+	maxValue: number,
+	stubH: number,
+	maxBarW: number
+): { x: number, w: number, h: number, slotX: number, slotW: number }
+	local slot = W / math.max(1, total)
+	local barW = math.min(maxBarW, math.max(2, math.floor(0.6 * slot)))
+	local full = math.max(stubH, room - valueH - 4)
+	local h = stubH
+	if maxValue > 0 and value > 0 then
+		h = math.max(stubH, math.floor(full * value / maxValue))
+	end
+	local slotX = math.floor((index - 1) * slot)
+	local slotW = math.floor(index * slot) - slotX
+	local x = slotX + math.floor((slotW - math.min(barW, slotW)) / 2)
+	return { x = x, w = math.min(barW, slotW), h = h, slotX = slotX, slotW = slotW }
+end
+
 -- CM2-35b: the boxes of the Analytics tab's charts under the stat grid, in page coordinates. `top` is the bottom
 -- of the grid; `height` is the bottom of the decor hint (CM2-35c). Desktop and compact (m.compact) sizes.
 function LotStatsView.chartsLayout(m: UiTheme.Metrics, W: number, top: number, c: Charts): ChartsLayout
@@ -368,23 +396,23 @@ function LotStatsView.chartsLayout(m: UiTheme.Metrics, W: number, top: number, c
 	y += UiTheme.MinTouch + g
 
 	local chart = box(0, y, W, chartH)
-	local slot = W / math.max(1, #c.bars)
+	local chartBottom = y + chartH
 	local maxValue = 0
 	for _, bar in ipairs(c.bars) do
 		maxValue = math.max(maxValue, bar.value)
 	end
+	local baseH = 2
+	local stubH = if compact then 3 else 4
+	local maxBarW = if compact then 36 else 56
+	local baseline = box(0, chartBottom - baseH, W, baseH)
 	local bars: { Box } = {}
 	local barValues: { Box } = {}
 	local barLabels: { Box } = {}
-	local chartBottom = y + chartH
 	for i, bar in ipairs(c.bars) do
-		local barW = math.max(2, math.floor(0.6 * slot))
-		local barH = if maxValue > 0 then math.floor((chartH - valueH) * bar.value / maxValue) else 0
-		local slotX = math.floor((i - 1) * slot)
-		local slotW = math.floor(i * slot) - slotX
-		table.insert(bars, box(math.floor((i - 1) * slot + (slot - barW) / 2), chartBottom - barH, barW, barH))
-		table.insert(barValues, box(slotX, chartBottom - barH - valueH, slotW, valueH))
-		table.insert(barLabels, box(slotX, chartBottom + 4, slotW, labelH))
+		local slots = LotStatsView.barSlot(i, #c.bars, W, chartH - baseH, valueH, bar.value, maxValue, stubH, maxBarW)
+		table.insert(bars, box(slots.x, chartBottom - baseH - slots.h, slots.w, slots.h))
+		table.insert(barValues, box(slots.slotX, chartBottom - baseH - slots.h - valueH, slots.slotW, valueH))
+		table.insert(barLabels, box(slots.slotX, chartBottom + 4, slots.slotW, labelH))
 	end
 	y = chartBottom + 4 + labelH + 2 * g
 
@@ -474,6 +502,7 @@ function LotStatsView.chartsLayout(m: UiTheme.Metrics, W: number, top: number, c
 		ranges = ranges,
 		chart = chart,
 		chartEmpty = chart,
+		baseline = baseline,
 		bars = bars,
 		barValues = barValues,
 		barLabels = barLabels,
