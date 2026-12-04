@@ -260,7 +260,15 @@ function StudioTestService.install(context)
 			if type(plotId) ~= "string" then
 				return failure("NoPlot")
 			end
-			context.checkoutAt(player, plotId)
+			-- CM2-G9d-b: an optional station (integer 1..3) names the counter.
+			local station = arg.station
+			if
+				station ~= nil
+				and (type(station) ~= "number" or station ~= math.floor(station) or station < 1 or station > 3)
+			then
+				return failure("BadArgument")
+			end
+			context.checkoutAt(player, plotId, arg.station or 1)
 		else
 			context.orderCallbacks[arg.kind](player, arg.number)
 		end

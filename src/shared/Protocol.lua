@@ -439,6 +439,8 @@ function Protocol.validateRequest(request)
 				and request.payload.employeeId ~= "LotManager"
 				and request.payload.employeeId ~= "Netter" -- CM2-NET3
 				and request.payload.employeeId ~= "LotWorker2" -- CM2-STAFF2
+				and request.payload.employeeId ~= "Cashier2" -- CM2-G9d-b
+				and request.payload.employeeId ~= "Cashier3" -- CM2-G9d-b
 			)
 		then
 			return false, "UnknownEmployee"

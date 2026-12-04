@@ -1032,7 +1032,13 @@ end
 -- comes from the reservation and company and plot from the server. No remote, no action.
 local checkoutLast: { [number]: number } = {}
 
-local function checkoutAt(player: Player, plotId: string)
+-- CM2-G9d-b: `station` (default 1) names the checkout counter; anything but an integer 1..3 is
+-- dropped before the interval stamp. The interval stays per player across stations.
+local function checkoutAt(player: Player, plotId: string, station: number?)
+	local at = if station == nil then 1 else station
+	if type(at) ~= "number" or at ~= math.floor(at) or at < 1 or at > 3 then
+		return
+	end
 	if player:GetAttribute("CompanyReady") ~= true then
 		return
 	end
@@ -1051,7 +1057,7 @@ local function checkoutAt(player: Player, plotId: string)
 		return
 	end
 	checkoutLast[player.UserId] = now
-	if not withinReach(player, WorldService.checkoutTarget(plotId)) then
+	if not withinReach(player, WorldService.checkoutTarget(plotId, at)) then
 		tell(player, "outOfReach")
 		return
 	end
@@ -1060,7 +1066,7 @@ local function checkoutAt(player: Player, plotId: string)
 		return
 	end
 	-- The result is not shown here: the HUD and "Thanks so much!" show the sale.
-	npc:checkout(companyId, plotId)
+	npc:checkout(companyId, plotId, at)
 end
 WorldService.setCheckoutHandler(checkoutAt)
 

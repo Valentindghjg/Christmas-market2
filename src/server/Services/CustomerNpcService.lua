@@ -128,7 +128,8 @@ end
 
 -- deps = {companies, plotOf(companyId) -> plotId?, world, now() -> seconds, staff?,
 -- arrivalRate?(companyId) -> number}; staff (CM2-25/26, StaffNpcService) answers
--- cashierReady(companyId); arrivalRate (CM2-G12a) is the save's day/night arrival rate.
+-- cashierReady(companyId, station?) (CM2-G9d-b: per checkout station); arrivalRate (CM2-G12a) is the
+-- save's day/night arrival rate.
 -- options = {maxPerServer?, maxPerPlot?, maxVisitSeconds?}
 function CustomerNpcService.new(deps, options)
 	local self = setmetatable({}, CustomerNpcService)
@@ -204,11 +205,37 @@ end
 
 -- Queue -------------------------------------------------------------------------------------
 
+-- CM2-G9d-b: one queue per checkout station, keyed plotId .. "#" .. station.
+local function queueKey(plotId: string, station: number): string
+	return plotId .. "#" .. station
+end
+
+-- CM2-G9d-b (D6): the open station with the fewest queued visits, a tie to the lowest index;
+-- load-test visits always use station 1.
+function CustomerNpcService:_pickStation(visit): number
+	if visit.loadTest then
+		return 1
+	end
+	local best, bestCount = 1, math.huge
+	for _, station in ipairs(self._companies:npcOpenStations(visit.companyId)) do
+		local queue = self._queues[queueKey(visit.plotId, station)]
+		local count = if queue then #queue else 0
+		if count < bestCount or (count == bestCount and station < best) then
+			best, bestCount = station, count
+		end
+	end
+	return best
+end
+
 function CustomerNpcService:_joinQueue(visit)
-	local queue = self._queues[visit.plotId]
+	if visit.station == nil then
+		visit.station = self:_pickStation(visit)
+	end
+	local key = queueKey(visit.plotId, visit.station)
+	local queue = self._queues[key]
 	if queue == nil then
 		queue = {}
-		self._queues[visit.plotId] = queue
+		self._queues[key] = queue
 	end
 	if table.find(queue, visit.id) == nil then
 		table.insert(queue, visit.id)
@@ -216,7 +243,8 @@ function CustomerNpcService:_joinQueue(visit)
 end
 
 function CustomerNpcService:_leaveQueue(visit)
-	local queue = self._queues[visit.plotId]
+	local key = queueKey(visit.plotId, visit.station or 1)
+	local queue = self._queues[key]
 	if queue == nil then
 		return
 	end
@@ -225,21 +253,29 @@ function CustomerNpcService:_leaveQueue(visit)
 		table.remove(queue, index)
 	end
 	if #queue == 0 then
-		self._queues[visit.plotId] = nil
+		self._queues[key] = nil
 	end
 end
 
 function CustomerNpcService:_queueIndex(visit): number
-	local queue = self._queues[visit.plotId]
+	local queue = self._queues[queueKey(visit.plotId, visit.station or 1)]
 	return if queue then table.find(queue, visit.id) or 1 else 1
 end
 
 -- Movement ----------------------------------------------------------------------------------
 
+-- CM2-G9d-b Amendment 1 (A3): the built checkout stations the visit's routes avoid (1 for load tests).
+function CustomerNpcService:_builtStations(visit): number
+	if visit.loadTest then
+		return 1
+	end
+	return self._companies:npcCheckoutStations(visit.companyId)
+end
+
 -- Routes from the avatar's position (or its last goal) to `to` and issues the first MoveTo.
 function CustomerNpcService:_startRoute(visit, to: Point, now: number)
 	local from = self:_position(visit) or visit.goal
-	visit.waypoints = NpcPath.route(from, to, visit.level)
+	visit.waypoints = NpcPath.route(from, to, visit.level, self:_builtStations(visit))
 	visit.waypointIndex = 1
 	visit.legStartedAt = now
 	visit.lastPos = nil
@@ -360,7 +396,7 @@ end
 -- reservation stays until npcSweep or the reload clear. Load visits: despawn and delete.
 function CustomerNpcService:_hardRemove(visit)
 	if visit.state == "CheckingOut" then
-		self:_call("showCheckout", visit.plotId, nil)
+		self:_call("showCheckout", visit.plotId, nil, visit.station)
 	end
 	self:_call("despawn", visit.id)
 	if not visit.loadTest then
@@ -550,10 +586,15 @@ function CustomerNpcService:_walkOut(visit)
 	self:_enter(visit, "WalkingOut")
 end
 
--- The customer visit at the counter of this plot (state CheckingOut), or nil.
-function CustomerNpcService:_atCounter(plotId: string)
+-- The customer visit at checkout station `station`'s counter of this plot (state CheckingOut), or nil.
+function CustomerNpcService:_atCounter(plotId: string, station: number)
 	for _, visit in ipairs(self:_ordered()) do
-		if not visit.loadTest and visit.plotId == plotId and visit.state == "CheckingOut" then
+		if
+			not visit.loadTest
+			and visit.plotId == plotId
+			and visit.state == "CheckingOut"
+			and (visit.station or 1) == station
+		then
 			return visit
 		end
 	end
@@ -605,7 +646,7 @@ end
 -- CM2-BUS: back through the gate to the sidewalk point of the stop.
 function ENTRY.WalkingToStop(self, visit, now: number)
 	local from = self:_position(visit) or visit.goal
-	local points = table.clone(NpcPath.route(from, GATE_OUT, visit.level))
+	local points = table.clone(NpcPath.route(from, GATE_OUT, visit.level, self:_builtStations(visit)))
 	table.insert(points, GATE_WALK)
 	table.insert(points, visit.stopWalk)
 	self:_startWaypoints(visit, points, now)
@@ -794,7 +835,7 @@ function ENTRY.WalkingToQueue(self, visit, now: number)
 	self:_joinQueue(visit)
 	local index = self:_queueIndex(visit)
 	visit.queueSlot = index
-	self:_startRoute(visit, NpcPath.queueSlot(index), now)
+	self:_startRoute(visit, NpcPath.queueSlot(index, visit.station), now)
 end
 
 function ENTRY.Queued(_self, visit, now: number)
@@ -803,13 +844,13 @@ end
 
 -- The customer stands upright facing the staff side; the counter prompt shows its tree.
 function ENTRY.CheckingOut(self, visit, _now: number)
-	self:_call("face", visit.id, NpcPath.staffPoint())
+	self:_call("face", visit.id, NpcPath.staffPoint(visit.station))
 	self:_call("showCheckout", visit.plotId, {
 		placementId = visit.placementId,
 		speciesId = visit.speciesId,
 		sizeId = visit.sizeId,
 		price = visit.salePrice,
-	})
+	}, visit.station)
 end
 
 function ENTRY.WalkingToCar(self, visit, now: number)
@@ -854,7 +895,7 @@ end
 
 function CustomerNpcService:_enter(visit, state: string)
 	if visit.state == "CheckingOut" and state ~= "CheckingOut" then
-		self:_call("showCheckout", visit.plotId, nil)
+		self:_call("showCheckout", visit.plotId, nil, visit.station)
 	end
 	if visit.state == "VipWaiting" and state ~= "VipWaiting" then -- CM2-VIP
 		self:_call("showVipPrompt", visit.plotId, visit.id, false)
@@ -1035,7 +1076,7 @@ function STEP.Queued(self, visit, now: number)
 	local index = self:_queueIndex(visit)
 	if index ~= visit.queueSlot then
 		visit.queueSlot = index
-		self:_startRoute(visit, NpcPath.queueSlot(index), now)
+		self:_startRoute(visit, NpcPath.queueSlot(index, visit.station), now)
 	end
 	local arrived = self:_advance(visit, now)
 	if arrived and index == 1 then
@@ -1053,7 +1094,7 @@ function STEP.CheckingOut(self, visit, now: number)
 	if visit.settling then
 		return
 	end
-	if self._staff ~= nil and self._staff:cashierReady(visit.companyId) then
+	if self._staff ~= nil and self._staff:cashierReady(visit.companyId, visit.station or 1) then
 		visit.cashierSince = visit.cashierSince or now
 		if elapsed(now, visit.cashierSince, Npc.CashierCheckoutSeconds) then
 			self:_serve(visit)
@@ -1168,6 +1209,7 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		loadLeg = 1,
 		loadSeconds = Npc.LoadSeconds,
 		queueSlot = nil :: number?,
+		station = nil :: number?, -- CM2-G9d-b: the checkout station, picked when the queue is joined
 		placementId = nil :: string?,
 		sizeId = nil :: string?,
 		speciesId = nil :: string?,
@@ -1637,22 +1679,28 @@ function CustomerNpcService:countOnPlot(plotId: string): number
 	return count
 end
 
--- Visit IDs in join order; index 1 stands at the counter (CM2-N2 serves it).
-function CustomerNpcService:queue(plotId: string): { string }
-	local queue = self._queues[plotId]
+-- Visit IDs of checkout station `station`'s queue (default 1, CM2-G9d-b) in join order; index 1
+-- stands at the counter (CM2-N2 serves it).
+function CustomerNpcService:queue(plotId: string, station: number?): { string }
+	local queue = self._queues[queueKey(plotId, station or 1)]
 	return if queue then table.clone(queue) else {}
 end
 
--- A player at the counter serves the customer there (CM2-N2). Server-trusted callers only;
--- main.server validates the player first. Returns true plus the sale, or false plus a code.
-function CustomerNpcService:checkout(companyId: string, plotId: string): (boolean, any)
+-- A player at checkout station `station`'s counter (default 1, CM2-G9d-b) serves the customer
+-- there (CM2-N2). Server-trusted callers only; main.server validates the player first. Returns
+-- true plus the sale, or false plus a code.
+function CustomerNpcService:checkout(companyId: string, plotId: string, station: number?): (boolean, any)
+	local at = if station == nil then 1 else station
+	if type(at) ~= "number" or at ~= math.floor(at) or at < 1 or at > #GameConfig.Staff.StationCashiers then
+		return false, "NoCustomer"
+	end
 	if self._stopped then
 		return false, "NoCustomer"
 	end
 	if type(companyId) ~= "string" or type(plotId) ~= "string" or self._plotOf(companyId) ~= plotId then
 		return false, "Forbidden"
 	end
-	local visit = self:_atCounter(plotId)
+	local visit = self:_atCounter(plotId, at)
 	if visit == nil then
 		return false, "NoCustomer"
 	end
@@ -1700,6 +1748,7 @@ function CustomerNpcService:snapshot()
 			customerNumber = visit.customerNumber,
 			decision = visit.decision,
 			passenger = visit.passenger, -- CM2-BUS
+			station = visit.station, -- CM2-G9d-b
 			vip = visit.vip, -- CM2-VIP
 			sold = visit.sold,
 			waited = visit.waited, -- CM2-ONB3

@@ -110,9 +110,15 @@ local function outputRackApproach(): Point
 	return { x = Config.OutputRackApproach.x, z = Config.OutputRackApproach.z }
 end
 
+-- CM2-G9d-b: the checkout station a role serves (index in Staff.StationCashiers), or nil.
+local function stationOf(role: string): number?
+	return table.find(Config.StationCashiers, role)
+end
+
 local function postOf(role: string): Point
-	if role == "Cashier" then
-		return NpcPath.staffPoint()
+	local station = stationOf(role)
+	if station ~= nil then
+		return NpcPath.staffPoint(station)
 	end
 	-- CM2-NET3: the Netter waits at the machine.
 	if role == "Netter" then
@@ -126,8 +132,9 @@ local function postOf(role: string): Point
 end
 
 local function postFacing(role: string): Point
-	if role == "Cashier" then
-		return NpcPath.queueSlot(1)
+	local station = stationOf(role)
+	if station ~= nil then
+		return NpcPath.queueSlot(1, station)
 	end
 	-- CM2-NET3
 	if role == "Netter" then
@@ -216,7 +223,9 @@ end
 function StaffNpcService:_startRoute(record, to: Point, now: number)
 	self:_call("setAnchored", record.id, false)
 	local from = self:_position(record) or record.goal
-	record.waypoints = NpcPath.route(from, to, record.level)
+	-- CM2-G9d-b Amendment 1 (A3): routes avoid only the built checkout counters (1 for load tests).
+	local stations = if record.loadTest then 1 else self._companies:npcCheckoutStations(record.companyId)
+	record.waypoints = NpcPath.route(from, to, record.level, stations)
 	record.waypointIndex = 1
 	record.legStartedAt = now
 	record.lastPos = nil
@@ -493,7 +502,7 @@ function STEP.WalkingToPost(self, record, now: number)
 			end
 			return
 		end
-		local state = if record.role == "Cashier" then "OnDuty" else "Idle"
+		local state = if stationOf(record.role) ~= nil then "OnDuty" else "Idle"
 		self:_stand(record, state, postOf(record.role), postFacing(record.role), now)
 	end
 end
@@ -922,9 +931,14 @@ function StaffNpcService:tick()
 	end
 end
 
--- A live Cashier stands at the counter (CustomerNpcService serves the queue then).
-function StaffNpcService:cashierReady(companyId: string): boolean
-	local record = self._records[companyId .. "|Cashier"]
+-- A live Cashier stands at the counter of checkout station `station` (default 1, CM2-G9d-b)
+-- (CustomerNpcService serves that station's queue then).
+function StaffNpcService:cashierReady(companyId: string, station: number?): boolean
+	local role = Config.StationCashiers[station or 1]
+	if role == nil then
+		return false
+	end
+	local record = self._records[companyId .. "|" .. role]
 	return record ~= nil and record.state == "OnDuty"
 end
 

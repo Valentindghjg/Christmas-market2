@@ -38,7 +38,7 @@ local STRUCTURE_GROUP = GameConfig.Customers.Npc.CollisionGroups.Structure
 
 -- The counter prompt's handler (CM2-N2): main.server validates the player and serves the
 -- customer at the counter.
-local checkoutHandler: ((Player, string) -> ())? = nil
+local checkoutHandler: ((Player, string, number) -> ())? = nil
 -- The netting machine prompt's handlers (CM2-NET1): main.server validates plot and reach.
 local nettingHandlers: { [string]: (Player, string) -> () } = {}
 
@@ -308,11 +308,17 @@ end
 
 -- The checkout counter (CM2-13W): the CM2-13b art when ArtAssets has it, with today's CounterBase as
 -- an invisible gameplay anchor (prompt, size, position); else the primitive counter and register.
-local function buildCounter(plot: Model): Model
-	local position = lotPosition(plot, LotArt.COUNTER.x, LotArt.COUNTER.z, 0.6)
+-- CM2-G9d-b: one per checkout station, CheckoutCounter (station 1) or CheckoutCounter_<k>.
+local function counterName(station: number): string
+	return if station == 1 then "CheckoutCounter" else "CheckoutCounter_" .. station
+end
+
+local function buildCounter(plot: Model, station: number): Model
+	local at = LotArt.counterAt(station)
+	local position = lotPosition(plot, at.x, at.z, 0.6)
 	local baseSize = Vector3.new(5, 3, 2)
 	local baseColor = Color3.fromRGB(107, 68, 38)
-	local model = LotArtWorld.counter(plot, ART_CTX)
+	local model = LotArtWorld.counter(plot, ART_CTX, station)
 	local base: Part
 	local lightParent: BasePart
 	if model then
@@ -330,7 +336,7 @@ local function buildCounter(plot: Model): Model
 		model:SetAttribute("LotArtMode", "Art")
 	else
 		model = Instance.new("Model")
-		model.Name = "CheckoutCounter"
+		model.Name = counterName(station)
 		model.Parent = plot
 		base =
 			part(model, "CounterBase", baseSize, position + Vector3.new(0, 1.5, 0), baseColor, Enum.Material.WoodPlanks)
@@ -358,11 +364,12 @@ local function buildCounter(plot: Model): Model
 	checkoutPrompt.RequiresLineOfSight = false
 	checkoutPrompt.Enabled = false
 	checkoutPrompt:SetAttribute("PromptKind", "Checkout")
+	checkoutPrompt:SetAttribute("Station", station) -- CM2-G9d-b
 	checkoutPrompt.Parent = base
 	local plotId = plot:GetAttribute("PlotId")
 	checkoutPrompt.Triggered:Connect(function(player: Player)
 		if checkoutHandler and type(plotId) == "string" then
-			checkoutHandler(player, plotId)
+			checkoutHandler(player, plotId, station)
 		end
 	end)
 	setCollisionGroup(model, STRUCTURE_GROUP)
@@ -787,7 +794,7 @@ function WorldService.build()
 		entrance.CanQuery = false
 		entrance.CanTouch = false
 		buildHQ(plot, 1)
-		buildCounter(plot)
+		buildCounter(plot, 1)
 		for _, fence in GameConfig.Placement.DecorFences do
 			LotArtWorld.decorFence(plot, fence.x, fence.z, ART_CTX)
 		end
@@ -824,6 +831,21 @@ local FENCE_HELPERS = {
 	reportMissing = reportMissing,
 }
 
+-- CM2-G9d-b: the counters of checkout stations 2 and 3 exist only while the HQ level has them.
+local function syncStations(plot: Model, level: number)
+	local stations = GameConfig.Progression.HQ.tiers[LotArt.hqLevel(level)].checkoutStations
+	for station = 2, 3 do
+		local existing = plot:FindFirstChild(counterName(station))
+		if station <= stations then
+			if existing == nil then
+				buildCounter(plot, station)
+			end
+		elseif existing ~= nil then
+			existing:Destroy()
+		end
+	end
+end
+
 -- The stand of HQ level 1-4 (CM2-G9a): the sales tent art at 1, a Part primitive above.
 function WorldService.applyHQVisual(plotId: string, level: number): boolean
 	local plot = findPlot(plotId)
@@ -835,6 +857,7 @@ function WorldService.applyHQVisual(plotId: string, level: number): boolean
 		existing:Destroy()
 	end
 	buildHQ(plot, level)
+	syncStations(plot, level)
 	plot:SetAttribute("HqLevel", LotArt.hqLevel(level))
 	return true
 end
@@ -1684,13 +1707,14 @@ end
 
 -- Manual checkout (CM2-N2) ------------------------------------------------------------------
 
-function WorldService.setCheckoutHandler(handler: ((Player, string) -> ())?)
+function WorldService.setCheckoutHandler(handler: ((Player, string, number) -> ())?)
 	checkoutHandler = handler
 end
 
-local function checkoutBase(plotId: string): BasePart?
+-- CM2-G9d-b: `station` (default 1) names the checkout counter.
+local function checkoutBase(plotId: string, station: number?): BasePart?
 	local plot = findPlot(plotId)
-	local counter = plot and plot:FindFirstChild("CheckoutCounter")
+	local counter = plot and plot:FindFirstChild(counterName(station or 1))
 	local base = counter and counter:FindFirstChild("CounterBase")
 	if base and base:IsA("BasePart") then
 		return base
@@ -1699,14 +1723,14 @@ local function checkoutBase(plotId: string): BasePart?
 end
 
 -- The part a player must stand near to check out (server reach check).
-function WorldService.checkoutTarget(plotId: string): BasePart?
-	return checkoutBase(plotId)
+function WorldService.checkoutTarget(plotId: string, station: number?): BasePart?
+	return checkoutBase(plotId, station)
 end
 
 -- Shows the tree of the customer at the counter on the plot's CheckoutPrompt, or hides the
 -- prompt (info nil). info = {speciesId, sizeId, heightTenths, price}. False without a prompt.
-function WorldService.setCheckoutPrompt(plotId: string, info): boolean
-	local base = checkoutBase(plotId)
+function WorldService.setCheckoutPrompt(plotId: string, info, station: number?): boolean
+	local base = checkoutBase(plotId, station)
 	local value = base and base:FindFirstChild("CheckoutPrompt")
 	if not (value and value:IsA("ProximityPrompt")) then
 		return false

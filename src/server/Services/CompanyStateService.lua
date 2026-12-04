@@ -1521,6 +1521,26 @@ function CompanyStateService:npcBrowseTrees(companyId: string, visitId: string):
 	return trees
 end
 
+-- CM2-G9d-b Amendment 1 (A3): the checkout stations the HQ level has built; 1 without a session.
+-- Read-only: no section, no revision bump, no yield.
+function CompanyStateService:npcCheckoutStations(companyId: string): number
+	local session = self._sessions[companyId]
+	if not session or type(session.state) ~= "table" then
+		return 1
+	end
+	return Progression.checkoutStations(session.state)
+end
+
+-- CM2-G9d-b (D5): the open checkout stations, ascending; {1} without a session. Read-only: no
+-- section, no revision bump, no yield.
+function CompanyStateService:npcOpenStations(companyId: string): { number }
+	local session = self._sessions[companyId]
+	if not session or type(session.state) ~= "table" then
+		return { 1 }
+	end
+	return Progression.openCheckoutStations(session.state)
+end
+
 -- A customer gives up: its reservation is released and the visit counts as abandoned. A
 -- customer whose queue patience ran out (walkedOut, CM2-N2) also counts as walked out.
 function CompanyStateService:npcCancel(

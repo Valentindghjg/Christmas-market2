@@ -3,6 +3,7 @@ local AdventCalendar = require(script.Parent.AdventCalendar)
 local Appeal = require(script.Parent.Appeal) -- CM2-35a
 local CocoaMachine = require(script.Parent.CocoaMachine) -- CM2-COCOA1
 local DayCycle = require(script.Parent.DayCycle)
+local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-G9d-b
 local DecorPlacement = require(script.Parent.DecorPlacement) -- CM2-DECO3
 local EventCalendar = require(script.Parent.EventCalendar)
 local GameConfig = require(script.Parent.GameConfig)
@@ -22,7 +23,7 @@ local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 29 -- CM2-35a: appeal, salesStats
+BusinessState.SCHEMA_VERSION = 31 -- CM2-G9d-b: checkout boxes 2 and 3 cleared
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -280,11 +281,11 @@ local function boxesOverlap(a: Stocking.Box, b: Stocking.Box): boolean
 	return a.minX < b.maxX and a.maxX > b.minX and a.minZ < b.maxZ and a.maxZ > b.minZ
 end
 
--- Schema 26 (CM2-NET1): every displayed tree whose circle reaches into the KeepClear box
--- "Netting" goes back to its bay, or is refunded at wholesale when no bay or storage is left;
--- a break area on the box moves to the default. Returns the number of trees moved.
-function BusinessState.clearNettingBox(state): number
-	local box = Stocking.keepClearBox("Netting")
+-- Every displayed tree whose circle reaches into the KeepClear box `id` goes back to its bay, or
+-- is refunded at wholesale when no bay or storage is left; a break area on the box moves to the
+-- default. Returns the number of trees moved (CM2-NET1; extracted for CM2-G9d-b).
+local function clearKeepClearBox(state, id: string): number
+	local box = Stocking.keepClearBox(id)
 	local layout = state.layout
 	local placements = if type(layout) == "table" and type(layout.placements) == "table" then layout.placements else {}
 	local ids: { string } = {}
@@ -325,6 +326,73 @@ function BusinessState.clearNettingBox(state): number
 		state.breakArea = Staff.defaultBreakArea(state)
 	end
 	return #ids
+end
+
+-- Schema 26 (CM2-NET1): clears the KeepClear box "Netting" (clearKeepClearBox).
+function BusinessState.clearNettingBox(state): number
+	return clearKeepClearBox(state, "Netting")
+end
+
+-- CM2-G9d-b Amendment 1 (A2): moves a decor entry to the first free spot, x -38..38 (outer) then
+-- z -25..25 (inner), both ascending in steps of 2; id and yaw stay. False when no spot is free.
+local function moveDecorToFreeSpot(state, entry): boolean
+	local input = Stocking.layoutInput(state)
+	input.decor = DecorPlacement.boxes(state.decorPlacements, entry.id)
+	for x = -38, 38, 2 do
+		for z = -25, 25, 2 do
+			if DecorPlacement.check(input, entry.itemId, x, z, entry.yaw) then
+				entry.x = x
+				entry.z = z
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Schema 31 (CM2-G9d-b): clears the KeepClear boxes "Checkout2" then "Checkout3": trees and the
+-- break area as clearKeepClearBox, then every placed decor whose footprint overlaps the box goes
+-- back into its crate (ids sorted); with a full crate it moves to the first free spot instead
+-- (Amendment 1 A2; no free spot leaves it in place). Returns the trees moved plus the decor
+-- picked up or moved.
+function BusinessState.clearCheckoutBoxes(state): number
+	local total = 0
+	for _, id in ipairs({ "Checkout2", "Checkout3" }) do
+		total += clearKeepClearBox(state, id)
+		local box = Stocking.keepClearBox(id)
+		local hits: { string } = {}
+		if type(state.decorPlacements) == "table" then
+			for _, entry in ipairs(state.decorPlacements) do
+				if type(entry) == "table" and type(entry.id) == "string" then
+					local footprint = if type(entry.x) == "number"
+							and type(entry.z) == "number"
+							and type(entry.yaw) == "number"
+						then DecorFootprint.box(entry.itemId, entry.x, entry.z, entry.yaw)
+						else nil
+					if footprint ~= nil and boxesOverlap(footprint, box) then
+						table.insert(hits, entry.id)
+					end
+				end
+			end
+		end
+		table.sort(hits)
+		for _, placementId in ipairs(hits) do
+			local picked, code = DecorPlacement.pickUp(state, placementId)
+			if picked then
+				total += 1
+			elseif code == "DecorFull" then
+				for _, entry in ipairs(state.decorPlacements) do
+					if entry.id == placementId then
+						if moveDecorToFreeSpot(state, entry) then
+							total += 1
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+	return total
 end
 
 function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
@@ -499,6 +567,12 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		-- Schema 29 (CM2-35a): lot appeal and sales stats start empty (no backfill).
 		state.appeal = Appeal.new()
 		state.salesStats = SalesStats.new()
+	end
+	-- Schema 31 (CM2-G9d-b): 30 is skipped (lane R5 reserved it; D4). The KeepClear boxes of
+	-- checkout stations 2 and 3 are cleared.
+	if state.schemaVersion == 29 then
+		state.schemaVersion = 31
+		BusinessState.clearCheckoutBoxes(state)
 	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		if type(state.pendingOrders) == "table" then

@@ -62,16 +62,35 @@ function NpcPath.aisle(space: number): Point
 	return point(config().Path.EntryX[space], config().Path.EntryDepth)
 end
 
--- Queue slot `index` (1 = at the counter).
-function NpcPath.queueSlot(index: number): Point
-	local slot = config().Path.QueueSlots[index]
+-- The counter box and queue slots of checkout station `station` (nil/1 = station 1, CM2-G9d-b).
+local function stationPath(station: number?): { Counter: any, QueueSlots: any }
+	local path = config().Path
+	if station == nil or station == 1 then
+		return { Counter = path.Counter, QueueSlots = path.QueueSlots }
+	end
+	local extra = path.ExtraStations[station :: number]
+	if extra == nil then
+		error("unknown checkout station")
+	end
+	return { Counter = extra.Counter, QueueSlots = extra.QueueSlots }
+end
+
+-- Queue slot `index` (1 = at the counter) of checkout station `station` (default 1).
+function NpcPath.queueSlot(index: number, station: number?): Point
+	local slot = stationPath(station).QueueSlots[index]
 	return point(slot.x, slot.z)
 end
 
--- Where the cashier stands behind the counter (CM2-N2, CM2-25/26).
-function NpcPath.staffPoint(): Point
-	local counter = config().Path.Counter
+-- Where the cashier stands behind the counter of station `station` (CM2-N2, CM2-25/26, CM2-G9d-b).
+function NpcPath.staffPoint(station: number?): Point
+	local counter = stationPath(station).Counter
 	return point((counter.minX + counter.maxX) / 2, config().Path.StaffDepth)
+end
+
+-- The counter body of checkout station `station` (default 1) as a lot-frame box (CM2-G9d-b).
+function NpcPath.counterBox(station: number?): Box
+	local counter = stationPath(station).Counter
+	return { minX = counter.minX, maxX = counter.maxX, minZ = counter.minZ, maxZ = counter.maxZ }
 end
 
 local function inflate(box, id: string, clearance: number): Box
@@ -111,8 +130,11 @@ end
 
 -- The sales stand, the receiving bays and the netting machine inflated by Clearance, the counter by
 -- CounterClearance (Fix round 1), then the two gate fences by Clearance, in the order Stand,
--- Counter, Bays, Netting (CM2-NET1), FenceLeft, FenceRight.
-function NpcPath.obstacles(): { Box }
+-- Counter, Bays, Netting (CM2-NET1), FenceLeft, FenceRight, then the counters of stations 2 and 3 by
+-- CounterClearance (Counter2, Counter3; CM2-G9d-b). `stations` (default 3) is the number of built
+-- checkout stations: Counter2 only when it is >= 2, Counter3 only when it is >= 3 (Amendment 1 A3).
+function NpcPath.obstacles(stations: number?): { Box }
+	local built = stations or 3
 	local clearance = config().Clearance
 	local byId = {}
 	for _, box in ipairs(GameConfig.Placement.KeepClear) do
@@ -126,6 +148,12 @@ function NpcPath.obstacles(): { Box }
 	}
 	for _, fence in ipairs(NpcPath.gateFences()) do
 		table.insert(list, inflate(fence, fence.id :: string, clearance))
+	end
+	if built >= 2 then
+		table.insert(list, inflate(NpcPath.counterBox(2), "Counter2", config().CounterClearance))
+	end
+	if built >= 3 then
+		table.insert(list, inflate(NpcPath.counterBox(3), "Counter3", config().CounterClearance))
 	end
 	return list
 end
@@ -243,8 +271,9 @@ end
 -- The waypoints from `from` to `to` around the obstacles, ending with `to` (after it was
 -- pushed out of any obstacle). Dijkstra over the box corners; ties go to the lower node index.
 -- When `from` lay inside an obstacle, the route first walks out to the pushed start (Fix round 1).
-function NpcPath.route(from: Point, to: Point, level: number): { Point }
-	local boxes = NpcPath.obstacles()
+-- `stations` (default 3) is the number of built checkout stations (CM2-G9d-b Amendment 1 A3).
+function NpcPath.route(from: Point, to: Point, level: number, stations: number?): { Point }
+	local boxes = NpcPath.obstacles(stations)
 	local start = pushOut(from, boxes)
 	local goal = pushOut(to, boxes)
 	local startMoved = start.x ~= from.x or start.z ~= from.z
