@@ -110,3 +110,10 @@ Archived 2026-12-04 (entry CM2-BUS reviewed and committed): [archive/PROGRESS_20
 - Review: no defect, no plan change. Own decisions (CounterClearance 1.5 in the keep-clear test, station checked first in checkout, private helpers, method `_pickStation`, FrostIgloo x -36.5, HQ 1 route test z 14 inclusive plus HQ 4 contrast) accepted.
 - Studio: not run (wip branch); step 104 CHECKOUT_STATIONS queued after RC10 plus `runPlaytest {mode = "full"}` after the merge onto main.
 - Backlog: G9d-b status wip (entry and index row, no row removed), CM2-32/33b takes schema 32; queue entry added.
+
+## 2026-12-04 CM2-32/33b reviewed and committed on wip/CM2-32-33b (reviewer; plan `docs/plans/CM2-32-33b.md` with Amendment 1, tier L; stacked on wip/CM2-G9d-b, not merged before RC10)
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1566/1566 (18 new on the G9d-b branch); spots V0, V270, V90 pass with no HqUnreachable.
+- Code: schema 32 with a 31 to 32 migration (default HQ frame; second migrate is a no-op, `validate` refuses a bad `hqPlacement`), new member-only action `Hq.Move` (exact keys, grid and yaw checked, all checks before the first change, busy guard `HqBusy`, generic idempotency and rate limit of `handle`), `HqFrame`, `HqMove`, `CompanyHqMove`, world, NPC and staff follow the frame, layout-mode client with preview.
+- Review: no defect, no plan change; no money path touched. Own decisions A1-A8 confirmed in Amendment 1 (H11: load-time decor checks use the saved HQ spot).
+- Studio: not run (wip branch, stacked on wip/CM2-G9d-b); step 105 and full run after RC10 and the G9d-b merge.
+- Backlog: 32/33b status wip (entry, index row, queue entry); nothing ticked. PROGRESS: the CM2-BUS entry archived.
