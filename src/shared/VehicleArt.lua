@@ -8,6 +8,8 @@ local VehicleArt = {}
 
 VehicleArt.TRUCK_PATH = "Vehicles/SupplierTruck"
 VehicleArt.CAR_PATHS = { "Vehicles/CustomerHatchback", "Vehicles/CustomerWagon", "Vehicles/CustomerSuv" }
+VehicleArt.BUS_PATH = "Vehicles/VillageBus" -- CM2-BUS
+VehicleArt.BUS_COLOR = { 176, 52, 48 }
 -- Body colours as {r, g, b}, the order the primitive cars used.
 VehicleArt.CAR_COLORS = {
 	{ 176, 52, 48 },

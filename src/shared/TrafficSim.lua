@@ -6,6 +6,10 @@
 -- keeps CarLength + Gap behind the next car or virtual obstacle ahead (an arrival turning in, a left
 -- turn crossing the near lane, an exit backing out). Driveway locks per plot side and pad, the
 -- Hold / Cross / Merge grants and timeouts with fallbacks (force-park, despawn) keep it deadlock-free.
+-- CM2-BUS: every vehicle has a length; two vehicles keep (length a + length b) / 2 + Gap apart, and a
+-- longer vehicle counts in a grant window widened by half its extra length. One bus (kind `Bus`)
+-- drives the loop like an ambient car, stops at each bus stop (state `Dwell`, DwellSeconds) and
+-- reports BusStop and BusLeave events.
 local GameConfig = require(script.Parent.GameConfig)
 local TrafficPath = require(script.Parent.TrafficPath)
 
@@ -16,7 +20,8 @@ type Plot = TrafficPath.Plot
 type Pose = TrafficPath.Pose
 type Sample = TrafficPath.Sample
 
-export type Event = { id: string, kind: string, fallback: boolean }
+-- kind "Parked" | "Despawn" | "BusStop" | "BusLeave" (CM2-BUS); `stop` is the bus stop ID.
+export type Event = { id: string, kind: string, fallback: boolean, stop: string? }
 -- CM2-TRAFFIC Amendment 4: one counted fallback; reason Hold, Cross, WaitExit, StuckArrival or StuckExit.
 export type FallbackEntry = { id: string, reason: string, plotId: string?, space: number?, t: number }
 export type Stats = {
@@ -26,6 +31,8 @@ export type Stats = {
 	fallbacks: number,
 	maxMoving: number,
 	fallbackLog: { FallbackEntry },
+	buses: number, -- CM2-BUS: live buses
+	busStops: number, -- CM2-BUS: BusStop events so far
 }
 export type SnapshotEntry = {
 	id: string,
@@ -47,7 +54,7 @@ type Route = {
 }
 type Gate = { kind: string, at: number }
 type Driveway = { id: string, kind: string, committed: boolean }
-type Obstacle = { sigma: number, id: string, car: any, virtual: boolean }
+type Obstacle = { sigma: number, id: string, car: any, virtual: boolean, length: number }
 
 local EPS = 1e-6
 local TEST_HOLD_ID = "test:hold"
@@ -82,11 +89,20 @@ end
 function TrafficSim.new(options: { [string]: any }?)
 	local self = setmetatable({}, TrafficSim)
 	local cfg: { [string]: any } = table.clone(GameConfig.Traffic)
+	local bus: { [string]: any } = table.clone(GameConfig.Traffic.Bus)
 	if type(options) == "table" then
 		for key, value in pairs(options) do
-			cfg[key] = value
+			if key == "Bus" and type(value) == "table" then
+				-- CM2-BUS: options.Bus keys override Traffic.Bus keys.
+				for busKey, busValue in pairs(value) do
+					bus[busKey] = busValue
+				end
+			else
+				cfg[key] = value
+			end
 		end
 	end
+	cfg.Bus = bus
 	self._cfg = cfg
 	self._clock = 0
 	self._cars = {} :: { [string]: any }
@@ -97,6 +113,7 @@ function TrafficSim.new(options: { [string]: any }?)
 	self._fallbacks = 0
 	self._fallbackLog = {} :: { FallbackEntry }
 	self._maxMoving = 0
+	self._busStops = 0 -- CM2-BUS
 	return self
 end
 
@@ -220,8 +237,13 @@ function TrafficSim:_drop(car: any)
 	self._order = nil
 end
 
-function TrafficSim:_event(id: string, kind: string, fallback: boolean)
-	table.insert(self._events, { id = id, kind = kind, fallback = fallback })
+function TrafficSim:_event(id: string, kind: string, fallback: boolean, stop: string?)
+	table.insert(self._events, { id = id, kind = kind, fallback = fallback, stop = stop })
+end
+
+-- CM2-BUS: the distance two vehicles keep on the loop (cars only: CarLength + Gap).
+function TrafficSim:_sep(a: number, b: number): number
+	return (a + b) / 2 + self._cfg.Gap
 end
 
 function TrafficSim:_moving(): number
@@ -279,11 +301,20 @@ local function settle(car: any)
 	end
 end
 
-local function newLaneCar(id: string, kind: string, role: string, route: Route, s: number, v: number): any
+local function newLaneCar(
+	id: string,
+	kind: string,
+	role: string,
+	route: Route,
+	s: number,
+	v: number,
+	length: number
+): any
 	local car = {
 		id = id,
 		kind = kind,
 		role = role,
+		length = length,
 		state = "Lane",
 		route = route,
 		s = s,
@@ -304,45 +335,55 @@ function TrafficSim:_obstacles(exclude: string?): { Obstacle }
 	local list: { Obstacle } = {}
 	for _, id in self:_ids() do
 		local car = self._cars[id]
-		if car ~= nil and id ~= exclude and car.state == "Lane" then
+		if car ~= nil and id ~= exclude and (car.state == "Lane" or car.state == "Dwell") then
+			local carLength = self._cfg.CarLength
 			if car.sigma ~= nil then
-				table.insert(list, { sigma = car.sigma, id = id, car = car, virtual = false })
+				table.insert(list, { sigma = car.sigma, id = id, car = car, virtual = false, length = car.length })
 			end
 			if car.role == "Arrival" and car.s < car.arcEndDist then
 				if car.sigma == nil and car.s >= car.route.dist[car.route.loopEnd] - EPS then
-					table.insert(list, { sigma = car.sigmaT, id = id, car = car, virtual = true })
+					table.insert(list, { sigma = car.sigmaT, id = id, car = car, virtual = true, length = carLength })
 				end
 				if car.crossGranted then
-					table.insert(list, { sigma = car.sigmaCross, id = id, car = car, virtual = true })
+					table.insert(
+						list,
+						{ sigma = car.sigmaCross, id = id, car = car, virtual = true, length = carLength }
+					)
 				end
 			elseif car.role == "Exit" and car.mergeGranted and not car.released then
-				table.insert(list, { sigma = car.sigmaMerge, id = id, car = car, virtual = true })
+				table.insert(list, { sigma = car.sigmaMerge, id = id, car = car, virtual = true, length = carLength })
 			end
 		end
 	end
 	return list
 end
 
--- True when a loop car or virtual obstacle (not `exclude`, not skipped) lies in [lo, hi].
+-- True when a loop car or virtual obstacle (not `exclude`, not skipped) lies in [lo, hi]; CM2-BUS: the
+-- window widens by (length - CarLength) / 2 at both ends for a longer vehicle.
 function TrafficSim:_occupied(lo: number, hi: number, exclude: string, skip: ((Obstacle) -> boolean)?): boolean
 	for _, obstacle in self:_obstacles(exclude) do
-		if obstacle.sigma >= lo - EPS and obstacle.sigma <= hi + EPS and not (skip ~= nil and skip(obstacle)) then
+		local widen = math.max(0, (obstacle.length - self._cfg.CarLength) / 2)
+		if
+			obstacle.sigma >= lo - widen - EPS
+			and obstacle.sigma <= hi + widen + EPS
+			and not (skip ~= nil and skip(obstacle))
+		then
 			return true
 		end
 	end
 	return false
 end
 
--- The spawn distance at or behind `want` clear of every car and virtual obstacle by CarLength + Gap;
--- nil more than QueueRoom behind `want`.
-function TrafficSim:_spawnSigma(want: number): number?
-	local spacing = self._cfg.CarLength + self._cfg.Gap
+-- The spawn distance at or behind `want` clear of every car and virtual obstacle by their separation
+-- from a vehicle of `length`; nil more than QueueRoom behind `want`.
+function TrafficSim:_spawnSigma(want: number, length: number): number?
 	local obstacles = self:_obstacles(nil)
 	local sigma = want
 	local moved = true
 	while moved do
 		moved = false
 		for _, obstacle in obstacles do
+			local spacing = self:_sep(length, obstacle.length)
 			if math.abs(obstacle.sigma - sigma) < spacing - EPS then
 				sigma = obstacle.sigma - spacing
 				moved = true
@@ -543,11 +584,12 @@ function TrafficSim:_exitQueued(car: any): boolean
 	local cfg = self._cfg
 	local sigma = car.exitLeg.sigmaMerge
 	for _, obstacle in self:_obstacles(car.id) do
+		local widen = math.max(0, (obstacle.length - cfg.CarLength) / 2) -- CM2-BUS
 		if
 			not obstacle.virtual
 			and obstacle.car.v >= 0.1
-			and obstacle.sigma >= sigma - cfg.MergeWindow - EPS
-			and obstacle.sigma <= sigma + cfg.CarLength + cfg.Gap + EPS
+			and obstacle.sigma >= sigma - cfg.MergeWindow - widen - EPS
+			and obstacle.sigma <= sigma + cfg.CarLength + cfg.Gap + widen + EPS
 		then
 			return true
 		end
@@ -591,16 +633,19 @@ function TrafficSim:_stepLane(car: any, dt: number)
 	end
 
 	local route: Route = car.route
-	local spacing = cfg.CarLength + cfg.Gap
 	local stop = route.length
 	if gate ~= nil then
 		stop = math.min(stop, gate.at)
+	end
+	local busStop = self:_nextBusStop(car)
+	if busStop ~= nil and car.sigma ~= nil then
+		stop = math.min(stop, car.s + (busStop.sigma - car.sigma))
 	end
 	if car.sigma ~= nil then
 		for _, obstacle in self:_obstacles(car.id) do
 			local ahead = obstacle.sigma - car.sigma
 			if (ahead > 0 or (ahead == 0 and obstacle.id > car.id)) and ahead <= cfg.Lookahead then
-				stop = math.min(stop, car.s + ahead - spacing)
+				stop = math.min(stop, car.s + ahead - self:_sep(car.length, obstacle.length))
 			end
 		end
 	end
@@ -632,6 +677,16 @@ function TrafficSim:_stepLane(car: any, dt: number)
 		end
 		return
 	end
+	-- CM2-BUS: at its next stop and at rest the bus dwells (the stuck rule skips Dwell).
+	if busStop ~= nil and car.sigma ~= nil and car.sigma >= busStop.sigma - 0.05 and v < 0.1 then
+		car.state = "Dwell"
+		car.dwellSince = clock
+		car.dwellStop = busStop
+		car.stuckSince = nil
+		self._busStops += 1
+		self:_event(car.id, "BusStop", false, busStop.id)
+		return
+	end
 	if v < 0.1 then
 		car.stuckSince = car.stuckSince or clock
 		if clock - car.stuckSince >= cfg.StuckSeconds then
@@ -646,7 +701,29 @@ function TrafficSim:_stepLane(car: any, dt: number)
 	end
 end
 
--- Advances every car by dt seconds (sorted by id); returns the Parked and Despawn events.
+-- CM2-BUS: the bus's next unserved stop, or nil (not a bus, or every stop served).
+function TrafficSim:_nextBusStop(car: any): TrafficPath.BusStop?
+	if car.kind ~= "Bus" then
+		return nil
+	end
+	return car.busStops[car.busServed + 1]
+end
+
+-- CM2-BUS: after DwellSeconds at a stop the bus drives on (stop served, event BusLeave).
+function TrafficSim:_stepDwell(car: any)
+	if self._clock - car.dwellSince >= self._cfg.Bus.DwellSeconds - EPS then
+		local stop = car.dwellStop
+		car.busServed += 1
+		car.state = "Lane"
+		car.dwellSince = nil
+		car.dwellStop = nil
+		car.stuckSince = nil
+		self:_event(car.id, "BusLeave", false, stop.id)
+	end
+end
+
+-- Advances every car by dt seconds (sorted by id); returns the Parked, Despawn, BusStop and BusLeave
+-- events.
 function TrafficSim:step(dt: number): { Event }
 	self._clock += dt
 	for _, id in table.clone(self:_ids()) do
@@ -656,6 +733,8 @@ function TrafficSim:step(dt: number): { Event }
 				self:_stepWaitExit(car)
 			elseif car.state == "Lane" then
 				self:_stepLane(car, dt)
+			elseif car.state == "Dwell" then
+				self:_stepDwell(car)
 			end
 		end
 	end
@@ -675,7 +754,7 @@ function TrafficSim:arrive(id: string, plot: Plot, space: number, direct: boolea
 	end
 	local leg = TrafficPath.arrival(plot, space)
 	local spacing = cfg.CarLength + cfg.Gap
-	local sigma0 = self:_spawnSigma(if direct then leg.sigmaT - spacing else 0)
+	local sigma0 = self:_spawnSigma(if direct then leg.sigmaT - spacing else 0, cfg.CarLength)
 	if sigma0 == nil then
 		return false
 	end
@@ -687,7 +766,7 @@ function TrafficSim:arrive(id: string, plot: Plot, space: number, direct: boolea
 		push(samples, sample)
 	end
 	local route = self:_route(samples, 1, loopEnd)
-	local car = newLaneCar(id, "Customer", "Arrival", route, 0, if direct then 0 else cfg.CruiseSpeed)
+	local car = newLaneCar(id, "Customer", "Arrival", route, 0, if direct then 0 else cfg.CruiseSpeed, cfg.CarLength)
 	car.plot = plot
 	car.space = space
 	car.side = sideOf(plot.id, space)
@@ -716,6 +795,7 @@ function TrafficSim:parked(id: string, plot: Plot, space: number)
 		kind = "Customer",
 		role = "Parked",
 		state = "Parked",
+		length = self._cfg.CarLength,
 		plot = plot,
 		space = space,
 		side = sideOf(plot.id, space),
@@ -753,11 +833,37 @@ function TrafficSim:ambient(id: string): boolean
 	if self._cars[id] ~= nil or self:_moving() >= cfg.MaxMovingCars - cfg.AmbientHeadroom then
 		return false
 	end
-	local sigma0 = self:_spawnSigma(0)
+	local sigma0 = self:_spawnSigma(0, cfg.CarLength)
 	if sigma0 == nil then
 		return false
 	end
 	return self:ambientAtForTest(id, sigma0)
+end
+
+-- CM2-BUS: the bus enters at the spawn, drives the loop once and stops at every bus stop (in loop
+-- order). False when traffic or the bus is off, or the moving cap leaves no ambient headroom.
+function TrafficSim:bus(id: string): boolean
+	local cfg = self._cfg
+	if
+		cfg.Enabled ~= true
+		or cfg.Bus.Enabled ~= true
+		or self._cars[id] ~= nil
+		or self:_moving() >= cfg.MaxMovingCars - cfg.AmbientHeadroom
+	then
+		return false
+	end
+	local sigma0 = self:_spawnSigma(0, cfg.Bus.Length)
+	if sigma0 == nil then
+		return false
+	end
+	local samples: { Sample } = {}
+	self:_appendLoop(samples, sigma0, TrafficPath.loop().length)
+	local route = self:_route(samples, 1, #samples)
+	local car = newLaneCar(id, "Bus", "Bus", route, 0, cfg.CruiseSpeed, cfg.Bus.Length)
+	car.busStops = TrafficPath.busStops()
+	car.busServed = 0
+	self:_add(car)
+	return true
 end
 
 -- An ambient car at loop distance `sigma`, at cruise speed.
@@ -769,7 +875,7 @@ function TrafficSim:ambientAtForTest(id: string, sigma: number): boolean
 	local length = TrafficPath.loop().length
 	self:_appendLoop(samples, sigma, length)
 	local route = self:_route(samples, 1, #samples)
-	self:_add(newLaneCar(id, "Ambient", "Ambient", route, 0, self._cfg.CruiseSpeed))
+	self:_add(newLaneCar(id, "Ambient", "Ambient", route, 0, self._cfg.CruiseSpeed, self._cfg.CarLength))
 	return true
 end
 
@@ -799,7 +905,7 @@ function TrafficSim:pose(id: string): Pose?
 	if car == nil then
 		return nil
 	end
-	if car.state == "Lane" then
+	if car.state == "Lane" or car.state == "Dwell" then
 		return routePose(car)
 	end
 	local pose = car.pose :: Pose
@@ -818,13 +924,15 @@ function TrafficSim:padFree(plotId: string, space: number): boolean
 end
 
 function TrafficSim:stats(): Stats
-	local parked, ambient = 0, 0
+	local parked, ambient, buses = 0, 0, 0
 	for _, car in pairs(self._cars) do
-		if car.state ~= "Lane" then
+		if car.state == "Parked" or car.state == "WaitExit" then
 			parked += 1
 		end
 		if car.kind == "Ambient" then
 			ambient += 1
+		elseif car.kind == "Bus" then
+			buses += 1
 		end
 	end
 	return {
@@ -834,6 +942,8 @@ function TrafficSim:stats(): Stats
 		fallbacks = self._fallbacks,
 		maxMoving = self._maxMoving,
 		fallbackLog = table.clone(self._fallbackLog),
+		buses = buses,
+		busStops = self._busStops,
 	}
 end
 

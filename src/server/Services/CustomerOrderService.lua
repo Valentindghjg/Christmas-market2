@@ -275,6 +275,27 @@ local function complete(state, order, timestamp: number, perks)
 	}
 end
 
+-- CM2-BUS: a bus passenger's carless sale reviews at once: stars from its queue time (clamped as in
+-- createFromSale), reputation, loadedOrders and the review as for a loaded order; no order is made.
+-- Returns the review.
+function CustomerOrderService.completeCarless(state, sale, timestamp: number, queueSeconds: number?, perks: any?)
+	local queued = 0
+	if
+		type(queueSeconds) == "number"
+		and queueSeconds == queueSeconds
+		and queueSeconds ~= math.huge
+		and queueSeconds ~= -math.huge
+	then
+		queued = math.clamp(math.floor(queueSeconds), 0, GameConfig.Reviews.MaxQueueSeconds)
+	end
+	return complete(state, {
+		orderNumber = 0,
+		soldAt = timestamp,
+		queueSeconds = queued,
+		salePrice = sale.salePrice,
+	}, timestamp, perks)
+end
+
 -- Completes an order only for the carrying player at the car with the same number.
 function CustomerOrderService.load(
 	state,

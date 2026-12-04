@@ -55,19 +55,24 @@ return function(t)
 		return p.x >= box.minX - grow and p.x <= box.maxX + grow and p.z >= box.minZ - grow and p.z <= box.maxZ + grow
 	end
 
-	-- A point inside the car rectangle at `pose`, grown by `grow`.
-	local function insideCar(p: { x: number, z: number }, pose: any, grow: number): boolean
+	-- A point inside the vehicle rectangle at `pose` (default the car; CM2-BUS: `size` {length,
+	-- halfWidth}), grown by `grow`.
+	local function insideCar(p: { x: number, z: number }, pose: any, grow: number, size: any?): boolean
 		local length = math.sqrt(pose.lookX * pose.lookX + pose.lookZ * pose.lookZ)
 		local fx, fz = pose.lookX / length, pose.lookZ / length
 		local dx, dz = p.x - pose.x, p.z - pose.z
 		local along = dx * fx + dz * fz
 		local side = -dx * fz + dz * fx
-		return math.abs(along) <= Traffic.CarLength / 2 + grow and math.abs(side) <= Traffic.CarHalfWidth + grow
+		local half = if size then size.length / 2 else Traffic.CarLength / 2
+		local halfWidth = if size then size.halfWidth else Traffic.CarHalfWidth
+		return math.abs(along) <= half + grow and math.abs(side) <= halfWidth + grow
 	end
 
-	-- The car rectangle's corners and its boundary points every EDGE_STEP.
-	local function boundary(pose: any): { { x: number, z: number } }
-		local corners = TrafficPath.corners(pose)
+	-- The vehicle rectangle's corners and its boundary points every EDGE_STEP.
+	local function boundary(pose: any, size: any?): { { x: number, z: number } }
+		local corners = if size
+			then TrafficPath.corners(pose, size.length, size.halfWidth)
+			else TrafficPath.corners(pose)
 		local points = {}
 		for index = 1, 4 do
 			local a, b = corners[index], corners[index % 4 + 1]
@@ -81,7 +86,7 @@ return function(t)
 	end
 
 	-- "Clear": no box corner or centre inside the grown car and no car boundary point inside the grown box.
-	local function clear(pose: any, box: Box): boolean
+	local function clear(pose: any, box: Box, size: any?): boolean
 		local probes = {
 			{ x = box.minX, z = box.minZ },
 			{ x = box.maxX, z = box.minZ },
@@ -90,11 +95,11 @@ return function(t)
 			{ x = (box.minX + box.maxX) / 2, z = (box.minZ + box.maxZ) / 2 },
 		}
 		for _, p in probes do
-			if insideCar(p, pose, GROW) then
+			if insideCar(p, pose, GROW, size) then
 				return false
 			end
 		end
-		for _, p in boundary(pose) do
+		for _, p in boundary(pose, size) do
 			if inside(p, box, GROW) then
 				return false
 			end
@@ -119,14 +124,15 @@ return function(t)
 	end
 
 	local REACH = 6
-	local function clearOf(pose: any, boxes: { any }): string?
+	local function clearOf(pose: any, boxes: { any }, size: any?): string?
+		local reach = if size then size.length / 2 + size.halfWidth else REACH
 		for _, box in boxes do
 			if
-				pose.x >= box.minX - REACH
-				and pose.x <= box.maxX + REACH
-				and pose.z >= box.minZ - REACH
-				and pose.z <= box.maxZ + REACH
-				and not clear(pose, box)
+				pose.x >= box.minX - reach
+				and pose.x <= box.maxX + reach
+				and pose.z >= box.minZ - reach
+				and pose.z <= box.maxZ + reach
+				and not clear(pose, box, size)
 			then
 				return tostring(box.id)
 			end
@@ -253,6 +259,114 @@ return function(t)
 						expect.truthy(math.abs(lx) >= 10 - 1e-6)
 					end
 				end
+			end
+		end
+	end)
+
+	-- CM2-BUS ------------------------------------------------------------------------------------
+	local Bus = Traffic.Bus
+	local BUS_SIZE = { length = Bus.Length, halfWidth = Bus.HalfWidth }
+
+	-- Separating-axis test of two rectangles (corner lists): true when they overlap by more than `slack`.
+	local function overlap(a: { any }, b: { any }, slack: number): boolean
+		for _, poly in { a, b } do
+			for index = 1, 2 do
+				local p, q = poly[index], poly[index + 1]
+				local ax, az = q.x - p.x, q.z - p.z
+				local norm = math.sqrt(ax * ax + az * az)
+				ax, az = ax / norm, az / norm
+				local minA, maxA, minB, maxB = math.huge, -math.huge, math.huge, -math.huge
+				for _, c in a do
+					local d = c.x * ax + c.z * az
+					minA, maxA = math.min(minA, d), math.max(maxA, d)
+				end
+				for _, c in b do
+					local d = c.x * ax + c.z * az
+					minB, maxB = math.min(minB, d), math.max(maxB, d)
+				end
+				if maxA - minB <= slack or maxB - minA <= slack then
+					return false
+				end
+			end
+		end
+		return true
+	end
+
+	-- The lane of a loop distance: "E" up to the ring join, "W" from the ring exit on, else "Ring".
+	local function laneOf(sigma: number): string
+		if sigma <= TrafficPath.sigmaE(Traffic.RingJoinX) + 1e-6 then
+			return "E"
+		elseif sigma >= TrafficPath.sigmaW(Traffic.RingJoinX) - 1e-6 then
+			return "W"
+		end
+		return "Ring"
+	end
+
+	t.test("bus stops leave room before every merge and crossing", function()
+		local carSep = Traffic.CarLength + Traffic.Gap
+		local busSep = (Bus.Length + Traffic.CarLength) / 2 + Traffic.Gap
+		local room = busSep + carSep -- two cars queued behind the dwelling bus: 28.5
+		expect.truthy(math.abs(room - 28.5) < 1e-6)
+		local stops = TrafficPath.busStops()
+		expect.equal(#stops, 2)
+		for _, stop in stops do
+			local lane = laneOf(stop.sigma)
+			expect.equal(lane, if stop.id == "E" then "E" else "W")
+			local pose = { x = stop.x, y = 0.35, z = stop.z, lookX = stop.lookX, lookZ = 0 }
+			local busRect = TrafficPath.corners(pose, Bus.Length, Bus.HalfWidth)
+			for _, plot in plots() do
+				for space = 1, #CarPark.X do
+					local arrival = TrafficPath.arrival(plot, space)
+					local exit = TrafficPath.exit(plot, space)
+					if laneOf(arrival.sigmaT) == lane then
+						expect.truthy(arrival.sigmaT < stop.sigma)
+					end
+					local windows = { exit.sigmaMerge }
+					if arrival.sigmaCross ~= nil then
+						table.insert(windows, arrival.sigmaCross :: number)
+					end
+					for _, sigma in windows do
+						if laneOf(sigma) == lane and stop.sigma - room <= sigma + carSep then
+							error(
+								string.format(
+									"stop %s (%.1f) leaves no room after %s space %d (%.1f)",
+									stop.id,
+									stop.sigma,
+									plot.id,
+									space,
+									sigma
+								)
+							)
+						end
+					end
+					for _, samples in { arrival.samples, exit.samples } do
+						for index, sample in samples do
+							if overlap(busRect, TrafficPath.corners(sample), 0) then
+								error(
+									string.format(
+										"stop %s bus hits %s space %d sample %d",
+										stop.id,
+										plot.id,
+										space,
+										index
+									)
+								)
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	-- As for the cars (CM2-TRAFFIC Amendment 3, ruling 3), VillageTree's square footprint is left out:
+	-- the bus's inner ring corners (19.97 from the centre) stay further out than a car's (19.04).
+	t.test("the bus on the loop is clear of the map", function()
+		local boxes = mapBoxes()
+		for index, sample in TrafficPath.loop().samples do
+			local hit = clearOf(sample, boxes, BUS_SIZE)
+			if hit ~= nil then
+				error(string.format("bus at loop sample %d (%.2f, %.2f) hits %s", index, sample.x, sample.z, hit))
 			end
 		end
 	end)

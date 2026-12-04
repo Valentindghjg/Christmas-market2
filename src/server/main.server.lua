@@ -38,6 +38,7 @@ local PassersbyTemplates = require(script.Parent.Services:WaitForChild("Passersb
 local OnboardingFunnel = require(script.Parent.Services:WaitForChild("OnboardingFunnel"))
 local PlayerSettingsService = require(script.Parent.Services:WaitForChild("PlayerSettingsService"))
 local PlotService = require(script.Parent.Services:WaitForChild("PlotService"))
+local TrafficService = require(script.Parent.Services:WaitForChild("TrafficService")) -- CM2-BUS
 local PurchaseLedgerService = require(script.Parent.Services:WaitForChild("PurchaseLedgerService"))
 local SaveLocatorService = require(script.Parent.Services:WaitForChild("SaveLocatorService"))
 local SaveSlotService = require(script.Parent.Services:WaitForChild("SaveSlotService"))
@@ -137,6 +138,16 @@ local npc = CustomerNpcService.new({
 	-- Fewer arrivals at night (CM2-G12a).
 	arrivalRate = function(companyId: string): number
 		return companies:arrivalRate(companyId)
+	end,
+})
+-- CM2-BUS: the village bus (started with the traffic above) lets passengers off at its stops; it
+-- tells the customers whether it runs.
+TrafficService.onBus({
+	stop = function(s)
+		npc:busStop(s)
+	end,
+	active = function(a)
+		npc:setBus(a)
 	end,
 })
 

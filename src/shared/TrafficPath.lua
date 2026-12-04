@@ -31,6 +31,18 @@ export type Arrival = {
 }
 export type Exit = { samples: { Sample }, sigmaMerge: number }
 export type Point = { x: number, z: number }
+-- CM2-BUS: a bus stop on a lane; `facing` is the facing of the plots it serves, `door` the bus door
+-- and `sidewalk` the sidewalk point beside it (world x/z).
+export type BusStop = {
+	id: string,
+	sigma: number,
+	x: number,
+	z: number,
+	lookX: number,
+	facing: number,
+	door: Point,
+	sidewalk: Point,
+}
 
 local ROAD_Y = 0.35 -- VehicleArt.ROAD_TOP (TrafficPath requires GameConfig only)
 -- CM2-PARK Amendment 1: the leg height by lot depth; CarPark_DriveL/R top 0.80 (depth 46..59).
@@ -291,13 +303,50 @@ function TrafficPath.parkedPose(plot: Plot, space: number): Pose
 	}
 end
 
--- The four corners of the CarLength x 2 CarHalfWidth car rectangle at `pose`.
-function TrafficPath.corners(pose: Pose): { Point }
+-- CM2-BUS: the two bus stops, eastbound `E` (serves the plots facing -1) and westbound `W` (facing
+-- 1), in loop order. Cached.
+local cachedStops: { BusStop }? = nil
+
+function TrafficPath.busStops(): { BusStop }
+	if cachedStops ~= nil then
+		return cachedStops
+	end
 	local c = cfg()
-	local length = math.sqrt(pose.lookX * pose.lookX + pose.lookZ * pose.lookZ)
-	local fx, fz = pose.lookX / length, pose.lookZ / length
+	local bus = c.Bus
+	local sidewalk = GameConfig.Passersby.SidewalkZ
+	local function stop(id: string, x: number, lane: number, lookX: number, facing: number, sigma: number): BusStop
+		local side = if lane > 0 then 1 else -1
+		local door = { x = x + lookX * bus.DoorForward, z = lane + side * bus.DoorSide }
+		return {
+			id = id,
+			sigma = sigma,
+			x = x,
+			z = lane,
+			lookX = lookX,
+			facing = facing,
+			door = door,
+			sidewalk = { x = door.x, z = side * sidewalk },
+		}
+	end
+	local list = {
+		stop("E", bus.StopXE, c.LaneZ, 1, -1, TrafficPath.sigmaE(bus.StopXE)),
+		stop("W", bus.StopXW, -c.LaneZ, -1, 1, TrafficPath.sigmaW(bus.StopXW)),
+	}
+	table.sort(list, function(a, b)
+		return a.sigma < b.sigma
+	end)
+	cachedStops = list
+	return list
+end
+
+-- The four corners of the vehicle rectangle at `pose`: `length` x 2 `halfWidth` (default the car,
+-- CarLength x 2 CarHalfWidth).
+function TrafficPath.corners(pose: Pose, length: number?, halfWidth: number?): { Point }
+	local c = cfg()
+	local norm = math.sqrt(pose.lookX * pose.lookX + pose.lookZ * pose.lookZ)
+	local fx, fz = pose.lookX / norm, pose.lookZ / norm
 	local rx, rz = -fz, fx
-	local half, side = c.CarLength / 2, c.CarHalfWidth
+	local half, side = (length or c.CarLength) / 2, halfWidth or c.CarHalfWidth
 	return {
 		{ x = pose.x + fx * half + rx * side, z = pose.z + fz * half + rz * side },
 		{ x = pose.x + fx * half - rx * side, z = pose.z + fz * half - rz * side },

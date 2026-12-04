@@ -54,7 +54,7 @@ return function(t)
 		for index = 1, #MapLayout.PLOTS do
 			local plot = plotOf(index)
 			for space = 1, #GameConfig.Placement.CarPark.X do
-				local sim = TrafficSim.new({ Enabled = true })
+				local sim = TrafficSim.new({ Enabled = true, Bus = { Enabled = true } })
 				expect.truthy(sim:arrive("car:1", plot, space))
 				local parkedAt: number? = nil
 				local elapsed = 0
@@ -77,7 +77,7 @@ return function(t)
 	end)
 
 	t.test("a busy road keeps spacing and drains", function()
-		local sim = TrafficSim.new({ Enabled = true })
+		local sim = TrafficSim.new({ Enabled = true, Bus = { Enabled = true } })
 		type Plan = { id: string, plot: any, space: number, at: number }
 		local arrivals: { Plan } = {}
 		for index = 1, #MapLayout.PLOTS do
@@ -163,7 +163,7 @@ return function(t)
 
 	-- CM2-TRAFFIC Amendment 4: every car of every pad departs at once (step 73, the trafficLoad drain).
 	t.test("a burst departure drains", function()
-		local sim = TrafficSim.new({ Enabled = true })
+		local sim = TrafficSim.new({ Enabled = true, Bus = { Enabled = true } })
 		local ids: { string } = {}
 		for index = 1, #MapLayout.PLOTS do
 			for space = 1, 4 do
@@ -215,7 +215,7 @@ return function(t)
 	end)
 
 	t.test("a left turn yields to oncoming traffic", function()
-		local sim = TrafficSim.new({ Enabled = true })
+		local sim = TrafficSim.new({ Enabled = true, Bus = { Enabled = true } })
 		local plot = plotOf(2)
 		local leg = TrafficPath.arrival(plot, 1)
 		expect.equal(leg.kind, "Left")
@@ -252,7 +252,7 @@ return function(t)
 	end)
 
 	t.test("blocked waits fall back", function()
-		local sim = TrafficSim.new({ Enabled = true })
+		local sim = TrafficSim.new({ Enabled = true, Bus = { Enabled = true } })
 		local plot = plotOf(5)
 		sim:parked("A", plot, 1)
 		expect.truthy(sim:depart("A"))
@@ -277,10 +277,211 @@ return function(t)
 	end)
 
 	t.test("the moving cap refuses arrivals", function()
-		local sim = TrafficSim.new({ Enabled = true, MaxMovingCars = 2 })
+		local sim = TrafficSim.new({ Enabled = true, MaxMovingCars = 2, Bus = { Enabled = true } })
 		expect.truthy(sim:arrive("car:1", plotOf(1), 1))
 		expect.truthy(sim:arrive("car:2", plotOf(4), 1))
 		expect.falsy(sim:arrive("car:3", plotOf(2), 1))
 		expect.falsy(sim:ambient("amb:1"))
+	end)
+
+	-- CM2-BUS ------------------------------------------------------------------------------------
+	local Bus = Traffic.Bus
+	local BUS_ON = { Enabled = true, Bus = { Enabled = true } }
+
+	local function stopNamed(id: string): any
+		for _, stop in TrafficPath.busStops() do
+			if stop.id == id then
+				return stop
+			end
+		end
+		error("no bus stop " .. id)
+	end
+
+	-- Separating-axis test of two rectangles (corner lists): true when they overlap by more than `slack`.
+	local function overlap(a: { any }, b: { any }, slack: number): boolean
+		for _, poly in { a, b } do
+			for index = 1, 2 do
+				local p, q = poly[index], poly[index + 1]
+				local ax, az = q.x - p.x, q.z - p.z
+				local norm = math.sqrt(ax * ax + az * az)
+				ax, az = ax / norm, az / norm
+				local minA, maxA, minB, maxB = math.huge, -math.huge, math.huge, -math.huge
+				for _, c in a do
+					local d = c.x * ax + c.z * az
+					minA, maxA = math.min(minA, d), math.max(maxA, d)
+				end
+				for _, c in b do
+					local d = c.x * ax + c.z * az
+					minB, maxB = math.min(minB, d), math.max(maxB, d)
+				end
+				if maxA - minB <= slack or maxB - minA <= slack then
+					return false
+				end
+			end
+		end
+		return true
+	end
+
+	t.test("the bus stops at both stops and leaves the map", function()
+		local sim = TrafficSim.new(BUS_ON)
+		expect.truthy(sim:bus("bus:1"))
+		local stopE, stopW = stopNamed("E"), stopNamed("W")
+		local seen: { [string]: number } = {}
+		local clock = 0
+		local despawnedAt: number? = nil
+		local lastPose: any = nil
+		while despawnedAt == nil and clock < 120 do
+			clock += DT
+			lastPose = sim:pose("bus:1") or lastPose
+			for _, event in sim:step(DT) do
+				expect.equal(event.id, "bus:1")
+				expect.equal(event.fallback, false)
+				if event.kind == "BusStop" then
+					local pose = sim:pose("bus:1") :: any
+					local stop = if event.stop == "E" then stopE else stopW
+					expect.truthy(near(pose.x, stop.x, 0.05) and near(pose.z, stop.z, 0.05))
+					seen["stop" .. tostring(event.stop)] = clock
+				elseif event.kind == "BusLeave" then
+					seen["leave" .. tostring(event.stop)] = clock
+				elseif event.kind == "Despawn" then
+					despawnedAt = clock
+				end
+			end
+		end
+		expect.truthy(near(stopE.x, 176) and near(stopE.z, 5))
+		expect.truthy(near(stopW.x, -176) and near(stopW.z, -5))
+		for _, id in { "E", "W" } do
+			local stopped, left = seen["stop" .. id], seen["leave" .. id]
+			if stopped == nil or left == nil then
+				error("the bus did not stop and leave at " .. id)
+			end
+			expect.truthy(math.abs((left :: number) - (stopped :: number) - Bus.DwellSeconds) <= DT + 1e-6)
+		end
+		expect.truthy((seen.stopE :: number) < (seen.stopW :: number))
+		if despawnedAt == nil then
+			error("the bus did not leave the map within 120 s")
+		end
+		expect.truthy(near(lastPose.x, Traffic.SpawnX, Traffic.CruiseSpeed * DT + 0.01))
+		expect.truthy(near(lastPose.z, -Traffic.LaneZ, 0.01))
+		expect.equal(sim:stats().fallbacks, 0)
+		expect.equal(sim:stats().busStops, 2)
+	end)
+
+	t.test("a busy road with the bus keeps spacing and drains", function()
+		local sim = TrafficSim.new(BUS_ON)
+		type Plan = { id: string, plot: any, space: number, at: number }
+		local arrivals: { Plan } = {}
+		for index = 1, #MapLayout.PLOTS do
+			for space = 1, 4 do
+				table.insert(arrivals, {
+					id = string.format("p%d:%d", index, space),
+					plot = plotOf(index),
+					space = space,
+					at = 6 * Traffic.LoadSpawnSeconds * (space - 1) + Traffic.LoadSpawnSeconds * (index - 1),
+				})
+			end
+		end
+		local spawnedAt: { [string]: number } = {}
+		local parkedAt: { [string]: number } = {}
+		local departAt: { [string]: number } = {}
+		local despawned: { [string]: boolean } = {}
+		local ambientNext, ambients = 0, 0
+		local busNext: number? = 0
+		local buses, busRuns = 0, 0
+		local clock = 0
+		for _ = 1, math.floor(300 / DT) do
+			clock += DT
+			if ambients < 4 and clock >= ambientNext and sim:ambient("amb:" .. ambients + 1) then
+				ambients += 1
+				ambientNext += 8
+			end
+			-- The bus at t 0 and 5 s after each Despawn; refused, it retries each tick.
+			if busNext ~= nil and clock >= (busNext :: number) and sim:bus("bus:" .. buses + 1) then
+				buses += 1
+				busNext = nil
+			end
+			for _, plan in arrivals do
+				if spawnedAt[plan.id] == nil and clock >= plan.at then
+					if not sim:arrive(plan.id, plan.plot, plan.space) then
+						error("arrive refused " .. plan.id)
+					end
+					spawnedAt[plan.id] = clock
+				end
+				if departAt[plan.id] ~= nil and clock >= departAt[plan.id] then
+					departAt[plan.id] = nil
+					expect.truthy(sim:depart(plan.id))
+				end
+			end
+			for _, event in sim:step(DT) do
+				if event.fallback then
+					error(string.format("%s %s fallback at %.2f", event.id, event.kind, clock))
+				end
+				if event.kind == "Parked" then
+					parkedAt[event.id] = clock
+					departAt[event.id] = clock + 20
+					if clock - spawnedAt[event.id] > GameConfig.Customers.Npc.CarArriveCapSeconds then
+						error(string.format("%s parked %.2f s after its spawn", event.id, clock - spawnedAt[event.id]))
+					end
+				elseif event.kind == "Despawn" then
+					despawned[event.id] = true
+					if string.sub(event.id, 1, 4) == "bus:" then
+						busRuns += 1
+						busNext = clock + Bus.RespawnSeconds
+					end
+				end
+			end
+			-- Consecutive vehicles on the loop keep (length a + length b) / 2 + Gap.
+			local onLoop = {}
+			for _, car in pairs(sim._cars) do
+				if car.sigma ~= nil and (car.state == "Lane" or car.state == "Dwell") then
+					table.insert(onLoop, car)
+				end
+			end
+			table.sort(onLoop, function(a, b)
+				return a.sigma < b.sigma
+			end)
+			for index = 2, #onLoop do
+				local a, b = onLoop[index - 1], onLoop[index]
+				local sep = (a.length + b.length) / 2 + Traffic.Gap
+				if b.sigma - a.sigma < sep - 0.01 then
+					error(
+						string.format(
+							"t=%.2f: %s and %s only %.3f apart on the loop",
+							clock,
+							a.id,
+							b.id,
+							b.sigma - a.sigma
+						)
+					)
+				end
+			end
+			-- The bus rectangle never overlaps a car's.
+			for _, bus in pairs(sim._cars) do
+				if bus.kind == "Bus" then
+					local busRect = TrafficPath.corners(sim:pose(bus.id) :: any, Bus.Length, Bus.HalfWidth)
+					for id, car in pairs(sim._cars) do
+						if car.kind ~= "Bus" and overlap(busRect, TrafficPath.corners(sim:pose(id) :: any), 0.01) then
+							error(string.format("t=%.2f: the bus overlaps %s", clock, id))
+						end
+					end
+				end
+			end
+		end
+		for _, plan in arrivals do
+			if parkedAt[plan.id] == nil then
+				error(plan.id .. " never parked")
+			end
+			if not despawned[plan.id] then
+				error(plan.id .. " did not drive off within 300 s")
+			end
+		end
+		expect.truthy(busRuns >= 2)
+		expect.equal(sim:stats().fallbacks, 0)
+	end)
+
+	t.test("the bus switch off adds nothing", function()
+		local sim = TrafficSim.new({ Enabled = true, Bus = { Enabled = false } })
+		expect.falsy(sim:bus("bus:1"))
+		expect.equal(sim:stats().buses, 0)
 	end)
 end

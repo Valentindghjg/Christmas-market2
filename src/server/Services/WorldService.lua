@@ -1212,6 +1212,8 @@ function WorldService.startTraffic()
 	end
 	TrafficService.start(world, function(parent: Instance, name: string, pose: CFrame, n: number): Model
 		return VehicleWorld.car(parent, name, pose, n, VEHICLE_CTX)
+	end, function(parent: Instance, name: string, pose: CFrame): Model
+		return VehicleWorld.bus(parent, name, pose, VEHICLE_CTX) -- CM2-BUS
 	end)
 end
 

@@ -238,7 +238,9 @@ return function(t)
 			expect.truthy(type(entry.timeout) == "number" and entry.timeout > 0)
 			expect.truthy(entry.onTimeout == "Done" or Fsm[entry.onTimeout] ~= nil)
 		end
-		expect.equal(count, 18) -- CM2-COCOA1: WalkingToCocoa, DrinkingCocoa; CM2-35c: WalkingToDecor, ViewingDecor
+		-- CM2-COCOA1: WalkingToCocoa, DrinkingCocoa; CM2-35c: WalkingToDecor, ViewingDecor; CM2-BUS:
+		-- WalkingFromStop, WalkingToStop, WaitingForBus, Boarding
+		expect.equal(count, 22)
 	end)
 
 	t.test("a customer walks the full path", function()
@@ -1093,5 +1095,168 @@ return function(t)
 		expect.equal(stateOf(h, visitId), "WalkingIn")
 		run(h, 1)
 		expect.equal(forced, 1)
+	end)
+
+	-- CM2-BUS -----------------------------------------------------------------------------------
+	local TrafficPath = require(Shared:WaitForChild("TrafficPath"))
+	local Bus = GameConfig.Traffic.Bus
+
+	local function busStopNamed(id: string): any
+		for _, stop in TrafficPath.busStops() do
+			if stop.id == id then
+				return stop
+			end
+		end
+		error("no bus stop " .. id)
+	end
+
+	-- A harness whose world knows plot facings (PLOT_1 -1, PLOT_2 1) and maps a world point to the lot.
+	local function busHarness()
+		local h = harness()
+		function h.world:plotFacing(plotId)
+			return if plotId == PLOT_1 then -1 else 1
+		end
+		function h.world:toLot(_plotId, x, z)
+			return { x = x - 110, z = 75 - z }
+		end
+		function h.world:setPassenger(visitId)
+			table.insert(self.calls, { name = "setPassenger", args = { visitId } })
+		end
+		return h
+	end
+
+	local function busCompany(h, companyId: string, plotId: string, trees: number)
+		local state = addCompany(h, companyId, plotId, trees)
+		state.tutorial.step = "Done"
+		return state
+	end
+
+	-- Counts calls of a company service method (and records the company IDs).
+	local function countCalls(h, method: string): { count: number, companies: { string } }
+		local counter = { count = 0, companies = {} }
+		local original = (h.service :: any)[method];
+		(h.service :: any)[method] = function(service, companyId, ...)
+			counter.count += 1
+			table.insert(counter.companies, companyId)
+			return original(service, companyId, ...)
+		end
+		return counter
+	end
+
+	local function countCallsNamed(h, name: string, visitId: string?): number
+		local count = 0
+		for _, call in ipairs(h.world.calls) do
+			if call.name == name and (visitId == nil or table.find(call.args, visitId) ~= nil) then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	-- One passenger of `companyId` off the bus at stop E, walked to `wanted`.
+	local function passengerTo(h, companyId: string, wanted: string, maxSeconds: number): (string, any)
+		h.npc:setArrivalOverrideForTest(companyId, 8)
+		h.npc:busForceForTest(companyId)
+		local result = h.npc:busStop(busStopNamed("E"))
+		expect.equal(result.alighted, 1)
+		local visitId = h.npc:snapshot().visits[1].visitId
+		return visitId, runUntil(h, visitId, wanted, maxSeconds)
+	end
+
+	t.test("one due arrival in three rides the bus", function()
+		local h = busHarness()
+		busCompany(h, A, PLOT_1, 3)
+		local arrive = countCalls(h, "npcArrive")
+		h.npc:setBus(true)
+		for _ = 1, Bus.ShareEvery do
+			h.npc:arrivalPass(false)
+		end
+		expect.equal(arrive.count, Bus.ShareEvery - 1)
+		expect.equal(h.npc:busStats().pending, 1)
+		expect.equal(h.npc:busStats().active, true)
+	end)
+
+	t.test("a bus stop lets passengers off on its side only", function()
+		local h = busHarness()
+		busCompany(h, A, PLOT_1, 2)
+		busCompany(h, B, PLOT_2, 2)
+		local walker = countCalls(h, "npcWalkerArrive")
+		h.npc:busForceForTest(A)
+		h.npc:busForceForTest(B)
+		local stop = busStopNamed("E")
+		expect.equal(stop.facing, -1)
+		local result = h.npc:busStop(stop)
+		expect.equal(result.alighted, 1)
+		expect.equal(result.boarded, 0)
+		expect.equal(walker.count, 1)
+		expect.equal(walker.companies[1], A)
+		expect.equal(h.npc:busStats().pending, 1)
+		local visit = h.npc:snapshot().visits[1]
+		expect.equal(visit.passenger, "E")
+		expect.equal(visit.state, "WalkingFromStop")
+		local spawned = h.world.calls[callIndex(h, "spawnAvatar", visit.visitId) :: number]
+		local door = h.world:toLot(PLOT_1, stop.door.x, stop.door.z)
+		expect.truthy(math.abs(spawned.args[4].x - door.x) < 1e-6 and math.abs(spawned.args[4].z - door.z) < 1e-6)
+		expect.equal(callIndex(h, "spawnCar"), nil)
+		expect.equal(countCallsNamed(h, "setPassenger", visit.visitId), 1)
+		runUntil(h, visit.visitId, "WalkingIn", Bus.WalkLegSeconds)
+		expect.equal(h.service:npcClaimsForTest(A)[1], nil)
+	end)
+
+	t.test("a passenger buys without an order and rides home", function()
+		local h = busHarness()
+		busCompany(h, A, PLOT_1, 1)
+		local depart = countCalls(h, "npcDepart")
+		local visitId, visit = passengerTo(h, A, "WalkingToStop", 300)
+		expect.equal(visit.sold, true)
+		expect.equal(visit.carrying, true)
+		expect.equal(visit.orderNumber, nil)
+		expect.equal(#h.service:getCustomerOrders(A).orders, 0)
+		local waiting = runUntil(h, visitId, "WaitingForBus", Bus.WalkLegSeconds)
+		expect.equal(waiting.carrying, true)
+		expect.equal(countCallsNamed(h, "dropTree", visitId), 0)
+		local result = h.npc:busStop(busStopNamed("E"))
+		expect.equal(result.boarded, 1)
+		expect.equal(stateOf(h, visitId), "Boarding")
+		runUntil(h, visitId, "Departing", Bus.BoardSeconds + 1)
+		expect.equal(countCallsNamed(h, "dropTree", visitId), 1)
+		run(h, Npc.DepartSeconds + 1)
+		expect.equal(visitOf(h, visitId), nil)
+		expect.equal(depart.count, 1)
+		expect.equal(countCallsNamed(h, "dismissCar"), 0)
+		expect.equal(h.npc:busStats().boarded, 1)
+	end)
+
+	t.test("no bus: pending comes by car, a waiter leaves", function()
+		local h = busHarness()
+		busCompany(h, A, PLOT_1, 2)
+		local arrive = countCalls(h, "npcArrive")
+		h.npc:busForceForTest(A)
+		h.ticks += (Bus.PendingSeconds + 1) * 5
+		h.npc:arrivalPass(false)
+		expect.equal(arrive.count, 1)
+		expect.equal(h.npc:busStats().returned, 1)
+		expect.equal(h.npc:busStats().pending, 0)
+
+		local w = busHarness()
+		busCompany(w, A, PLOT_1, 1)
+		local visitId = passengerTo(w, A, "WaitingForBus", 300)
+		run(w, Bus.WaitSeconds)
+		expect.equal(stateOf(w, visitId), "Departing")
+		expect.equal(w.npc:busStats().stranded, 1)
+	end)
+
+	t.test("the bus off changes nothing", function()
+		local h = harness()
+		addCompany(h, A, PLOT_1, 3)
+		local arrive = countCalls(h, "npcArrive")
+		for _ = 1, Bus.ShareEvery do
+			h.npc:arrivalPass(false)
+		end
+		expect.equal(arrive.count, Bus.ShareEvery)
+		local result = h.npc:busStop(busStopNamed("E"))
+		expect.equal(result.boarded, 0)
+		expect.equal(result.alighted, 0)
+		expect.equal(h.npc:busStats().active, false)
 	end)
 end

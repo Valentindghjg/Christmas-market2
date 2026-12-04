@@ -99,7 +99,7 @@ function CompanyCocoa.install(CompanyStateService)
 			if facing ~= 1 and facing ~= -1 then
 				return false, "BadFacing"
 			end
-			if self:_npcClaimOf(session, visitId) == nil then
+			if not self:_npcHasClaim(session, visitId) then
 				return false, "NoClaim"
 			end
 			local visits = visitsOf(session)
@@ -107,7 +107,7 @@ function CompanyCocoa.install(CompanyStateService)
 				return false, "AlreadyRolled"
 			end
 			for key in pairs(visits) do
-				if self:_npcClaimOf(session, key) == nil then
+				if not self:_npcHasClaim(session, key) then
 					visits[key] = nil
 				end
 			end
@@ -142,7 +142,7 @@ function CompanyCocoa.install(CompanyStateService)
 		end
 		local cupPrice = config().CupPrice
 		local entered, ok, result = self:_withSession(companyId, session, function(state)
-			if self:_npcClaimOf(session, visitId) == nil then
+			if not self:_npcHasClaim(session, visitId) then
 				return false, "NoClaim"
 			end
 			local visits = visitsOf(session)

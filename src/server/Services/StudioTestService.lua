@@ -18,7 +18,9 @@ local NpcPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("N
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
+local Stocking = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Stocking")) -- CM2-BUS
 local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Storm"))
+local TrafficPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TrafficPath")) -- CM2-BUS
 local PersistenceService = require(script.Parent:WaitForChild("PersistenceService"))
 
 local StudioTestService = {}
@@ -1288,6 +1290,72 @@ function StudioTestService.install(context)
 			meanSendKbps = if windows > 0 then kbpsSum / windows else 0,
 			left = left,
 		})
+	end
+
+	-- CM2-BUS: the bus is off (traffic off or Traffic.Bus.Enabled false).
+	local function busOff(): boolean
+		return GameConfig.Traffic.Enabled ~= true or GameConfig.Traffic.Bus.Enabled ~= true
+	end
+
+	-- CM2-BUS: whether the bus runs, the live bus (its state and the stop it dwells at), the finished
+	-- runs, the customers' bus counters and the traffic fallbacks.
+	function commands.busSnapshot()
+		if busOff() then
+			return success({ disabled = true })
+		end
+		local traffic = trafficModules()
+		local bus = nil
+		for _, entry in traffic.snapshot() do
+			if entry.kind == "Bus" then
+				local stop = nil
+				local world = workspace:FindFirstChild("ChristmasMarketWorld")
+				local folder = world and world:FindFirstChild("Traffic")
+				if folder ~= nil then
+					for _, child in folder:GetChildren() do
+						if child:GetAttribute("TrafficId") == entry.id then
+							stop = child:GetAttribute("BusStop")
+						end
+					end
+				end
+				bus = { id = entry.id, state = entry.state, stop = stop, x = entry.x, z = entry.z }
+			end
+		end
+		local stats = traffic.stats()
+		return success({
+			active = npc:busStats().active,
+			bus = bus,
+			runs = stats.busRuns,
+			npc = npc:busStats(),
+			fallbacks = stats.fallbacks,
+		})
+	end
+
+	-- CM2-BUS: the player's company gets one arrival waiting for the bus; returns the stop serving it.
+	function commands.busForce(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		if busOff() then
+			return success({ disabled = true })
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		npc:busForceForTest(companyId)
+		local _, world = trafficModules()
+		local plotId = context.plots:getPlot(companyId)
+		local center = if plotId ~= nil then world.plotCenter(plotId) else nil
+		local stopId = nil
+		if center ~= nil then
+			local facing = Stocking.facing(center.Z)
+			for _, stop in TrafficPath.busStops() do
+				if stop.facing == facing then
+					stopId = stop.id
+				end
+			end
+		end
+		return success({ companyId = companyId, stop = stopId })
 	end
 
 	function commands.npcRouteProbe(arg)

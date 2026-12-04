@@ -1074,6 +1074,26 @@ GameConfig.Traffic = {
 	SampleStep = 1,
 	-- CM2-TRAFFIC Amendment 3 (PROVISIONAL): one load arrival per this many seconds (busy test, trafficLoad).
 	LoadSpawnSeconds = 3.3,
+	-- CM2-BUS: OWNER DECIDED 2026-12-03 bus with passengers, values PROVISIONAL. Runs only while
+	-- Traffic.Enabled, Bus.Enabled and the traffic mode is "road".
+	Bus = {
+		Enabled = true,
+		Length = 14,
+		HalfWidth = 2.3,
+		StopXE = 176, -- eastbound stop, serves plots 4-6
+		StopXW = -176, -- westbound stop, serves plots 1-3
+		DwellSeconds = 8,
+		RespawnSeconds = 5,
+		DoorSide = 2.8,
+		DoorForward = 2.4,
+		ShareEvery = 3, -- 1 in 3 due arrivals of an eligible lot rides the bus
+		MaxPendingPerPlot = 2,
+		PendingSeconds = 120,
+		MaxPassengersPerStop = 3,
+		WalkLegSeconds = 45,
+		WaitSeconds = 150,
+		BoardSeconds = 5,
+	},
 }
 
 -- Lot appeal (CM2-35a, docs/plans/CM2-35a.md; shared/Appeal.lua): builds only while the save is loaded.

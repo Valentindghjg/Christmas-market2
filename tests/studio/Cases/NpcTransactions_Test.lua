@@ -340,4 +340,31 @@ return function(t)
 		expect.equal(state.customerVisits, visits + 1)
 		expect.equal(state.abandonedCustomers, abandoned + 1)
 	end)
+
+	-- CM2-BUS: a bus passenger is on the lot without a parking claim.
+	t.test("a walker claims no parking", function()
+		local CustomerOrderService = require(
+			game:GetService("ServerScriptService")
+				:WaitForChild("Server")
+				:WaitForChild("Services")
+				:WaitForChild("CustomerOrderService")
+		)
+		local service, state = setup(1)
+		state.tutorial.step = "Stock"
+		local early, code = service:npcWalkerArrive(COMPANY, "visit:w")
+		expect.falsy(early)
+		expect.equal(code, "TutorialActive")
+		state.tutorial.step = "Done"
+		local free = CustomerOrderService.freeParking(state, service:npcClaimsForTest(COMPANY))
+		local ok, info = service:npcWalkerArrive(COMPANY, "visit:w")
+		expect.truthy(ok)
+		expect.equal(info.space, nil)
+		expect.equal(CustomerOrderService.freeParking(state, service:npcClaimsForTest(COMPANY)), free)
+		expect.equal(claimCount(service), 0)
+		expect.truthy(service:npcDecide(COMPANY, "visit:w", 8, 0))
+		service:npcDepart(COMPANY, "visit:w")
+		local again, againCode = service:npcDecide(COMPANY, "visit:w", 8, 0)
+		expect.falsy(again)
+		expect.equal(againCode, "NoClaim")
+	end)
 end

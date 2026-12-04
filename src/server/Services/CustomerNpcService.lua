@@ -14,6 +14,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
 
 local Npc = GameConfig.Customers.Npc
+local Bus = GameConfig.Traffic.Bus -- CM2-BUS
 
 -- Float slack for timers driven by fractional tick clocks.
 local EPSILON = 1e-6
@@ -52,6 +53,12 @@ CustomerNpcService.Fsm = {
 	-- CM2-35c R4: a sightseer walks to one or two decor items, looks LookSeconds each, then leaves.
 	WalkingToDecor = { timeout = Npc.LegTimeoutSeconds, onTimeout = "ViewingDecor" },
 	ViewingDecor = { timeout = GameConfig.DecorAppeal.LookSeconds, onTimeout = "WalkingOut" },
+	-- CM2-BUS: a bus passenger walks from the stop to the lot gate, back to the stop, waits for the
+	-- bus (timeout: stranded, it leaves) and boards it.
+	WalkingFromStop = { timeout = Bus.WalkLegSeconds, onTimeout = "WalkingIn" },
+	WalkingToStop = { timeout = Bus.WalkLegSeconds, onTimeout = "WaitingForBus" },
+	WaitingForBus = { timeout = Bus.WaitSeconds, onTimeout = "Departing" },
+	Boarding = { timeout = Bus.BoardSeconds, onTimeout = "Departing" },
 }
 local Fsm = CustomerNpcService.Fsm
 
@@ -64,7 +71,22 @@ local LEG_STATES = {
 	WalkingOut = true,
 	WalkingToCocoa = true, -- CM2-COCOA1
 	WalkingToDecor = true, -- CM2-35c
+	-- CM2-BUS
+	WalkingFromStop = true,
+	WalkingToStop = true,
+	Boarding = true,
 }
+
+-- CM2-BUS: the passenger states the MaxVisitSeconds check skips.
+local PASSENGER_STATES = {
+	WalkingFromStop = true,
+	WalkingToStop = true,
+	WaitingForBus = true,
+	Boarding = true,
+}
+-- CM2-BUS: lot-frame points of the gate a passenger walks through (inside, and on the sidewalk side).
+local GATE_OUT = { x = 0, z = 34 }
+local GATE_WALK = { x = 0, z = 57 }
 
 -- giveUpForTest works from WalkingIn up to CheckingOut.
 local GIVE_UP_STATES = {
@@ -133,6 +155,11 @@ function CustomerNpcService.new(deps, options)
 	self._snapLog = {}
 	self._decisionLog = {}
 	self._arrivalOverrides = {}
+	-- CM2-BUS: the bus runs; due arrivals waiting for it per company; the due-arrival counter.
+	self._bus = false
+	self._busPending = {} :: { [string]: { count: number, since: number } }
+	self._busTurn = 0
+	self._busStats = { alighted = 0, boarded = 0, stranded = 0, returned = 0 }
 	return self
 end
 
@@ -228,6 +255,20 @@ function CustomerNpcService:_stay(visit, now: number)
 	visit.legStartedAt = now
 	visit.issuedAt = now
 	visit.lastPos = nil
+end
+
+-- CM2-BUS: follows the given waypoints as they are (no router) and issues the first MoveTo.
+function CustomerNpcService:_startWaypoints(visit, points: { Point }, now: number)
+	visit.waypoints = points
+	visit.waypointIndex = 1
+	visit.legStartedAt = now
+	visit.lastPos = nil
+	visit.goal = points[#points] or visit.goal
+	local first = points[1]
+	if first ~= nil then
+		self:_call("moveTo", visit.id, first)
+	end
+	visit.issuedAt = now
 end
 
 -- Advances the waypoint and re-issues MoveTo after ReissueSeconds; returns true once the
@@ -459,7 +500,11 @@ function CustomerNpcService:_settle(visit): (boolean, any)
 	end, queueSeconds)
 	if ok then
 		visit.sold = true
-		if visit.orderNumber ~= nil then
+		if visit.passenger ~= nil then
+			-- CM2-BUS: the passenger carries its tree back to the stop.
+			self:_leaveQueue(visit)
+			self:_enter(visit, "WalkingToStop")
+		elseif visit.orderNumber ~= nil then
 			self:_enter(visit, "WalkingToCar")
 		else
 			self:_enter(visit, "WalkingOut")
@@ -524,6 +569,10 @@ function ENTRY.Arriving(self, visit, _now: number)
 end
 
 function ENTRY.WalkingIn(self, visit, now: number)
+	if visit.passenger ~= nil then -- CM2-BUS: the avatar walked in from the bus stop
+		self:_startRoute(visit, NpcPath.aisle(visit.space), now)
+		return
+	end
 	local door = NpcPath.door(visit.space)
 	visit.goal = door
 	if not self:_call("spawnAvatar", visit.plotId, visit.id, visit.seq, door) then
@@ -531,6 +580,34 @@ function ENTRY.WalkingIn(self, visit, now: number)
 		return
 	end
 	self:_startRoute(visit, NpcPath.aisle(visit.space), now)
+end
+
+-- CM2-BUS: the passenger gets off at the bus door and walks via the sidewalk through the gate.
+function ENTRY.WalkingFromStop(self, visit, now: number)
+	visit.goal = visit.stopDoor
+	if not self:_call("spawnAvatar", visit.plotId, visit.id, visit.seq, visit.stopDoor) then
+		self:_enter(visit, "Departing")
+		return
+	end
+	self:_call("setPassenger", visit.id)
+	self:_startWaypoints(visit, { visit.stopWalk, GATE_WALK, GATE_OUT }, now)
+end
+
+-- CM2-BUS: back through the gate to the sidewalk point of the stop.
+function ENTRY.WalkingToStop(self, visit, now: number)
+	local from = self:_position(visit) or visit.goal
+	local points = table.clone(NpcPath.route(from, GATE_OUT, visit.level))
+	table.insert(points, GATE_WALK)
+	table.insert(points, visit.stopWalk)
+	self:_startWaypoints(visit, points, now)
+end
+
+function ENTRY.WaitingForBus(self, visit, now: number)
+	self:_stay(visit, now)
+end
+
+function ENTRY.Boarding(self, visit, now: number)
+	self:_startWaypoints(visit, { visit.stopDoor }, now)
 end
 
 -- CM2-BROWSE: one decision when browsing starts (same call, same roll), then a route of 2-4
@@ -732,11 +809,19 @@ end
 
 function ENTRY.WalkingOut(self, visit, now: number)
 	self:_releaseIfHeld(visit)
-	self:_startRoute(visit, NpcPath.door(visit.space), now)
+	-- CM2-BUS: a passenger walks to the gate (its leg exit is WalkingToStop).
+	self:_startRoute(visit, if visit.passenger ~= nil then GATE_OUT else NpcPath.door(visit.space), now)
 end
 
 function ENTRY.Departing(self, visit, _now: number)
 	self:_leaveQueue(visit)
+	if visit.passenger ~= nil then
+		-- CM2-BUS: the passenger rides away with its tree; there is no car to dismiss.
+		visit.carrying = false
+		self:_call("dropTree", visit.id)
+		self:_call("despawn", visit.id)
+		return
+	end
 	self:_call("despawn", visit.id)
 	if not visit.loadTest and visit.orderNumber == nil then
 		self:_call("dismissCar", visit.plotId, visit.id)
@@ -830,6 +915,9 @@ end
 
 local function stepLeg(self, visit, now: number)
 	local exit = Fsm[visit.state].onTimeout
+	if visit.state == "WalkingOut" and visit.passenger ~= nil then
+		exit = "WalkingToStop" -- CM2-BUS
+	end
 	if self:_advance(visit, now) then
 		self:_enter(visit, exit)
 	elseif timedOut(visit, now) then
@@ -951,6 +1039,14 @@ function STEP.WaitingAtCar(self, visit, now: number)
 	end
 end
 
+-- CM2-BUS: no bus came in time: the passenger is stranded and leaves.
+function STEP.WaitingForBus(self, visit, now: number)
+	if timedOut(visit, now) then
+		self._busStats.stranded += 1
+		self:_enter(visit, Fsm.WaitingForBus.onTimeout)
+	end
+end
+
 function STEP.Departing(self, visit, now: number)
 	if timedOut(visit, now) then
 		self:_enter(visit, Fsm.Departing.onTimeout)
@@ -990,7 +1086,10 @@ function CustomerNpcService:_step(visit, now: number)
 		if visit.state ~= "Arriving" and visit.state ~= "Departing" then
 			if
 				self:_position(visit) == nil
-				or now - visit.startedAt - visit.waitedSeconds - visit.cocoaSeconds > self._maxVisitSeconds
+				or (
+					not PASSENGER_STATES[visit.state]
+					and now - visit.startedAt - visit.waitedSeconds - visit.cocoaSeconds > self._maxVisitSeconds
+				)
 			then
 				self:_releaseIfHeld(visit)
 				self:_enter(visit, "Departing")
@@ -1072,6 +1171,10 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		decorIndex = 1,
 		decorLooks = 0,
 		decorTip = 0,
+		-- CM2-BUS: the bus stop of a passenger (nil: came by car) and its lot-frame points.
+		passenger = nil :: string?,
+		stopDoor = nil :: Point?,
+		stopWalk = nil :: Point?,
 	}
 end
 
@@ -1081,15 +1184,26 @@ end
 
 -- One car arrives: the company claims a parking space (or refuses). Returns ok, visitId | code.
 -- CM2-35c R4: a sightseer arrives through npcSightseerArrive (NoSightseers on old fakes).
+-- CM2-BUS: a bus passenger (`stop`) arrives through npcWalkerArrive, claims no space (space 1 for
+-- the lot routes) and walks in from the stop.
 function CustomerNpcService:_arrive(
 	companyId: string,
 	plotId: string,
 	forcedNumber: number?,
 	roll: number?,
-	sightseer: boolean?
+	sightseer: boolean?,
+	stop: any?
 )
 	if sightseer and type(self._companies.npcSightseerArrive) ~= "function" then
 		return false, "NoSightseers"
+	end
+	local stopDoor, stopWalk = nil, nil
+	if stop ~= nil then
+		stopDoor = validPoint(self:_call("toLot", plotId, stop.door.x, stop.door.z))
+		stopWalk = validPoint(self:_call("toLot", plotId, stop.sidewalk.x, stop.sidewalk.z))
+		if stopDoor == nil or stopWalk == nil or type(self._companies.npcWalkerArrive) ~= "function" then
+			return false, "NoBusStop"
+		end
 	end
 	self._seq += 1
 	local seq = self._seq
@@ -1097,13 +1211,15 @@ function CustomerNpcService:_arrive(
 	local ok, info
 	if sightseer then
 		ok, info = self._companies:npcSightseerArrive(companyId, visitId)
+	elseif stop ~= nil then
+		ok, info = self._companies:npcWalkerArrive(companyId, visitId, forcedNumber)
 	else
 		ok, info = self._companies:npcArrive(companyId, visitId, forcedNumber)
 	end
 	if not ok then
 		return false, info
 	end
-	local visit = newVisit(visitId, seq, plotId, info.space, self._now())
+	local visit = newVisit(visitId, seq, plotId, if stop ~= nil then 1 else info.space, self._now())
 	visit.companyId = companyId
 	visit.token = info.token
 	visit.customerNumber = info.customerNumber
@@ -1113,7 +1229,14 @@ function CustomerNpcService:_arrive(
 	visit.roll = roll
 	visit.sightseer = sightseer == true
 	self._visits[visitId] = visit
-	self:_enter(visit, "Arriving")
+	if stop ~= nil then
+		visit.passenger = stop.id
+		visit.stopDoor = stopDoor
+		visit.stopWalk = stopWalk
+		self:_enter(visit, "WalkingFromStop")
+	else
+		self:_enter(visit, "Arriving")
+	end
 	return true, visitId
 end
 
@@ -1187,7 +1310,19 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 			self._held[companyId] = nil
 		end
 	end
+	for companyId in pairs(self._busPending) do -- CM2-BUS
+		if not liveIds[companyId] then
+			self._busPending[companyId] = nil
+		end
+	end
 	for _, companyId in ipairs(companyIds) do
+		-- CM2-BUS: arrivals waiting too long for the bus come by car (the credit is due again).
+		local pending = self._busPending[companyId]
+		if pending ~= nil and self._now() - pending.since >= Bus.PendingSeconds - EPSILON then
+			self._arrivalCredit[companyId] = 1
+			self._busStats.returned += pending.count
+			self._busPending[companyId] = nil
+		end
 		local plotId = self._plotOf(companyId)
 		if plotId == nil then
 			self._held[companyId] = nil
@@ -1207,13 +1342,30 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 					-- A test override forces the next arrival's profile (roll 0); it is cleared
 					-- only once an arrival succeeded.
 					local override = self._arrivalOverrides[companyId]
+					local byBus = false
+					if override == nil then
+						self._busTurn += 1
+						byBus = self:_rideBus(companyId, plotId)
+					end
 					local ok, code
-					if override ~= nil then
+					if byBus then
+						ok = false
+					elseif override ~= nil then
 						ok, code = self:_arrive(companyId, plotId, override, 0)
 					else
 						ok, code = self:_arrive(companyId, plotId, nil, nil)
 					end
-					if ok then
+					if byBus then
+						-- CM2-BUS: this arrival waits for the bus; no car.
+						local entry = self._busPending[companyId]
+						if entry == nil then
+							entry = { count = 0, since = self._now() }
+							self._busPending[companyId] = entry
+						end
+						entry.count += 1
+						credit -= 1
+						self._held[companyId] = nil
+					elseif ok then
 						if override ~= nil then
 							self._arrivalOverrides[companyId] = nil
 						end
@@ -1264,6 +1416,104 @@ function CustomerNpcService:arrivalPass(paused: boolean?): number
 		end
 	end
 	return spawned
+end
+
+-- CM2-BUS: whether this due arrival rides the bus: the bus runs, it is the ShareEvery-th due
+-- arrival, the plot has pending room, the company is eligible and the plot faces a stop.
+function CustomerNpcService:_rideBus(companyId: string, plotId: string): boolean
+	if not self._bus or self._busTurn % Bus.ShareEvery ~= 0 then
+		return false
+	end
+	local pending = self._busPending[companyId]
+	if pending ~= nil and pending.count >= Bus.MaxPendingPerPlot then
+		return false
+	end
+	local eligible = self._companies.npcWalkerEligible
+	if type(eligible) ~= "function" or eligible(self._companies, companyId) ~= true then
+		return false
+	end
+	local facing = self:_call("plotFacing", plotId)
+	return facing == 1 or facing == -1
+end
+
+-- CM2-BUS: the bus runs (true) or stopped (false: pending arrivals come by car again, passengers
+-- waiting for or boarding the bus leave).
+function CustomerNpcService:setBus(active: boolean)
+	self._bus = active == true
+	if self._bus then
+		return
+	end
+	for companyId, pending in pairs(self._busPending) do
+		self._arrivalCredit[companyId] = 1
+		self._busStats.returned += pending.count
+	end
+	self._busPending = {}
+	for _, visit in ipairs(self:_ordered()) do
+		if self._visits[visit.id] == visit and (visit.state == "WaitingForBus" or visit.state == "Boarding") then
+			self:_enter(visit, "Departing")
+		end
+	end
+end
+
+-- CM2-BUS: the bus dwells at `stop`: its waiting passengers board, then pending arrivals of the
+-- plots it serves get off (live companies sorted, at most MaxPassengersPerStop).
+function CustomerNpcService:busStop(stop): { boarded: number, alighted: number }
+	local result = { boarded = 0, alighted = 0 }
+	if self._stopped or type(stop) ~= "table" then
+		return result
+	end
+	for _, visit in ipairs(self:_ordered()) do
+		if self._visits[visit.id] == visit and visit.passenger == stop.id and visit.state == "WaitingForBus" then
+			self:_enter(visit, "Boarding")
+			result.boarded += 1
+		end
+	end
+	local companyIds = table.clone(self._companies:liveCompanyIds())
+	table.sort(companyIds)
+	for _, companyId in ipairs(companyIds) do
+		local plotId = self._plotOf(companyId)
+		local waiting = self._busPending[companyId]
+		if
+			plotId ~= nil
+			and waiting ~= nil
+			and waiting.count >= 1
+			and self:_call("plotFacing", plotId) == stop.facing
+		then
+			while result.alighted < Bus.MaxPassengersPerStop do
+				local pending = self._busPending[companyId]
+				if pending == nil or pending.count < 1 or not self:_hasRoom(plotId) then
+					break
+				end
+				if
+					validPoint(self:_call("toLot", plotId, stop.door.x, stop.door.z)) == nil
+					or validPoint(self:_call("toLot", plotId, stop.sidewalk.x, stop.sidewalk.z)) == nil
+				then
+					break
+				end
+				local override = self._arrivalOverrides[companyId]
+				local ok
+				if override ~= nil then
+					ok = self:_arrive(companyId, plotId, override, 0, false, stop)
+				else
+					ok = self:_arrive(companyId, plotId, nil, nil, false, stop)
+				end
+				if not ok then
+					break
+				end
+				if override ~= nil then
+					self._arrivalOverrides[companyId] = nil
+				end
+				pending.count -= 1
+				if pending.count < 1 then
+					self._busPending[companyId] = nil
+				end
+				result.alighted += 1
+			end
+		end
+	end
+	self._busStats.alighted += result.alighted
+	self._busStats.boarded += result.boarded
+	return result
 end
 
 function CustomerNpcService:tick()
@@ -1408,6 +1658,8 @@ function CustomerNpcService:snapshot()
 			loadTest = visit.loadTest,
 			customerNumber = visit.customerNumber,
 			decision = visit.decision,
+			passenger = visit.passenger, -- CM2-BUS
+			sold = visit.sold,
 			waited = visit.waited, -- CM2-ONB3
 			cocoaPaid = visit.cocoaPaid, -- CM2-COCOA1
 			-- CM2-35c
@@ -1454,7 +1706,34 @@ function CustomerNpcService:heldSince(companyId: string): number?
 	return self._held[companyId]
 end
 
+-- CM2-BUS: the bus counters: active, pending (all companies), alighted, boarded, stranded, returned.
+function CustomerNpcService:busStats()
+	local pending = 0
+	for _, entry in pairs(self._busPending) do
+		pending += entry.count
+	end
+	local stats = self._busStats
+	return {
+		active = self._bus,
+		pending = pending,
+		alighted = stats.alighted,
+		boarded = stats.boarded,
+		stranded = stats.stranded,
+		returned = stats.returned,
+	}
+end
+
 -- Studio test instruments only (StudioTestService); never called by gameplay code.
+
+-- CM2-BUS: the company has one arrival waiting for the bus.
+function CustomerNpcService:busForceForTest(companyId: string)
+	local entry = self._busPending[companyId]
+	if entry == nil then
+		self._busPending[companyId] = { count = 1, since = self._now() }
+	elseif entry.count < 1 then
+		entry.count = 1
+	end
+end
 
 -- One forced customer (roll 0) with the given profile number.
 function CustomerNpcService:spawnForTest(companyId: string, profile: number): (boolean, string)

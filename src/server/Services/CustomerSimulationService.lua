@@ -119,8 +119,14 @@ function CustomerSimulationService.completeVisit(
 		sale.bonus = bonus
 		BusinessState.record(state, "SaleBonus", bonus)
 	end
-	local _, order = CustomerOrderService.createFromSale(state, sale, timestamp, parkingSpace, claims, queueSeconds)
-	sale.order = order
+	if visit.carless == true then
+		-- CM2-BUS: a bus passenger takes the tree on foot: no order, the review at once.
+		sale.order = nil
+		sale.review = CustomerOrderService.completeCarless(state, sale, timestamp, queueSeconds, visit.perks)
+	else
+		local _, order = CustomerOrderService.createFromSale(state, sale, timestamp, parkingSpace, claims, queueSeconds)
+		sale.order = order
+	end
 	Tutorial.advance(state, "Sold")
 	return true, sale
 end

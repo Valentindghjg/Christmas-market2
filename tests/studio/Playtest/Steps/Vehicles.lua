@@ -1,5 +1,5 @@
 --!strict
--- Playtest steps 73 and 101 (full mode). Step 73: vehicle art in the world (CM2-14W, docs/archive/plans/CM2-14W.md).
+-- Playtest steps 73, 101 and 103 (CM2-BUS) (full mode). Step 73: vehicle art in the world (CM2-14W, docs/archive/plans/CM2-14W.md).
 -- Installed by RunPlaytest.execute after Steps/LotArt. On every free plot (neither the player's
 -- nor the shadow's), all at once: (a) the supplier truck pulls in with 9 `TreeBundle`s on its bed
 -- (`syncReceiving` with 12 arriving), (b) it leaves empty, (c) four numbered customer cars park
@@ -638,6 +638,270 @@ return function(ctx: any)
 				load.meanHz,
 				load.minHz,
 				load.meanSendKbps
+			)
+		end)
+	)
+
+	-- CM2-BUS step 103 BUS_ROUTE (road mode, customers paused as in 78; traffic on for the step, off
+	-- again at its end, also on failure): (a) the tutorial is done (Skip) and >= 2 trees are displayed;
+	-- (b) a Bus_ under Traffic within 40 s; (c) with customer 8 forced and one bus arrival pending, the
+	-- bus dwells at R's stop (pivot within 0.5 of its centre) and a Customer_ with NpcPassenger gets off
+	-- within 4 of the door, no VisitCar_; (d) it reaches the counter within 200 s and is served: no new
+	-- customer order, sold; (e) it waits at the stop with its tree within 60 s and is gone within 150 s,
+	-- boarded >= 1, stranded 0; (f) two finished bus runs, no new traffic fallback, the bus and a car on
+	-- the same lane (abs dz < 3) >= 11.4 apart in x; (g) step 101's budget gate with the bus running.
+	local BUS_GAP = 11.4
+	local BUS_POSE_TOLERANCE = 0.5
+	local DOOR_RADIUS = 4
+
+	local function trafficFolder(): Instance?
+		local world = workspace:FindFirstChild("ChristmasMarketWorld")
+		return world and world:FindFirstChild("Traffic")
+	end
+
+	local function busModel(): Model?
+		local folder = trafficFolder()
+		if folder == nil then
+			return nil
+		end
+		for _, child in folder:GetChildren() do
+			if
+				child:IsA("Model")
+				and string.sub(child.Name, 1, 4) == "Bus_"
+				and child:GetAttribute("TrafficKind") == "Bus"
+			then
+				return child
+			end
+		end
+		return nil
+	end
+
+	local function passengerAvatar(visitId: string): Model?
+		local plot = plotFolder(R.plotId)
+		local folder = plot and plot:FindFirstChild("Customers")
+		if folder == nil then
+			return nil
+		end
+		for _, child in folder:GetChildren() do
+			if child:IsA("Model") and child:GetAttribute("NpcVisitId") == visitId then
+				return child
+			end
+		end
+		return nil
+	end
+
+	addStep(
+		"103",
+		"BUS_ROUTE",
+		{ "03" },
+		ctx.withNpcCleanup(function()
+			local call = ctx.call
+			local snap = ctx.snap
+			local npcSnapshot = ctx.npcSnapshot
+			local findNpc = ctx.findNpc
+			local TrafficPath = require(Shared:WaitForChild("TrafficPath")) :: any
+
+			-- The preflight turned traffic off; this step turns it on and leaves it off.
+			local shipped = call("trafficEnable", { enabled = false }).shipped == true
+			if not shipped or GameConfig.Traffic.Bus.Enabled ~= true then
+				return "disabled"
+			end
+
+			local minGap = math.huge
+			local lastSample = 0
+			local function sampleBus()
+				if os.clock() - lastSample < 0.25 then
+					return
+				end
+				lastSample = os.clock()
+				local cars = call("trafficSnapshot", nil).cars or {}
+				for _, a in cars do
+					if a.kind == "Bus" then
+						for _, b in cars do
+							if b.id ~= a.id and math.abs(a.z - b.z) < 3 then
+								local gap = math.abs(a.x - b.x)
+								minGap = math.min(minGap, gap)
+								check(gap >= BUS_GAP, string.format("bus and %s only %.2f apart in x", b.id, gap))
+							end
+						end
+					end
+				end
+			end
+			-- Polls `condition` every frame (bus samples every 0.25 s) for at most `seconds`.
+			local function waitFor(condition: () -> boolean, seconds: number): boolean
+				local deadline = os.clock() + seconds
+				while os.clock() < deadline do
+					sampleBus()
+					if condition() then
+						return true
+					end
+					task.wait()
+				end
+				return false
+			end
+
+			local alight, sale, board, art = 0, 0, 0, "?"
+			local load = nil :: any
+			local ok, err = pcall(function()
+				-- (a) Passengers come only after the tutorial; two trees on display.
+				local tutorial = snap(R.userId).tutorial
+				if type(tutorial) ~= "table" or tutorial.step ~= "Done" then
+					ctx.actOk(R.userId, "Tutorial.Skip", {})
+				end
+				ctx.ensureDouglas(2)
+				check(
+					poll(function()
+						return ctx.displayedCount(R.plotId) == snap(R.userId).placementCount
+					end, 4),
+					"DisplayedTrees differs from placementCount before the bus"
+				)
+				call("npcReset", nil)
+				check(call("trafficEnable", { enabled = true }).enabled == true, "trafficEnable true refused")
+				call("trafficMode", { mode = "road" })
+				local fallbacksBefore = call("trafficSnapshot", nil).stats.fallbacks
+				local npcBefore = call("busSnapshot", nil).npc
+
+				-- (b) The bus drives the loop.
+				check(
+					waitFor(function()
+						return busModel() ~= nil
+					end, 40),
+					"no Bus_ under Traffic within 40 s"
+				)
+				art = tostring((busModel() :: Model):GetAttribute("VehicleArtMode"))
+
+				-- (c) One forced arrival rides the bus to R's stop.
+				call("npcNextArrival", { userId = R.userId, profile = 8 })
+				local forced = call("busForce", { userId = R.userId })
+				local stopId = forced.stop
+				local stop = nil
+				for _, entry in TrafficPath.busStops() do
+					if entry.id == stopId then
+						stop = entry
+					end
+				end
+				check(stop ~= nil, "busForce named no stop: " .. tostring(stopId))
+				local forcedAt = os.clock()
+				local dwelling = waitFor(function()
+					local model = busModel()
+					return model ~= nil and model:GetAttribute("BusStop") == stopId
+				end, 150)
+				check(dwelling, "the bus did not dwell at stop " .. tostring(stopId) .. " within 150 s")
+				local pivot = (busModel() :: Model):GetPivot().Position
+				local off = math.sqrt((pivot.X - stop.x) ^ 2 + (pivot.Z - stop.z) ^ 2)
+				check(off <= BUS_POSE_TOLERANCE, string.format("the dwelling bus is %.2f off the stop centre", off))
+				local visitId: string? = nil
+				local nearDoor = waitFor(function()
+					for _, visit in npcSnapshot().visits do
+						if visit.plotId == R.plotId and visit.passenger == stopId then
+							visitId = visit.visitId
+						end
+					end
+					local avatar = if visitId ~= nil then passengerAvatar(visitId :: string) else nil
+					if avatar == nil or avatar:GetAttribute("NpcPassenger") ~= true then
+						return false
+					end
+					local p = avatar:GetPivot().Position
+					return math.sqrt((p.X - stop.door.x) ^ 2 + (p.Z - stop.door.z) ^ 2) <= DOOR_RADIUS
+				end, GameConfig.Traffic.Bus.DwellSeconds)
+				check(nearDoor, "no Customer_ with NpcPassenger within 4 of the bus door during the dwell")
+				alight = os.clock() - forcedAt
+				local passenger = visitId :: string
+				local visitCar = (plotFolder(R.plotId) :: Instance):FindFirstChild("CustomerOrders")
+				if visitCar ~= nil then
+					for _, child in visitCar:GetChildren() do
+						check(string.sub(child.Name, 1, 9) ~= "VisitCar_", "a passenger came with " .. child.Name)
+					end
+				end
+
+				-- (d) It buys at the counter without an order.
+				local ordersBefore = #snap(R.userId).customerOrders
+				local saleStart = os.clock()
+				check(
+					waitFor(function()
+						local visit = findNpc(npcSnapshot(), passenger)
+						return visit ~= nil and (visit.state == "CheckingOut" or visit.sold == true)
+					end, 200),
+					passenger .. " never reached the counter within 200 s"
+				)
+				local current = findNpc(npcSnapshot(), passenger)
+				if current ~= nil and current.state == "CheckingOut" then
+					ctx.serveCounter()
+				end
+				check(
+					waitFor(function()
+						local visit = findNpc(npcSnapshot(), passenger)
+						return visit ~= nil and visit.sold == true
+					end, 10),
+					passenger .. " was not sold"
+				)
+				sale = os.clock() - saleStart
+				check(#snap(R.userId).customerOrders == ordersBefore, "a bus passenger's sale made a customer order")
+
+				-- (e) Back to the stop with the tree, then away on the bus.
+				local boardStart = os.clock()
+				check(
+					waitFor(function()
+						local visit = findNpc(npcSnapshot(), passenger)
+						return visit ~= nil and visit.state == "WaitingForBus" and visit.carrying == true
+					end, 60),
+					passenger .. " did not wait at the stop with its tree within 60 s"
+				)
+				check(
+					waitFor(function()
+						return findNpc(npcSnapshot(), passenger) == nil
+					end, 150),
+					passenger .. " was not gone within 150 s"
+				)
+				board = os.clock() - boardStart
+				local npcAfter = call("busSnapshot", nil).npc
+				check(npcAfter.boarded - npcBefore.boarded >= 1, "no passenger boarded")
+				check(npcAfter.stranded == npcBefore.stranded, "a passenger was stranded")
+
+				-- (f) Two finished runs, no traffic fallback.
+				check(
+					waitFor(function()
+						return (call("busSnapshot", nil).runs or 0) >= 2
+					end, 150),
+					"fewer than 2 bus runs"
+				)
+				check(
+					call("trafficSnapshot", nil).stats.fallbacks == fallbacksBefore,
+					"traffic fallbacks rose while the bus ran"
+				)
+
+				-- (g) Step 101's budget gate with the bus running.
+				call("npcReset", nil)
+				load = call("trafficLoad", { seconds = 60 })
+				check(load.fallbacks == 0, string.format("trafficLoad fallbacks %d", load.fallbacks))
+				check(load.left == 0, string.format("trafficLoad left %d cars", load.left))
+				check(
+					load.meanHz >= LOAD_MIN_MEAN_HZ and load.minHz >= LOAD_MIN_HZ and load.meanSendKbps <= LOAD_MAX_KBPS,
+					string.format(
+						"budget gate: meanHz %.1f (>= %d), minHz %.1f (>= %d), kbps %.1f (<= %d)",
+						load.meanHz,
+						LOAD_MIN_MEAN_HZ,
+						load.minHz,
+						LOAD_MIN_HZ,
+						load.meanSendKbps,
+						LOAD_MAX_KBPS
+					)
+				)
+			end)
+			pcall(call, "trafficMode", { mode = "direct" })
+			pcall(call, "trafficEnable", { enabled = false })
+			if not ok then
+				error(tostring(err), 0)
+			end
+			return string.format(
+				"alight=%.1f sale=%.1f board=%.1f hz=%.1f/%.1f kbps=%.1f art=%s",
+				alight,
+				sale,
+				board,
+				load.meanHz,
+				load.minHz,
+				load.meanSendKbps,
+				art
 			)
 		end)
 	)

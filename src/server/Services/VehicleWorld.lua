@@ -189,6 +189,92 @@ function VehicleWorld.car(parent: Instance, name: string, pose: CFrame, n: numbe
 	return model
 end
 
+-- CM2-BUS: the primitive village bus (nose -Z, pivot at the ground centre), BUS_COLOR body.
+local function primitiveBus(parent: Instance, name: string, pose: CFrame, color: Color3, ctx: Ctx): Model
+	local model = Instance.new("Model")
+	model.Name = name
+	local function busPart(partName: string, size: Vector3, offset: Vector3, partColor: Color3, material: Enum.Material)
+		local value = ctx.part(model, partName, size, offset, partColor, material)
+		value.CanCollide = false
+		value.CanTouch = false
+		value.CastShadow = true
+		return value
+	end
+	local body = busPart("Body", Vector3.new(4.6, 6.8, 14), Vector3.new(0, 3.8, 0), color, Enum.Material.SmoothPlastic)
+	busPart(
+		"Band",
+		Vector3.new(4.7, 0.4, 14.1),
+		Vector3.new(0, 3.6, 0),
+		Color3.fromRGB(232, 220, 196),
+		Enum.Material.SmoothPlastic
+	)
+	busPart(
+		"Windows",
+		Vector3.new(4.7, 2.2, 12),
+		Vector3.new(0, 5.4, 0),
+		Color3.fromRGB(168, 205, 222),
+		Enum.Material.Glass
+	)
+	busPart(
+		"Roof",
+		Vector3.new(4.4, 0.3, 13.6),
+		Vector3.new(0, 7.35, 0),
+		Color3.fromRGB(255, 255, 255),
+		Enum.Material.Snow
+	)
+	for _, side in { -2.3, 2.3 } do
+		for _, along in { -4.4, 4.0 } do
+			local wheel = busPart(
+				"Wheel",
+				Vector3.new(0.7, 2, 2),
+				Vector3.new(side, 1, along),
+				Color3.fromRGB(27, 27, 27),
+				Enum.Material.Rubber
+			)
+			wheel.Shape = Enum.PartType.Cylinder
+		end
+	end
+	model.PrimaryPart = body
+	body.PivotOffset = CFrame.new(0, -3.8, 0)
+	model:PivotTo(pose)
+	VehicleWorld.rig(model)
+	model.Parent = parent
+	return model
+end
+
+-- CM2-BUS: the village bus `name` at `pose` (ground level, nose toward -Z): the BUS_PATH art with its
+-- `Paint` part in BUS_COLOR, else the primitive bus. Parts never collide or touch; rigged like a car.
+function VehicleWorld.bus(parent: Instance, name: string, pose: CFrame, ctx: Ctx): Model
+	local path = VehicleArt.BUS_PATH
+	local rgb = VehicleArt.BUS_COLOR
+	local color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	local template = findArt(path, ctx)
+	if template == nil then
+		local model = primitiveBus(parent, name, pose, color, ctx)
+		mark(model, "Bus", "Primitive", path)
+		return model
+	end
+	local model = ArtLibrary.prepareClone(template)
+	model.Name = name
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+		end
+	end
+	local paint = model:FindFirstChild("Paint", true)
+	if paint ~= nil and paint:IsA("BasePart") then
+		paint.Color = color
+	else
+		ctx.reportMissing(path .. "/Paint", "InvalidArtAsset")
+	end
+	model:PivotTo(pose)
+	VehicleWorld.rig(model)
+	model.Parent = parent
+	mark(model, "Bus", "Art", path)
+	return model
+end
+
 -- Where cargo rests on a vehicle: the CargoAnchor of the art, the primitive car's RoofRack top, else
 -- the pivot plus the fallback offset of the vehicle kind.
 function VehicleWorld.cargoTop(model: Model): CFrame

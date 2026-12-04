@@ -219,6 +219,8 @@ function CompanyStateService:loadCompany(companyId: string, ownerUserId: number,
 		-- { [space] = visitId }. Neither is saved.
 		token = token,
 		npcClaims = {},
+		-- CM2-BUS: runtime only, bus passengers on the lot { [visitId] = true } (no parking claim).
+		npcWalkers = {},
 		busy = false,
 		healthy = true,
 		corrupt = false,
@@ -1285,6 +1287,24 @@ function CompanyStateService:_npcClaimOf(session, visitId: string): number?
 	return claimOf(session, visitId)
 end
 
+-- CM2-BUS: a visit is on the lot by car (a parking claim) or as a bus passenger (a walker).
+local function hasClaim(session, visitId: string): boolean
+	return claimOf(session, visitId) ~= nil or session.npcWalkers[visitId] == true
+end
+
+function CompanyStateService:_npcHasClaim(session, visitId: string): boolean
+	return hasClaim(session, visitId)
+end
+
+-- CM2-BUS: bus passengers come only to an available company whose tutorial is done.
+function CompanyStateService:npcWalkerEligible(companyId: string): boolean
+	if not self:isAvailable(companyId) then
+		return false
+	end
+	local state = self._sessions[companyId].state
+	return type(state.tutorial) == "table" and state.tutorial.step == "Done"
+end
+
 -- Sorted IDs of the sessions that accept mutations.
 function CompanyStateService:liveCompanyIds(): { string }
 	local ids = {}
@@ -1350,6 +1370,49 @@ function CompanyStateService:npcArrive(companyId: string, visitId: string, force
 	return ok, result
 end
 
+-- CM2-BUS: a bus passenger arrives on foot: npcArrive without parking. Refuses TutorialActive before
+-- the tutorial is done and NoStock without an unreserved displayed tree; registers the walker and
+-- returns npcArrive's info with `space = nil`. No revision.
+function CompanyStateService:npcWalkerArrive(companyId: string, visitId: string, forcedNumber: number?)
+	local session = self._sessions[companyId]
+	if not session or type(visitId) ~= "string" then
+		return false, "CompanyUnavailable"
+	end
+	if not self:npcWalkerEligible(companyId) then
+		return false, "TutorialActive"
+	end
+	local entered, ok, result = self:_withSession(companyId, session, function(state)
+		local unreserved = false
+		for placementId in pairs(state.layout.placements) do
+			if state.reservations[placementId] == nil then
+				unreserved = true
+				break
+			end
+		end
+		if not unreserved then
+			return false, "NoStock"
+		end
+		session.npcWalkers[visitId] = true
+		local customerNumber = forcedNumber
+		if customerNumber == nil then
+			self._customerSequence += 1
+			customerNumber = self._customerSequence
+		end
+		return true,
+			{
+				space = nil,
+				customerNumber = customerNumber,
+				lotExpansion = state.progression.lotExpansion,
+				queuePatience = Progression.queuePatienceSeconds(state),
+				token = session.token,
+			}
+	end)
+	if not entered then
+		return false, ok
+	end
+	return ok, result
+end
+
 -- The browsing customer picks a tree: it is reserved for Npc.ReservationSeconds under the
 -- visit ID. On the tutorial's Checkout step the pick is guaranteed (CM2-SALE1). A failed pick
 -- only changes beginVisit's visit and abandonment counters; `NoStock` means every displayed
@@ -1361,7 +1424,7 @@ function CompanyStateService:npcDecide(companyId: string, visitId: string, custo
 	end
 	local tolerance = self:priceTolerance(companyId)
 	local entered, ok, result = self:_withSession(companyId, session, function(state)
-		if claimOf(session, visitId) == nil then
+		if not hasClaim(session, visitId) then
 			return false, "NoClaim"
 		end
 		local available = false
@@ -1499,6 +1562,8 @@ function CompanyStateService:npcSettle(
 	end
 	local entered, ok, result = self:_withSession(companyId, session, function(state)
 		local space = claimOf(session, visitId)
+		-- CM2-BUS: a bus passenger buys without a car: no order, the review at once.
+		local carless = session.npcWalkers[visitId] == true
 		-- The sold spot, copied before the sale removes the placement (CM2-25/26 restock).
 		local placement = state.layout.placements[placementId]
 		local transform = if type(placement) == "table" then placement.transform else nil
@@ -1514,7 +1579,12 @@ function CompanyStateService:npcSettle(
 		end
 		local sold, sale = CustomerSimulationService.completeVisit(
 			state,
-			{ placementId = placementId, customerId = visitId },
+			{
+				placementId = placementId,
+				customerId = visitId,
+				carless = carless,
+				perks = if carless then self:perksOf(companyId) else nil,
+			},
 			self._clock(),
 			space,
 			session.npcClaims,
@@ -1565,6 +1635,7 @@ function CompanyStateService:npcDepart(companyId: string, visitId: string)
 		if space ~= nil then
 			session.npcClaims[space] = nil
 		end
+		session.npcWalkers[visitId] = nil -- CM2-BUS
 		return true
 	end)
 end
@@ -1592,6 +1663,12 @@ function CompanyStateService:npcSweep(companyId: string, live: { [string]: boole
 		for space, claimant in pairs(session.npcClaims) do
 			if live[claimant] ~= true then
 				session.npcClaims[space] = nil
+				count += 1
+			end
+		end
+		for walker in pairs(session.npcWalkers) do -- CM2-BUS
+			if live[walker] ~= true then
+				session.npcWalkers[walker] = nil
 				count += 1
 			end
 		end

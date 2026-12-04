@@ -352,10 +352,28 @@ function CustomerNpcWorld:face(visitId: string, p: Point)
 	root.CFrame = CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z))
 end
 
+-- CM2-BUS: a world x/z as a lot-frame point of the plot (NpcPath.fromWorld of its centre), or nil.
+function CustomerNpcWorld:toLot(plotId: string, x: number, z: number): Point?
+	local _, c = centerPoint(plotId)
+	if c == nil then
+		return nil
+	end
+	return NpcPath.fromWorld(c, x, z)
+end
+
+-- CM2-BUS: marks the avatar as a bus passenger (attribute NpcPassenger).
+function CustomerNpcWorld:setPassenger(visitId: string)
+	local model = self:_avatar(visitId)
+	if model then
+		model:SetAttribute("NpcPassenger", true)
+	end
+end
+
 function CustomerNpcWorld:despawn(visitId: string)
 	local model = self._avatars[visitId]
 	if model then
 		self._avatars[visitId] = nil
+		WorldService.detachNpcTree(model) -- CM2-BUS: a held tree goes with the avatar
 		model:Destroy()
 	end
 	self:_forgetIfEmpty(visitId)

@@ -5,6 +5,9 @@
 -- written. Customer cars live where WorldService builds them; ambient cars and waiting leavers in
 -- the folder `Traffic` under the world root. A sim error turns traffic off for the server: arriving
 -- cars snap onto their pads, the rest go, and every later call answers as if traffic were off.
+-- CM2-BUS: while the bus is active (traffic on, Traffic.Bus.Enabled, mode "road") one bus `Bus_<n>`
+-- drives the loop under `Traffic`; RespawnSeconds after it leaves the map the next one starts. Its
+-- stops and the active flag go to the one onBus listener (CustomerNpcService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -16,6 +19,8 @@ local TrafficSim = require(Shared:WaitForChild("TrafficSim"))
 type Plot = TrafficPath.Plot
 type Pose = TrafficPath.Pose
 type MakeCar = (Instance, string, CFrame, number) -> Model
+type MakeBus = (Instance, string, CFrame) -> Model
+export type BusListener = { stop: (TrafficPath.BusStop) -> (), active: (boolean) -> () }
 type Record = { model: Model, kind: string, plot: Plot?, space: number?, state: string }
 
 local TrafficService = {}
@@ -34,6 +39,14 @@ local nextN = 0
 local records: { [string]: Record } = {}
 local clock = 0
 local lastAmbient = -math.huge
+-- CM2-BUS
+local makeBusFn: MakeBus? = nil
+local busListener: BusListener? = nil
+local busN = 0
+local nextBusAt = 0
+local busRuns = 0
+local busActiveSent: boolean? = nil
+local busStopWarned = false
 
 local function cframeOf(pose: Pose): CFrame
 	local p = Vector3.new(pose.x, pose.y, pose.z)
@@ -108,6 +121,39 @@ local function teardown()
 	end
 end
 
+-- CM2-BUS: the bus runs while traffic is up, Traffic.Bus.Enabled and the mode is "road".
+local function busActive(): boolean
+	return not failed
+		and sim ~= nil
+		and GameConfig.Traffic.Enabled == true
+		and GameConfig.Traffic.Bus.Enabled == true
+		and mode == "road"
+end
+
+-- Tells the listener when the active flag changed; an inactive bus leaves the road at once.
+local function syncBus()
+	local active = busActive()
+	if not active then
+		for id, record in records do
+			if record.kind == "Bus" then
+				if sim ~= nil then
+					sim:remove(id)
+				end
+				record.model:Destroy()
+				records[id] = nil
+			end
+		end
+	end
+	local listener = busListener
+	if listener ~= nil and busActiveSent ~= active then
+		busActiveSent = active
+		local ok, err = pcall(listener.active, active)
+		if not ok then
+			warn("[ChristmasMarket2] BusActiveFailed " .. tostring(err))
+		end
+	end
+end
+
 -- A sim error: warns once and turns traffic off for good.
 local function disable(reason: string)
 	if not failed then
@@ -115,6 +161,7 @@ local function disable(reason: string)
 		warn("[ChristmasMarket2] TrafficDisabled " .. reason)
 	end
 	teardown()
+	syncBus()
 end
 
 -- Runs `fn` against the sim; an error disables traffic and gives `fallback`.
@@ -157,6 +204,55 @@ local function spawnAmbient()
 	place(model, sim:pose(id))
 end
 
+-- CM2-BUS: no live bus and its respawn time passed: a new bus at the loop start.
+local function spawnBus()
+	local make = makeBusFn
+	local parent = folder
+	if make == nil or parent == nil or not busActive() or clock < nextBusAt then
+		return
+	end
+	for _, record in records do
+		if record.kind == "Bus" then
+			return
+		end
+	end
+	busN += 1
+	local id = "bus:" .. busN
+	local first = TrafficPath.loop().samples[1]
+	local model = make(parent, "Bus_" .. busN, cframeOf(first))
+	if not sim:bus(id) then
+		model:Destroy()
+		return
+	end
+	track(id, model, "Bus", nil, nil, "Lane")
+	place(model, sim:pose(id))
+end
+
+local function stopById(id: string?): TrafficPath.BusStop?
+	for _, stop in TrafficPath.busStops() do
+		if stop.id == id then
+			return stop
+		end
+	end
+	return nil
+end
+
+-- CM2-BUS: the listener's stop call runs in its own thread (it enters company sections, which may
+-- wait), never inside the traffic tick.
+local function notifyStop(stop: TrafficPath.BusStop)
+	local listener = busListener
+	if listener == nil then
+		return
+	end
+	task.spawn(function()
+		local ok, err = pcall(listener.stop, stop)
+		if not ok and not busStopWarned then
+			busStopWarned = true
+			warn("[ChristmasMarket2] BusStopFailed " .. tostring(err))
+		end
+	end)
+end
+
 local function tick(dt: number)
 	-- Models removed by others leave the sim; waiting leavers move under Traffic.
 	for id, record in records do
@@ -170,8 +266,22 @@ local function tick(dt: number)
 		local record = records[event.id]
 		if record ~= nil then
 			if event.kind == "Despawn" then
+				if record.kind == "Bus" then
+					nextBusAt = clock + GameConfig.Traffic.Bus.RespawnSeconds
+					if not event.fallback then
+						busRuns += 1
+					end
+				end
 				record.model:Destroy()
 				records[event.id] = nil
+			elseif event.kind == "BusStop" then
+				record.model:SetAttribute("BusStop", event.stop)
+				local stop = stopById(event.stop)
+				if stop ~= nil then
+					notifyStop(stop)
+				end
+			elseif event.kind == "BusLeave" then
+				record.model:SetAttribute("BusStop", nil)
 			elseif event.kind == "Parked" then
 				local pose = sim:pose(event.id)
 				if pose ~= nil then
@@ -221,6 +331,7 @@ local function bringUp(worldRoot: Instance)
 			if sinceAmbient >= AMBIENT_CHECK_SECONDS then
 				sinceAmbient = 0
 				spawnAmbient()
+				spawnBus()
 			end
 			tick(step)
 			return nil
@@ -228,14 +339,24 @@ local function bringUp(worldRoot: Instance)
 	end)
 end
 
--- Remembers `worldRoot` and `makeCar(parent, name, pose, n)` (builds an ambient car) and starts
--- traffic when Traffic.Enabled; off: no folder, no connection (customer cars keep the old drive).
-function TrafficService.start(worldRoot: Instance, makeCar: MakeCar)
+-- Remembers `worldRoot`, `makeCar(parent, name, pose, n)` (builds an ambient car) and the optional
+-- `makeBus(parent, name, pose)` (CM2-BUS) and starts traffic when Traffic.Enabled; off: no folder,
+-- no connection (customer cars keep the old drive).
+function TrafficService.start(worldRoot: Instance, makeCar: MakeCar, makeBus: MakeBus?)
 	worldRootRef = worldRoot
 	makeCarFn = makeCar
+	makeBusFn = makeBus
 	if GameConfig.Traffic.Enabled == true then
 		TrafficService.setEnabled(true)
 	end
+end
+
+-- CM2-BUS: the one bus listener; it hears active(current) at once, then every change, and
+-- stop(busStop) each time the bus dwells at a stop.
+function TrafficService.onBus(listener: BusListener)
+	busListener = listener
+	busActiveSent = nil
+	syncBus()
 end
 
 -- Amendment 4: turns traffic on (folder, new sim, connection) or off (teardown) at runtime. False
@@ -243,6 +364,7 @@ end
 function TrafficService.setEnabled(on: boolean): boolean
 	if not on then
 		teardown()
+		syncBus()
 		return true
 	end
 	if failed or worldRootRef == nil then
@@ -251,6 +373,7 @@ function TrafficService.setEnabled(on: boolean): boolean
 	if connection == nil then
 		bringUp(worldRootRef :: Instance)
 	end
+	syncBus()
 	return true
 end
 
@@ -336,6 +459,7 @@ function TrafficService.setMode(value: string): boolean
 		return false
 	end
 	mode = value
+	syncBus()
 	return true
 end
 
@@ -345,10 +469,16 @@ function TrafficService.snapshot(): { any }
 	end)
 end
 
+-- CM2-BUS: the sim stats plus `busRuns` (buses that drove the whole loop).
 function TrafficService.stats(): any
-	return guarded({ moving = 0, parked = 0, ambient = 0, fallbacks = 0, maxMoving = 0 }, function()
-		return sim:stats()
-	end)
+	local stats = guarded(
+		{ moving = 0, parked = 0, ambient = 0, fallbacks = 0, maxMoving = 0, buses = 0, busStops = 0 },
+		function()
+			return sim:stats()
+		end
+	)
+	stats.busRuns = busRuns
+	return stats
 end
 
 return TrafficService

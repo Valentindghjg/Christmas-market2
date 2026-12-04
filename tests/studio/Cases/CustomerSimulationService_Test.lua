@@ -129,4 +129,40 @@ return function(t)
 		expect.equal(stormToday.saleValue, stormSaleResult.salePrice)
 		expect.equal(stormy.salesStats.soldBySpecies.DouglasFir, 1)
 	end)
+
+	-- CM2-BUS: a bus passenger takes its tree on foot; it reviews at once from its queue time.
+	t.test("a carless sale books one review and no order", function()
+		local Reviews = require(Shared:WaitForChild("Reviews"))
+		local state = BusinessState.new("personal:42", 42)
+		state.layout.placements.douglas = { speciesId = "DouglasFir", sizeId = "Medium" }
+		local started, visit = Service.beginVisit(state, 1, 100, 0, { customerId = "visit:9" })
+		expect.truthy(started)
+		local cash, loaded = state.cash, state.loadedOrders
+		local reviews = #state.reviews.recent
+		local orderCount = 0
+		for _ in pairs(state.customerOrders) do
+			orderCount += 1
+		end
+		local queueSeconds = 40
+		local sold, sale = Service.completeVisit(
+			state,
+			{ placementId = visit.placementId, customerId = visit.customerId, carless = true },
+			101,
+			nil,
+			nil,
+			queueSeconds
+		)
+		expect.truthy(sold)
+		expect.equal(state.cash, cash + sale.salePrice)
+		expect.equal(sale.order, nil)
+		local after = 0
+		for _ in pairs(state.customerOrders) do
+			after += 1
+		end
+		expect.equal(after, orderCount)
+		expect.equal(state.loadedOrders, loaded + 1)
+		expect.equal(#state.reviews.recent, reviews + 1)
+		expect.equal(state.reviews.recent[#state.reviews.recent], Reviews.starsFor(queueSeconds))
+		expect.equal(sale.review.stars, Reviews.starsFor(queueSeconds))
+	end)
 end

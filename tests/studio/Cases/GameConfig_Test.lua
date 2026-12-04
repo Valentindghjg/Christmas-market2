@@ -217,6 +217,10 @@ return function(t)
 		-- up to CarArriveCapSeconds (431 <= 450).
 		expect.truthy(Npc.CarArriveCapSeconds >= Npc.CarArriveSeconds)
 		expect.truthy(GameConfig.Traffic.LoadSpawnSeconds > 0) -- CM2-TRAFFIC Amendment 3
+		-- CM2-BUS: a passenger leg covers the longest stop-to-gate walk (~315 studs); followers queued
+		-- behind a dwelling bus are not stuck.
+		expect.truthy(GameConfig.Traffic.Bus.WalkLegSeconds * Npc.WalkSpeed >= 330)
+		expect.truthy(GameConfig.Traffic.Bus.DwellSeconds + 3 < GameConfig.Traffic.StuckSeconds)
 		expect.truthy(
 			Npc.MaxVisitSeconds
 				>= Npc.CarArriveCapSeconds
