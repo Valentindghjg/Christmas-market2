@@ -110,3 +110,10 @@ Archived 2026-12-04 (entry CM2-BUSART and CM2-VIPCARART step 8 after the owner u
 - Checks: `art.luau verify` 137 integrated, 0 pending, 0 failed (modeler); `tools/check.luau` PASS, tests=1530/1530 (reviewer, includes the uncommitted CM2-VIP tests); modeler self-review 7/7.
 - Studio: not run (the integrated `.rbxm` is unchanged); step 45 stays open (L3).
 - Task not ticked: status "source done, upload pending"; open L1 (version 3 upload after the freeze), L2 (MODEL_INTEGRATION bullet after the CM2-VIP edits are committed), L3 (Studio step 45, Netter rests at rest point 4).
+
+## 2026-12-04 CM2-FIRSMALL-B source reviewed and committed (reviewer, branch `wip/CM2-FIRSMALL-B`, not merged; plan `docs/plans/CM2-FIRSMALL-B.md`, tier MODEL, art lane, offline only)
+- Models (modeler): `Trees/{FrostcrownFir,HollyberrySpruce}/{Small,Medium}`, `tree_common.py` per-size special classes (H/R 6.24/2.02 and 8.32/2.66, tiers 8/9); Large inputs unchanged. Tris/MeshParts: FF Small 950/7, FF Medium 1054/7, HS Small 1370/6, HS Medium 1456/6 (limit 1600/7), all `CM2_KIT_OK`.
+- Provenance: original, cm2 kit (`tree_common.py`), 2026-12-04, source only, upload pending (owner batch after the freeze). `asset.json` version 1, upload null; no `.rbxm`, `src` or `tests` change.
+- Checks: `art.luau verify` 137 integrated, 4 pending, 0 failed (modeler); `tools/check.luau` PASS, tests=1519/1519 (reviewer, branch from aad3814); modeler self-review PASS.
+- Studio: not needed (model source only); upload L1 pending after the freeze.
+- Task not ticked: open L1 (owner upload of 4 models after the freeze, then verify 141 integrated), L2 (merge with CM2-V2-SPT, step 64 still PASS).
