@@ -429,6 +429,11 @@ local function buildNetting(plot: Model, electric: boolean?)
 			end
 		end
 	end
+	local function connectNet(netPrompt: ProximityPrompt)
+		netPrompt.PromptButtonHoldBegan:Connect(relay("holdBegan"))
+		netPrompt.PromptButtonHoldEnded:Connect(relay("holdEnded"))
+		netPrompt.Triggered:Connect(relay("triggered"))
+	end
 	if electric == true then
 		local inputRack = model:FindFirstChild("InputRack")
 		local rackBase = inputRack and inputRack:FindFirstChild("RackBase", true)
@@ -438,6 +443,12 @@ local function buildNetting(plot: Model, electric: boolean?)
 			return
 		end
 		dropPrompt.Triggered:Connect(relay("dropTree"))
+		-- CM2-NETSELF: the electric machine's NetTree prompt (only with Netting.SelfNetElectric)
+		local base = NettingWorld.base(plot)
+		local netPrompt = base and base:FindFirstChild("NetTree")
+		if netPrompt and netPrompt:IsA("ProximityPrompt") then
+			connectNet(netPrompt)
+		end
 		return
 	end
 	local base = NettingWorld.base(plot)
@@ -446,9 +457,7 @@ local function buildNetting(plot: Model, electric: boolean?)
 		warn(string.format("[ChristmasMarket2] netting machine without prompt on %s", model:GetFullName()))
 		return
 	end
-	netPrompt.PromptButtonHoldBegan:Connect(relay("holdBegan"))
-	netPrompt.PromptButtonHoldEnded:Connect(relay("holdEnded"))
-	netPrompt.Triggered:Connect(relay("triggered"))
+	connectNet(netPrompt)
 end
 
 local paletteColor = MapWorld.paletteColor

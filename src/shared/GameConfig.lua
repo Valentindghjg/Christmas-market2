@@ -1290,6 +1290,8 @@ GameConfig.Netting = {
 	ElectricSaleBonus = 0.25,
 	-- CM2-NET4FIX (PROVISIONAL): a separate pass moves netted trees to the output rack on time
 	AdvanceIntervalSeconds = 1,
+	-- CM2-NETSELF (OWNER DECIDED 2026-12-04): false = only DropTree on the electric machine
+	SelfNetElectric = true,
 	ElectricMachine = {
 		id = "ElectricNetter",
 		x = 36,

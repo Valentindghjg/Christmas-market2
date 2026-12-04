@@ -182,15 +182,55 @@ end
 local labelGuis: { [BillboardGui]: boolean } = {}
 
 -- CM2-NET1: each netting machine prompt is enabled locally only while this player carries an
--- un-netted tree (own CarriedTree with Netted == false).
-local netPrompts: { [ProximityPrompt]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- un-netted tree (own CarriedTree with Netted == false). CM2-NETSELF: prompt -> kind; with
+-- Netting.SelfNetElectric the DropTree prompt stays hidden (the player nets at MachineBase himself).
+-- Strong keys: a weak Instance key is dropped once no Luau reference remains (CM2-UVF2-D1, CM2-NETSELF-A1).
+local netPrompts: { [ProximityPrompt]: string } = {}
+
+-- CM2-NETSELF-A1 (Studio only): why the netting prompts are off, for the playtester's probe.
+local function probeNetPrompts(character: Model?, carried: Instance?, enabled: boolean)
+	local reason = "ok"
+	if character == nil then
+		reason = "noCharacter"
+	elseif carried == nil then
+		reason = "noCarriedTree"
+	elseif carried:GetAttribute("Netted") ~= false then
+		reason = "netted=" .. tostring(carried:GetAttribute("Netted"))
+	end
+	local tracked = 0
+	for _ in pairs(netPrompts) do
+		tracked += 1
+	end
+	local untracked = 0
+	local root = workspace:FindFirstChild("Plots") or workspace
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("ProximityPrompt") and netPrompts[descendant] == nil then
+			local kind = descendant:GetAttribute("PromptKind")
+			if kind == "NetTree" or kind == "DropTree" then
+				untracked += 1
+			end
+		end
+	end
+	script:SetAttribute("NetProbeReason", reason)
+	script:SetAttribute("NetProbeEnabled", enabled)
+	script:SetAttribute("NetProbeTracked", tracked)
+	script:SetAttribute("NetProbeUntracked", untracked)
+	script:SetAttribute("NetProbeAt", os.clock())
+end
 
 local function refreshNetPrompts()
 	local character = Players.LocalPlayer.Character
 	local carried = character and character:FindFirstChild("CarriedTree")
 	local enabled = carried ~= nil and carried:GetAttribute("Netted") == false
-	for prompt in pairs(netPrompts) do
-		prompt.Enabled = enabled
+	for prompt, kind in pairs(netPrompts) do
+		if not prompt:IsDescendantOf(workspace) then
+			netPrompts[prompt] = nil
+			continue
+		end
+		prompt.Enabled = enabled and not (kind == "DropTree" and GameConfig.Netting.SelfNetElectric)
+	end
+	if RunService:IsStudio() then
+		probeNetPrompts(character, carried, enabled)
 	end
 end
 
@@ -231,7 +271,7 @@ local function visit(instance: Instance)
 		localizePrompt(instance)
 		local kind = instance:GetAttribute("PromptKind")
 		if kind == "NetTree" or kind == "DropTree" then -- CM2-NET4: DropTree
-			netPrompts[instance] = true
+			netPrompts[instance] = kind :: string
 			refreshNetPrompts()
 		end
 		if (kind == "StockBay" or kind == "Checkout") and not watched[instance] then

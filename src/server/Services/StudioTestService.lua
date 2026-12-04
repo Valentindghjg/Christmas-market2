@@ -488,9 +488,11 @@ function StudioTestService.install(context)
 	end
 
 	-- Sets one role's energy of the shadow's company: the live record and the saved value.
+	-- CM2-NETSELF: userId? picks that user's active save (R or S), else the shadow's.
 	function commands.setStaffEnergy(arg)
 		if
 			type(arg) ~= "table"
+			or (arg.userId ~= nil and type(arg.userId) ~= "number")
 			or type(arg.employeeId) ~= "string"
 			or table.find(GameConfig.Staff.Roles, arg.employeeId) == nil
 			or type(arg.energy) ~= "number"
@@ -500,7 +502,7 @@ function StudioTestService.install(context)
 		then
 			return failure("BadStaff")
 		end
-		local companyId = companyIdFor(shadowUserId)
+		local companyId = companyIdFor(if arg.userId ~= nil then arg.userId else shadowUserId)
 		if companyId == nil then
 			return failure("NoActiveSave")
 		end

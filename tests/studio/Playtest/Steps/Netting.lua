@@ -26,7 +26,15 @@
 -- pcall, cleanup, then the error is rethrown).
 -- CM2-NET4 `94 NET_ELECTRIC` (needs 88, R): the electric machine bought at HQ 2 ($10,000, once), four
 -- trees dropped, netted in turn and caught up after a rejoin, the bonus load; cleanup restores the
--- manual machine (docs/plans/CM2-NET4.md, Playtest).
+-- manual machine (docs/plans/CM2-NET4.md, Playtest). CM2-NETSELF: the electric machine carries `NetTree`
+-- exactly when `Netting.SelfNetElectric` is on.
+-- CM2-NETSELF `94b NET_SELF` (needs 88, R): (M) fresh save, manual machine: sale, carry, the player nets
+-- at `MachineBase`, `CarriedTree.Netted` true, the load pays no bonus. (E) HQ 2 with the electric machine
+-- (`MachineBase.NetTree` and `InputRack…DropTree`), Netter and Lot Worker hired: the player nets a carried
+-- tree at `MachineBase` himself, the load pays floor(salePrice x ElectricSaleBonus); a further sale is
+-- taken by the Netter (staff snapshot within 90 s) and loaded via the rack within 150 s. With ServerStorage
+-- `PlaytestHoldNetSelf` each net waits up to 120 s for the playtester's real hold (`PlaytestNetSelfMachine`,
+-- `PlaytestNetSelfReady`). Cleanup always runs: staff 0, the manual machine back, the attributes cleared.
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -412,6 +420,7 @@ return function(ctx: any)
 	-- CM2-NET4 `94 NET_ELECTRIC` (needs 88, R): the electric machine (docs/plans/CM2-NET4.md, R6: 4 trees).
 	local EXPIRY_WAIT = ctx.EXPIRY_WAIT
 	local emit = ctx.emit
+	local ServerStorage = ctx.ServerStorage
 
 	local function machineModel(): Model
 		local plot = plotFolder(R.plotId)
@@ -458,12 +467,8 @@ return function(ctx: any)
 		return if row then row.stage else nil
 	end
 
-	local function electricBody(): string
-		local buyId = "net4-" .. HttpService:GenerateGUID(false)
-		local againId = "net4-" .. HttpService:GenerateGUID(false)
-		local lowId = "net4-" .. HttpService:GenerateGUID(false)
-		local buy = "Progression.BuyElectricNetter"
-		-- Leftover open orders (step 89) would take the four parking spaces: they expire first.
+	-- Leftover open orders (step 89) would take the four parking spaces: they expire first.
+	local function expireLeftovers()
 		if #snap(R.userId).customerOrders > 0 then
 			advance(EXPIRY_WAIT)
 			check(
@@ -473,6 +478,14 @@ return function(ctx: any)
 				"R's leftover orders did not expire within 10 s"
 			)
 		end
+	end
+
+	local function electricBody(): string
+		local buyId = "net4-" .. HttpService:GenerateGUID(false)
+		local againId = "net4-" .. HttpService:GenerateGUID(false)
+		local lowId = "net4-" .. HttpService:GenerateGUID(false)
+		local buy = "Progression.BuyElectricNetter"
+		expireLeftovers()
 		-- 1. HQ 1 refuses the machine.
 		call("setProgression", { userId = R.userId, hqLevel = 1, cash = 20000, electricNetter = 0, parkingTier = 4 })
 		local low = act(R.userId, buy, { level = 1 }, lowId)
@@ -499,7 +512,10 @@ return function(ctx: any)
 			return input ~= nil and input:FindFirstChild("DropTree") ~= nil and rackBase("OutputRack") ~= nil
 		end, 5)
 		check(built, "electric machine with InputRack.RackBase.DropTree and OutputRack missing within 5 s")
-		check(machineModel():FindFirstChild("NetTree", true) == nil, "the electric machine still has NetTree")
+		check(
+			(machineModel():FindFirstChild("NetTree", true) ~= nil) == Netting.SelfNetElectric,
+			"electric NetTree does not follow SelfNetElectric"
+		)
 		local plot = plotFolder(R.plotId) :: Model
 		local ground = (plot.PrimaryPart :: BasePart).Position
 		local base = machineBase()
@@ -677,4 +693,140 @@ return function(ctx: any)
 	end
 
 	addStep("94", "NET_ELECTRIC", { "88" }, withNpcCleanup(electricStep)) -- CM2-NET4
+
+	-- CM2-NETSELF `94b NET_SELF` (needs 88, R): the player nets at the machine himself, manual and electric.
+	local HOLD_FLAG = "PlaytestHoldNetSelf"
+	local MACHINE_ATTR = "PlaytestNetSelfMachine"
+	local READY_ATTR = "PlaytestNetSelfReady"
+	local SELF_HOLD_WAIT = 120
+
+	-- Nets order n: by the playtester's real hold when PlaytestHoldNetSelf is set, else by the hook.
+	local function selfNet(machine: string, number: number)
+		if ServerStorage:GetAttribute(HOLD_FLAG) == true then
+			ServerStorage:SetAttribute(MACHINE_ATTR, machine)
+			ServerStorage:SetAttribute(READY_ATTR, number)
+			local done = poll(function()
+				local row = findOrder(snap(R.userId), number)
+				return row ~= nil and row.netted == true
+			end, SELF_HOLD_WAIT)
+			ServerStorage:SetAttribute(MACHINE_ATTR, nil)
+			ServerStorage:SetAttribute(READY_ATTR, nil)
+			check(done, "order #" .. number .. " not netted by the player within 120 s")
+		else
+			net(number)
+		end
+	end
+
+	local function awaitNettedTree(label: string)
+		local ok = poll(function()
+			local tree = carriedTree()
+			return tree ~= nil and tree:GetAttribute("Netted") == true
+		end, 3)
+		check(ok, label .. ": CarriedTree.Netted not true within 3 s")
+	end
+
+	local function loadAt(number: number)
+		teleport(orderPart(R.plotId, "CustomerCar_" .. number))
+		prompt("load", number)
+		check(findOrder(snap(R.userId), number) == nil, "order #" .. number .. " still open after loading")
+	end
+
+	local function selfBody(): string
+		-- (M) fresh: the manual machine.
+		expireLeftovers()
+		call("setProgression", { userId = R.userId, hqLevel = 1, electricNetter = 0, parkingTier = 4, cash = 20000 })
+		local manual = poll(function()
+			local plot = plotFolder(R.plotId)
+			local machine = plot and plot:FindFirstChild("NettingMachine")
+			return machine ~= nil
+				and machine:GetAttribute("Electric") ~= true
+				and machine:FindFirstChild("NetTree", true) ~= nil
+		end, 5)
+		check(manual, "manual netting machine with NetTree missing within 5 s")
+		local n = sale()
+		carry(n)
+		teleport(machineBase())
+		selfNet("manual", n)
+		awaitNettedTree("manual")
+		local cash = snap(R.userId).cash
+		loadAt(n)
+		local manualDelta = snap(R.userId).cash - cash
+		check(manualDelta == 0, "manual load cash delta " .. manualDelta)
+		-- (E) late: the electric machine.
+		call("setProgression", { userId = R.userId, hqLevel = 2, electricNetter = 1 })
+		local built = poll(function()
+			local plot = plotFolder(R.plotId)
+			local machine = plot and plot:FindFirstChild("NettingMachine")
+			if machine == nil or machine:GetAttribute("Electric") ~= true then
+				return false
+			end
+			local base = machine:FindFirstChild("MachineBase", true)
+			local netPrompt = base and base:FindFirstChild("NetTree")
+			local input = rackBase("InputRack")
+			return netPrompt ~= nil
+				and netPrompt:IsA("ProximityPrompt")
+				and netPrompt.HoldDuration == Netting.ManualPushSeconds
+				and input ~= nil
+				and input:FindFirstChild("DropTree") ~= nil
+		end, 5)
+		check(built, "electric machine with MachineBase.NetTree and InputRack DropTree missing within 5 s")
+		n = sale()
+		carry(n)
+		call("setStaff", { userId = R.userId, employeeId = "Netter", count = 1 })
+		call("setStaff", { userId = R.userId, employeeId = "LotWorker", count = 1 })
+		call("setStaffEnergy", { userId = R.userId, employeeId = "Netter", energy = 100 })
+		call("setStaffEnergy", { userId = R.userId, employeeId = "LotWorker", energy = 100 })
+		teleport(machineBase())
+		selfNet("electric", n)
+		awaitNettedTree("electric")
+		local row = findOrder(snap(R.userId), n)
+		check(row ~= nil, "order #" .. n .. " gone before its load")
+		local bonus = math.floor(row.salePrice * Netting.ElectricSaleBonus)
+		cash = snap(R.userId).cash
+		loadAt(n)
+		local electricDelta = snap(R.userId).cash - cash
+		check(electricDelta == bonus, string.format("cash delta %d, bonus %d", electricDelta, bonus))
+		-- The Netter still takes a fresh order through the rack; the Lot Worker loads it.
+		local m = sale()
+		local soldAt = os.clock()
+		local netterAt: number? = nil
+		local gone = poll(function()
+			if netterAt == nil then
+				for _, entry in staffSnapshot().staff do
+					if
+						entry.plotId == R.plotId
+						and entry.companyId ~= nil
+						and entry.role == "Netter"
+						and entry.orderNumber == m
+					then
+						netterAt = os.clock()
+					end
+				end
+			end
+			return findOrder(snap(R.userId), m) == nil
+		end, 150)
+		check(
+			netterAt ~= nil and (netterAt :: number) - soldAt <= 90,
+			"the Netter did not take order #" .. m .. " within 90 s"
+		)
+		check(gone, "order #" .. m .. " not loaded within 150 s of the sale")
+		return string.format("manual and electric self-net ok, bonus $%d, Netter loaded #%d via the rack", bonus, m)
+	end
+
+	-- The cleanup always runs; a body failure is rethrown afterwards.
+	local function selfStep(): string
+		local ok, result = pcall(selfBody)
+		call("setStaff", { userId = R.userId, employeeId = "Netter", count = 0 })
+		call("setStaff", { userId = R.userId, employeeId = "LotWorker", count = 0 })
+		electricCleanup()
+		ServerStorage:SetAttribute(HOLD_FLAG, nil)
+		ServerStorage:SetAttribute(MACHINE_ATTR, nil)
+		ServerStorage:SetAttribute(READY_ATTR, nil)
+		if not ok then
+			error(result, 0)
+		end
+		return result
+	end
+
+	addStep("94b", "NET_SELF", { "88" }, withNpcCleanup(selfStep)) -- CM2-NETSELF
 end
