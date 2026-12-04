@@ -220,4 +220,14 @@ return function(t)
 		expect.equal(table.concat(GameConfig.Staff.StationCashiers, ","), "Cashier,Cashier2,Cashier3")
 		expect.equal(GameConfig.Staff.MaxPerServer, 6 * GameConfig.Staff.MaxPerPlot)
 	end)
+
+	-- CM2-32/33b: the HQ group's keep-clear boxes follow the HQ frame.
+	t.test("moved boxes", function()
+		local moved = { lotExpansion = 0, trees = {}, hq = { x = -8, z = -12, yaw = 0 } }
+		local _, defaultCode = Staff.checkBreakArea({ lotExpansion = 0, trees = {} }, -12, 23)
+		expect.equal(defaultCode, "KeepClear")
+		expect.truthy(Staff.checkBreakArea(moved, -12, 23))
+		local _, code = Staff.checkBreakArea(moved, -12, 10)
+		expect.equal(code, "KeepClear")
+	end)
 end

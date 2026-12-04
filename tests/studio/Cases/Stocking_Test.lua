@@ -93,4 +93,12 @@ return function(t)
 		expect.equal(box.maxZ, 10) -- CM2-NET4: maxZ 6 -> 10
 		expect.falsy(pcall(Stocking.keepClearBox, "Nowhere"))
 	end)
+
+	-- CM2-32/33b: the HQ group's keep-clear boxes follow the HQ frame.
+	t.test("moved boxes", function()
+		local moved = { lotExpansion = 0, trees = {}, hq = { x = -8, z = -12, yaw = 0 } }
+		expect.equal(reason(input(), -12, 23), "KeepClear")
+		expect.equal(reason(moved, -12, 23), nil)
+		expect.equal(reason(moved, -12, 10), "KeepClear")
+	end)
 end

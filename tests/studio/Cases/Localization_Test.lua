@@ -871,4 +871,18 @@ return function(t)
 			expect.truthy(type(Localization.Strings.de[key]) == "string")
 		end
 	end)
+
+	-- CM2-32/33b: the HQ texts of layout mode.
+	t.test("hq move keys", function()
+		local expected = {
+			layoutHqTitle = { "Headquarters", "Hauptquartier" },
+			hqMovedToast = { "HQ moved!", "HQ verschoben!" },
+			hqBusy = { "Wait until the checkout is free", "Warte, bis die Kasse frei ist" },
+			hqUnreachable = { "Customers could not reach the checkout", "Kunden kämen nicht zur Kasse" },
+		}
+		for key, texts in pairs(expected) do
+			expect.equal(Localization.Strings.en[key], texts[1])
+			expect.equal(Localization.Strings.de[key], texts[2])
+		end
+	end)
 end

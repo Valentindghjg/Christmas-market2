@@ -48,6 +48,7 @@ for name, path in pairs({
 	CompanyDayCycle = "src/server/Services/CompanyDayCycle.lua",
 	CompanyDecor = "src/server/Services/CompanyDecor.lua", -- CM2-DECO1
 	CompanyDecorPlace = "src/server/Services/CompanyDecorPlace.lua", -- CM2-DECO3
+	CompanyHqMove = "src/server/Services/CompanyHqMove.lua", -- CM2-32/33b
 	CompanyDecorVisit = "src/server/Services/CompanyDecorVisit.lua", -- CM2-35c
 	DecorWorld = "src/server/Services/DecorWorld.lua", -- CM2-DECO3
 	CompanyEvents = "src/server/Services/CompanyEvents.lua",
@@ -118,6 +119,8 @@ local sourcePaths = {
 	GameConfig = "src/shared/GameConfig.lua",
 	GoalLadder = "src/shared/GoalLadder.lua",
 	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
+	HqFrame = "src/shared/HqFrame.lua", -- CM2-32/33b
+	HqMove = "src/shared/HqMove.lua", -- CM2-32/33b
 	Inventory = "src/shared/Inventory.lua",
 	JoinRoute = "src/shared/JoinRoute.lua",
 	LabelDeclutter = "src/shared/LabelDeclutter.lua",

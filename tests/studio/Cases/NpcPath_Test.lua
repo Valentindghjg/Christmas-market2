@@ -433,4 +433,45 @@ return function(t)
 			end
 		end
 	end)
+
+	-- CM2-32/33b: checkout points, counters and obstacles in the HQ frame; the H5 route check.
+	t.test("frame", function()
+		local HqFrame = require(Shared:WaitForChild("HqFrame"))
+		local V0 = { x = -8, z = -12, yaw = 0 }
+		local V270 = { x = -11, z = -4, yaw = 270 }
+		for station = 1, 3 do
+			for index = 1, 4 do
+				local slot = NpcPath.queueSlot(index, station)
+				local x, z = HqFrame.point(V270, slot.x, slot.z)
+				samePoint(NpcPath.queueSlot(index, station, V270), x, z)
+			end
+			local post = NpcPath.staffPoint(station)
+			local px, pz = HqFrame.point(V270, post.x, post.z)
+			samePoint(NpcPath.staffPoint(station, V270), px, pz)
+			local box = HqFrame.box(V270, NpcPath.counterBox(station))
+			local turned = NpcPath.counterBox(station, V270)
+			near(turned.minX, box.minX)
+			near(turned.maxX, box.maxX)
+			near(turned.minZ, box.minZ)
+			near(turned.maxZ, box.maxZ)
+		end
+		local plain = NpcPath.obstacles(3)
+		local moved = NpcPath.obstacles(3, V0)
+		expect.equal(#moved, #plain)
+		local shifted = { Stand = true, Counter = true, Counter2 = true, Counter3 = true }
+		for index, box in ipairs(plain) do
+			expect.equal(moved[index].id, box.id)
+			local dz = if shifted[box.id :: string] then -8 else 0
+			near(moved[index].minX, box.minX)
+			near(moved[index].maxX, box.maxX)
+			near(moved[index].minZ, box.minZ + dz)
+			near(moved[index].maxZ, box.maxZ + dz)
+		end
+		for station = 1, 3 do
+			expect.truthy(NpcPath.routeFound(NpcPath.aisle(1), NpcPath.queueSlot(4, station, V0), 0, 3, V0))
+			expect.truthy(NpcPath.routeFound(NpcPath.aisle(1), NpcPath.staffPoint(station, V0), 0, 3, V0))
+		end
+		-- A goal walled in by the netting machine and the bays at the lot edge.
+		expect.falsy(NpcPath.routeFound(NpcPath.aisle(1), { x = 42, z = 3 }, 0, 3, V0))
+	end)
 end

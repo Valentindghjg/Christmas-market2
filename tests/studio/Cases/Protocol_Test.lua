@@ -787,6 +787,31 @@ return function(t)
 		end
 	end)
 
+	-- CM2-32/33b: Hq.Move {x, z, yaw} on the HQ grid.
+	t.test("Hq.Move", function()
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "hq_request",
+				action = Protocol.Actions.HqMove,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.Actions.HqMove, "Hq.Move")
+		expect.truthy(check({ x = -8, z = -12, yaw = 270 }))
+		local codes = {
+			{ { x = -8, z = -12, yaw = 0, extra = 1 }, "UnexpectedField" },
+			{ { x = -8, z = -12 }, "UnexpectedField" },
+			{ { x = -8, z = -12, yaw = 45 }, "InvalidPlacement" },
+			{ { x = 0.5, z = -12, yaw = 0 }, "InvalidPlacement" },
+		}
+		for _, case in ipairs(codes) do
+			local ok, code = check(case[1])
+			expect.falsy(ok)
+			expect.equal(code, case[2])
+		end
+	end)
+
 	-- CM2-NET3: Employee.Hire accepts the Netter; the payload stays exactly { employeeId }.
 	t.test("Employee.Hire accepts the Netter", function()
 		local function check(payload)

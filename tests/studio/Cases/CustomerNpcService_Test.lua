@@ -1338,4 +1338,26 @@ return function(t)
 		local built = seamPoints(4)
 		expect.truthy(built >= 1)
 	end)
+
+	-- CM2-32/33b: the visit queues in the save's HQ frame; checkoutBusy covers the queue states.
+	t.test("frame, busy", function()
+		local V0 = { x = -8, z = -12, yaw = 0 }
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 1)
+		state.hqPlacement = { x = V0.x, z = V0.z, yaw = V0.yaw }
+		expect.falsy(h.npc:checkoutBusy(PLOT_1))
+		local visitId = spawn(h, A, 8)
+		runUntil(h, visitId, "Queued", 120)
+		expect.truthy(h.npc:checkoutBusy(PLOT_1))
+		expect.falsy(h.npc:checkoutBusy(PLOT_2))
+		runUntil(h, visitId, "CheckingOut", 30)
+		expect.truthy(h.npc:checkoutBusy(PLOT_1))
+		local slot = NpcPath.queueSlot(1, 1, V0)
+		local at = h.world:position(visitId)
+		expect.truthy(at ~= nil and math.abs(at.x - slot.x) < 1e-6 and math.abs(at.z - slot.z) < 1e-6)
+		local sales = state.sales
+		runUntil(h, visitId, "WalkingToCar", 30)
+		expect.equal(state.sales, sales + 1)
+		expect.falsy(h.npc:checkoutBusy(PLOT_1))
+	end)
 end

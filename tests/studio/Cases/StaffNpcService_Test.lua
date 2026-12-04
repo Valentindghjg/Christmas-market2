@@ -1258,4 +1258,24 @@ return function(t)
 		expect.equal(stateOf(h, second), "WalkingToBreak")
 		expect.falsy(h.staff:cashierReady(A, 2))
 	end)
+
+	-- CM2-32/33b (H8): after an HQ move the on-duty Cashier walks to its post in the new frame.
+	t.test("repost", function()
+		local V0 = { x = -8, z = -12, yaw = 0 }
+		local h = harness()
+		local state = addCompany(h)
+		hire(h, "Cashier")
+		tick(h)
+		runUntil(h, CASHIER, "OnDuty", 30)
+		expect.equal(h.staff:repost("save:other"), 0)
+		state.hqPlacement = { x = V0.x, z = V0.z, yaw = V0.yaw }
+		expect.equal(h.staff:repost(A), 1)
+		expect.equal(stateOf(h, CASHIER), "WalkingToPost")
+		runUntil(h, CASHIER, "OnDuty", 30)
+		local post = NpcPath.staffPoint(1, V0)
+		samePoint(h.world.positions[CASHIER], post.x, post.z)
+		local faced = lastCall(h, "face", CASHIER) :: any
+		local slot = NpcPath.queueSlot(1, 1, V0)
+		samePoint(faced.args[2], slot.x, slot.z)
+	end)
 end
