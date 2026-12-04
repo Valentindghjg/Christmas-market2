@@ -379,6 +379,12 @@ return function(t)
 			"staffLotManagerRole",
 			"staffLotWorker2", -- CM2-STAFF2
 			"staffLotWorker2Role",
+			"staffCashier2", -- CM2-G9d-b
+			"staffCashier3",
+			"staffCashier2Role",
+			"staffCashier3Role",
+			"staffLockedHq2",
+			"landUnlockCheckoutStations",
 			"staffCost",
 			"staffHire",
 			"staffHireConfirm",

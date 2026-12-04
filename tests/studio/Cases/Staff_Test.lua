@@ -198,4 +198,26 @@ return function(t)
 			expect.truthy(math.sqrt((seat.x - other.x) ^ 2 + (seat.z - other.z) ^ 2) >= 2)
 		end
 	end)
+
+	-- CM2-G9d-b: the station Cashiers rest standing at rest points 6 and 7, inside the area.
+	t.test("rest points of the station cashiers", function()
+		local roles = GameConfig.Staff.Roles
+		expect.equal(table.find(roles, "Cashier2"), 6)
+		expect.equal(table.find(roles, "Cashier3"), 7)
+		expect.equal(#GameConfig.Staff.BreakArea.RestPoints, #roles)
+		local area = { x = -32, z = -20, rotation = 0 }
+		local half = GameConfig.Staff.BreakArea.HalfSize
+		for _, role in ipairs({ "Cashier2", "Cashier3" }) do
+			local seat = Staff.restPoint(area, role)
+			expect.truthy(math.abs(seat.x - area.x) <= half and math.abs(seat.z - area.z) <= half)
+			for _, other in ipairs(roles) do
+				if other ~= role then
+					local at = Staff.restPoint(area, other)
+					expect.truthy(math.sqrt((seat.x - at.x) ^ 2 + (seat.z - at.z) ^ 2) >= 2)
+				end
+			end
+		end
+		expect.equal(table.concat(GameConfig.Staff.StationCashiers, ","), "Cashier,Cashier2,Cashier3")
+		expect.equal(GameConfig.Staff.MaxPerServer, 6 * GameConfig.Staff.MaxPerPlot)
+	end)
 end

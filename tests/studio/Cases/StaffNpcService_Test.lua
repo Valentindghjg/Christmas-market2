@@ -632,7 +632,7 @@ return function(t)
 		run(h, 2)
 		expect.equal(h.staff:count(), 1)
 		expect.equal(h.staff:spawnLoad(PLOT_1, 3, 10), 0)
-		expect.equal(GameConfig.Staff.MaxPerPlot, 5) -- CM2-NET3, CM2-STAFF2
+		expect.equal(GameConfig.Staff.MaxPerPlot, 7) -- CM2-NET3, CM2-STAFF2, CM2-G9d-b
 	end)
 
 	t.test("every walking state has a timeout and a lost avatar releases its claim", function()
@@ -1229,5 +1229,33 @@ return function(t)
 		expect.equal(#h.reviews, 1)
 		expect.equal(h.reviews[1].netBonus, math.floor(140 * GameConfig.Netting.ElectricSaleBonus))
 		expect.equal(state.cash, cash + math.floor(140 * GameConfig.Netting.ElectricSaleBonus))
+	end)
+
+	-- CM2-G9d-b (D8): Cashier2 stands at station 2's counter and serves only station 2.
+	t.test("station cashier posts", function()
+		local h = harness()
+		local state = addCompany(h)
+		state.progression.hqLevel = 2
+		local second = A .. "|Cashier2"
+		expect.falsy(h.staff:cashierReady(A, 2))
+		hire(h, "Cashier2")
+		tick(h)
+		expect.equal(stateOf(h, second), "WalkingToPost")
+		expect.falsy(h.staff:cashierReady(A, 2))
+		runUntil(h, second, "OnDuty", 30)
+		local post = NpcPath.staffPoint(2)
+		samePoint(h.world.positions[second], post.x, post.z)
+		local faced = lastCall(h, "face", second) :: any
+		local slot = NpcPath.queueSlot(1, 2)
+		samePoint(faced.args[2], slot.x, slot.z)
+		expect.truthy(h.staff:cashierReady(A, 2))
+		expect.falsy(h.staff:cashierReady(A, 1))
+		expect.falsy(h.staff:cashierReady(A))
+		expect.falsy(h.staff:cashierReady(A, 3))
+		expect.falsy(h.staff:cashierReady(A, 4))
+		expect.truthy(h.staff:setEnergyForTest(A, "Cashier2", 20))
+		tick(h)
+		expect.equal(stateOf(h, second), "WalkingToBreak")
+		expect.falsy(h.staff:cashierReady(A, 2))
 	end)
 end

@@ -1306,4 +1306,36 @@ return function(t)
 		expect.equal(h.npc:vipVisit(paidId).vip, "Paid")
 		expect.equal(h.npc:vipVisit("visit:none"), nil)
 	end)
+
+	-- CM2-G9d-b Amendment 1 (A3): at HQ 1 counter 3 is not built, so the queue route from the back
+	-- left does not bend round it (no corner on x = -18 between z 14 and 19); at HQ 4 it does.
+	t.test("HQ 1 route ignores station 3", function()
+		local function seamPoints(hqLevel: number): (number, number)
+			local h = harness()
+			local state = addCompany(h, A, PLOT_1, 1) -- the tree stands at (-28, -20), back left
+			state.progression.hqLevel = hqLevel
+			local visitId = spawn(h, A, 8)
+			runUntil(h, visitId, "WalkingToQueue", 120)
+			local from = #h.world.calls
+			runUntil(h, visitId, "CheckingOut", 60)
+			local seam, moves = 0, 0
+			for index = from, #h.world.calls do
+				local call = h.world.calls[index]
+				if call.name == "moveTo" and call.args[1] == visitId then
+					moves += 1
+					local p = call.args[2]
+					-- z 14 inclusive: Counter3's corner (-18, 14) is the seam's first point at HQ 4.
+					if math.abs(p.x - -18) < 1e-6 and p.z >= 14 and p.z < 19 then
+						seam += 1
+					end
+				end
+			end
+			return seam, moves
+		end
+		local seam, moves = seamPoints(1)
+		expect.truthy(moves > 0)
+		expect.equal(seam, 0)
+		local built = seamPoints(4)
+		expect.truthy(built >= 1)
+	end)
 end

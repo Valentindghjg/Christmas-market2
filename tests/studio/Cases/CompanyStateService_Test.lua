@@ -1691,7 +1691,7 @@ return function(t)
 		local response = act(service, 42, "net3_summary_1", "Company.GetSummary", {})
 		expect.truthy(response.ok)
 		local roles = response.data.staff.roles
-		expect.equal(#roles, 5) -- CM2-STAFF2
+		expect.equal(#roles, 7) -- CM2-STAFF2, CM2-G9d-b
 		for index, role in ipairs(GameConfig.Staff.Roles) do
 			expect.equal(roles[index].id, role)
 		end
@@ -1932,5 +1932,68 @@ return function(t)
 		expect.falsy(service:setAppealForTest("personal:42", 101))
 		expect.falsy(service:setAppealForTest("personal:42", 0 / 0))
 		expect.equal(service:analyticsForTest("personal:42").appeal.percent, 100)
+	end)
+
+	-- CM2-G9d-b Amendment 1 (A2): through the real load path (PersistenceService.load migrates, then
+	-- DecorPlacement.normalize runs) a full-crate decor in Checkout2 moves to a free spot, keeping its id.
+	t.test("full crate decor survives load", function()
+		local PersistenceService = require(
+			game:GetService("ServerScriptService")
+				:WaitForChild("Server")
+				:WaitForChild("Services")
+				:WaitForChild("PersistenceService")
+		)
+		local DecorFootprint = require(game:GetService("ReplicatedStorage").Shared.DecorFootprint)
+		local function copy(value)
+			if type(value) ~= "table" then
+				return value
+			end
+			local result = {}
+			for key, inner in pairs(value) do
+				result[key] = copy(inner)
+			end
+			return result
+		end
+		local store: any = { records = {} }
+		function store.UpdateAsync(_, key: string, transform)
+			local nextValue = transform(copy(store.records[key]))
+			if nextValue ~= nil then
+				store.records[key] = copy(nextValue)
+			end
+			return copy(store.records[key])
+		end
+		local companyId = "save:42_" .. string.rep("0d", 8)
+		local record = BusinessState.new(companyId, 42)
+		record.schemaVersion = 29
+		local max = GameConfig.Advent.DecorMaxCount
+		record.decorInventory.MarketGiftPile = max
+		record.decorPlacements = {
+			{ id = "decor:full_000001", itemId = "MarketGiftPile", x = 10, z = 20, yaw = 90 },
+		}
+		store.records["company:" .. companyId] = record
+		local persistence = PersistenceService.new(store, "job-a", function()
+			return 100
+		end, function() end)
+		local service = Service.new(persistence, function()
+			return 100
+		end)
+		local state = service:loadCompany(companyId, 42)
+		expect.truthy(state ~= nil)
+		expect.equal(state.schemaVersion, 31)
+		expect.equal(#state.decorPlacements, 1)
+		local entry = state.decorPlacements[1]
+		expect.equal(entry.id, "decor:full_000001")
+		expect.equal(entry.yaw, 90)
+		expect.equal(state.decorInventory.MarketGiftPile, max)
+		local box = DecorFootprint.box(entry.itemId, entry.x, entry.z, entry.yaw) :: any
+		for _, keepClear in ipairs(GameConfig.Placement.KeepClear) do
+			if keepClear.id == "Checkout2" or keepClear.id == "Checkout3" then
+				local overlaps = box.minX < keepClear.maxX
+					and keepClear.minX < box.maxX
+					and box.minZ < keepClear.maxZ
+					and keepClear.minZ < box.maxZ
+				expect.falsy(overlaps)
+			end
+		end
 	end)
 end

@@ -799,6 +799,11 @@ return function(t)
 		end
 		expect.truthy(check({ employeeId = "Netter" }))
 		expect.truthy(check({ employeeId = "LotWorker2" })) -- CM2-STAFF2
+		expect.truthy(check({ employeeId = "Cashier2" })) -- CM2-G9d-b
+		expect.truthy(check({ employeeId = "Cashier3" })) -- CM2-G9d-b
+		local fourthOk, fourth = check({ employeeId = "Cashier4" })
+		expect.falsy(fourthOk)
+		expect.equal(fourth, "UnknownEmployee")
 		local lowerOk, lower = check({ employeeId = "netter" })
 		expect.falsy(lowerOk)
 		expect.equal(lower, "UnknownEmployee")
