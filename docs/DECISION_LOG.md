@@ -479,3 +479,16 @@ Rulings of `docs/plans/CM2-GOALPOP.md` (goal banner only when a goal is new; "!"
 - D9: each station clones the CM2-13b counter art (`LotArt.PATHS.Counter`, tier A); no MODEL sub-step, no upload, no PC entry.
 - Amendment 1 A2: full-crate decor in a new box moves to the first spot where `DecorPlacement.check` passes (x -38..38 outer, z -25..25 inner, steps of 2; id and yaw kept). Known edge: with no free spot on the lot the entry stays, and the load's `DecorPlacement.normalize` returns it to the crate capped at `DecorMaxCount`.
 - Amendment 1 A3: routes avoid only the built counters (`NpcPath.obstacles(stations)`, `CompanyStateService:npcCheckoutStations`; load tests 1); `approach` and `browseSpot` keep all counters. At HQ 4 the seam at x = -18 between the inflated Counter1 and Counter3 stays a walkway (bodies 3 studs apart); PROVISIONAL.
+
+## 2026-12-04 — planner: CM2-32/33b rulings (plan docs/plans/CM2-32-33b.md; PROVISIONAL gameplay)
+- H1: the HQ group = KeepClear boxes `Stand`, `Checkout`, `Checkout2`, `Checkout3`, the 3 station paths and the HQ art (computer, radio, door), rigid about the `Stand` centre (-8, -4). All four move at every HQ level (G9d-b D3), so an upgrade always fits; no re-check.
+- H2: `hqPlacement {x, z, yaw}` = lot-frame anchor, grid 1, yaw 0/90/180/270; default and migration (-8, -4, 0) = today's spot; save schema 32.
+- H3: check order `OutsideLot` -> `KeepClear` (the other KeepClear boxes except `Spawn`, a decorative pad `Checkout3` already covers; `BrowseNettingZone`; `WorkYard`; the break area) -> `TooClose` (trees, decor) -> `HqUnreachable`. Strict overlap (touching passes).
+- H4: `WorkYard` {x 20..40, z -75..27} keeps the bays, the delivery approach, staff posts, racks and the pickup row clear.
+- H5: reachable = for stations k = 1..3 `NpcPath.routeFound(aisle(1), queueSlot(4, k, spot))` and `routeFound(aisle(1), staffPoint(k, spot))` with `stations = 3`.
+- H6: `HqBusy` while a visit of the plot is `WalkingToQueue`, `Queued` or `CheckingOut`.
+- H7: members may move the HQ; the own spot is ok (revision +1).
+- H8: the world re-pivots the HQ and the counters; station Cashiers and the Lot Manager re-post; other legs finish (known edge, at most `LegTimeoutSeconds`); load tests keep the default frame.
+- H9: no load-time re-check of the HQ spot; the Lot Manager fallbacks (`FallbackPost`/`FallbackFacing`, `DoorFallbackZ`) follow the frame.
+- H10: client: the HQ and every `CheckoutCounter*` are pickable (selection id `"hq"`); a pointer ghost of the 4 boxes; Turn +90; no Put away. No new art, no MODEL sub-step.
+- H11 (Amendment 1 A1): load-time checks always use the save's `hqPlacement`: `DecorPlacement.normalize` checks with `hq = layout.hq`, so decor on the old HQ spot stays placed after a move and a reload.
