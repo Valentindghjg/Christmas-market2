@@ -466,3 +466,16 @@ Rulings of `docs/plans/CM2-GOALPOP.md` (goal banner only when a goal is new; "!"
 - Supplier truck start depth 66 -> 58 (off the near lane and every car leg).
 - Ambient traffic (4 cars) is server-side, like the customer cars; no client-side traffic.
 - Playtests run with traffic off (preflight `trafficEnable false`, Amendment 4); step 101 `TRAFFIC_ROAD` turns it on in `road` mode and checks the off path too. Switch `GameConfig.Traffic.Enabled` (false = the old 2-s drive; the passers-by square loop falls back too).
+
+## 2026-12-04 — implementer: CM2-G9d-b checkout stations 2 and 3 (plan docs/plans/CM2-G9d-b.md; PROVISIONAL gameplay)
+- D1: stations 2/3 stand alone in the lot at fixed config positions like station 1 (no `Checkout_2/3` attachments, no HQ art re-upload): counter 2 at (14, 16.5) mirrors station 1 across the gate, counter 3 at (-22, 16.5) left of station 1.
+- D2: queue 2 is an L toward the gate (14, 19.5), (14, 23), (10.5, 23), (7, 23); queue 3 an L away from it (-22, 19.5), (-22, 23), (-25.5, 23), (-29, 23); the cashier stands at (x, `StaffDepth` 14).
+- D3: new KeepClear boxes `Checkout2` {5.5, 18, 13, 25} and `Checkout3` {-31, -18, 13, 25}, reserved at every HQ level like `Stand`; a counter is built only while the HQ level has that many stations.
+- D4: save schema 31 (30 skipped, lane R5 reserved it; CM2-32/33b takes schema 32); migration 29 -> 31 clears both boxes as schema 26 did for `Netting`: trees back to a bay or refunded at wholesale (`MigrationRefund`), the break area to the default, decor into its crate; decor whose crate is full moves to the first free spot (Amendment 1 A2).
+- D5: a station is open when the HQ level has it and, for k >= 2, its Cashier (`staff.Cashier<k>` >= 1) is hired; station 1 is always open.
+- D6: a customer picks its station once, when it walks to the queue: the open station with the fewest queued visits, a tie to the lowest index; load-test visits use station 1; a station that closes later keeps its queue (served by hand or walk-out).
+- D7: `Cashier2` (HQ 2) and `Cashier3` (HQ 4) are own catalog entries at $1,200 each and optional roles (no staff schema change); `employeeCapacity` unchanged.
+- D8: Cashier k serves only station k (`cashierReady(companyId, k)`); its post is `staffPoint(k)` facing `queueSlot(1, k)`; it rests standing at rest point 6 (Cashier2) or 7 (Cashier3).
+- D9: each station clones the CM2-13b counter art (`LotArt.PATHS.Counter`, tier A); no MODEL sub-step, no upload, no PC entry.
+- Amendment 1 A2: full-crate decor in a new box moves to the first spot where `DecorPlacement.check` passes (x -38..38 outer, z -25..25 inner, steps of 2; id and yaw kept). Known edge: with no free spot on the lot the entry stays, and the load's `DecorPlacement.normalize` returns it to the crate capped at `DecorMaxCount`.
+- Amendment 1 A3: routes avoid only the built counters (`NpcPath.obstacles(stations)`, `CompanyStateService:npcCheckoutStations`; load tests 1); `approach` and `browseSpot` keep all counters. At HQ 4 the seam at x = -18 between the inflated Counter1 and Counter3 stays a walkway (bodies 3 studs apart); PROVISIONAL.
