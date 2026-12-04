@@ -1203,6 +1203,7 @@ function StudioTestService.install(context)
 		local windowStart, windowFrames = started, 0
 		local nextSpawn = started
 		local turn = 0
+		local logAtLoadEnd: number? = nil -- CM2-BUS Amendment 1: fallbackLog length when the load loop ends
 		local function service(now: number)
 			for _, entry in cars do
 				if not entry.dismissed and entry.car.Parent ~= nil then
@@ -1249,6 +1250,7 @@ function StudioTestService.install(context)
 				end
 				task.wait(0.25)
 			end
+			logAtLoadEnd = #(traffic.stats().fallbackLog or {})
 			local deadline = os.clock() + DRAIN_SECONDS
 			while os.clock() < deadline do
 				local alive = false
@@ -1276,9 +1278,13 @@ function StudioTestService.install(context)
 			error(err, 0)
 		end
 		local after = traffic.stats()
+		-- CM2-BUS Amendment 1: each entry is tagged with its stage, "load" or "drain".
 		local fallbackLog = {}
+		local loadEnd = logAtLoadEnd or math.huge
 		for index = logBefore + 1, #(after.fallbackLog or {}) do
-			table.insert(fallbackLog, after.fallbackLog[index])
+			local entry = table.clone(after.fallbackLog[index]) :: any
+			entry.stage = if index <= loadEnd then "load" else "drain"
+			table.insert(fallbackLog, entry)
 		end
 		return success({
 			spawned = spawned,

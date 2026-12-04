@@ -32,6 +32,30 @@ return function(ctx: any)
 	local LEAVE_SECONDS = 40 -- CM2-TRAFFIC 73 (d)
 	local LEAVE_DISTANCE = 30
 
+	-- CM2-BUS Amendment 1: one line per traffic fallback, `reason:kind:id@plot/space t=<t> bus=<state>/<left
+	-- ago> <stage>` ("-" where a field is missing); used by 101 (e), 103 (f) and 103 (g).
+	local function fallbackText(log: { any }?): string
+		local parts = {}
+		for _, entry in log or {} do
+			table.insert(
+				parts,
+				string.format(
+					"%s:%s:%s@%s/%s t=%.1f bus=%s/%s %s",
+					tostring(entry.reason),
+					tostring(entry.kind),
+					tostring(entry.id),
+					tostring(entry.plotId),
+					tostring(entry.space),
+					tonumber(entry.t) or 0,
+					if entry.busState ~= nil then tostring(entry.busState) else "-",
+					if type(entry.busLeftAgo) == "number" then string.format("%.1f", entry.busLeftAgo) else "-",
+					if entry.stage ~= nil then tostring(entry.stage) else "-"
+				)
+			)
+		end
+		return table.concat(parts, " ")
+	end
+
 	local function facingOf(plot: Model): number
 		return Stocking.facing((plot.PrimaryPart :: BasePart).Position.Z)
 	end
@@ -594,16 +618,9 @@ return function(ctx: any)
 				-- (e) Load: one visit car every LoadSpawnSeconds, plots round-robin, for 60 s.
 				call("npcReset", nil)
 				load = call("trafficLoad", { seconds = 60 })
-				local reasons = {}
-				for _, entry in load.fallbackLog or {} do
-					table.insert(
-						reasons,
-						string.format("%s@%s/%s", tostring(entry.reason), tostring(entry.plotId), tostring(entry.space))
-					)
-				end
 				check(
 					load.fallbacks == 0,
-					string.format("trafficLoad fallbacks %d %s", load.fallbacks, table.concat(reasons, " "))
+					string.format("trafficLoad fallbacks %d %s", load.fallbacks, fallbackText(load.fallbackLog))
 				)
 				check(load.left == 0, string.format("trafficLoad left %d cars", load.left))
 				check(
@@ -758,7 +775,9 @@ return function(ctx: any)
 				call("npcReset", nil)
 				check(call("trafficEnable", { enabled = true }).enabled == true, "trafficEnable true refused")
 				call("trafficMode", { mode = "road" })
-				local fallbacksBefore = call("trafficSnapshot", nil).stats.fallbacks
+				local statsBefore = call("trafficSnapshot", nil).stats
+				local fallbacksBefore = statsBefore.fallbacks
+				local logBefore = #(statsBefore.fallbackLog or {})
 				local npcBefore = call("busSnapshot", nil).npc
 
 				-- (b) The bus drives the loop.
@@ -865,15 +884,23 @@ return function(ctx: any)
 					end, 150),
 					"fewer than 2 bus runs"
 				)
+				local statsAfter = call("trafficSnapshot", nil).stats
+				local newEntries = {}
+				for index = logBefore + 1, #(statsAfter.fallbackLog or {}) do
+					table.insert(newEntries, statsAfter.fallbackLog[index])
+				end
 				check(
-					call("trafficSnapshot", nil).stats.fallbacks == fallbacksBefore,
-					"traffic fallbacks rose while the bus ran"
+					statsAfter.fallbacks == fallbacksBefore,
+					"traffic fallbacks rose while the bus ran " .. fallbackText(newEntries)
 				)
 
 				-- (g) Step 101's budget gate with the bus running.
 				call("npcReset", nil)
 				load = call("trafficLoad", { seconds = 60 })
-				check(load.fallbacks == 0, string.format("trafficLoad fallbacks %d", load.fallbacks))
+				check(
+					load.fallbacks == 0,
+					string.format("trafficLoad fallbacks %d %s", load.fallbacks, fallbackText(load.fallbackLog))
+				)
 				check(load.left == 0, string.format("trafficLoad left %d cars", load.left))
 				check(
 					load.meanHz >= LOAD_MIN_MEAN_HZ and load.minHz >= LOAD_MIN_HZ and load.meanSendKbps <= LOAD_MAX_KBPS,
