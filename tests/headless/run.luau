@@ -89,6 +89,7 @@ for name, path in pairs({
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StudioTestService = "src/server/Services/StudioTestService.lua",
 	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
+	VipGuestService = "src/server/Services/VipGuestService.lua", -- CM2-VIP
 	WelcomeGiftService = "src/server/Services/WelcomeGiftService.lua",
 }) do
 	child(services, name, path)

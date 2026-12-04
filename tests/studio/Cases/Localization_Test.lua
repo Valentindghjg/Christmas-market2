@@ -589,6 +589,10 @@ return function(t)
 	t.test("keeps panel texts within the kid-simple limits (CM2-KID3)", function()
 		local TOAST_PREFIXES = { "tutorial", "adventGot", "dailyClaimed", "review" }
 		local TOAST_KEYS = {
+			-- CM2-VIP: toasts through tell
+			vipArrived = true,
+			vipThanks = true,
+			vipGone = true,
 			orderPlacedToast = true,
 			orderAcceptedTruck = true,
 			soldBackToast = true,

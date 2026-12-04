@@ -27,6 +27,7 @@ return function(t)
 		DecorSnowGlobe = 1009, -- has an ID but is not ready
 		PassCashX2 = 2001,
 		PassVip = 2002,
+		VipGuest = 1010, -- CM2-VIP
 	}
 
 	local function configWithIds()
@@ -107,6 +108,7 @@ return function(t)
 			attributes = {},
 			companyStore = fakeStore(),
 			ledgerStore = fakeStore(),
+			vipPromptable = false, -- CM2-VIP
 		}
 		local function clock()
 			return NOW
@@ -116,6 +118,7 @@ return function(t)
 			return 0
 		end, noWait)
 		env.ledger = PurchaseLedgerService.new(env.ledgerStore, noWait)
+		env.config = configWithIds()
 		env.monetization = MonetizationService.new({
 			companies = env.companies,
 			ledger = env.ledger,
@@ -161,7 +164,10 @@ return function(t)
 				end
 			end,
 			clock = clock,
-			shopConfig = configWithIds(),
+			shopConfig = env.config,
+			vipPromptable = function()
+				return env.vipPromptable
+			end,
 		})
 		return env
 	end
@@ -423,7 +429,7 @@ return function(t)
 		local response = shop(env, USER, "Shop.Catalog", {})
 		expect.truthy(response.ok)
 		local products = response.data.products
-		expect.equal(#products, 27)
+		expect.equal(#products, 28)
 		local states = {}
 		for index, entry in ipairs(products) do
 			expect.equal(entry.key, ShopConfig.Products[index].key)
@@ -438,5 +444,35 @@ return function(t)
 		expect.equal(products[6].grant.cash, 1200)
 		expect.equal(response.data.robuxSpent, 199 + 79)
 		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "StarterPack" }).errorCode, "AlreadyOwned")
+	end)
+	-- CM2-VIP: the VIP guest product (test ID; the shipped ID stays 0 until PC-39).
+	t.test("the VIP prompt needs a waiting VIP", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.vipPromptable = false
+		expect.equal(env.monetization:promptKey(USER, "VipGuest").errorCode, "VipGone")
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "VipGuest" }).errorCode, "VipGone")
+		expect.equal(env.prompts, 0)
+		env.vipPromptable = true
+		expect.truthy(env.monetization:promptKey(USER, "VipGuest").ok)
+		expect.equal(env.prompts, 1)
+		env.config.byKey("VipGuest").id = 0
+		expect.equal(env.monetization:promptKey(USER, "VipGuest").errorCode, "ComingSoon")
+		expect.equal(env.prompts, 1)
+		expect.equal(ShopConfig.byKey("VipGuest").id, 0)
+	end)
+
+	t.test("a VIP receipt grants once into the save", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local cash = state.cash
+		local info = { PlayerId = USER, ProductId = IDS.VipGuest, PurchaseId = "vip-1", CurrencySpent = 5 }
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(state.purchases.vipGuests, 1)
+		expect.equal(stored(env, COMPANY_A).purchases.vipGuests, 1)
+		expect.equal(state.cash, cash)
+		expect.equal(#env.applied, 1)
+		expect.equal(env.companies:vipStatus(COMPANY_A).pending, 1)
 	end)
 end

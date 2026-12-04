@@ -102,6 +102,13 @@ return function(t)
 
 		expect.equal(#OfferRotation.candidates(ShopConfig.Products, nil), 0)
 		expect.equal(#OfferRotation.candidates({}, catalog), 0)
+
+		-- CM2-VIP: the VIP guest is bought only at his prompt, even with a real ID.
+		local vip = table.clone(ShopConfig.byKey("VipGuest") :: ShopConfig.Product)
+		vip.id = 1010
+		local vipList = OfferRotation.candidates({ vip }, { { key = "VipGuest", state = "Buy" } })
+		expect.equal(#vipList, 0)
+		expect.equal(table.find(found, "VipGuest"), nil)
 	end)
 
 	t.test("rotates and wraps", function()

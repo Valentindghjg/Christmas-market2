@@ -22,6 +22,12 @@ return function(t)
 
 	t.test("tabs: ready categories in order, then Soon", function()
 		expect.equal(table.concat(ShopView.tabs(products), ","), "Starter,Passes,Cash,Boosts,Soon")
+		-- CM2-VIP: the VIP guest is in no tab, section or Soon card.
+		for _, section in ipairs(ShopView.sections(products)) do
+			for _, entry in ipairs(section.items) do
+				expect.truthy(entry.key ~= "VipGuest")
+			end
+		end
 	end)
 
 	t.test("soon items: the not-ready products, Cash in order", function()
@@ -78,7 +84,7 @@ return function(t)
 			count += 1
 			expect.equal(type(ShopView.picture(entry.key).icon), "string")
 		end
-		expect.equal(count, 27)
+		expect.equal(count, 28) -- CM2-VIP: + VipGuest
 		local last = 0
 		for _, key in ipairs({ "CashPinecone", "CashSleigh", "CashCabin", "CashVillage", "CashMountain" }) do
 			local scale = ShopView.picture(key).scale :: number

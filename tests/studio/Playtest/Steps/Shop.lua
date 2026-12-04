@@ -1,5 +1,6 @@
 --!strict
--- Playtest steps 51-53 (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md).
+-- Playtest steps 51-53 and 102 (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md)
+-- and the VIP guest (CM2-VIP, docs/plans/CM2-VIP.md Amendment 2).
 -- Installed by RunPlaytest.execute after Steps/Staff. Receipts are simulated through the real
 -- receipt path (StudioTestHook shopReceipt); nothing prompts or charges. The owner's product IDs
 -- exist for 12 products (ShopConfig CREATED_IDS); step 53 never prompts one of them, so real test
@@ -15,10 +16,15 @@
 -- `setStaff Cashier 1`, `setStaffEnergy Cashier 21`, a Hot Cider Round receipt brings the Cashier's
 -- energy to ≥ 99 within 3 s, `setStaff Cashier 0`; with `shopPasses {PassInstantDelivery}` an order
 -- of 1 Douglas Small is in its bay within 3 s without a clock advance; passes cleared, open orders
--- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 27 products: the 12 products with an ID are
--- `Buy` or `Owned`, the other 15 `ComingSoon`; `Shop.Prompt DecorFatherChristmas` is `ComingSoon`,
+-- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 12 products with an ID are
+-- `Buy` or `Owned`, the other 16 `ComingSoon` (CM2-VIP: VipGuest has no ID until PC-39); `Shop.Prompt DecorFatherChristmas` is `ComingSoon`,
 -- `Nope` is `UnknownProduct`; a receipt for user 999000123 (no player, no save) is
--- `NotProcessedYet` at once; `shopPrompts` = 0)
+-- `NotProcessedYet` at once; `shopPrompts` = 0), `102 VIP_GUEST` (needs 03, customers paused,
+-- traffic `direct`: one normal sale gives P; (a) `vipSpawn {paid = false}`: the VIP avatar with
+-- `VipPrompt` and `VipBadge` within 30 s, his `VisitCar_` a "Car", `vipState` promptable, pending 0;
+-- (b) `vipGrant`: `PurchaseGranted`, the same visit becomes Paid and buys within 90 s, cash delta
+-- 10 x salePrice x P, pending 0, no second VIP; (c) the same grant again changes nothing; (d) an
+-- unpaid VIP walks out after 92 s, nothing sold, cash unchanged, pending 0)
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local EXPIRY_WAIT = ctx.EXPIRY_WAIT
@@ -218,7 +224,7 @@ return function(ctx: any)
 	-- open a real purchase dialog); an absent buyer is refused.
 	local function guardStep(): string
 		local catalog = call("shopAction", { userId = R.userId, action = "Shop.Catalog", payload = {} })
-		check(type(catalog) == "table" and #catalog.products == 27, "catalog does not list 27 products")
+		check(type(catalog) == "table" and #catalog.products == 28, "catalog does not list 28 products")
 		local live, soon = 0, 0
 		for _, entry in catalog.products do
 			local product = ShopConfig.byKey(entry.key)
@@ -237,7 +243,7 @@ return function(ctx: any)
 				soon += 1
 			end
 		end
-		check(live == 12 and soon == 15, string.format("%d live and %d ComingSoon, expected 12 and 15", live, soon))
+		check(live == 12 and soon == 16, string.format("%d live and %d ComingSoon, expected 12 and 16", live, soon))
 		local function promptCode(productKey: string): string?
 			local response = invoke("shopAction", {
 				userId = R.userId,
@@ -256,10 +262,222 @@ return function(ctx: any)
 		check(os.clock() - started < 2, "receipt for an absent buyer waited")
 		local prompts = call("shopPrompts", nil)
 		check(prompts == 0, prompts .. " purchase prompt(s) shown, expected 0")
-		return "12 live (Buy/Owned), 15 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
+		return "12 live (Buy/Owned), 16 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
+	end
+
+	-- Step 102 (CM2-VIP): the VIP guest waits, is paid through a simulated receipt and buys at 10x.
+	local VIP_SHOW_SECONDS = 30
+	local VIP_PAID_SECONDS = 5
+	local VIP_BUY_SECONDS = 90
+	local VIP_LEAVE_SECONDS = 92
+
+	local function rCustomers(): { Model }
+		local plot = ctx.plotFolder(R.plotId)
+		local folder = plot and plot:FindFirstChild("Customers")
+		local list: { Model } = {}
+		if folder ~= nil then
+			for _, child in folder:GetChildren() do
+				if child:IsA("Model") then
+					table.insert(list, child)
+				end
+			end
+		end
+		return list
+	end
+
+	local function vipAvatar(visitId: string): Model?
+		for _, model in rCustomers() do
+			if model:GetAttribute("NpcVisitId") == visitId then
+				return model
+			end
+		end
+		return nil
+	end
+
+	local function vipAvatarCount(): number
+		local count = 0
+		for _, model in rCustomers() do
+			if model:GetAttribute("VipGuest") == true then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	local function vipState(): any
+		return call("vipState", { userId = R.userId })
+	end
+
+	local function npcVisitOf(visitId: string): any
+		return ctx.findNpc(ctx.npcSnapshot(), visitId)
+	end
+
+	-- One displayed Medium Douglas Fir on R's lot (step 86 pattern).
+	local function placeTree()
+		local bay = ctx.bayWith(R.userId, 1)
+		if bay == nil then
+			local data = orderTrees(R.userId, 1)
+			advance(DELIVERY_WAIT)
+			awaitDelivery(R.userId, data.orderId)
+			bay = ctx.bayWith(R.userId, 1)
+		end
+		check(bay ~= nil, "no bay with a Medium Douglas Fir")
+		placeOne(R.userId, bay :: number)
+	end
+
+	local function orderRow(orderNumber: any): any
+		local summary = invoke("customerOrders", R.userId)
+		check(type(summary) == "table" and type(summary.orders) == "table", "customerOrders returned no summary")
+		for _, entry in summary.orders do
+			if entry.orderNumber == orderNumber then
+				return entry
+			end
+		end
+		return nil
+	end
+
+	local function vipStep(): string
+		-- (0) Tutorial done, P from one normal sale.
+		local tutorial = snap(R.userId).tutorial
+		if type(tutorial) ~= "table" or tutorial.step ~= "Done" then
+			ctx.actOk(R.userId, "Tutorial.Skip", {})
+		end
+		call("trafficMode", { mode = "direct" })
+		placeTree()
+		local calmBefore = snap(R.userId).cash
+		local calmOrder = visit(R.userId, 8)
+		local calmDelta = snap(R.userId).cash - calmBefore
+		local calmRow = orderRow(calmOrder)
+		check(calmRow ~= nil and type(calmRow.salePrice) == "number", "no order row for #" .. tostring(calmOrder))
+		local P = calmDelta / calmRow.salePrice
+		check(P >= 1 and P == math.floor(P), string.format("normal sale paid x%s", tostring(P)))
+
+		-- (a) An unpaid VIP waits at the entrance with his prompt.
+		placeTree()
+		local spawnedAt = os.clock()
+		local visitId = call("vipSpawn", { userId = R.userId, paid = false }).visitId
+		check(type(visitId) == "string", "vipSpawn returned no visitId")
+		local shown = poll(function()
+			local avatar = vipAvatar(visitId)
+			local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
+			local head = avatar and avatar:FindFirstChild("Head")
+			return avatar ~= nil
+				and avatar:GetAttribute("VipGuest") == true
+				and root ~= nil
+				and root:FindFirstChild("VipPrompt") ~= nil
+				and head ~= nil
+				and head:FindFirstChild("VipBadge") ~= nil
+		end, VIP_SHOW_SECONDS)
+		check(shown, "no VIP avatar with VipGuest, VipPrompt and VipBadge within 30 s")
+		local walk = os.clock() - spawnedAt
+		local seq = string.match(visitId, "^visit:(%d+)$")
+		local plot = ctx.plotFolder(R.plotId)
+		local orders = plot and plot:FindFirstChild("CustomerOrders")
+		local car = orders and orders:FindFirstChild("VisitCar_" .. tostring(seq))
+		check(car ~= nil and car:IsA("Model"), "no VisitCar_" .. tostring(seq) .. " for the VIP")
+		check(car:GetAttribute("VehicleKind") == "Car", "the VIP car's VehicleKind is not Car")
+		local art = tostring(car:GetAttribute("VehicleArtMode"))
+		local waiting = vipState()
+		check(waiting.promptable == true, "vipState: the waiting VIP is not promptable")
+		check(waiting.pending == 0, "vipState: pending " .. tostring(waiting.pending) .. " before the grant")
+
+		-- (b) The receipt pays the waiting VIP; he buys at 10x.
+		local id = string.format("studio-vip-%d", call("clock", nil))
+		local before = snap(R.userId).cash
+		local granted = call("vipGrant", { userId = R.userId, purchaseId = id })
+		check(granted == "PurchaseGranted", "vipGrant returned " .. tostring(granted))
+		check(
+			poll(function()
+				local state = vipState()
+				return (state.pending == 0 or state.pending == 1)
+					and state.active ~= nil
+					and state.active.visitId == visitId
+					and state.active.kind == "Paid"
+			end, VIP_PAID_SECONDS),
+			"the waiting VIP did not become the active Paid VIP within 5 s"
+		)
+		local maxVips = 0
+		local sold = poll(function()
+			maxVips = math.max(maxVips, vipAvatarCount())
+			local entry = npcVisitOf(visitId)
+			if entry ~= nil and entry.state == "CheckingOut" then
+				ctx.serveCounter()
+			end
+			entry = npcVisitOf(visitId)
+			return entry ~= nil
+				and entry.sold == true
+				and entry.orderNumber ~= nil
+				and orderRow(entry.orderNumber) ~= nil
+		end, VIP_BUY_SECONDS)
+		check(sold, "the paid VIP did not buy within 90 s")
+		local row = orderRow(npcVisitOf(visitId).orderNumber)
+		local delta = snap(R.userId).cash - before
+		check(
+			delta == 10 * row.salePrice * P,
+			string.format("VIP sale cash +%d, expected %d", delta, 10 * row.salePrice * P)
+		)
+		check(vipState().pending == 0, "pending not 0 after the VIP sale")
+		check(maxVips <= 1, string.format("%d VIP avatars at once, expected 1", maxVips))
+
+		-- (c) The same receipt again grants nothing.
+		local cashAfter = snap(R.userId).cash
+		local again = call("vipGrant", { userId = R.userId, purchaseId = id })
+		check(again == "PurchaseGranted", "replayed vipGrant returned " .. tostring(again))
+		check(vipState().pending == 0, "pending not 0 after the replayed grant")
+		task.wait(5)
+		check(snap(R.userId).cash == cashAfter, "cash changed after the replayed grant")
+		check(vipAvatarCount() <= 1, "a new VIP avatar appeared after the replayed grant")
+
+		-- (d) An unpaid VIP walks out after WaitSeconds.
+		local leaveCash = snap(R.userId).cash
+		local leaveId = call("vipSpawn", { userId = R.userId, paid = false }).visitId
+		-- The 90-s wait starts when he stands at the entrance (VipWaiting), after the drive and walk-in.
+		check(
+			poll(function()
+				local entry = npcVisitOf(leaveId)
+				return entry ~= nil and entry.state == "VipWaiting"
+			end, VIP_SHOW_SECONDS),
+			"the second VIP did not reach VipWaiting within 30 s"
+		)
+		task.wait(VIP_LEAVE_SECONDS)
+		local left = npcVisitOf(leaveId)
+		check(
+			left == nil or left.state == "WalkingOut" or left.state == "Departing",
+			"the unpaid VIP is still " .. tostring(left and left.state)
+		)
+		check(left == nil or left.sold ~= true, "the unpaid VIP bought a tree")
+		check(snap(R.userId).cash == leaveCash, "cash changed while the unpaid VIP waited")
+		check(vipState().pending == 0, "pending not 0 after the unpaid VIP")
+		return string.format("x%d vip=%d art=%s walk=%.1f", P, delta, art, walk)
 	end
 
 	addStep("51", "SHOP_RECEIPT", { "02a" }, receiptStep)
 	addStep("52", "SHOP_PERKS", { "03" }, perksStep)
 	addStep("53", "SHOP_GUARD", { "02a" }, guardStep)
+	addStep(
+		"102",
+		"VIP_GUEST",
+		{ "03" },
+		ctx.withNpcCleanup(function(): string
+			-- Amendment 3: vipReset at the start and at the end (also on failure), before the npc reset.
+			local function vipReset(): string?
+				local called, response = pcall(invoke, "vipReset", { userId = R.userId })
+				if called and type(response) == "table" and response.ok == true then
+					return nil
+				end
+				return "vipReset " .. tostring(if type(response) == "table" then response.errorCode else response)
+			end
+			call("pauseCustomers", true)
+			local startError = vipReset()
+			check(startError == nil, tostring(startError))
+			local ok, result = pcall(vipStep)
+			local endError = vipReset()
+			pcall(call, "pauseCustomers", true)
+			if not ok then
+				error(result, 0)
+			end
+			check(endError == nil, tostring(endError))
+			return result
+		end)
+	)
 end

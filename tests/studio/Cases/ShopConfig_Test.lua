@@ -32,6 +32,7 @@ return function(t)
 		"DecorFatherChristmas",
 		"DecorPhotoCorner",
 		"DecorVillageExpress",
+		"VipGuest", -- CM2-VIP
 	}
 
 	local PRICES = {
@@ -62,17 +63,19 @@ return function(t)
 		DecorFatherChristmas = 99,
 		DecorPhotoCorner = 129,
 		DecorVillageExpress = 149,
+		VipGuest = 5, -- CM2-VIP (OWNER DECIDED 2026-12-03)
 	}
 
 	t.test("lists every product once with a known category and kind", function()
-		expect.equal(#ShopConfig.Products, 27)
+		expect.equal(#ShopConfig.Products, 28)
 		local seen = {}
 		for index, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.key, ORDER[index])
 			expect.falsy(seen[product.key])
 			seen[product.key] = true
 			expect.truthy(ShopConfig.isKey(product.key))
-			expect.truthy(table.find(ShopConfig.Categories, product.category) ~= nil)
+			-- CM2-VIP: category VipGuest is in no shop tab (bought at the VIP's prompt only).
+			expect.truthy(product.category == "VipGuest" or table.find(ShopConfig.Categories, product.category) ~= nil)
 			expect.truthy(product.kind == "Pass" or product.kind == "Product")
 			expect.equal(ShopConfig.byKey(product.key), product)
 			if product.kind == "Pass" then
@@ -121,7 +124,7 @@ return function(t)
 
 	t.test("marks only products with a working effect as ready", function()
 		for index, product in ipairs(ShopConfig.Products) do
-			expect.equal(product.ready, index <= 12)
+			expect.equal(product.ready, index <= 12 or product.key == "VipGuest")
 		end
 	end)
 

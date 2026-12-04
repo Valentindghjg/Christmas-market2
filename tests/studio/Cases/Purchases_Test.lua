@@ -132,4 +132,56 @@ return function(t)
 		expect.equal(state.purchases.boosts.CashX2, 0)
 		expect.equal(Purchases.cashMultiplier(state, Purchases.NO_PERKS), 1)
 	end)
+	-- CM2-VIP: the pending paid VIP guests (purchases.vipGuests).
+	t.test("a VIP grant adds one pending VIP", function()
+		local state = fresh()
+		local product = ShopConfig.byKey("VipGuest") :: ShopConfig.Product
+		expect.equal(Purchases.vipPending(state), 0)
+		expect.falsy(Purchases.hasReceipt(state, "vip-1"))
+		local applied = Purchases.apply(state, product, "vip-1")
+		expect.equal(applied.vipGuest, 1)
+		expect.equal(applied.cash, 0)
+		expect.equal(Purchases.vipPending(state), 1)
+		expect.truthy(Purchases.hasReceipt(state, "vip-1"))
+		local cap = GameConfig.VipGuest.PendingCap
+		expect.equal(cap, 20)
+		for index = 2, cap + 3 do
+			Purchases.apply(state, product, "vip-" .. index)
+		end
+		expect.equal(Purchases.vipPending(state), cap)
+		expect.equal(Purchases.apply(state, product, "vip-over").vipGuest, 0)
+		expect.equal(Purchases.vipPending(state), cap)
+		expect.truthy(Purchases.isValid(state))
+	end)
+
+	t.test("vipGuests validates and loads without it", function()
+		local state = fresh()
+		expect.equal(state.purchases.vipGuests, nil)
+		expect.truthy(Purchases.isValid(state))
+		for _, bad in ipairs({ -1, 21, 1.5, "2" :: any }) do
+			local broken = fresh()
+			broken.purchases.vipGuests = bad
+			expect.falsy(Purchases.isValid(broken))
+		end
+		local ok = fresh()
+		ok.purchases.vipGuests = 20
+		expect.truthy(Purchases.isValid(ok))
+		local high = fresh()
+		high.purchases.vipGuests = 25
+		Purchases.normalize(high)
+		expect.equal(high.purchases.vipGuests, 20)
+		local low = fresh()
+		low.purchases.vipGuests = -3
+		Purchases.normalize(low)
+		expect.equal(low.purchases.vipGuests, 0)
+	end)
+
+	t.test("consumeVip uses one pending", function()
+		local state = fresh()
+		state.purchases.vipGuests = 1
+		expect.truthy(Purchases.consumeVip(state))
+		expect.equal(Purchases.vipPending(state), 0)
+		expect.falsy(Purchases.consumeVip(state))
+		expect.equal(Purchases.vipPending(state), 0)
+	end)
 end
