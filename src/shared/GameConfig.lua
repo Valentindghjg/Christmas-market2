@@ -1434,6 +1434,19 @@ GameConfig.Placement = {
 	DecorFenceRadius = 5.5, -- covers the 8.6 x 0.6 FenceRail8 art from its centre at any yaw
 }
 
+-- CM2-32/33b (PROVISIONAL, DECISION_LOG H1-H4): the free HQ move in layout mode. The HQ group (the
+-- GroupIds KeepClear boxes, the station paths and the HQ art) turns rigidly about Anchor (the Stand
+-- centre); x/z on Grid studs, yaw in YawStep degrees. WorkYard keeps bays, delivery approach,
+-- staff posts, racks and the pickup row clear.
+GameConfig.HqMove = {
+	Grid = 1,
+	YawStep = 90,
+	Anchor = { x = -8, z = -4 },
+	GroupIds = { "Stand", "Checkout", "Checkout2", "Checkout3" },
+	IgnoredIds = { "Spawn" },
+	WorkYard = { minX = 20, maxX = 40, minZ = -75, maxZ = 27 },
+}
+
 -- Snow emission rate for a graphics quality level (0 = Automatic counts as full; 1 to 3 is off).
 function GameConfig.snowRate(qualityLevel: number): number
 	local snow = GameConfig.Snow

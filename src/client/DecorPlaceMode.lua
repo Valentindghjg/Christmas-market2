@@ -7,6 +7,8 @@
 -- CM2-32/33a: startMove runs the same ghost for one placed entry and sends Decor.Move.
 -- CM2-LAYOUTCAM: with `pointer` the ghost starts on the entry's spot and follows a held click or
 -- touch (ScreenPointToRay onto the lot ground) instead of walking with the character.
+-- CM2-32/33b: startHqMove runs the ghost for the HQ group (4 footprint plates, no art) and sends
+-- Hq.Move; the server checks the spot again and decides.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +20,8 @@ local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
+local HqMove = require(Shared:WaitForChild("HqMove")) -- CM2-32/33b
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -64,6 +68,19 @@ local MOVE_ERROR_KEYS: { [string]: string } = {
 	DuplicateRequest = "shopErrorBusy",
 }
 
+-- CM2-32/33b: Hq.Move error codes (and preview refusals) and the sentence shown for each one
+-- (else rewardErrorFailed; the preview falls back to decorBlocked).
+local HQ_ERROR_KEYS: { [string]: string } = {
+	OutsideLot = "stockOutsideLot",
+	KeepClear = "stockKeepClear",
+	TooClose = "stockTooClose",
+	HqUnreachable = "hqUnreachable",
+	HqBusy = "hqBusy",
+	RateLimited = "shopErrorBusy",
+	DuplicateRequest = "shopErrorBusy",
+}
+DecorPlaceMode.HQ_ERROR_KEYS = HQ_ERROR_KEYS
+
 -- The faded original while it is being moved (CM2-32/33a).
 local MOVING_FADE = 0.6
 
@@ -98,6 +115,8 @@ type Session = {
 	pointer: boolean, -- CM2-LAYOUTCAM: the ghost follows a held click or touch
 	aim: Vector2?, -- CM2-LAYOUTCAM: the last pointer position
 	dragInput: InputObject?, -- CM2-LAYOUTCAM: the button or finger that began off the GUI, while held
+	hq: boolean, -- CM2-32/33b: the session moves the HQ group
+	hqParts: { [string]: Part }, -- CM2-32/33b: one plate per GroupIds box (HqGhost_<id>)
 }
 
 local session: Session? = nil
@@ -135,8 +154,14 @@ local function worldPoint(plot: Model, x: number, z: number): Vector3
 	return Vector3.new(center.X + x, groundY(plot), center.Z + plotFacing(plot) * z)
 end
 
-local function snapGrid(value: number): number
-	return math.floor(value / CONFIG.Grid + 0.5) * CONFIG.Grid
+local function snapGrid(value: number, grid: number?): number
+	local step = grid or CONFIG.Grid
+	return math.floor(value / step + 0.5) * step
+end
+
+-- CM2-32/33b: the grid of the session (the HQ moves on HqMove.Grid).
+local function gridOf(current: { hq: boolean }): number
+	return if current.hq then GameConfig.HqMove.Grid else CONFIG.Grid
 end
 
 -- Toast ----------------------------------------------------------------------------------------
@@ -209,6 +234,19 @@ local function fadeOriginal(plot: Model, placementId: string, value: number)
 	end
 end
 
+-- CM2-32/33b: fades (or restores) the plot's HQ and every checkout counter while the HQ moves.
+local function fadeHq(plot: Model, value: number)
+	for _, child in plot:GetChildren() do
+		if child.Name == "StarterSalesTent" or string.sub(child.Name, 1, 15) == "CheckoutCounter" then
+			for _, descendant in child:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					descendant.LocalTransparencyModifier = value
+				end
+			end
+		end
+	end
+end
+
 local function trace(message: string)
 	if RunService:IsStudio() then
 		print("[DECOR] " .. message)
@@ -231,6 +269,9 @@ local function exit(reason: string)
 	local moving = current.moving
 	if moving then
 		fadeOriginal(current.plot, moving.placementId, 0)
+	end
+	if current.hq then
+		fadeHq(current.plot, 0)
 	end
 	local onExit = current.onExit
 	if onExit then
@@ -274,6 +315,8 @@ local function plotInput(plot: Model, ignoreId: string?): Stocking.LayoutInput
 		trees = trees,
 		breakArea = if type(areaX) == "number" and type(areaZ) == "number" then { x = areaX, z = areaZ } else nil,
 		decor = decor,
+		-- CM2-32/33b: the HQ frame the server replicated on the plot.
+		hq = HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw")),
 	}
 end
 
@@ -289,11 +332,17 @@ local function reasonText(current: Session): string
 	if current.valid then
 		return UiKit.localized("decorGoodSpot")
 	end
-	local key = if current.code then REASON_KEYS[current.code] else nil
+	local keys = if current.hq then HQ_ERROR_KEYS else REASON_KEYS
+	local key = if current.code then keys[current.code] else nil
 	return UiKit.localized(key or "decorBlocked")
 end
 
 local function evaluate(current: Session)
+	if current.hq then
+		current.valid, current.code =
+			HqMove.checkInput(current.input, { x = current.x, z = current.z, yaw = current.yaw })
+		return
+	end
 	current.valid, current.code = DecorPlacement.check(current.input, current.itemId, current.x, current.z, current.yaw)
 end
 
@@ -313,8 +362,8 @@ local function follow(current: Session)
 	end
 	local point = root.Position + flat.Unit * (CONFIG.GhostDistance + half)
 	local center = plotCenter(current.plot)
-	current.x = snapGrid(point.X - center.X)
-	current.z = snapGrid((point.Z - center.Z) * plotFacing(current.plot))
+	current.x = snapGrid(point.X - center.X, gridOf(current))
+	current.z = snapGrid((point.Z - center.Z) * plotFacing(current.plot), gridOf(current))
 end
 
 -- CM2-LAYOUTCAM: the lot point under the pointer (the camera ray onto the lot ground).
@@ -331,11 +380,37 @@ local function followPointer(current: Session)
 	local plot = current.plot
 	local hit = ray.Origin + ray.Direction * ((groundY(plot) - ray.Origin.Y) / ray.Direction.Y)
 	local center = plotCenter(plot)
-	current.x = snapGrid(hit.X - center.X)
-	current.z = snapGrid((hit.Z - center.Z) * plotFacing(plot))
+	current.x = snapGrid(hit.X - center.X, gridOf(current))
+	current.z = snapGrid((hit.Z - center.Z) * plotFacing(plot), gridOf(current))
+end
+
+-- CM2-32/33b: one plate per group box of the HQ frame at the ghost's spot.
+local function renderHq(current: Session)
+	local plot = current.plot
+	local spot: HqFrame.Placement = { x = current.x, z = current.z, yaw = current.yaw }
+	for _, box in ipairs(HqFrame.groupBoxes(spot)) do
+		local plate = current.hqParts[box.id :: string]
+		if plate then
+			local base = worldPoint(plot, (box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2)
+			plate.Size = Vector3.new(box.maxX - box.minX, FOOTPRINT_HEIGHT, box.maxZ - box.minZ)
+			plate.CFrame = CFrame.new(base + Vector3.new(0, FOOTPRINT_HEIGHT / 2, 0))
+			plate.Color = if current.valid then VALID_COLOR else INVALID_COLOR
+		end
+	end
+	current.header.Text = UiKit.localized("layoutHqTitle")
 end
 
 local function render(current: Session)
+	if current.hq then
+		renderHq(current)
+		current.reason.Text = current.result or reasonText(current)
+		local hqButtons = current.buttons
+		hqButtons.TurnButton.Text = UiKit.localized("decorTurn")
+		hqButtons.PlaceButton.Text = UiKit.localized("decorPlaceNow")
+		UiKit.setEnabled(hqButtons.PlaceButton, current.valid and not current.inFlight, UiKit.Colors.Primary)
+		hqButtons.CancelButton.Text = UiKit.localized("decorCancel")
+		return
+	end
 	local plot = current.plot
 	local base = worldPoint(plot, current.x, current.z)
 	local pivot = CFrame.new(base) * CFrame.Angles(0, DecorPlacement.worldYaw(plotFacing(plot), current.yaw), 0)
@@ -362,7 +437,8 @@ end
 -- Actions --------------------------------------------------------------------------------------
 
 local function turn(current: Session)
-	current.yaw = (current.yaw + CONFIG.YawStep) % 360
+	local step = if current.hq then GameConfig.HqMove.YawStep else CONFIG.YawStep
+	current.yaw = (current.yaw + step) % 360
 	current.result = nil
 	evaluate(current)
 	render(current)
@@ -383,7 +459,10 @@ local function place()
 	render(current)
 	local moving = current.moving
 	local response
-	if moving then
+	if current.hq then
+		-- CM2-32/33b: the server checks the spot again against the saved state.
+		response = current.request("Hq.Move", { x = current.x, z = current.z, yaw = current.yaw })
+	elseif moving then
 		-- CM2-32/33a: the moved entry keeps its id; the server checks the spot again.
 		response = current.request("Decor.Move", {
 			placementId = moving.placementId,
@@ -404,7 +483,10 @@ local function place()
 	end
 	current.inFlight = false
 	if type(response) == "table" and response.ok == true then
-		if moving then
+		if current.hq then
+			exit("moved")
+			showToast(UiKit.localized("hqMovedToast"), false)
+		elseif moving then
 			exit("moved")
 			showToast(UiKit.localized("layoutMovedToast"), false)
 		else
@@ -415,7 +497,7 @@ local function place()
 		return
 	end
 	local code = if type(response) == "table" then response.errorCode else nil
-	local keys = if moving then MOVE_ERROR_KEYS else PLACE_ERROR_KEYS
+	local keys = if current.hq then HQ_ERROR_KEYS elseif moving then MOVE_ERROR_KEYS else PLACE_ERROR_KEYS
 	local key = if type(code) == "string" then keys[code] else nil
 	current.result = UiKit.localized(key or "rewardErrorFailed")
 	render(current)
@@ -520,6 +602,27 @@ local function buildGhost(itemId: string, folder: Folder): (Model?, Part)
 	return art, footprint
 end
 
+-- CM2-32/33b: the HQ ghost, one footprint plate per GroupIds box (HqGhost_<GroupId>), no art.
+local function buildHqGhost(folder: Folder): { [string]: Part }
+	local plates: { [string]: Part } = {}
+	for _, id in ipairs(GameConfig.HqMove.GroupIds) do
+		local plate = Instance.new("Part")
+		plate.Name = "HqGhost_" .. id
+		plate.Size = Vector3.new(1, FOOTPRINT_HEIGHT, 1)
+		plate.Anchored = true
+		plate.CanCollide = false
+		plate.CanQuery = false
+		plate.CanTouch = false
+		plate.CastShadow = false
+		plate.Transparency = GHOST_TRANSPARENCY
+		plate.Material = Enum.Material.SmoothPlastic
+		plate.Color = VALID_COLOR
+		plate.Parent = folder
+		plates[id] = plate
+	end
+	return plates
+end
+
 -- Entry ----------------------------------------------------------------------------------------
 
 -- Opens the mode for one crate item (or, CM2-32/33a, one placed entry `moving`) on the player's
@@ -531,10 +634,11 @@ local function begin(
 	refresh: () -> (),
 	moving: MoveEntry?,
 	onExit: ((reason: string) -> ())?,
-	pointer: boolean
+	pointer: boolean,
+	hqSpot: HqFrame.Placement?
 ): boolean
 	trace("start requested " .. tostring(itemId))
-	if session ~= nil or DecorFootprint.size(itemId) == nil then
+	if session ~= nil or (hqSpot == nil and DecorFootprint.size(itemId) == nil) then
 		return false
 	end
 	if player:GetAttribute("CompanyReady") ~= true then
@@ -552,14 +656,22 @@ local function begin(
 	local ghostFolder = Instance.new("Folder")
 	ghostFolder.Name = "DecorGhostFolder"
 	ghostFolder.Parent = workspace.CurrentCamera
-	local art, footprint = buildGhost(itemId, ghostFolder)
+	local art: Model? = nil
+	local footprint: Part
+	local hqParts: { [string]: Part } = {}
+	if hqSpot then
+		hqParts = buildHqGhost(ghostFolder)
+		footprint = hqParts[GameConfig.HqMove.GroupIds[1]] :: Part
+	else
+		art, footprint = buildGhost(itemId, ghostFolder)
+	end
 
 	local current: Session = {
 		plot = plot,
 		itemId = itemId,
-		x = if pointer and moving then moving.x else 0,
-		z = if pointer and moving then moving.z else 0,
-		yaw = if moving then moving.yaw else 0,
+		x = if hqSpot then hqSpot.x elseif pointer and moving then moving.x else 0,
+		z = if hqSpot then hqSpot.z elseif pointer and moving then moving.z else 0,
+		yaw = if hqSpot then hqSpot.yaw elseif moving then moving.yaw else 0,
 		input = plotInput(plot, if moving then moving.placementId else nil),
 		valid = false,
 		code = nil,
@@ -581,10 +693,15 @@ local function begin(
 		pointer = pointer,
 		aim = nil,
 		dragInput = nil,
+		hq = hqSpot ~= nil,
+		hqParts = hqParts,
 	}
 	session = current
 	if moving then
 		fadeOriginal(plot, moving.placementId, MOVING_FADE)
+	end
+	if hqSpot then
+		fadeHq(plot, MOVING_FADE)
 	end
 	UiKit.claimModal(MODAL_ID, function()
 		exit("claim")
@@ -693,7 +810,7 @@ end
 
 -- Opens the mode for one crate item on the player's own plot.
 function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> ())
-	begin(itemId, request, refresh, nil, nil, false)
+	begin(itemId, request, refresh, nil, nil, false, nil)
 end
 
 -- CM2-32/33a: moves one placed entry with the same ghost; Place! sends Decor.Move. onExit runs
@@ -707,7 +824,27 @@ function DecorPlaceMode.startMove(
 	onExit: (reason: string) -> (),
 	pointer: boolean?
 ): boolean
-	return begin(entry.itemId, request, refresh, entry, onExit, pointer == true)
+	return begin(entry.itemId, request, refresh, entry, onExit, pointer == true, nil)
+end
+
+-- CM2-32/33b: moves the HQ group from `spot` with a ghost of its four boxes; Turn adds YawStep and
+-- Place! sends Hq.Move {x, z, yaw}. onExit runs deferred with the exit reason; returns false when
+-- the mode did not start.
+function DecorPlaceMode.startHqMove(
+	spot: HqFrame.Placement,
+	request: Request,
+	refresh: () -> (),
+	onExit: (reason: string) -> (),
+	pointer: boolean?
+): boolean
+	if not HqFrame.isPlacement(spot) then
+		return false
+	end
+	return begin("HQ", request, refresh, nil, onExit, pointer == true, {
+		x = spot.x,
+		z = spot.z,
+		yaw = spot.yaw,
+	})
 end
 
 -- CM2-LAYOUTCAM, Studio only: puts a pointer-mode ghost on the lot spot (x, z) as a held pointer
@@ -718,8 +855,8 @@ function DecorPlaceMode.setPointerSpot(x: number, z: number): boolean
 		return false
 	end
 	current.aim = nil
-	current.x = snapGrid(x)
-	current.z = snapGrid(z)
+	current.x = snapGrid(x, gridOf(current))
+	current.z = snapGrid(z, gridOf(current))
 	current.result = nil
 	evaluate(current)
 	render(current)

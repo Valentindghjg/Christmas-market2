@@ -8,6 +8,7 @@ local DecorPlacement = require(script.Parent.DecorPlacement) -- CM2-DECO3
 local EventCalendar = require(script.Parent.EventCalendar)
 local GameConfig = require(script.Parent.GameConfig)
 local GoalLadder = require(script.Parent.GoalLadder)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local Inventory = require(script.Parent.Inventory)
 local Progression = require(script.Parent.Progression)
 local Purchases = require(script.Parent.Purchases)
@@ -23,7 +24,7 @@ local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 31 -- CM2-G9d-b: checkout boxes 2 and 3 cleared
+BusinessState.SCHEMA_VERSION = 32 -- CM2-32/33b: hqPlacement
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -203,6 +204,7 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		cocoaMachine = false, -- Schema 28 (CM2-COCOA1): the vending machine is owned
 		appeal = Appeal.new(), -- Schema 29 (CM2-35a): lot appeal 0..100
 		salesStats = SalesStats.new(), -- Schema 29 (CM2-35a): bounded sales stats
+		hqPlacement = HqFrame.default(), -- Schema 32 (CM2-32/33b): the HQ frame
 	}
 end
 
@@ -574,6 +576,11 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		state.schemaVersion = 31
 		BusinessState.clearCheckoutBoxes(state)
 	end
+	-- Schema 32 (CM2-32/33b): the HQ stands at today's spot.
+	if state.schemaVersion == 31 then
+		state.schemaVersion = 32
+		state.hqPlacement = HqFrame.default()
+	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
@@ -640,6 +647,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.cocoaMachine = false -- CM2-COCOA1
 	state.appeal = Appeal.new() -- CM2-35a
 	state.salesStats = SalesStats.new() -- CM2-35a
+	state.hqPlacement = HqFrame.default() -- CM2-32/33b
 	GoalLadder.normalize(state)
 	return validated(state)
 end
@@ -1076,6 +1084,9 @@ function BusinessState.validate(state)
 		return false
 	end
 	if not Appeal.isValid(state.appeal) or not SalesStats.isValid(state.salesStats) then -- CM2-35a
+		return false
+	end
+	if not HqFrame.isPlacement(state.hqPlacement) then -- CM2-32/33b
 		return false
 	end
 	if not EventCalendar.isPurchases(state.eventPurchases) then

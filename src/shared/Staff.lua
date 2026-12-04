@@ -4,6 +4,7 @@
 -- to. Pure and deterministic; every point is in the lot frame (x from the plot centre, z the
 -- depth toward the road).
 local GameConfig = require(script.Parent.GameConfig)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local Stocking = require(script.Parent.Stocking)
 
 local Staff = {}
@@ -77,7 +78,7 @@ function Staff.checkBreakArea(input: Stocking.LayoutInput, x: number, z: number)
 	then
 		return false, "OutsideLot"
 	end
-	for _, keepClear in ipairs(placement.KeepClear) do
+	for _, keepClear in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b: the group in the HQ frame
 		if overlaps(box, keepClear) then
 			return false, "KeepClear"
 		end

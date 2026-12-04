@@ -822,6 +822,11 @@ Localization.Strings = {
 		layoutDone = "Done",
 		layoutMovedToast = "Moved!",
 		layoutGone = "That one is gone",
+		-- CM2-32/33b: the HQ in layout mode
+		layoutHqTitle = "Headquarters",
+		hqMovedToast = "HQ moved!",
+		hqBusy = "Wait until the checkout is free",
+		hqUnreachable = "Customers could not reach the checkout",
 		-- CM2-35c: decor appeal, sightseers and tips
 		lmDecorTitle = "Decorations",
 		lmDecorPercent = "%d%%",
@@ -1656,6 +1661,11 @@ Localization.Strings = {
 		layoutDone = "Fertig",
 		layoutMovedToast = "Verschoben!",
 		layoutGone = "Das ist nicht mehr da",
+		-- CM2-32/33b
+		layoutHqTitle = "Hauptquartier",
+		hqMovedToast = "HQ verschoben!",
+		hqBusy = "Warte, bis die Kasse frei ist",
+		hqUnreachable = "Kunden kämen nicht zur Kasse",
 		-- CM2-35c: Deko-Anziehung, Schaulustige und Trinkgeld
 		lmDecorTitle = "Dekoration",
 		lmDecorPercent = "%d%%",

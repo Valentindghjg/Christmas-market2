@@ -8,6 +8,8 @@
 -- CM2-LAYOUTCAM (docs/plans/CM2-LAYOUTCAM.md): while the mode is open the camera hangs over the own
 -- lot (LayoutCamera); a tap or click on a decoration selects it and starts its pointer move ghost
 -- at once; leaving swings the camera back (instantly for the INSTANT exit reasons).
+-- CM2-32/33b (H10): the HQ and every checkout counter are pickable too (selection id "hq"): Move
+-- starts the HQ ghost (Hq.Move), Turn sends Hq.Move with yaw + 90; the HQ has no Put away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -15,6 +17,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
+local HqMove = require(Shared:WaitForChild("HqMove")) -- CM2-32/33b
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
@@ -48,6 +52,19 @@ local MOVE_ERROR_KEYS: { [string]: string } = {
 local TURN_REASON_KEYS: { [string]: string } = {
 	OutsideLot = "stockOutsideLot",
 	KeepClear = "stockKeepClear",
+}
+
+-- CM2-32/33b: Hq.Move error codes (and turn refusals) and the sentence for each one; a copy of
+-- DecorPlaceMode's HQ_ERROR_KEYS.
+local HQ_ID = "hq"
+local HQ_ERROR_KEYS: { [string]: string } = {
+	OutsideLot = "stockOutsideLot",
+	KeepClear = "stockKeepClear",
+	TooClose = "stockTooClose",
+	HqUnreachable = "hqUnreachable",
+	HqBusy = "hqBusy",
+	RateLimited = "shopErrorBusy",
+	DuplicateRequest = "shopErrorBusy",
 }
 
 local PICK_UP_ERROR_KEYS: { [string]: string } = {
@@ -90,8 +107,13 @@ local function plotModel(plotId: unknown): Model?
 	return nil
 end
 
--- The placed model with `placementId` in the plot's Decor folder, else nil.
+-- The placed model with `placementId` in the plot's Decor folder, else nil. CM2-32/33b: "hq" is
+-- the plot's HQ model (StarterSalesTent).
 local function findModel(plot: Model, placementId: string): Model?
+	if placementId == HQ_ID then
+		local hq = plot:FindFirstChild("StarterSalesTent")
+		return if hq and hq:IsA("Model") then hq else nil
+	end
 	local folder = plot:FindFirstChild("Decor")
 	if folder == nil then
 		return nil
@@ -122,15 +144,21 @@ end
 
 -- Render ---------------------------------------------------------------------------------------
 
+-- CM2-32/33b: the HQ frame the server replicated on the plot.
+local function hqSpot(plot: Model): HqFrame.Placement
+	return HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw"))
+end
+
 local function render(current: Mode)
 	local model = if current.selected then findModel(current.plot, current.selected) else nil
-	local itemId = if model then model:GetAttribute("ItemId") else nil
-	current.header.Text = if type(itemId) == "string"
-		then UiKit.localized("decorName" .. itemId)
+	local isHq = model ~= nil and current.selected == HQ_ID
+	local itemId = if model and not isHq then model:GetAttribute("ItemId") else nil
+	current.header.Text = if isHq
+		then UiKit.localized("layoutHqTitle")
+		elseif type(itemId) == "string" then UiKit.localized("decorName" .. itemId)
 		else UiKit.localized("layoutTitle")
-	local folder = current.plot:FindFirstChild("Decor")
-	local empty = folder == nil or #folder:GetChildren() == 0
-	current.reason.Text = current.result or UiKit.localized(if empty then "layoutEmpty" else "layoutPick")
+	-- CM2-32/33b: the HQ is always there to pick, so layoutEmpty is no longer shown.
+	current.reason.Text = current.result or UiKit.localized("layoutPick")
 	local buttons = current.buttons
 	buttons.MoveButton.Text = UiKit.localized("layoutMove")
 	buttons.TurnButton.Text = UiKit.localized("decorTurn")
@@ -139,7 +167,7 @@ local function render(current: Mode)
 	local enabled = model ~= nil and not current.inFlight
 	UiKit.setEnabled(buttons.MoveButton, enabled, UiKit.Colors.Primary)
 	UiKit.setEnabled(buttons.TurnButton, enabled, UiKit.Colors.Sand)
-	UiKit.setEnabled(buttons.PutAwayButton, enabled, UiKit.Colors.Sand)
+	UiKit.setEnabled(buttons.PutAwayButton, enabled and not isHq, UiKit.Colors.Sand)
 end
 
 -- Selection ------------------------------------------------------------------------------------
@@ -177,20 +205,35 @@ local function choose(current: Mode, placementId: string?)
 	end
 end
 
--- Picks the Decor model under a screen ray; a miss clears the selection.
+-- Picks the Decor model under a screen ray; a miss clears the selection. CM2-32/33b: a hit in the
+-- HQ or a checkout counter selects "hq".
 local function pick(current: Mode, ray: Ray)
-	local folder = current.plot:FindFirstChild("Decor")
-	if folder == nil then
+	local plot = current.plot
+	local folder = plot:FindFirstChild("Decor")
+	local targets: { Instance } = {}
+	if folder then
+		table.insert(targets, folder)
+	end
+	for _, child in plot:GetChildren() do
+		if child.Name == "StarterSalesTent" or string.sub(child.Name, 1, 15) == "CheckoutCounter" then
+			table.insert(targets, child)
+		end
+	end
+	if #targets == 0 then
 		setSelection(current, nil)
 		return
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { folder }
+	params.FilterDescendantsInstances = targets
 	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * PICK_DISTANCE, params)
 	local node: Instance? = if result then result.Instance else nil
-	while node ~= nil and node.Parent ~= folder do
+	while node ~= nil and node.Parent ~= folder and node.Parent ~= plot do
 		node = node.Parent
+	end
+	if node ~= nil and node.Parent == plot then
+		choose(current, HQ_ID)
+		return
 	end
 	local id = if node and node:IsA("Model") then node:GetAttribute("PlacementId") else nil
 	choose(current, if type(id) == "string" then id else nil)
@@ -225,7 +268,38 @@ local function errorKey(response: any, keys: { [string]: string }): string
 	return key or "rewardErrorFailed"
 end
 
+-- CM2-32/33b: turns the HQ group by 90 degrees on its spot (Hq.Move).
+local function turnHq(current: Mode)
+	local spot = hqSpot(current.plot)
+	local turned = { x = spot.x, z = spot.z, yaw = (spot.yaw + GameConfig.HqMove.YawStep) % 360 }
+	local fits, code = HqMove.checkInput(DecorPlaceMode.plotInput(current.plot), turned)
+	if not fits then
+		current.result = UiKit.localized(HQ_ERROR_KEYS[code or ""] or "decorBlocked")
+		render(current)
+		return
+	end
+	current.inFlight = true
+	current.result = nil
+	render(current)
+	local response = request("Hq.Move", turned)
+	if mode ~= current then
+		return
+	end
+	current.inFlight = false
+	if not (type(response) == "table" and response.ok == true) then
+		current.result = UiKit.localized(errorKey(response, HQ_ERROR_KEYS))
+	end
+	render(current)
+end
+
 local function turn(current: Mode)
+	if current.selected == HQ_ID then
+		if current.inFlight or findModel(current.plot, HQ_ID) == nil then
+			return
+		end
+		turnHq(current)
+		return
+	end
 	local id = current.selected
 	local model = if id then findModel(current.plot, id) else nil
 	local entry = if model then entryOf(model) else nil
@@ -256,7 +330,7 @@ end
 
 local function putAway(current: Mode)
 	local id = current.selected
-	if id == nil or current.inFlight then
+	if id == nil or id == HQ_ID or current.inFlight then
 		return
 	end
 	current.inFlight = true
@@ -279,7 +353,34 @@ end
 
 local open: (selectId: string?) -> ()
 
+-- CM2-32/33b: the HQ ghost from the replicated spot; layout mode reopens with "hq" after it.
+local function moveHq(current: Mode)
+	if current.inFlight or findModel(current.plot, HQ_ID) == nil then
+		return
+	end
+	local spot = hqSpot(current.plot)
+	close("move")
+	local started = DecorPlaceMode.startHqMove(spot, request, refresh, function(reason: string)
+		if reason == "moved" or reason == "cancel" or reason == "keyQ" then
+			open(HQ_ID)
+		end
+		if mode == nil then
+			LayoutCamera.exit(not INSTANT[reason])
+		end
+	end, true)
+	if not started then
+		open(HQ_ID)
+		if mode == nil then
+			LayoutCamera.exit(true)
+		end
+	end
+end
+
 move = function(current: Mode)
+	if current.selected == HQ_ID then
+		moveHq(current)
+		return
+	end
 	local id = current.selected
 	local model = if id then findModel(current.plot, id) else nil
 	local entry = if model then entryOf(model) else nil
@@ -425,8 +526,9 @@ open = function(selectId: string?)
 		close("plot")
 	end))
 	-- The Decor folder is rebuilt on every change: find the selection again by its id.
+	-- CM2-32/33b: so is the HQ model on every move.
 	track(plot.ChildAdded:Connect(function(child)
-		if mode ~= current or child.Name ~= "Decor" then
+		if mode ~= current or (child.Name ~= "Decor" and child.Name ~= "StarterSalesTent") then
 			return
 		end
 		local id = current.selected

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local Staff = require(Shared:WaitForChild("Staff"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -202,7 +203,14 @@ local function setButton(button: TextButton, text: string, enabled: boolean?)
 end
 
 local function render(current: Session)
-	local input: Stocking.LayoutInput = { lotExpansion = current.level, trees = current.trees, decor = current.decor } -- CM2-DECO3: + decor
+	local plot = current.plot
+	local input: Stocking.LayoutInput = {
+		lotExpansion = current.level,
+		trees = current.trees,
+		decor = current.decor, -- CM2-DECO3
+		-- CM2-32/33b: the HQ frame the server replicated on the plot.
+		hq = HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw")),
+	}
 	local valid, code = Staff.checkBreakArea(input, current.pointer.x, current.pointer.z)
 	current.valid = valid
 	current.code = code

@@ -7,6 +7,7 @@ local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local ArtPalette = require(Shared:WaitForChild("ArtPalette"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local LotArt = require(Shared:WaitForChild("LotArt"))
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
@@ -373,6 +374,7 @@ local function buildCounter(plot: Model, station: number): Model
 		end
 	end)
 	setCollisionGroup(model, STRUCTURE_GROUP)
+	model:SetAttribute("DefaultPivot", model:GetPivot()) -- CM2-32/33b: placeCounters re-pivots from here
 	return model
 end
 
@@ -846,19 +848,48 @@ local function syncStations(plot: Model, level: number)
 	end
 end
 
+-- CM2-32/33b: the world transform of the HQ frame `hq`: about the anchor's world point, turned by
+-- the yaw (mirrored on -Z plots), moved to the spot.
+local function hqTransform(plot: Model, hq: HqFrame.Placement): CFrame
+	local anchor = GameConfig.HqMove.Anchor
+	return CFrame.new(lotPosition(plot, hq.x, hq.z, 0))
+		* CFrame.Angles(0, HqFrame.worldTurn(plotFacing(plot), hq.yaw), 0)
+		* CFrame.new(lotPosition(plot, anchor.x, anchor.z, 0)):Inverse()
+end
+
+-- CM2-32/33b: every checkout counter stands at its default pivot in the HQ frame `hq`.
+local function placeCounters(plot: Model, hq: HqFrame.Placement)
+	local transform = hqTransform(plot, hq)
+	for _, child in plot:GetChildren() do
+		if child:IsA("Model") and string.sub(child.Name, 1, 15) == "CheckoutCounter" then
+			local pivot = child:GetAttribute("DefaultPivot")
+			if typeof(pivot) == "CFrame" then
+				child:PivotTo(transform * pivot)
+			end
+		end
+	end
+end
+
 -- The stand of HQ level 1-4 (CM2-G9a): the sales tent art at 1, a Part primitive above.
-function WorldService.applyHQVisual(plotId: string, level: number): boolean
+-- CM2-32/33b: the HQ and the counters stand in the HQ frame `hq` (nil = today's spot).
+function WorldService.applyHQVisual(plotId: string, level: number, hq: HqFrame.Placement?): boolean
 	local plot = findPlot(plotId)
 	if not plot then
 		return false
 	end
+	local frame = hq or HqFrame.default()
 	local existing = plot:FindFirstChild("StarterSalesTent")
 	if existing then
 		existing:Destroy()
 	end
-	buildHQ(plot, level)
+	local model = buildHQ(plot, level)
+	model:PivotTo(hqTransform(plot, frame) * model:GetPivot())
 	syncStations(plot, level)
+	placeCounters(plot, frame)
 	plot:SetAttribute("HqLevel", LotArt.hqLevel(level))
+	plot:SetAttribute("HqX", frame.x)
+	plot:SetAttribute("HqZ", frame.z)
+	plot:SetAttribute("HqYaw", frame.yaw)
 	return true
 end
 

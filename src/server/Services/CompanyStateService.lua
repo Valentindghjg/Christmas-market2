@@ -30,6 +30,7 @@ local CompanyDecor = require(script.Parent:WaitForChild("CompanyDecor")) -- CM2-
 local CompanyDecorPlace = require(script.Parent:WaitForChild("CompanyDecorPlace")) -- CM2-DECO3
 local CompanyDecorVisit = require(script.Parent:WaitForChild("CompanyDecorVisit")) -- CM2-35c
 local CompanyEvents = require(script.Parent:WaitForChild("CompanyEvents"))
+local CompanyHqMove = require(script.Parent:WaitForChild("CompanyHqMove")) -- CM2-32/33b
 local CompanyProgression = require(script.Parent:WaitForChild("CompanyProgression"))
 local CompanyPurchases = require(script.Parent:WaitForChild("CompanyPurchases"))
 local CompanyQuests = require(script.Parent:WaitForChild("CompanyQuests"))
@@ -60,6 +61,7 @@ CompanyQuests.install(CompanyStateService)
 CompanyEvents.install(CompanyStateService)
 CompanyDecor.install(CompanyStateService) -- CM2-DECO1: cash decor shop
 CompanyDecorPlace.install(CompanyStateService) -- CM2-DECO3: place decor from the crate
+CompanyHqMove.install(CompanyStateService) -- CM2-32/33b: free HQ move in layout mode
 CompanyCocoa.install(CompanyStateService) -- CM2-COCOA1: hot chocolate vending machine
 CompanyDecorVisit.install(CompanyStateService) -- CM2-35c: decor appeal, sightseers and tips
 
@@ -917,6 +919,7 @@ local MEMBER_ACTIONS = {
 	[Protocol.Actions.DecorPlace] = true,
 	[Protocol.Actions.DecorPickUp] = true,
 	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
+	[Protocol.Actions.HqMove] = true, -- CM2-32/33b
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	-- CM2-NET4
 	[Protocol.Actions.OrderDrop] = true,
@@ -1139,6 +1142,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = self:_pickUpDecor(state, payload)
 	elseif action == Protocol.Actions.DecorMove then -- CM2-32/33a
 		succeeded, result = self:_moveDecor(state, payload)
+	elseif action == Protocol.Actions.HqMove then -- CM2-32/33b
+		succeeded, result = self:_moveHq(state, payload, companyId)
 	elseif action == Protocol.Actions.CocoaBuy then -- CM2-COCOA1
 		succeeded, result = self:_buyCocoa(state)
 	end
@@ -1164,6 +1169,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 			or action == Protocol.Actions.DecorPickUp
 			or action == Protocol.Actions.DecorMove -- CM2-32/33a
 			or action == Protocol.Actions.ProgressionBuyElectricNetter, -- CM2-NET4 Amendment 1
+		hqMoved = action == Protocol.Actions.HqMove, -- CM2-32/33b
 	}
 end
 
@@ -1209,12 +1215,16 @@ function CompanyStateService:handle(companyId: string, userId: number, request)
 	if response.decorChanged then -- CM2-DECO3
 		self:_notifyDecor(companyId, session)
 	end
+	if response.hqMoved then -- CM2-32/33b
+		self:_notifyHqMoved(companyId, session)
+	end
 	self:_syncProgression(companyId, session, response)
 	response.placementsChanged = nil
 	response.ordersChanged = nil
 	response.receivingChanged = nil
 	response.breakAreaChanged = nil
 	response.decorChanged = nil -- CM2-DECO3
+	response.hqMoved = nil -- CM2-32/33b
 	return response
 end
 

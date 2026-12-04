@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -376,6 +377,12 @@ local function render(current: Session)
 			trees = current.trees,
 			breakArea = current.breakArea,
 			decor = current.decor, -- CM2-DECO3
+			-- CM2-32/33b: the HQ frame the server replicated on the plot.
+			hq = HqFrame.fromAttributes(
+				current.plot:GetAttribute("HqX"),
+				current.plot:GetAttribute("HqZ"),
+				current.plot:GetAttribute("HqYaw")
+			),
 		}
 		local wanted = if current.rowOn then math.min(available, PLACEMENT.RowMax) else 1
 		local positions = Stocking.rowPositions(

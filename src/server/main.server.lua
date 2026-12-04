@@ -15,6 +15,7 @@ local TextService = game:GetService("TextService")
 local config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
 local EventConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EventConfig"))
+local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b
 local LeaderboardView = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LeaderboardView"))
 local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme")) -- CM2-NET4: formatMoney
@@ -628,6 +629,24 @@ companies:setDecorChangedHandler(function(companyId: string, placements)
 	end
 end)
 
+-- CM2-32/33b (H6): Hq.Move waits while a customer of the plot walks to, waits in or stands at a queue.
+companies:setHqMoveGuard(function(companyId: string): boolean
+	local plotId = plots:getPlot(companyId)
+	if plotId == nil then
+		return false
+	end
+	return npc:checkoutBusy(plotId)
+end)
+
+-- CM2-32/33b (H8): the HQ and the counters follow the move; station Cashiers and the Lot Manager re-post.
+companies:setHqMovedHandler(function(companyId: string, hq, hqLevel: number)
+	local plotId = plots:getPlot(companyId)
+	if plotId then
+		WorldService.applyHQVisual(plotId, hqLevel, hq)
+	end
+	staff:repost(companyId)
+end)
+
 -- CM2-COCOA1: every player of the save sees the cup sale toast.
 companies:setCocoaSoldHandler(function(companyId: string, amount: number)
 	for _, userId in saveSlots:playersOn(companyId) do
@@ -659,7 +678,7 @@ companies:setProgressionChangedHandler(function(companyId: string, progression)
 	end
 	local plotId = plots:getPlot(companyId)
 	if plotId then
-		WorldService.applyHQVisual(plotId, progression.hqLevel)
+		WorldService.applyHQVisual(plotId, progression.hqLevel, companies:npcHqPlacement(companyId)) -- CM2-32/33b
 		WorldService.applyLotExpansionVisual(plotId, progression.lotExpansion)
 		WorldService.applyParkingVisual(plotId, config.Progression.Parking.tiers[progression.parkingTier].spaces)
 		-- CM2-NET4: the machine follows the purchase; a rebuilt machine gets its rack and machine trees back at once.
@@ -1370,7 +1389,7 @@ end
 
 -- Mirrors a loaded company into its plot: stand, lot, parking, displayed trees and orders.
 local function syncPlotWorld(plotId: string, companyId: string, state)
-	WorldService.applyHQVisual(plotId, Progression.hqLevel(state))
+	WorldService.applyHQVisual(plotId, Progression.hqLevel(state), HqFrame.of(state)) -- CM2-32/33b
 	WorldService.applyLotExpansionVisual(plotId, Progression.lotLevel(state))
 	WorldService.applyParkingVisual(plotId, Progression.parkingSpaces(state))
 	WorldService.setNettingElectric(plotId, state.progression.electricNetter == 1) -- CM2-NET4

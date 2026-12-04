@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
 
 local Npc = GameConfig.Customers.Npc
@@ -272,10 +273,31 @@ function CustomerNpcService:_builtStations(visit): number
 	return self._companies:npcCheckoutStations(visit.companyId)
 end
 
+-- CM2-32/33b: the HQ frame the visit's routes and checkout points use (nil for load tests = default).
+function CustomerNpcService:_hqOf(visit): HqFrame.Placement?
+	if visit.loadTest then
+		return nil
+	end
+	return self._companies:npcHqPlacement(visit.companyId)
+end
+
+-- CM2-32/33b (H6): true while a visit of the plot walks to, waits in or stands at a checkout queue.
+function CustomerNpcService:checkoutBusy(plotId: string): boolean
+	for _, visit in pairs(self._visits) do
+		if
+			visit.plotId == plotId
+			and (visit.state == "WalkingToQueue" or visit.state == "Queued" or visit.state == "CheckingOut")
+		then
+			return true
+		end
+	end
+	return false
+end
+
 -- Routes from the avatar's position (or its last goal) to `to` and issues the first MoveTo.
 function CustomerNpcService:_startRoute(visit, to: Point, now: number)
 	local from = self:_position(visit) or visit.goal
-	visit.waypoints = NpcPath.route(from, to, visit.level, self:_builtStations(visit))
+	visit.waypoints = NpcPath.route(from, to, visit.level, self:_builtStations(visit), self:_hqOf(visit))
 	visit.waypointIndex = 1
 	visit.legStartedAt = now
 	visit.lastPos = nil
@@ -478,7 +500,8 @@ function CustomerNpcService.browseRoute(
 	trees: { BrowseTree },
 	chosenId: string?,
 	count: number,
-	level: number
+	level: number,
+	hq: HqFrame.Placement?
 ): { BrowseStop }
 	local wanted = if count < 1 then 1 else count
 	local candidates: { BrowseStop } = {}
@@ -487,11 +510,11 @@ function CustomerNpcService.browseRoute(
 		local treePoint = { x = tree.x, z = tree.z }
 		if chosenId ~= nil and tree.placementId == chosenId then
 			if chosen == nil then
-				local spot = NpcPath.browseSpot(tree, level) or NpcPath.approach(tree, level) or treePoint
+				local spot = NpcPath.browseSpot(tree, level, hq) or NpcPath.approach(tree, level, hq) or treePoint
 				chosen = { placementId = tree.placementId, spot = spot, tree = treePoint }
 			end
 		else
-			local spot = NpcPath.browseSpot(tree, level)
+			local spot = NpcPath.browseSpot(tree, level, hq)
 			if spot ~= nil then
 				table.insert(candidates, { placementId = tree.placementId, spot = spot, tree = treePoint })
 			end
@@ -646,7 +669,8 @@ end
 -- CM2-BUS: back through the gate to the sidewalk point of the stop.
 function ENTRY.WalkingToStop(self, visit, now: number)
 	local from = self:_position(visit) or visit.goal
-	local points = table.clone(NpcPath.route(from, GATE_OUT, visit.level, self:_builtStations(visit)))
+	local points =
+		table.clone(NpcPath.route(from, GATE_OUT, visit.level, self:_builtStations(visit), self:_hqOf(visit)))
 	table.insert(points, GATE_WALK)
 	table.insert(points, visit.stopWalk)
 	self:_startWaypoints(visit, points, now)
@@ -696,7 +720,8 @@ function ENTRY.Browsing(self, visit, now: number)
 			trees,
 			if picked then visit.placementId else nil,
 			count,
-			visit.level
+			visit.level,
+			self:_hqOf(visit)
 		)
 	else
 		visit.browseStops = {}
@@ -817,7 +842,7 @@ end
 
 function ENTRY.WalkingToTree(self, visit, now: number)
 	local spot = visit.pickSpot
-		or NpcPath.approach({ x = visit.treeX, z = visit.treeZ, sizeId = visit.sizeId }, visit.level)
+		or NpcPath.approach({ x = visit.treeX, z = visit.treeZ, sizeId = visit.sizeId }, visit.level, self:_hqOf(visit))
 	if spot ~= nil then
 		self:_startRoute(visit, spot, now)
 	else
@@ -835,7 +860,7 @@ function ENTRY.WalkingToQueue(self, visit, now: number)
 	self:_joinQueue(visit)
 	local index = self:_queueIndex(visit)
 	visit.queueSlot = index
-	self:_startRoute(visit, NpcPath.queueSlot(index, visit.station), now)
+	self:_startRoute(visit, NpcPath.queueSlot(index, visit.station, self:_hqOf(visit)), now)
 end
 
 function ENTRY.Queued(_self, visit, now: number)
@@ -844,7 +869,7 @@ end
 
 -- The customer stands upright facing the staff side; the counter prompt shows its tree.
 function ENTRY.CheckingOut(self, visit, _now: number)
-	self:_call("face", visit.id, NpcPath.staffPoint(visit.station))
+	self:_call("face", visit.id, NpcPath.staffPoint(visit.station, self:_hqOf(visit)))
 	self:_call("showCheckout", visit.plotId, {
 		placementId = visit.placementId,
 		speciesId = visit.speciesId,
@@ -1076,7 +1101,7 @@ function STEP.Queued(self, visit, now: number)
 	local index = self:_queueIndex(visit)
 	if index ~= visit.queueSlot then
 		visit.queueSlot = index
-		self:_startRoute(visit, NpcPath.queueSlot(index, visit.station), now)
+		self:_startRoute(visit, NpcPath.queueSlot(index, visit.station, self:_hqOf(visit)), now)
 	end
 	local arrived = self:_advance(visit, now)
 	if arrived and index == 1 then

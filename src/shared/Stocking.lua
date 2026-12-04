@@ -4,6 +4,7 @@
 -- the road (+ = toward the road). Each tree is a circle with radius FootprintRadius[size].
 local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-DECO3
 local GameConfig = require(script.Parent.GameConfig)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 
 local Stocking = {}
 
@@ -12,7 +13,14 @@ export type Position = { x: number, z: number }
 -- breakArea (CM2-25/26): the centre of the staff break area; trees may not stand in it.
 export type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
 -- decor (CM2-DECO3): the footprint boxes of the placed decor; trees may not reach into them.
-export type LayoutInput = { lotExpansion: number, trees: { Tree }, breakArea: Position?, decor: { Box }? }
+-- hq (CM2-32/33b): the HQ frame; nil = the default frame.
+export type LayoutInput = {
+	lotExpansion: number,
+	trees: { Tree },
+	breakArea: Position?,
+	decor: { Box }?,
+	hq: HqFrame.Placement?,
+}
 
 -- Error codes of stocking actions and the localization key that explains each one.
 Stocking.ErrorKeys = {
@@ -102,7 +110,7 @@ function Stocking.layoutInput(state): LayoutInput
 			end
 		end
 	end
-	return { lotExpansion = level, trees = trees, breakArea = breakArea, decor = decor }
+	return { lotExpansion = level, trees = trees, breakArea = breakArea, decor = decor, hq = HqFrame.of(state) }
 end
 
 -- The break area's square (CM2-25/26) for a table with finite x and z, else nil.
@@ -157,7 +165,7 @@ function Stocking.check(input: LayoutInput, x: number, z: number, sizeId: string
 	then
 		return false, "OutsideLot"
 	end
-	for _, box in ipairs(config.KeepClear) do
+	for _, box in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b: the group in the HQ frame
 		if hitsBox(x, z, r, box) then
 			return false, "KeepClear"
 		end
