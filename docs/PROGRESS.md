@@ -77,13 +77,7 @@ Archived 2026-12-04 (entry CM2-TRAFFIC reviewed): [archive/PROGRESS_2026-12-03_t
 Archived 2026-12-04 (entry CM2-COMMBOOST step 67 fix and CM2-VIPLOOK reviewed): [archive/PROGRESS_2026-12-04_to_2026-12-04_COMMBOOST67-VIPLOOK.md](archive/PROGRESS_2026-12-04_to_2026-12-04_COMMBOOST67-VIPLOOK.md).
 Archived 2026-12-04 (entry CM2-BUS reviewed and committed): [archive/PROGRESS_2026-12-04_to_2026-12-04_BUS-review.md](archive/PROGRESS_2026-12-04_to_2026-12-04_BUS-review.md).
 Archived 2026-12-04 (entry CM2-G17 season pass design reviewed): [archive/PROGRESS_2026-12-04_to_2026-12-04_G17-review.md](archive/PROGRESS_2026-12-04_to_2026-12-04_G17-review.md).
-## 2026-12-04 CM2-BREAKART2 source reviewed and committed (reviewer, main; plan `docs/plans/CM2-BREAKART2.md`, tier MODEL, art lane, offline part only)
-- Model `Props/BreakCampfire` (modeler): second log stool at Logs[4] = (0, -2.4) (`STOOL2`, `stool2()`, `Stool2` collider); 1962 tris (limit 2400, was 1786), 9 MeshParts (limit 9), 5 colliders, footprint within +-3.95; no new palette key.
-- Provenance: original, cm2 kit, 2026-12-04, source only, upload pending (owner batch). `asset.json` (version 2), the `.rbxm`, `src` and `tests` untouched.
-- Checks: `art.luau verify` 137 integrated, 0 pending, 0 failed (modeler); `tools/check.luau` PASS, tests=1530/1530 (reviewer, includes the uncommitted CM2-VIP tests); modeler self-review 7/7.
-- Studio: not run (the integrated `.rbxm` is unchanged); step 45 stays open (L3).
-- Task not ticked: status "source done, upload pending"; open L1 (version 3 upload after the freeze), L2 (MODEL_INTEGRATION bullet after the CM2-VIP edits are committed), L3 (Studio step 45, Netter rests at rest point 4).
-
+Archived 2026-12-04 (entry CM2-BREAKART2 source reviewed and committed): [archive/PROGRESS_2026-12-04_to_2026-12-04_BREAKART2-review.md](archive/PROGRESS_2026-12-04_to_2026-12-04_BREAKART2-review.md).
 ## 2026-12-04 CM2-VIP reviewed and committed (reviewer, main; plan `docs/plans/CM2-VIP.md` with Amendments 1-3, tier L, code 7fd55c2, tests afcee8f)
 - Review: diff matches the plan and amendments; money, receipt and prompt stay server-side (`vipPromptable` gate, `promptKey` behind the Shop rate limiter, replayed receipt grants nothing, pending count saved, no schema bump); product ID 0 hides the feature; `VipGuest.Enabled = false` is the off switch.
 - Check: `lune run tools/check.luau` PASS, stylua, selene, rojo ok, tests=1530/1530 (expected).
