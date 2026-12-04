@@ -76,13 +76,7 @@ Archived 2026-12-04 (entry CM2-BUSART and CM2-VIPCARART step 8 after PC-40): [ar
 Archived 2026-12-04 (entry CM2-TRAFFIC reviewed): [archive/PROGRESS_2026-12-03_to_2026-12-04_TRAFFIC-review.md](archive/PROGRESS_2026-12-03_to_2026-12-04_TRAFFIC-review.md).
 Archived 2026-12-04 (entry CM2-COMMBOOST step 67 fix and CM2-VIPLOOK reviewed): [archive/PROGRESS_2026-12-04_to_2026-12-04_COMMBOOST67-VIPLOOK.md](archive/PROGRESS_2026-12-04_to_2026-12-04_COMMBOOST67-VIPLOOK.md).
 Archived 2026-12-04 (entry CM2-BUS reviewed and committed): [archive/PROGRESS_2026-12-04_to_2026-12-04_BUS-review.md](archive/PROGRESS_2026-12-04_to_2026-12-04_BUS-review.md).
-## 2026-12-04 CM2-G17 season pass design reviewed and committed (reviewer, main; tier S, docs only, `docs/plans/CM2-G17.md`)
-- Deliverable is the design doc only (7.8 KB, over the 6 KB tier S limit; accepted because the doc is the deliverable). No code, config, test, model, localization, product or schema change; `lune run tools/check.luau` not run (no code in the commit).
-- Review against PRODUCT_SPEC and the owner decision 2026-12-03 ~22:15: Christmas-only window (2026-12-13 to 2026-12-27), no paid randomness, no gift button, premium track off (`PremiumEnabled = false`) with no product created, free rewards use only existing types (cash, reputation, Cash Rush capped by `ShopConfig.BoostCapSeconds`, decor), Stars exclude multipliers so boosts never speed the pass. Consistent; every number tagged PROVISIONAL or OBSERVED.
-- Open owner decision: approve premium and "Skip tier" and the prices (reference 299 / 29 R$); until then off.
-- Proposed G17a (L), G17b (M), G17c (MODEL), G17d (L, owner-gated) are not in the backlog; the planner files them as `later` rows in the next refresh. Studio: not applicable (docs only).
-- Backlog: CM2-G17 ticked in `docs/CLAUDE_BACKLOG.md` and `docs/BACKLOG_LATER.md`, index row 24 removed (33 rows). PROGRESS archived first (VIPCARART entry, 8698ee9).
-
+Archived 2026-12-04 (entry CM2-G17 season pass design reviewed): [archive/PROGRESS_2026-12-04_to_2026-12-04_G17-review.md](archive/PROGRESS_2026-12-04_to_2026-12-04_G17-review.md).
 ## 2026-12-04 CM2-BREAKART2 source reviewed and committed (reviewer, main; plan `docs/plans/CM2-BREAKART2.md`, tier MODEL, art lane, offline part only)
 - Model `Props/BreakCampfire` (modeler): second log stool at Logs[4] = (0, -2.4) (`STOOL2`, `stool2()`, `Stool2` collider); 1962 tris (limit 2400, was 1786), 9 MeshParts (limit 9), 5 colliders, footprint within +-3.95; no new palette key.
 - Provenance: original, cm2 kit, 2026-12-04, source only, upload pending (owner batch). `asset.json` (version 2), the `.rbxm`, `src` and `tests` untouched.
