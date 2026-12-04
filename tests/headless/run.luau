@@ -350,14 +350,13 @@ do
 		warn("[FAIL] client > no L stocking shortcut, Stock prompt kept (CM2-NOLAYOUT) | " .. tostring(err))
 	end
 end
--- CM2-32/33a: the Layout tile [L] opens layout mode; Decor.Move from the ghost and the bar.
+-- CM2-32/33a: the Layout tile opens layout mode; Decor.Move from the ghost and the bar.
 total += 1
 do
 	local ok, err = pcall(function()
 		local layout = fs.readFile("src/client/LayoutMode.lua")
 		local needles = {
-			'addActionTile("LayoutTile", "layoutTile", 10, "layout", Enum.KeyCode.L)',
-			"input.KeyCode ~= Enum.KeyCode.L",
+			'addActionTile("LayoutTile", "layoutTile", 10, "layout")',
 			"GetFocusedTextBox()",
 			"UiKit.heldModal()",
 			'"Decor.Move"',
@@ -373,10 +372,10 @@ do
 		assert(string.find(controller, "LayoutMode.bind(", 1, true), "UiController misses LayoutMode.bind(")
 	end)
 	if ok then
-		print("[PASS] client > Layout tile and key L (CM2-32/33a)")
+		print("[PASS] client > Layout tile (CM2-32/33a)")
 	else
 		failures += 1
-		warn("[FAIL] client > Layout tile and key L (CM2-32/33a) | " .. tostring(err))
+		warn("[FAIL] client > Layout tile (CM2-32/33a) | " .. tostring(err))
 	end
 end
 -- CM2-LAYOUTCAM: layout mode swings the camera over the own lot and moves with the pointer.
@@ -398,6 +397,30 @@ do
 	else
 		failures += 1
 		warn("[FAIL] client > layout camera (CM2-LAYOUTCAM) | " .. tostring(err))
+	end
+end
+-- CM2-LAYOUTFIX: layout mode opens by the tile only (no L or Q key), the action row stays
+-- interactable, and the Studio probe records real presses and clicks.
+total += 1
+do
+	local ok, err = pcall(function()
+		local layout = fs.readFile("src/client/LayoutMode.lua")
+		for _, needle in ipairs({ "Enum.KeyCode.L", 'close("keyQ")', "tile.Activated:Connect" }) do
+			assert(not string.find(layout, needle, 1, true), "LayoutMode still has " .. needle)
+		end
+		for _, needle in ipairs({ "tileClicks", "lastPress", "doneClicks", "guiAt", "restoredType" }) do
+			assert(string.find(layout, needle, 1, true), "LayoutMode misses " .. needle)
+		end
+		local kit = fs.readFile("src/client/UiKit.lua")
+		assert(not string.find(kit, "actions.Interactable = false", 1, true), "UiKit still disables ActionTiles")
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		assert(string.find(stocking, "Enum.KeyCode.L", 1, true), "StockingMode misses its L row toggle")
+	end)
+	if ok then
+		print("[PASS] client > layout by tile only, press carry (CM2-LAYOUTFIX)")
+	else
+		failures += 1
+		warn("[FAIL] client > layout by tile only, press carry (CM2-LAYOUTFIX) | " .. tostring(err))
 	end
 end
 -- CM2-RC8FIX1: the lot computer spot rotates with its HQ (soak 03b HQ2_MIRROR).

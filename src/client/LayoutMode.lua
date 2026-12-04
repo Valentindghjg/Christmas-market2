@@ -1,15 +1,16 @@
 --!strict
--- Layout mode (CM2-32/33a, docs/plans/CM2-32-33a.md): the Layout tile [L] opens a modal bar on the
+-- Layout mode (CM2-32/33a, docs/plans/CM2-32-33a.md): the Layout tile opens a modal bar on the
 -- own lot. Tap (or click) a placed decoration or the Cocoa Machine to select it; Move starts the
 -- DecorPlaceMode ghost for it (Decor.Move), Turn sends Decor.Move with yaw + YawStep, Put away sends
--- Decor.PickUp; Done (or L, Q) leaves. Only the plot's Decor folder can be picked: display trees,
--- the netting machine and the HQ stay fixed. The client check is only a preview; the server
+-- Decor.PickUp; Done leaves (CM2-LAYOUTFIX: no L or Q key). Only the plot's Decor folder can be
+-- picked: display trees, the netting machine and the HQ stay fixed. The client check is only a preview; the server
 -- checks every move again. Gamepad selection is out of scope (R6).
 -- CM2-LAYOUTCAM (docs/plans/CM2-LAYOUTCAM.md): while the mode is open the camera hangs over the own
 -- lot (LayoutCamera); a tap or click on a decoration selects it and starts its pointer move ghost
 -- at once; leaving swings the camera back (instantly for the INSTANT exit reasons).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -71,6 +72,11 @@ type Mode = {
 
 local mode: Mode? = nil
 local bound = false
+-- Studio probe (CM2-LAYOUTFIX F4, F4'): the last real press and real tile and Done activations.
+local lastPress: { x: number, y: number, processed: boolean }? = nil
+local lastGuiAt: { string } = {}
+local tileClicks = 0
+local doneClicks = 0
 local request: Request = nil :: any
 local refresh: () -> () = function() end
 local tile: TextButton = nil :: any
@@ -328,7 +334,7 @@ local function buildBar(current: Mode)
 	current.header = header
 	current.reason = reason
 	local order = { "MoveButton", "TurnButton", "PutAwayButton", "DoneButton" }
-	local actions: { [string]: () -> () } = {
+	local actions: { [string]: (input: InputObject?) -> () } = {
 		MoveButton = function()
 			move(current)
 		end,
@@ -338,7 +344,11 @@ local function buildBar(current: Mode)
 		PutAwayButton = function()
 			putAway(current)
 		end,
-		DoneButton = function()
+		-- Studio probe (CM2-LAYOUTFIX F4'): a real activation passes the input; the press hook none.
+		DoneButton = function(input: InputObject?)
+			if input ~= nil then
+				doneClicks += 1
+			end
 			close("done")
 		end,
 	}
@@ -452,8 +462,6 @@ open = function(selectId: string?)
 		elseif input.UserInputType == Enum.UserInputType.Keyboard then
 			if input.KeyCode == Enum.KeyCode.R then
 				turn(current)
-			elseif input.KeyCode == Enum.KeyCode.Q then
-				close("keyQ")
 			end
 		end
 	end))
@@ -491,8 +499,8 @@ local function toggle()
 	end
 end
 
--- Adds the Layout tile and the global L key. request sends one business action; refresh asks for
--- a new summary after a change. Call once.
+-- Adds the Layout tile (no key, CM2-LAYOUTFIX). request sends one business action; refresh asks
+-- for a new summary after a change. Call once.
 function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 	if bound then
 		return
@@ -500,7 +508,7 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 	bound = true
 	request = requestFn
 	refresh = refreshFn
-	tile = UiKit.addActionTile("LayoutTile", "layoutTile", 10, "layout", Enum.KeyCode.L)
+	tile = UiKit.addActionTile("LayoutTile", "layoutTile", 10, "layout")
 
 	local function update()
 		local shown = player:GetAttribute("CompanyReady") == true and type(player:GetAttribute("PlotId")) == "string"
@@ -509,22 +517,42 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 	player:GetAttributeChangedSignal("CompanyReady"):Connect(update)
 	player:GetAttributeChangedSignal("PlotId"):Connect(update)
 	update()
-	UiKit.onActivated(tile, toggle)
-
-	-- L toggles layout mode; never while typing, inside a game-processed input or over another modal.
-	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or input.KeyCode ~= Enum.KeyCode.L or UserInputService:GetFocusedTextBox() ~= nil then
-			return
-		end
-		local held = UiKit.heldModal()
-		if held ~= nil and held ~= MODAL_ID and not LayoutCamera.isActive() then
-			return
+	-- Studio probe (CM2-LAYOUTFIX F4'): a real activation (also through the tap area) passes the
+	-- input; the press hook passes none.
+	UiKit.onActivated(tile, function(input: InputObject?)
+		if input ~= nil then
+			tileClicks += 1
 		end
 		toggle()
 	end)
 
+	-- Studio probe (CM2-LAYOUTFIX F4, read-only): the last real mouse or touch press with the top
+	-- three GUI objects under it.
+	if RunService:IsStudio() then
+		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+			local kind = input.UserInputType
+			if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+				return
+			end
+			local x = math.floor(input.Position.X + 0.5)
+			local y = math.floor(input.Position.Y + 0.5)
+			lastPress = { x = x, y = y, processed = processed }
+			local names = {}
+			local playerGui = player:FindFirstChildOfClass("PlayerGui")
+			if playerGui ~= nil then
+				for index, object in ipairs(playerGui:GetGuiObjectsAtPosition(x, y)) do
+					if index > 3 then
+						break
+					end
+					table.insert(names, object.Name)
+				end
+			end
+			lastGuiAt = names
+		end)
+	end
+
 	-- Studio only (CM2-32/33a Amendment 1): `settle` closes other windows, `toggle` stands in for
-	-- key L, `select <id>` selects a placement; every success returns the layout state.
+	-- a tile click, `select <id>` selects a placement; every success returns the layout state.
 	UiKit.setStudioAction("layout", function(arg: string)
 		if arg == "settle" then
 			UiKit.closeModals()
@@ -572,6 +600,11 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			moveOff = LayoutCamera.controlsLocked(),
 			corners = LayoutCamera.cornersInView(),
 			ghost = DecorPlaceMode.ghostState(),
+			lastPress = lastPress or false,
+			guiAt = lastGuiAt,
+			tileClicks = tileClicks,
+			doneClicks = doneClicks,
+			restoredType = LayoutCamera.restoredType() or false,
 		}
 	end)
 end

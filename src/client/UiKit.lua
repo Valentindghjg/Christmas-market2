@@ -3643,8 +3643,9 @@ local function ensureRail(): ScrollingFrame
 	actions.Name = "ActionTiles"
 	actions.BackgroundTransparency = 1
 	actions.BorderSizePixel = 0
+	-- Active false and no background: the full-screen frame does not sink world clicks. Never set
+	-- Interactable false here: it would disable the action tiles inside (CM2-LAYOUTFIX F1).
 	actions.Active = false
-	actions.Interactable = false
 	actions.Size = UDim2.fromScale(1, 1)
 	actions.Visible = false
 	actions.Parent = gui
