@@ -9,6 +9,7 @@
 --
 -- deps: companies (liveCompanyIds, vipStatus), npc (spawnVip, payVip, vipVisit),
 -- plotOf(companyId), clock(), productReady(), notify(companyId, key). Headless-testable.
+-- Studio runs hold offers off (setOffersForTest, CM2-VIPID).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -28,6 +29,7 @@ function VipGuestService.new(deps)
 	self._productReady = deps.productReady
 	self._notify = deps.notify
 	self._runtime = {} :: { [string]: Runtime }
+	self._offersOn = true
 	return self
 end
 
@@ -81,6 +83,9 @@ end
 
 -- Step 3: the offer schedule.
 function VipGuestService:_offer(companyId: string, runtime: Runtime, tutorialDone: boolean, now: number)
+	if not self._offersOn then
+		return
+	end
 	if not (self._productReady() == true and tutorialDone) then
 		return
 	end
@@ -177,6 +182,11 @@ end
 -- and its offer and retry times.
 function VipGuestService:resetForTest(companyId: string)
 	self._runtime[companyId] = nil
+end
+
+-- Studio test instrument only (CM2-VIPID): false holds the offer schedule (step 3) off; paid VIPs are still served.
+function VipGuestService:setOffersForTest(on: boolean)
+	self._offersOn = on == true
 end
 
 -- Studio test instrument only (StudioTestService): pending count, active VIP, promptable flag.

@@ -445,7 +445,7 @@ return function(t)
 		expect.equal(response.data.robuxSpent, 199 + 79)
 		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "StarterPack" }).errorCode, "AlreadyOwned")
 	end)
-	-- CM2-VIP: the VIP guest product (test ID; the shipped ID stays 0 until PC-39).
+	-- CM2-VIP: the VIP guest product (test ID; the shipped ID is the PC-39 one, CM2-VIPID).
 	t.test("the VIP prompt needs a waiting VIP", function()
 		local env = setup()
 		play(env, COMPANY_A)
@@ -459,7 +459,7 @@ return function(t)
 		env.config.byKey("VipGuest").id = 0
 		expect.equal(env.monetization:promptKey(USER, "VipGuest").errorCode, "ComingSoon")
 		expect.equal(env.prompts, 1)
-		expect.equal(ShopConfig.byKey("VipGuest").id, 0)
+		expect.equal(ShopConfig.byKey("VipGuest").id, 3739643915)
 	end)
 
 	t.test("a VIP receipt grants once into the save", function()
