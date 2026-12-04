@@ -107,3 +107,24 @@ Studio now (prices are money). Smoke run plus:
 
 ## Out of scope
 Robux decor, products and the Robux section (CM2-DECORECON-b); new models; tips and sightseer formulas; the Analytics tab layout (its "Extra customers" row already shows the new total); refunds or price compensation.
+
+## Amendment 1 (2026-12-04): badge vs. "Limited" pill, out-of-list changes
+Cause: the crate's `LimitedTag` (CM2-ADVRULES) sits at (4,4), 20 px high; the badge at (6,6) with a higher ZIndex covered it on Advent items.
+Decision: the pill stays top-left (unchanged, it belongs to the picture's corner); the badge moves to the **bottom edge of the picture**, full width. Both are inside the picture area, so the layout never shifts.
+
+| Item | AnchorPoint | Position | Size | ZIndex |
+|---|---|---|---|---|
+| `LimitedTag` (crate only) | unchanged (0,0) | unchanged `fromOffset(4, 4)` | unchanged, 20 px high, auto width | unchanged |
+| `CustomersBadge` (shop and crate) | `Vector2.new(0, 1)` | `UDim2.new(0, 6, UiTheme.DecorShopGrid.pictureShare, -4)` | unchanged `UDim2.new(1, -12, 0, 26)` | unchanged `cell.ZIndex + 3` |
+
+Check (pictureShare 0.5): desktop cell 168 px → picture 0-84, pill 4-24, badge 54-80; phone compact 120 px → picture 0-60, pill 4-24, badge 30-56. Gap of at least 6 px in both; badge never enters the Body (name, price, button). Colour, text size (Max 16, Min 10), corner and icon unchanged.
+
+Steps for the implementer:
+1. `src/client/DecorBadge.lua`, inside `attach` where the label is created: set `label.AnchorPoint = Vector2.new(0, 1)` and `label.Position = UDim2.new(0, 6, UiTheme.DecorShopGrid.pictureShare, -4)` (replaces `fromOffset(6, 6)`). Update the header comment: "sits at the bottom of the picture, below the Limited pill". No other file changes for the layout; `DecorCratePanel` and `DecorShopPanel` keep their current code.
+2. Playtest step 3 adds: crate with an AdventSnowman shows both the red "Limited" pill (top-left) and the green "+1% customers" badge (picture bottom), not overlapping, on desktop and in the phone emulator.
+3. Run `lune run tools/check.luau`.
+
+Accepted changes outside the file list (no revert):
+- `CompanyDecor_Test`, `CompanyEvents_Test`, `AnalyticsService_Test`: accepted, because only expected values follow the new config (same cases, same strictness; the plan's rule for CompanyDecorVisit/SightseerVisit applies to them too). The reviewer checks that no case or assertion was removed or loosened.
+- TEST_PLAN count lines: accepted (docs must match the real test count).
+- Step 100 tip: accepted as long as the step asserts the tip against `DecorAppeal.tipFor(12)` (the +6 is that value, not a separate hard-coded constant). If the step hard-codes 6, change it to compare with `tipFor(12)`.

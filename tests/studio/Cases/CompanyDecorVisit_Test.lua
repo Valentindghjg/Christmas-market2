@@ -14,7 +14,7 @@ return function(t)
 
 	local COMPANY = "personal:42"
 	local ARCH = "MarketLightArch"
-	local TIP_16 = DecorAppeal.tipFor(16)
+	local TIP_12 = DecorAppeal.tipFor(12)
 
 	local function fakePersistence()
 		return {
@@ -42,7 +42,7 @@ return function(t)
 		return service, state, h
 	end
 
-	-- One LightArch (16 %) at (0, -30), yaw 0.
+	-- One LightArch (12 %) at (0, -30), yaw 0.
 	local function placeArch(state, id: string?, x: number?)
 		table.insert(state.decorPlacements, { id = id or "decor:arch", itemId = ARCH, x = x or 0, z = -30, yaw = 0 })
 	end
@@ -157,12 +157,12 @@ return function(t)
 			service:npcDepart(COMPANY, visitId)
 		end
 		expect.equal(paid, GameConfig.DecorAppeal.MaxTipsPerMinute)
-		expect.equal(state.cash, cash + 6 * TIP_16)
+		expect.equal(state.cash, cash + 6 * TIP_12)
 		h.clock += 61
 		local stops = arriveAndPlan(service, "visit:8")
 		local ok, result = service:npcDecorLook(COMPANY, "visit:8", stops[1].placementId)
 		expect.truthy(ok)
-		expect.equal(result.tip, TIP_16)
+		expect.equal(result.tip, TIP_12)
 		expect.equal(tips(state), 7)
 	end)
 
@@ -206,8 +206,8 @@ return function(t)
 		for index = 1, 3 do
 			placeArch(state, "decor:" .. index, -20 + 12 * index)
 		end
-		expect.truthy(math.abs(service:decorArrivalBoost(COMPANY) - 0.075) < 1e-9)
-		expect.truthy(math.abs(service:sightseerRate(COMPANY) - 0.125) < 1e-9)
+		expect.truthy(math.abs(service:decorArrivalBoost(COMPANY) - 0.30) < 1e-9)
+		expect.truthy(math.abs(service:sightseerRate(COMPANY) - 0.0925) < 1e-9)
 	end)
 
 	t.test("tip hook", function()
@@ -222,7 +222,7 @@ return function(t)
 		expect.truthy(service:npcDecorLook(COMPANY, "visit:1", stops[1].placementId))
 		expect.equal(#seen, 1)
 		expect.equal(seen[1][1], COMPANY)
-		expect.equal(seen[1][2], TIP_16)
+		expect.equal(seen[1][2], TIP_12)
 		service:setDecorTipHandler(function()
 			error("hook broke")
 		end)
@@ -230,8 +230,8 @@ return function(t)
 		local more = arriveAndPlan(service, "visit:2")
 		local ok, result = service:npcDecorLook(COMPANY, "visit:2", more[1].placementId)
 		expect.truthy(ok)
-		expect.equal(result.tip, TIP_16)
-		expect.equal(state.cash, cash + TIP_16)
+		expect.equal(result.tip, TIP_12)
+		expect.equal(state.cash, cash + TIP_12)
 		expect.equal(#seen, 1)
 	end)
 end

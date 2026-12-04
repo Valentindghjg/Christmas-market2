@@ -4,6 +4,7 @@ return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
 	local BusinessState = require(Shared:WaitForChild("BusinessState"))
+	local DecorAppeal = require(Shared:WaitForChild("DecorAppeal"))
 	local DecorShop = require(Shared:WaitForChild("DecorShop"))
 	local EventConfig = require(Shared:WaitForChild("EventConfig"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -22,7 +23,7 @@ return function(t)
 		"MarketCarouselHorse",
 		"MarketChristmasPyramid",
 	}
-	local PRICES = { 250, 400, 600, 900, 1400, 2000, 3000, 4500, 7500 }
+	local PRICES = { 2000, 3500, 6000, 10000, 15000, 25000, 40000, 60000, 90000 } -- CM2-DECORECON-a
 
 	-- A fake instance with the members ArtLibrary reads (as ArtLibrary_Test).
 	local function node(className: string): any
@@ -96,6 +97,16 @@ return function(t)
 		expect.equal(DecorShop.nameKey("MarketGiftPile"), "decorNameMarketGiftPile")
 		expect.falsy(DecorShop.isItem("Nope"))
 		expect.falsy(DecorShop.isItem(5))
+	end)
+
+	-- CM2-DECORECON-a: dearer decor always brings more customers.
+	t.test("ladder rises", function()
+		local items = GameConfig.DecorShop.Items
+		for index = 2, #items do
+			local before, item = items[index - 1], items[index]
+			expect.truthy(item.price > before.price, item.id)
+			expect.truthy(DecorAppeal.itemPoints(item.id) > DecorAppeal.itemPoints(before.id), item.id)
+		end
 	end)
 
 	t.test("gate needs switch and model", function()

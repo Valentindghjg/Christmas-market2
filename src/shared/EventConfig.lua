@@ -71,7 +71,7 @@ EventConfig.Events = { -- sorted by startsAt, never overlapping
 		items = {
 			{
 				key = "FairPack",
-				price = 5000, -- PROVISIONAL (CM2-45c R2: about half the decor-shop value)
+				price = 55000, -- PROVISIONAL (CM2-45c R2: about half the decor-shop value)
 				limit = 1, -- PROVISIONAL limit
 				decor = { -- DECO1 market ids, no new decor (CM2-45c R1)
 					{ id = "MarketGiftPile", count = 3 },
@@ -92,7 +92,7 @@ EventConfig.Events = { -- sorted by startsAt, never overlapping
 		items = {
 			{
 				key = "ChristmasEvePack",
-				price = 8500, -- PROVISIONAL (CM2-45c R2)
+				price = 110000, -- PROVISIONAL (CM2-45c R2)
 				limit = 1, -- PROVISIONAL limit
 				decor = { -- DECO1 premium market ids, 4 x 1 (CM2-45c R1, R3)
 					{ id = "MarketLanternRow", count = 1 },

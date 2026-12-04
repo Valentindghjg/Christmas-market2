@@ -158,8 +158,8 @@ return function(t)
 				expect.truthy(Localization.get("en", "decorName" .. id) ~= "decorName" .. id)
 			end
 		end
-		expectPack(advent3, "FairPack", 5000, FAIR_IDS, 3)
-		expectPack(advent4, "ChristmasEvePack", 8500, EVE_IDS, 1)
+		expectPack(advent3, "FairPack", 55000, FAIR_IDS, 3)
+		expectPack(advent4, "ChristmasEvePack", 110000, EVE_IDS, 1)
 		expect.equal(EventCalendar.item(advent3, "FrostPack"), nil)
 		expect.equal(#advent3.robuxItems, 0)
 		expect.equal(#advent4.robuxItems, 0)
