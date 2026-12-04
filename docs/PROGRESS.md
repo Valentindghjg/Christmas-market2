@@ -110,3 +110,10 @@ Archived 2026-12-04 (entry CM2-BUSART and CM2-VIPCARART step 8 after PC-40): [ar
 - Checks: `art.luau verify` 137 integrated, 0 pending, 0 failed (modeler); `tools/check.luau` PASS, tests=1530/1530 (reviewer, includes the uncommitted CM2-VIP tests); modeler self-review 7/7.
 - Studio: not run (the integrated `.rbxm` is unchanged); step 45 stays open (L3).
 - Task not ticked: status "source done, upload pending"; open L1 (version 3 upload after the freeze), L2 (MODEL_INTEGRATION bullet after the CM2-VIP edits are committed), L3 (Studio step 45, Netter rests at rest point 4).
+
+## 2026-12-04 CM2-VIP reviewed and committed (reviewer, main; plan `docs/plans/CM2-VIP.md` with Amendments 1-3, tier L, code 7fd55c2, tests afcee8f)
+- Review: diff matches the plan and amendments; money, receipt and prompt stay server-side (`vipPromptable` gate, `promptKey` behind the Shop rate limiter, replayed receipt grants nothing, pending count saved, no schema bump); product ID 0 hides the feature; `VipGuest.Enabled = false` is the off switch.
+- Check: `lune run tools/check.luau` PASS, stylua, selene, rojo ok, tests=1530/1530 (expected).
+- Studio (playtester, real Rojo sync, `VipGuestService` 6798 bytes matching the tree): `runPlaytest mode=smoke` plus 19 IDs and needs 22/22 PASS in 565 s; step 102 VIP_GUEST PASS "x1 vip=2100 art=Art walk=5.2" (its sub-results (a) waiting VIP with prompt and car, (b) receipt then 10x sale with pending 0 and one VIP, (c) replayed grant changes nothing, (d) unpaid VIP leaves after 92 s are `check` assertions in `tests/studio/Playtest/Steps/Shop.lua` and fail the step, so PASS means all four held); step 53 SHOP_GUARD 12 live + 16 ComingSoon = 28, no VIP card at ID 0; steps 101, 37, 41, 73, 78 and 22/23 leak and cleanup PASS; console without `[ChristmasMarket2]` errors.
+- BLOCKED: world screenshot of the VIP at the entrance. Not run: the real 5-Robux purchase (PC-39, product ID 0).
+- Backlog: CM2-VIP ticked (code and Studio PASS; the live part waits for PC-39 and the VIP stays hidden until then); both residuals queued in the RC10 live check (8); index row 1 removed (32 rows). PROGRESS archived first (0b1fc19).
