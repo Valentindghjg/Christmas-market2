@@ -20,9 +20,9 @@ Every step runs in its own agent. The agent file fixes the model and effort, so 
 |---|---|---|
 | Plan, tier M or MODEL | `planner` | Opus 5.5, medium |
 | Plan, tier L | `planner-high` | Opus 5.5, medium |
-| Implement, tier S | `implementer` | Sonnet 5.5, medium |
-| Implement, tier M | `implementer-high` | Sonnet 5.5, high |
-| Implement, tier L | `implementer-opus` | Opus 5.5, medium |
+| Implement, tier S | `implementer` | Opus 5.5, high (temporary, owner 2026-12-04; normally Sonnet 5.5, medium) |
+| Implement, tier M | `implementer-high` | Opus 5.5, high (temporary, owner 2026-12-04; normally Sonnet 5.5, high) |
+| Implement, tier L | `implementer-opus` | Opus 5.5, high (temporary, owner 2026-12-04; normally Opus 5.5, medium) |
 | 3D model or map, tier MODEL | `modeler` | Opus 5.5, high (owner 2026-12-01) |
 | Playtest | `playtester` | Haiku 5.5 |
 | Review and commit | `reviewer` | Sonnet 5.5, high |
