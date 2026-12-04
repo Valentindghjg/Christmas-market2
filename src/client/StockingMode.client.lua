@@ -12,9 +12,11 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local GamepadFocus = require(Shared:WaitForChild("GamepadFocus")) -- CM2-GAMEPAD
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 
 local player = Players.LocalPlayer :: Player
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessAction") :: RemoteFunction
@@ -77,6 +79,11 @@ type Session = {
 }
 
 local session: Session? = nil
+local unbindPad: (() -> ())? = nil -- CM2-GAMEPAD
+
+local function padKey(name: string): Enum.KeyCode
+	return (Enum.KeyCode :: any)[name]
+end
 local sessionCounter = 0
 
 local function plotModel(plotId: unknown): Model?
@@ -222,6 +229,10 @@ local function exit()
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
+	if unbindPad then
+		unbindPad()
+		unbindPad = nil
+	end
 	UiKit.releaseModal(MODAL_ID)
 	current.ghostFolder:Destroy()
 	current.gui:Destroy()
@@ -299,6 +310,9 @@ local function hint(current: Session): string
 	end
 	if current.rowOn then
 		return UiKit.localizedFormat("stockingRowHint", math.min(count(current.bay, current.sizeId), PLACEMENT.RowMax))
+	end
+	if GamepadNav.isGamepad() then
+		return UiKit.localizedFormat("stockingHintGamepad", GamepadNav.keyText(Enum.KeyCode.ButtonR2))
 	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 		return UiKit.localized("stockingHintTouch")
@@ -582,6 +596,8 @@ local function buildBar(current: Session)
 	local gui = current.gui
 	local frame = Instance.new("Frame")
 	frame.Name = "StockingBar"
+	frame:SetAttribute("GamepadFocus", false) -- CM2-GAMEPAD: the bar is reached with the D-pad up shortcut
+	frame:SetAttribute("GamepadBar", true)
 	frame.BackgroundColor3 = UiKit.Colors.Panel
 	frame.BackgroundTransparency = 0.05
 	frame.Parent = gui
@@ -828,6 +844,28 @@ local function start(prompt: ProximityPrompt)
 	UiKit.claimModal(MODAL_ID, exit)
 	buildBar(current)
 	refreshTrees(current)
+	local keys = GamepadFocus.ModeKeys.Stocking
+	unbindPad = GamepadNav.bindMode("Stocking", {
+		[padKey(keys.Place)] = place,
+		[padKey(keys.Rotate)] = function()
+			rotate(current)
+		end,
+		[padKey(keys.NextSize)] = function()
+			nextSize(current)
+		end,
+		[padKey(keys.Row)] = function()
+			toggleRow(current)
+		end,
+		[padKey(keys.Store)] = function()
+			toggleStore(current)
+		end,
+		[padKey(keys.GapDown)] = function()
+			changeGap(current, -1)
+		end,
+		[padKey(keys.GapUp)] = function()
+			changeGap(current, 1)
+		end,
+	}, true)
 
 	local function track(connection: RBXScriptConnection)
 		table.insert(current.connections, connection)
@@ -919,8 +957,14 @@ local function start(prompt: ProximityPrompt)
 		end
 		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
 			local camera = workspace.CurrentCamera
-			local mouse = UserInputService:GetMouseLocation()
-			local hit = raycastLot(plot, camera:ViewportPointToRay(mouse.X, mouse.Y))
+			local ray: Ray
+			if GamepadNav.isGamepad() then
+				ray = GamepadNav.aimRay() -- CM2-GAMEPAD: the centre reticle
+			else
+				local mouse = UserInputService:GetMouseLocation()
+				ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+			end
+			local hit = raycastLot(plot, ray)
 			if hit then
 				current.pointer = toLotFrame(plot, hit)
 			end

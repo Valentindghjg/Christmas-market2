@@ -1,0 +1,94 @@
+# CM2-GAMEPAD — Gamepad support
+
+Planner Opus 5.5; implementer `implementer-high`; branch `wip/CM2-GAMEPAD` (no merge before RC10); Studio steps queued. Missing detail: stop and report.
+
+## Goal
+With a controller: focus lands in every window and B closes it; rail and tiles reachable; stocking, decor placing and break area work with pad keys and a centre reticle.
+
+## Source of truth
+PRODUCT_SPEC "Platforms"; GAME_DESIGN UI line; TEST_PLAN G4; DECISION_LOG CM2-32/33a R6. Unchanged, already fine: movement/camera, ProximityPrompts (ButtonX, radio ButtonY), PlotPicker (L1/R1/A/B), tray B close.
+
+## Implementer tier
+Tier: M. Reason: client-only input/focus logic across UiKit, four modes and a new module; no save, money or remote.
+
+## Skill checks
+- Presentation from `PreferredInput` (observed); every input route keeps working.
+- One `SelectedObject` owner; entry is a visible control; reselect after rebuilds.
+- Focus roots: `SelectionGroup = true`, all four `SelectionBehavior* = Stop`.
+- B unwinds one layer; restore opener on close; clear selection when leaving gamepad.
+- Mode bindings Pass while a selection is set; gamepad aims from screen centre with a reticle.
+- Hints via `GetStringForKeyCode`/`GetImageForKeyCode`; text only via Localization keys; no remote.
+
+## Files
+| File | New/Change | Purpose |
+|---|---|---|
+| `src/shared/GamepadFocus.lua` | New | Pure rules and key maps |
+| `src/client/GamepadNav.lua` | New | Focus, B/DPad, mode bindings, reticle, hints, hook |
+| `src/client/UiKit.lua` | Change | `onWindow`, `hudFrames`, `CornerClose` attribute |
+| `src/client/UiController.client.lua` | Change | `GamepadNav.start()` after line 238 |
+| `src/client/StockingMode.client.lua` | Change | pad bindings, centre aim, gamepad hint |
+| `src/client/BreakAreaMode.lua` | Change | pad bindings, centre aim, gamepad hint |
+| `src/client/DecorPlaceMode.lua` | Change | pad bindings (non-pointer sessions only) |
+| `src/client/LayoutMode.lua` | Change | bar opt-out; Layout tile hidden on gamepad |
+| `src/client/PlotPicker.lua` | Change | card opt-out (it has its own CAS) |
+| `src/shared/Localization.lua` | Change | 2 keys (en + de) |
+| `tests/studio/Cases/GamepadFocus_Test.lua` | New | 8 tests |
+| `tests/headless/run.luau` | Change | register shared module, 1 client source block |
+| `docs/TEST_PLAN.md`, `docs/DECISION_LOG.md` | Change | one bullet each |
+
+## Data and config
+No GameConfig. Constants in `GamepadFocus` (PROVISIONAL, frozen):
+- `ROW_PX = 8`; `RETICLE_PX = 10`; `HINT_PX = 28`.
+- `Shortcuts = { Bar = "DPadUp", Rail = "DPadLeft", Tiles = "DPadDown", Back = "ButtonB" }`.
+- `ModeKeys`: `Stocking = { Place = "ButtonR2", Rotate = "ButtonR1", NextSize = "ButtonY", Row = "ButtonL1", Store = "ButtonL2", GapDown = "DPadLeft", GapUp = "DPadRight" }`; `DecorPlace = { Place = "ButtonR2", Turn = "ButtonR1" }`; `BreakArea = { Place = "ButtonR2", Turn = "ButtonR1" }`. Cancel is B for every mode (generic back).
+- `Forbidden = { ButtonA, ButtonX, ButtonB, ButtonSelect, ButtonStart, DPadUp, Thumbstick1, Thumbstick2 }`.
+Localization (en / de), next to `stockingHintMouse` / `breakAreaHint`:
+- `stockingHintGamepad = "Aim at the ground, then press %s"` / `"Auf den Boden zielen, dann %s drücken"`
+- `breakAreaHintGamepad = "Aim at a spot, then press %s"` / `"Auf eine Stelle zielen, dann %s drücken"`
+
+## Steps
+1. **GamepadFocus.lua** (`--!strict`), pure:
+   - `pickEntry(c: { { x: number, y: number, close: boolean } }): number?` — index; skips `close` unless all are close; lowest `floor(y / ROW_PX)`, then lowest x; nil for empty.
+   - `topWindow(w: { { displayOrder: number, shownAt: number } }): number?` — highest displayOrder, tie: highest shownAt.
+   - `backAction(s: { selected: boolean, selectedInBar: boolean, held: string? }): "clearSelection" | "closeModals" | "pass"` — selectedInBar → clear; held ~= nil → closeModals; selected → clear; else pass.
+   - `shortcutAllowed(key: string, s: { held: string?, selected: boolean, textBox: boolean, barShown: boolean, railShown: boolean, tilesShown: boolean }): boolean` — never with `selected` or `textBox`; Bar needs `held` and `barShown`; Rail/Tiles need `held == nil` and their flag.
+   - `isGamepad(preferred: string, forced: boolean?): boolean` — `forced == true` or `preferred == "Gamepad"`.
+2. **UiKit.lua**: `UiKit.onWindow(listener: (Frame) -> ())` — `UiKit.window` appends `frame` to a private list; replays existing frames then each new one. `UiKit.hudFrames(): { rail: GuiObject?, tiles: GuiObject?, tray: GuiObject? }` (railFrame, actionFrame, computerTray). `UiKit.cornerClose` sets `button:SetAttribute("CornerClose", true)`. Nothing else changes.
+3. **GamepadNav.lua** (`GamepadNav.start()` once, idempotent):
+   - `isGamepad()` = `GamepadFocus.isGamepad(PreferredInput.Name, forced)` (forced: Studio hook only).
+   - Windows from `UiKit.onWindow`, skipping frames with attribute `GamepadFocus == false`; record `shownAt = os.clock()` on Visible→true. `refocus()` via `task.defer` on: `onModalsChanged`, any window Visible change, `onComputerToggled`, PreferredInput change.
+   - `refocus()`: not gamepad → clear a PlayerGui selection, owner nil. Else owner = `topWindow` of visible windows, or the tray if the computer is open. New owner: remember the opener (selection outside windows), group + Stop, select `pickEntry` over visible `Selectable` GuiButtons (`close` = attribute `CornerClose`). Owner gone: restore a visible opener, else nil. Same owner, selection nil/hidden: reselect.
+   - Back: `BindActionAtPriority("CM2PadBack", ..., false, High, ButtonB)` permanently; Begin only; `backAction` → clear / `UiKit.closeModals()` and Sink, `pass` → Pass. `selectedInBar` = selection under a frame with `GamepadFocus == false`.
+   - `InputBegan` shortcuts, gated by `shortcutAllowed`: DPadLeft → `pickEntry` in `rail`, DPadDown → in `tiles`, DPadUp → in the visible frame with `GamepadBar = true`; each sets group + Stop.
+   - `GamepadNav.bindMode(name: string, actions: { [Enum.KeyCode]: () -> () }, reticle: boolean): () -> ()` — CAS `"CM2Pad" .. name`, High, Begin only; Pass while a selection exists, else run + Sink; reticle while bound; returns unbind. Asserts no `Forbidden` key.
+   - `GamepadNav.keyText(key: Enum.KeyCode): string` — `GetStringForKeyCode(key)`, fallback `key.Name` without the `Button` prefix.
+   - `GamepadNav.aimRay(): Ray` — `camera:ViewportPointToRay(size.X / 2, size.Y / 2)`.
+   - ScreenGui `GamepadUI` (DisplayOrder 5, IgnoreGuiInset, no reset): centred white `Reticle` (2 px dark stroke); `RailHint`/`TilesHint` ImageLabels (`GetImageForKeyCode` DPadLeft/DPadDown, anchor (0,1), 4 px above the frame's top-left), shown only on gamepad, frame visible, no modal, no selection.
+   - `UiKit.setStudioAction("gamepad", arg)`: `force on|off`, `state`, `back`, `rail`, `tiles`, `bar`, `press <KeyCodeName>` (runs the bound mode action under the same gates). Every reply: `{ ok, gamepad, held, owner, selected, area ("window"|"tray"|"rail"|"tiles"|"bar"|nil), reticle, ran? }`.
+4. **StockingMode**: bar frame gets attributes `GamepadFocus = false`, `GamepadBar = true`. On start `bindMode("Stocking", {R2 place, R1 rotate, Y nextSize, L1 toggleRow, L2 toggleStore, DPadLeft gap -1, DPadRight gap +1}, true)`; call unbind in `exit()`. RenderStepped aim (line ~920): gamepad → `GamepadNav.aimRay()`, else the mouse ray. `hint()`: gamepad → `localizedFormat("stockingHintGamepad", GamepadNav.keyText(Enum.KeyCode.ButtonR2))` before the touch check.
+5. **BreakAreaMode**: same attributes; `bindMode("BreakArea", {R2 place, R1 rotate}, true)`, unbind in `exit`; aim (line ~486) uses `aimRay()` on gamepad; line 216 valid text uses `breakAreaHintGamepad` on gamepad.
+6. **DecorPlaceMode**: same attributes; only when `pointer == false`: `bindMode("DecorPlace", {R2 place, R1 turn}, false)` (ghost stays in front of the character), unbind in `exit`.
+7. **LayoutMode**: bar attributes; `update()` also requires `not GamepadNav.isGamepad()` and reruns on PreferredInput change. Keep the existing addActionTile needle unchanged.
+8. **PlotPicker**: its card gets `GamepadFocus = false` (no `GamepadBar`).
+9. Docs: TEST_PLAN bullet (tests, GP1–GP4); DECISION_LOG entry "Gamepad support (CM2-GAMEPAD)" (key map, Out of scope).
+
+## Tests (headless)
+| Test case file | Test name | Asserts |
+|---|---|---|
+| GamepadFocus_Test | 8 tests | pickEntry: top-left by ROW_PX rows; skips close unless only close; empty nil. topWindow order. backAction four cases. shortcutAllowed gates. ModeKeys unique per mode, none Forbidden, valid KeyCode names. isGamepad forced/Touch |
+| run.luau block "client > gamepad nav (CM2-GAMEPAD)" | needles | GamepadNav: `SelectionGroup`, `SelectionBehaviorUp`, `GuiService.SelectedObject`, `"PreferredInput"`, `setStudioAction("gamepad"`; Stocking/BreakArea/DecorPlace: `GamepadNav.bindMode(`; UiController: `GamepadNav.start()` |
+
+## Playtest (Studio, via playtester, queued)
+No runner step (client-side focus; 104 stays free). After smoke, via `StudioUiHook:Invoke("gamepad", ...)`:
+1. GP1: `force on`; `openmanager Supplier`, 1 s → `area` "window", `owner` the Lot Manager frame, `selected` not nil. `back` → `held` nil, `selected` nil.
+2. GP2: `rail` → `area` "rail"; `back` → `selected` nil. `tiles` → `area` "tiles"; `back` → nil.
+3. GP3: `force on`; near a bay with trees (smoke save), client `InputHoldBegin/End` on its `StockBay` prompt → `reticle` true; `press ButtonR1` → `ran`; `bar` → "bar"; `back` → `selected` nil, `held` set; `back` → `held` nil.
+4. GP4: `force off` → `gamepad` false, `selected` nil; `probe` at 1920x1080 with `force on` → 0 problems.
+Owner PC later, real controller: R2 places, L1 row, B leaves.
+
+## Acceptance
+- `lune run tools/check.luau` PASS; tests = branch baseline (first run) + 9.
+- Goal behaviour holds; no server file changes.
+
+## Out of scope
+Layout mode on gamepad (R6; tile hidden, prompt pick-up works); Back inside a window (closes it whole); TV-safe area/`ViewportDisplaySize`; console chat; PlotPicker hint. Follow-up: CM2-GAMEPAD2 (layout cursor).

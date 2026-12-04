@@ -30,6 +30,7 @@ local DecorCratePanel = require(script.Parent:WaitForChild("DecorCratePanel") ::
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
 local LayoutMode = require(script.Parent:WaitForChild("LayoutMode") :: ModuleScript) -- CM2-32/33a
 local EventShopPanel = require(script.Parent:WaitForChild("EventShopPanel") :: ModuleScript)
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 
 local localized = UiKit.localized
 local localizedFormat = UiKit.localizedFormat
@@ -236,6 +237,7 @@ local decorPanel = DecorShopPanel.new(context) -- CM2-DECO1
 local decorCratePanel = DecorCratePanel.new(context)
 DecorPlaceMode.bindPickUp(context.request, context.refresh)
 LayoutMode.bind(context.request, context.refresh) -- CM2-32/33a
+GamepadNav.start() -- CM2-GAMEPAD
 
 local goalLine: string? = nil
 local hintBar: GuiObject? = nil
