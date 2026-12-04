@@ -110,3 +110,10 @@ Archived 2026-12-04 (entry CM2-BUSART and CM2-VIPCARART step 8 after PC-40): [ar
 - Checks: `art.luau verify` 137 integrated, 0 pending, 0 failed (modeler); `tools/check.luau` PASS, tests=1530/1530 (reviewer, includes the uncommitted CM2-VIP tests); modeler self-review 7/7.
 - Studio: not run (the integrated `.rbxm` is unchanged); step 45 stays open (L3).
 - Task not ticked: status "source done, upload pending"; open L1 (version 3 upload after the freeze), L2 (MODEL_INTEGRATION bullet after the CM2-VIP edits are committed), L3 (Studio step 45, Netter rests at rest point 4).
+
+## 2026-12-04 CM2-GAMEPAD reviewed and committed (reviewer, branch `wip/CM2-GAMEPAD`, not merged before RC10; plan `docs/plans/CM2-GAMEPAD.md`, tier M)
+- New: `GamepadFocus` (shared rules and key maps), `GamepadNav` (client focus, B/D-pad, mode bindings, centre reticle, hints), 9 new headless tests; changed: UiKit, UiController, StockingMode, BreakAreaMode, DecorPlaceMode, LayoutMode, PlotPicker, 2 Localization keys. Client-only: no remote, save, money or server change.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1528/1528 (1519 + 9; run by the reviewer in the worktree).
+- Own decisions accepted (minor detail, local helpers and wiring inside the plan's files): `padKey` with an `(Enum.KeyCode :: any)` cast, `GamepadBar` also on LayoutMode, opt-out re-checked at each refocus, public `isGamepad()`, tray owner only when no window is open, `bindMode` sinks all states while nothing is selected, B on non-modal windows only clears the selection, key-name test patterns in the headless runner. The hint positions add `GetGuiInset()`; this needs a Studio look.
+- Studio: not run (wip branch, Rojo blocked); GP1-GP4 queued in "Studio-Test ausstehend". Backlog status line and index row 23 set to `wip`; task not ticked.
+- Proposed follow-up CM2-GAMEPAD2 (not filed): gamepad cursor for layout mode (the Layout tile is hidden on a gamepad until then).
