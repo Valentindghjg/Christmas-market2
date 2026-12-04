@@ -5,7 +5,7 @@ irregular dry-grass ground patch with snow lumps on the rim.
 blender -b --factory-startup --python assets/art/source/Props/BreakCampfire/build.py -- --out assets/art/source/Props/BreakCampfire/model.blend
 
 Origin = pad centre at ground, front -Y, studs, Z up. Values: docs/plans/CM2-BREAKART.md.
-Seats match GameConfig.Staff.BreakArea.Logs (benches at x = +-2.4, stool at +Y 2.4 = Logs 1).
+Seats match GameConfig.Staff.BreakArea.Logs (benches at x = +-2.4 = Logs 2/3, stool at +Y 2.4 = Logs 1, second stool at -Y 2.4 = Logs 4, CM2-BREAKART2).
 """
 
 import math
@@ -28,6 +28,7 @@ STONE_W, STONE_D, STONE_H = 0.92, 0.5, 0.42
 LOG_R, LOG_LEN, LOG_TOP_Z, LOG_FOOT_Z, LOG_OVERSHOOT = 0.14, 1.5, 0.9, 0.2, 0.08
 BENCH_X, SEAT_TOP, SEAT_W, SEAT_LEN, SEAT_T = 2.4, 1.3, 1.1, 3.4, 0.16
 STOOL = (0.0, 2.4)
+STOOL2 = (0.0, -2.4)
 
 
 def _deg(euler):
@@ -155,6 +156,15 @@ def stool():
     K.cylinder("StoolTop", "WoodWarm", 0.15, 0.07, (x, y, 1.05 + 0.035), rot=(0, 0, 4), verts=8)
 
 
+def stool2():
+    """Second stool (CM2-BREAKART2): slightly shorter, thinner and turned differently."""
+    x, y = STOOL2
+    K.cylinder("Stool", "BarkBrown", 0.5, 0.95, (x, y, 0.95 / 2), rot=(0, 0, -19), verts=8, bevel=0.04)
+    K.cylinder("StoolTop", "WoodWarm", 0.45, 0.05, (x, y, 1.0 - 0.025), rot=(0, 0, -19), verts=8)
+    K.cylinder("StoolRing", "WoodWarmShade", 0.27, 0.06, (x, y, 0.95 + 0.03), rot=(0, 0, 7), verts=8)
+    K.cylinder("StoolTop", "WoodWarm", 0.13, 0.07, (x, y, 0.95 + 0.035), rot=(0, 0, -12), verts=8)
+
+
 def build():
     K.seed(17)
     ground_patch()
@@ -170,10 +180,12 @@ def build():
     for x in (-BENCH_X, BENCH_X):
         bench(x)
     stool()
+    stool2()
     # pipeline objects
     K.collider("BenchLeft", (SEAT_W, SEAT_LEN, SEAT_TOP), (-BENCH_X, 0, SEAT_TOP / 2))
     K.collider("BenchRight", (SEAT_W, SEAT_LEN, SEAT_TOP), (BENCH_X, 0, SEAT_TOP / 2))
     K.collider("Stool", (1.1, 1.1, 1.1), (STOOL[0], STOOL[1], 0.55))
+    K.collider("Stool2", (1.0, 1.0, 1.0), (STOOL2[0], STOOL2[1], 0.5))
     K.collider("FirePit", (3.6, 3.6, 0.5), (0, 0, 0.25))
     K.attachment("Stool", (STOOL[0], STOOL[1], 0))
 
