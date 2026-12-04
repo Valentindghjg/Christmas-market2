@@ -7,7 +7,13 @@
 -- items only from version 2).
 local ShopConfig = {}
 
-export type Grant = { cash: number?, reputation: number?, boostSeconds: number?, rested: boolean? }
+export type Grant = {
+	cash: number?,
+	reputation: number?,
+	boostSeconds: number?,
+	rested: boolean?,
+	vipGuest: number?, -- CM2-VIP: one paid VIP guest
+}
 
 export type Product = {
 	key: string,
@@ -90,6 +96,8 @@ ShopConfig.Products = {
 	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, {}),
 	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, {}),
 	product("DecorVillageExpress", "PremiumDecor", 149, false, false, {}),
+	-- CM2-VIP: bought at the VIP's prompt only; category VipGuest is in no shop tab. id 0 until PC-39.
+	product("VipGuest", "VipGuest", 5, true, false, { vipGuest = 1 }),
 }
 
 -- Roblox IDs of the products the owner created (DECISION_LOG 2026-11-24, PC-8); the rest stay 0.

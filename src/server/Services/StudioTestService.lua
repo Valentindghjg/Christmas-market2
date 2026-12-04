@@ -1468,6 +1468,72 @@ function StudioTestService.install(context)
 		return success(decision)
 	end
 
+	-- CM2-VIP: VIP guest instruments. Nothing prompts or charges: the receipt is simulated.
+	local vip = context.vip
+
+	-- One VIP guest drives up on the user's lot (paid: he shops at once).
+	function commands.vipSpawn(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.paid) ~= "boolean" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		local plotId = if companyId ~= nil then context.plots:getPlot(companyId) else nil
+		if companyId == nil or plotId == nil then
+			return failure("NoActiveSave")
+		end
+		local ok, visitId = context.npc:spawnVip(companyId, plotId, arg.paid)
+		if not ok then
+			return failure(tostring(visitId))
+		end
+		vip:adoptForTest(companyId, visitId, if arg.paid then "Paid" else "Offer")
+		return success({ visitId = visitId })
+	end
+
+	-- One simulated VipGuest receipt through the real receipt path.
+	function commands.vipGrant(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.purchaseId) ~= "string" then
+			return failure("BadArgument")
+		end
+		local decision = monetization:processReceiptByKey(
+			"VipGuest",
+			{ PlayerId = arg.userId, PurchaseId = arg.purchaseId, CurrencySpent = 5 },
+			{ present = true }
+		)
+		return success(decision)
+	end
+
+	-- The user's pending VIPs, active VIP and whether his prompt may sell.
+	function commands.vipState(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		return success(vip:stateForTest(companyId))
+	end
+
+	-- Amendment 3: clears the user's pending VIPs and the VIP runtime of his company (step 102 cleanup).
+	function commands.vipReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:clearVipForTest(companyId)
+		vip:resetForTest(companyId)
+		return success({ pending = 0 })
+	end
+
+	-- One VIP schedule pass.
+	function commands.vipTick(_arg)
+		vip:tick()
+		return success()
+	end
+
 	-- Sets a user's pass ownership: passes = { [passKey] = true }.
 	function commands.shopPasses(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.passes) ~= "table" then

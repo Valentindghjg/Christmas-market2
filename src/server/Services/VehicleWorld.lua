@@ -189,6 +189,35 @@ function VehicleWorld.car(parent: Instance, name: string, pose: CFrame, n: numbe
 	return model
 end
 
+-- CM2-VIP: the VIP guest's sports car `name` at `pose` (ground level, nose toward -Z): the
+-- Vehicles/VipSportsCar art (CM2-VIPCARART), else the primitive car in red. Parts never collide;
+-- rigged like a car.
+local SPORTS_CAR_PATH = "Vehicles/VipSportsCar"
+local SPORTS_CAR_FALLBACK_COLOR = Color3.fromRGB(198, 32, 38)
+
+function VehicleWorld.sportsCar(parent: Instance, name: string, pose: CFrame, ctx: Ctx): Model
+	local path = SPORTS_CAR_PATH
+	local template = findArt(path, ctx)
+	if template == nil then
+		local model = primitiveCar(parent, name, pose, SPORTS_CAR_FALLBACK_COLOR, ctx)
+		mark(model, "Car", "Primitive", path)
+		return model
+	end
+	local model = ArtLibrary.prepareClone(template)
+	model.Name = name
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+		end
+	end
+	model:PivotTo(pose)
+	VehicleWorld.rig(model)
+	model.Parent = parent
+	mark(model, "Car", "Art", path)
+	return model
+end
+
 -- CM2-BUS: the primitive village bus (nose -Z, pivot at the ground centre), BUS_COLOR body.
 local function primitiveBus(parent: Instance, name: string, pose: CFrame, color: Color3, ctx: Ctx): Model
 	local model = Instance.new("Model")

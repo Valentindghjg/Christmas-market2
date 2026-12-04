@@ -1877,14 +1877,21 @@ end
 
 -- A walking customer's car `VisitCar_<seq>` drives onto parking space `space`: with traffic on
 -- from the west end of the road (refused: placed on the pad at once), else the old 2-s drive.
-function WorldService.spawnVisitCar(plotId: string, seq: number, space: number): Model?
+-- vip (CM2-VIP): the VIP guest's sports car instead of a customer car.
+function WorldService.spawnVisitCar(plotId: string, seq: number, space: number, vip: boolean?): Model?
 	local plot = findPlot(plotId)
 	if not plot then
 		return nil
 	end
 	local parked = parkedAt(plot, space)
+	local function build(pose: CFrame): Model
+		if vip == true then
+			return VehicleWorld.sportsCar(ordersFolder(plot), "VisitCar_" .. seq, pose, VEHICLE_CTX)
+		end
+		return VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, pose, seq, VEHICLE_CTX)
+	end
 	if trafficOn() then
-		local visitCar = VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, trafficSpawn(), seq, VEHICLE_CTX)
+		local visitCar = build(trafficSpawn())
 		local where = trafficPlot(plot)
 		if not TrafficService.arrive(visitCar, where, space) then
 			visitCar:PivotTo(parked)
@@ -1892,7 +1899,7 @@ function WorldService.spawnVisitCar(plotId: string, seq: number, space: number):
 		end
 		return visitCar
 	end
-	local visitCar = VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, roadEntry(parked), seq, VEHICLE_CTX)
+	local visitCar = build(roadEntry(parked))
 	drive(visitCar, roadEntry(parked), parked, CAR_DRIVE_SECONDS)
 	return visitCar
 end
@@ -1991,6 +1998,16 @@ function WorldService.detachNpcTree(model: Model)
 	if existing then
 		existing:Destroy()
 	end
+end
+
+-- CM2-VIP: the VIP guest's badge `VipBadge` in the speech-bubble style, always on top, `height`
+-- studs above the adornee; it stays until removed.
+function WorldService.vipBadge(adornee: BasePart, text: string, height: number): BillboardGui
+	local label = billboard(adornee, "VipBadge", text, "Speech", height, {})
+	local gui = label.Parent :: BillboardGui
+	gui.Name = "VipBadge"
+	gui.AlwaysOnTop = true
+	return gui
 end
 
 -- A short speech billboard ("Thanks so much!", OBSERVED) removed after `seconds`.

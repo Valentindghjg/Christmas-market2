@@ -44,6 +44,7 @@ local SaveLocatorService = require(script.Parent.Services:WaitForChild("SaveLoca
 local SaveSlotService = require(script.Parent.Services:WaitForChild("SaveSlotService"))
 local StaffNpcService = require(script.Parent.Services:WaitForChild("StaffNpcService"))
 local StaffNpcWorld = require(script.Parent.Services:WaitForChild("StaffNpcWorld"))
+local VipGuestService = require(script.Parent.Services:WaitForChild("VipGuestService")) -- CM2-VIP
 local WelcomeGiftService = require(script.Parent.Services:WaitForChild("WelcomeGiftService"))
 local WorldService = require(script.Parent.Services:WaitForChild("WorldService"))
 
@@ -126,13 +127,20 @@ local staff = StaffNpcService.new({
 	now = os.clock,
 })
 
+-- CM2-VIP: a player triggered a VIP guest's prompt (assigned below, once the shop exists).
+local onVipPrompt: (Player, string) -> () = function() end
+
 -- Walking customer NPCs (CM2-N1): arrive by car, browse, pick, queue, pay, wait at the car.
 local npc = CustomerNpcService.new({
 	companies = companies,
 	plotOf = function(companyId: string): string?
 		return plots:getPlot(companyId)
 	end,
-	world = CustomerNpcWorld.new(),
+	world = CustomerNpcWorld.new({
+		onVipPrompt = function(player: Player, plotId: string)
+			onVipPrompt(player, plotId)
+		end,
+	}),
 	now = os.clock,
 	staff = staff,
 	-- Fewer arrivals at night (CM2-G12a).
@@ -284,6 +292,29 @@ companies:setSavedHandler(function(companyId, summary, userIds, final)
 	saveSlots:noteSaved(companyId, summary, userIds, final)
 end)
 
+-- VIP guest (CM2-VIP): offers after the tutorial, paid VIPs from granted receipts. Hidden (no offer)
+-- while the product ID is 0 (PC-39).
+local vip = VipGuestService.new({
+	companies = companies,
+	npc = npc,
+	plotOf = function(companyId: string): string?
+		return plots:getPlot(companyId)
+	end,
+	clock = os.clock,
+	productReady = function(): boolean
+		local p = ShopConfig.byKey("VipGuest")
+		return p ~= nil and p.id > 0
+	end,
+	notify = function(companyId: string, key: string)
+		for _, userId in saveSlots:playersOn(companyId) do
+			local player = Players:GetPlayerByUserId(userId)
+			if player then
+				tell(player, key)
+			end
+		end
+	end,
+})
+
 -- Robux shop (CM2-46a): receipts into the buyer's active save, passes, perks, Robux spent.
 local ledger = PurchaseLedgerService.new()
 local monetization = MonetizationService.new({
@@ -321,10 +352,18 @@ local monetization = MonetizationService.new({
 		if type(product.grant) == "table" and product.grant.rested == true then
 			staff:restAll(companyId)
 		end
+		-- CM2-VIP: the paid VIP shops at once (the waiting one, else a new one).
+		local vipGuest = type(product.grant) == "table" and product.grant.vipGuest ~= nil
+		if vipGuest then
+			vip:wake(companyId)
+		end
 		local player = Players:GetPlayerByUserId(userId)
 		if player then
-			tell(player, "shopThanks")
+			tell(player, if vipGuest then "vipThanks" else "shopThanks")
 		end
+	end,
+	vipPromptable = function(companyId: string): boolean
+		return vip:promptable(companyId)
 	end,
 	setAttribute = function(userId: number, name: string, value: any)
 		local player = Players:GetPlayerByUserId(userId)
@@ -1292,6 +1331,33 @@ task.spawn(function()
 	monetization:refreshPrices()
 end)
 
+-- CM2-VIP: the player's own lot only; the shop's rate limiter and VIP guard decide the prompt.
+onVipPrompt = function(player: Player, plotId: string)
+	local companyId = saveSlots:activeCompanyId(player.UserId)
+	if companyId == nil or plots:getPlot(companyId) ~= plotId then
+		return
+	end
+	local response = monetization:promptKey(player.UserId, "VipGuest")
+	if type(response) == "table" and response.errorCode == "VipGone" then
+		tell(player, "vipGone")
+	end
+end
+-- CM2-VIP: the VIP schedule, once per TickSeconds; an error warns once per text.
+task.spawn(function()
+	local warned: { [string]: boolean } = {}
+	while true do
+		task.wait(config.VipGuest.TickSeconds)
+		local ok, err = pcall(vip.tick, vip)
+		if not ok then
+			local text = tostring(err)
+			if not warned[text] then
+				warned[text] = true
+				warn(string.format("[ChristmasMarket2] VIP guest tick errored: %s", text))
+			end
+		end
+	end
+end)
+
 local function isInGame(player: Player): boolean
 	return player.Parent == Players
 end
@@ -1747,6 +1813,7 @@ if RunService:IsStudio() then
 			staff = staff,
 			saveSlots = saveSlots,
 			monetization = monetization,
+			vip = vip, -- CM2-VIP
 			dailyRewards = dailyRewards,
 			advent = advent,
 			welcomeGift = welcomeGift,

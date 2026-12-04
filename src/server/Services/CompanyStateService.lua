@@ -1416,8 +1416,14 @@ end
 -- The browsing customer picks a tree: it is reserved for Npc.ReservationSeconds under the
 -- visit ID. On the tutorial's Checkout step the pick is guaranteed (CM2-SALE1). A failed pick
 -- only changes beginVisit's visit and abandonment counters; `NoStock` means every displayed
--- tree was reserved.
-function CompanyStateService:npcDecide(companyId: string, visitId: string, customerNumber: number, roll: number?)
+-- tree was reserved. guaranteed (CM2-VIP) also guarantees the pick (a paid VIP guest).
+function CompanyStateService:npcDecide(
+	companyId: string,
+	visitId: string,
+	customerNumber: number,
+	roll: number?,
+	guaranteed: boolean?
+)
 	local session = self._sessions[companyId]
 	if not session then
 		return false, "CompanyUnavailable"
@@ -1443,7 +1449,7 @@ function CompanyStateService:npcDecide(companyId: string, visitId: string, custo
 				duration = GameConfig.Customers.Npc.ReservationSeconds,
 				customerId = visitId,
 				priceTolerance = tolerance,
-				guaranteed = Tutorial.guaranteesSale(state),
+				guaranteed = Tutorial.guaranteesSale(state) or guaranteed == true,
 			}
 		)
 		if not started then
@@ -1549,12 +1555,14 @@ end
 -- The customer pays at the counter: the reservation settles exactly once and the order waits
 -- in the visit's parking space. onSold(sale) runs after the section and before the orders
 -- notification (it adopts the visit car). A failed settle counts the visit as abandoned.
+-- vip (CM2-VIP): a paid VIP guest pays 10x through completeVisit.
 function CompanyStateService:npcSettle(
 	companyId: string,
 	visitId: string,
 	placementId: string,
 	onSold,
-	queueSeconds: number?
+	queueSeconds: number?,
+	vip: boolean?
 )
 	local session = self._sessions[companyId]
 	if not session then
@@ -1590,7 +1598,8 @@ function CompanyStateService:npcSettle(
 			session.npcClaims,
 			queueSeconds,
 			self:cashMultiplierOf(companyId, state),
-			self:stormMultiplierNow()
+			self:stormMultiplierNow(),
+			vip
 		)
 		state.revision += 1
 		session.dirty = true

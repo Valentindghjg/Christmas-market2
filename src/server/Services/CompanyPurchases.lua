@@ -73,6 +73,34 @@ function CompanyPurchases.install(CompanyStateService)
 		return session.state.purchases.boosts.CashX2
 	end
 
+	-- CM2-VIP: pending paid VIP guests and whether the tutorial is done; nil without a healthy session.
+	function CompanyStateService:vipStatus(companyId: string): { pending: number, tutorialDone: boolean }?
+		local session = self._sessions[companyId]
+		if not session or not session.healthy then
+			return nil
+		end
+		local state = session.state
+		return {
+			pending = Purchases.vipPending(state),
+			tutorialDone = type(state.tutorial) == "table" and state.tutorial.step == "Done",
+		}
+	end
+
+	-- CM2-VIP Amendment 3, Studio test instrument only: clears the save's pending VIP guests (dirty,
+	-- saved with the next save). False without a healthy session.
+	function CompanyStateService:clearVipForTest(companyId: string): boolean
+		local session = self._sessions[companyId]
+		if not session or not session.healthy then
+			return false
+		end
+		local entered = self:_withSession(companyId, session, function(state)
+			state.purchases.vipGuests = 0
+			session.dirty = true
+			return true
+		end)
+		return entered == true
+	end
+
 	-- Grants one product into the live record exactly once and saves it at once. Returns
 	-- (true, nil, applied) after a successful save. applied is true when this call wrote the
 	-- receipt into the live record, also when the save failed, and false when the record

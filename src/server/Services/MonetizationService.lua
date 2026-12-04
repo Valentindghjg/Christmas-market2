@@ -46,7 +46,8 @@ end
 -- deps: companies, ledger, persistence, activeCompanyId(userId), playersOn(companyId),
 -- isPresent(userId), ownsPass(userId, passId), prompt(userId, kind, id),
 -- productPrice(kind, id), onApplied(userId, companyId, product),
--- setAttribute(userId, name, value), wait(seconds), clock(), shopConfig?.
+-- setAttribute(userId, name, value), wait(seconds), clock(), shopConfig?,
+-- vipPromptable(companyId)? (CM2-VIP: true while the company's unpaid VIP guest waits).
 function MonetizationService.new(deps)
 	local self = setmetatable({}, MonetizationService)
 	self._deps = deps
@@ -428,6 +429,13 @@ function MonetizationService:_prompt(userId: number, productKey: string)
 			return { ok = false, errorCode = "NoActiveSave" }
 		end
 		local grant = product.grant
+		if grant ~= nil and grant.vipGuest ~= nil then
+			-- CM2-VIP: only while this save's unpaid VIP guest waits (a missing dep: never).
+			local ok, promptable = self:_dep("vipPromptable", companyId)
+			if not ok or promptable ~= true then
+				return { ok = false, errorCode = "VipGone" }
+			end
+		end
 		if grant ~= nil and type(grant.boostSeconds) == "number" then
 			local current = self._companies:boostSeconds(companyId) or 0
 			if current + grant.boostSeconds > config.BoostCapSeconds then
@@ -457,6 +465,15 @@ function MonetizationService:handle(userId: number, request)
 		return self:_catalog(userId)
 	end
 	return self:_prompt(userId, request.payload.productKey)
+end
+
+-- CM2-VIP: a server-side prompt by product key (the VIP's ProximityPrompt): the Shop rate
+-- limiter, then the same checks as a Shop.Prompt request.
+function MonetizationService:promptKey(userId: number, productKey: string)
+	if not Protocol.allowRequest(self._limiter, userId, SHOP_BUCKET, self:_now()) then
+		return { ok = false, errorCode = "RateLimited" }
+	end
+	return self:_prompt(userId, productKey)
 end
 
 -- The player's Robux spent from the cached ledger; nil without a cache.

@@ -59,6 +59,8 @@ CustomerNpcService.Fsm = {
 	WalkingToStop = { timeout = Bus.WalkLegSeconds, onTimeout = "WaitingForBus" },
 	WaitingForBus = { timeout = Bus.WaitSeconds, onTimeout = "Departing" },
 	Boarding = { timeout = Bus.BoardSeconds, onTimeout = "Departing" },
+	-- CM2-VIP: an unpaid VIP guest waits at the lot entrance for the player's payment.
+	VipWaiting = { timeout = GameConfig.VipGuest.WaitSeconds, onTimeout = "WalkingOut" },
 }
 local Fsm = CustomerNpcService.Fsm
 
@@ -104,6 +106,7 @@ local GIVE_UP_STATES = {
 	-- CM2-35c
 	WalkingToDecor = true,
 	ViewingDecor = true,
+	VipWaiting = true, -- CM2-VIP
 }
 
 type Point = NpcPath.Point
@@ -400,7 +403,13 @@ end
 -- The customer's one decision (CM2-BROWSE: made when browsing starts); enters no state.
 -- Returns true when a tree is reserved for this visit.
 function CustomerNpcService:_decide(visit): boolean
-	local ok, result = self._companies:npcDecide(visit.companyId, visit.id, visit.customerNumber :: number, visit.roll)
+	local ok, result = self._companies:npcDecide(
+		visit.companyId,
+		visit.id,
+		visit.customerNumber :: number,
+		visit.roll,
+		visit.vip == "Paid" -- CM2-VIP: a paid VIP's pick is guaranteed
+	)
 	if ok and type(result) == "table" then
 		visit.placementId = result.placementId
 		visit.sizeId = result.sizeId
@@ -497,7 +506,7 @@ function CustomerNpcService:_settle(visit): (boolean, any)
 			self:_call("adoptCar", visit.plotId, visit.id, sale.order.orderNumber)
 			visit.orderNumber = sale.order.orderNumber
 		end
-	end, queueSeconds)
+	end, queueSeconds, visit.vip == "Paid")
 	if ok then
 		visit.sold = true
 		if visit.passenger ~= nil then
@@ -565,7 +574,7 @@ end
 local ENTRY = {}
 
 function ENTRY.Arriving(self, visit, _now: number)
-	self:_call("spawnCar", visit.plotId, visit.id, visit.space, visit.seq)
+	self:_call("spawnCar", visit.plotId, visit.id, visit.space, visit.seq, visit.vip ~= nil)
 end
 
 function ENTRY.WalkingIn(self, visit, now: number)
@@ -575,7 +584,7 @@ function ENTRY.WalkingIn(self, visit, now: number)
 	end
 	local door = NpcPath.door(visit.space)
 	visit.goal = door
-	if not self:_call("spawnAvatar", visit.plotId, visit.id, visit.seq, door) then
+	if not self:_call("spawnAvatar", visit.plotId, visit.id, visit.seq, door, visit.vip ~= nil) then
 		self:_enter(visit, "Departing")
 		return
 	end
@@ -615,6 +624,10 @@ end
 function ENTRY.Browsing(self, visit, now: number)
 	if visit.sightseer then -- CM2-35c R4: a sightseer never decides
 		self:_decorStart(visit)
+		return
+	end
+	if visit.vip == "Offer" then -- CM2-VIP: the unpaid VIP waits for the player's payment
+		self:_enter(visit, "VipWaiting")
 		return
 	end
 	if not visit.waited and not visit.loadTest and self:_holds(visit.companyId) then
@@ -843,6 +856,9 @@ function CustomerNpcService:_enter(visit, state: string)
 	if visit.state == "CheckingOut" and state ~= "CheckingOut" then
 		self:_call("showCheckout", visit.plotId, nil)
 	end
+	if visit.state == "VipWaiting" and state ~= "VipWaiting" then -- CM2-VIP
+		self:_call("showVipPrompt", visit.plotId, visit.id, false)
+	end
 	-- CM2-COCOA1 Amendment 1: one cup drop on every exit from DrinkingCocoa.
 	if visit.state == "DrinkingCocoa" and state ~= "DrinkingCocoa" then
 		self:_call("dropCup", visit.id)
@@ -862,6 +878,11 @@ function CustomerNpcService:_enter(visit, state: string)
 	if entry then
 		entry(self, visit, now)
 	end
+end
+
+-- CM2-VIP: the waiting VIP shows the payment prompt and badge.
+function ENTRY.VipWaiting(self, visit, _now: number)
+	self:_call("showVipPrompt", visit.plotId, visit.id, true)
 end
 
 -- CM2-ONB3: the avatar stands where WalkingIn ended until the hold ends or times out.
@@ -948,6 +969,18 @@ function STEP.WaitingForStock(self, visit, now: number)
 	if timedOut(visit, now) or not self:_holds(visit.companyId) then
 		visit.waitedSeconds = now - visit.enteredAt
 		self:_enter(visit, "Browsing")
+	end
+end
+
+-- CM2-VIP: paid -> he shops; unpaid after WaitSeconds -> he walks out. The wait never counts
+-- toward MaxVisitSeconds.
+function STEP.VipWaiting(self, visit, now: number)
+	if visit.vip == "Paid" then
+		visit.waitedSeconds += now - visit.enteredAt
+		self:_enter(visit, "Browsing")
+	elseif timedOut(visit, now) then
+		visit.waitedSeconds += now - visit.enteredAt
+		self:_walkOut(visit)
 	end
 end
 
@@ -1175,6 +1208,8 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		passenger = nil :: string?,
 		stopDoor = nil :: Point?,
 		stopWalk = nil :: Point?,
+		-- CM2-VIP: "Offer" (waits for payment), "Paid" (pays 10x) or nil (a normal customer).
+		vip = nil :: string?,
 	}
 end
 
@@ -1192,7 +1227,8 @@ function CustomerNpcService:_arrive(
 	forcedNumber: number?,
 	roll: number?,
 	sightseer: boolean?,
-	stop: any?
+	stop: any?,
+	vip: string?
 )
 	if sightseer and type(self._companies.npcSightseerArrive) ~= "function" then
 		return false, "NoSightseers"
@@ -1228,6 +1264,11 @@ function CustomerNpcService:_arrive(
 	visit.queuePatience = if type(info.queuePatience) == "number" then info.queuePatience else Npc.QueuePatienceSeconds
 	visit.roll = roll
 	visit.sightseer = sightseer == true
+	-- CM2-VIP: set before Arriving so the sports car and the VIP look spawn.
+	visit.vip = vip
+	if vip == "Paid" then
+		visit.queuePatience = GameConfig.VipGuest.PaidQueuePatienceSeconds
+	end
 	self._visits[visitId] = visit
 	if stop ~= nil then
 		visit.passenger = stop.id
@@ -1659,6 +1700,7 @@ function CustomerNpcService:snapshot()
 			customerNumber = visit.customerNumber,
 			decision = visit.decision,
 			passenger = visit.passenger, -- CM2-BUS
+			vip = visit.vip, -- CM2-VIP
 			sold = visit.sold,
 			waited = visit.waited, -- CM2-ONB3
 			cocoaPaid = visit.cocoaPaid, -- CM2-COCOA1
@@ -1721,6 +1763,34 @@ function CustomerNpcService:busStats()
 		stranded = stats.stranded,
 		returned = stats.returned,
 	}
+end
+
+-- CM2-VIP: one VIP guest drives up (paid: he shops at once; else he waits for the payment).
+-- Returns ok, visitId | code.
+function CustomerNpcService:spawnVip(companyId: string, plotId: string, paid: boolean): (boolean, string)
+	if not self:_hasRoom(plotId) then
+		return false, "NoRoom"
+	end
+	return self:_arrive(companyId, plotId, nil, nil, nil, nil, if paid then "Paid" else "Offer")
+end
+
+-- CM2-VIP: the waiting (unpaid) VIP becomes a paid one; false when he is gone or leaving.
+function CustomerNpcService:payVip(visitId: string): boolean
+	local visit = self._visits[visitId]
+	if visit == nil or visit.vip ~= "Offer" or visit.state == "WalkingOut" or visit.state == "Departing" then
+		return false
+	end
+	visit.vip = "Paid"
+	return true
+end
+
+-- CM2-VIP: the VIP visit's state, kind and whether he bought; nil when the visit is gone.
+function CustomerNpcService:vipVisit(visitId: string): { state: string, vip: string?, sold: boolean }?
+	local visit = self._visits[visitId]
+	if visit == nil then
+		return nil
+	end
+	return { state = visit.state, vip = visit.vip, sold = visit.sold }
 end
 
 -- Studio test instruments only (StudioTestService); never called by gameplay code.

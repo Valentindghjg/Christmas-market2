@@ -826,6 +826,15 @@ Localization.Strings = {
 		lmDecorTipsTotal = "Tips all time",
 		lmDecorHint = "More and bigger decor: more visitors and tips",
 		decorTipToast = "+$%s tip",
+		-- CM2-VIP: VIP guest
+		shopNameVipGuest = "VIP Guest",
+		shopDescVipGuest = "A rich guest buys one tree at 10x price.",
+		vipArrived = "A VIP guest is here!",
+		vipPromptAction = "Let him shop",
+		vipPromptObject = "VIP guest · %d Robux",
+		vipBadge = "VIP guest · pays 10x for a tree",
+		vipThanks = "The VIP guest pays 10x!",
+		vipGone = "The VIP guest has left.",
 	},
 	de = {
 		cash = "Geld",
@@ -1644,6 +1653,15 @@ Localization.Strings = {
 		lmDecorTipsTotal = "Trinkgeld gesamt",
 		lmDecorHint = "Mehr und größere Deko: mehr Besucher und Trinkgeld",
 		decorTipToast = "+$%s Trinkgeld",
+		-- CM2-VIP: VIP-Gast (Produktname und -text wie im Creator Hub, englisch)
+		shopNameVipGuest = "VIP Guest",
+		shopDescVipGuest = "A rich guest buys one tree at 10x price.",
+		vipArrived = "Ein VIP-Gast ist da!",
+		vipPromptAction = "Einkaufen lassen",
+		vipPromptObject = "VIP-Gast · %d Robux",
+		vipBadge = "VIP-Gast · zahlt 10x für einen Baum",
+		vipThanks = "Der VIP-Gast zahlt 10x!",
+		vipGone = "Der VIP-Gast ist schon weg.",
 	},
 }
 
