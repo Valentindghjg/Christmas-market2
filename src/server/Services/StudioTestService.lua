@@ -1536,6 +1536,16 @@ function StudioTestService.install(context)
 		return success({ pending = 0 })
 	end
 
+	-- CM2-VIPID: "off" holds the live VIP offer schedule off for the run (the real product ID makes
+	-- it live); "auto" restores it. Paid VIPs from receipts are unaffected.
+	function commands.vipOffers(arg)
+		if type(arg) ~= "table" or (arg.mode ~= "off" and arg.mode ~= "auto") then
+			return failure("BadArgument")
+		end
+		vip:setOffersForTest(arg.mode == "auto")
+		return success({ mode = arg.mode })
+	end
+
 	-- One VIP schedule pass.
 	function commands.vipTick(_arg)
 		vip:tick()
