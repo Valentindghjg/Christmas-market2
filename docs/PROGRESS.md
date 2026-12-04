@@ -112,3 +112,10 @@ Archived 2026-12-04 (entry CM2-VIP reviewed and committed): [archive/PROGRESS_20
 - Check: `lune run tools/check.luau` PASS, stylua, selene, rojo ok, tests=1534/1534 (new test: 3 slots incl. a zero day, heights scaled, baseline, width cap).
 - Studio: deferred (batch), queued in "Studio-Test ausstehend"; runs with the next CM2-NETSELF playtest; phone 844x390 in the RC10 phone check (8). Not run: no Studio readings, no ui_scan (needs Studio).
 - Backlog: CM2-ANALYTICSBARS ticked, index row 4 removed (rows renumbered, 49). PROGRESS archived first (CM2-BREAKART2 entry).
+
+## 2026-12-04 CM2-ADVREVEAL reviewed and committed (reviewer, main; plan `docs/plans/CM2-ADVREVEAL.md`, tier M)
+- Review: only the 5 plan files changed (UiTheme, Localization, AdventReveal, AdventPanel, UiTheme_Test) plus the plan; client only, no server, remote, save or schema change; the legacy path stays behind `kidStyle = false`; FX pieces `Active = false`, `close()` clears FX and cancels tweens; own decisions are minor. Fixed the stale header comment of AdventReveal.lua.
+- Check: `lune run tools/check.luau` PASS, stylua, selene, rojo ok, tests=1536/1536 (1534 + 2 as planned).
+- Studio (playtester, desktop 1564x730, smoke 13/13, no [ChristmasMarket2] errors): `advreveal 1` rolls to "+$500!", fx 24 then 0 by 1.35 s; doors 2, 4 ("x2 CASH!" with badge, coins), 5, 6 ("MEGA GIFT!", 2 extras) PASS; tap closes (fx 0); 3 quick opens leave 0 FX; `adventrow 4` and `adventrow 1` PASS, row inside the footer clear of Close. Phone 844x390: not run, in the RC10 phone check (8).
+- Studio CM2-ANALYTICSBARS (same batch, PASS): 7 days evenly spaced with gold today and baseline; Today one centred 56 px bar; All time 15 slots with first and last label; reopening keeps 314 children. Not seen: the zero-day stub with "0" (no zero day in the save; headless test covers it) and the phone view, both moved to the RC10 live check (8).
+- Backlog: CM2-ADVREVEAL ticked, index row 3 removed (rows renumbered, 48); ANALYTICSBARS queue entry replaced by its residual. PROGRESS archived first (CM2-VIP entry).

@@ -1312,6 +1312,36 @@ UiTheme.AdventReveal = {
 	holdSeconds = 2.2,
 	shineRgb = { 255, 214, 110 },
 	shineTurnSeconds = 4,
+	-- CM2-ADVREVEAL (kid reveal), PROVISIONAL. kidStyle = false restores the card above and the footer text.
+	kidStyle = true,
+	kidWidth = 340,
+	kidHeight = 320,
+	kidCompactWidth = 270,
+	kidCompactHeight = 240,
+	kidSymbolSize = 150,
+	kidCompactSymbolSize = 104,
+	kidShineSize = 240,
+	kidCompactShineSize = 170,
+	kidWordTextSize = 44,
+	kidCompactWordTextSize = 32,
+	kidBadgeTextSize = 34,
+	kidCompactBadgeTextSize = 26,
+	kidChipSize = 44,
+	kidChipTextSize = 22,
+	kidPopFrom = 0.5,
+	kidPopSeconds = 0.4,
+	kidRollSeconds = 0.8,
+	kidThumpScale = 1.25,
+	kidThumpSeconds = 0.2,
+	kidSparkles = 10,
+	kidSparkleSize = { 10, 16 },
+	kidSparkleSpread = { 80, 150 },
+	kidSparkleSeconds = 0.9,
+	kidConfetti = 14,
+	kidConfettiSize = { 6, 12 },
+	kidConfettiSeconds = 1.2,
+	kidRowIconSize = 44,
+	kidRowTextSize = 26,
 }
 
 -- What a door gave, from the server's Advent.Open data (CM2-ADVREVEAL): cash, reputation, boost
@@ -1344,6 +1374,79 @@ function UiTheme.adventRevealItems(data: any): { { kind: string, amount: number?
 		table.insert(items, { kind = "decor", id = data.decor })
 	end
 	return items
+end
+
+export type AdventKidView = {
+	kind: string,
+	picture: string,
+	wordKey: string,
+	amount: number?,
+	decorId: string?,
+	chips: { { kind: string, amount: number?, id: string? } },
+}
+
+-- The kid reveal of a door (CM2-ADVREVEAL): one picture, one short word, the extras as chips.
+-- nil for no items.
+function UiTheme.adventKidView(items: { { kind: string, amount: number?, id: string? } }): AdventKidView?
+	if #items == 0 then
+		return nil
+	end
+	local decorItem: { kind: string, amount: number?, id: string? }? = nil
+	local numbers: { { kind: string, amount: number?, id: string? } } = {}
+	for _, item in ipairs(items) do
+		if item.kind == "decor" then
+			decorItem = decorItem or item
+		elseif item.kind == "cash" or item.kind == "reputation" then
+			table.insert(numbers, item)
+		end
+	end
+	if decorItem ~= nil and #numbers > 0 then
+		return {
+			kind = "special",
+			picture = "decor",
+			wordKey = "adventKidSpecial",
+			decorId = decorItem.id,
+			chips = numbers,
+		}
+	end
+	if decorItem ~= nil and #items == 1 then
+		return { kind = "decor", picture = "decor", wordKey = "adventKidDecor", decorId = decorItem.id, chips = {} }
+	end
+	local main = items[1]
+	local chips: { { kind: string, amount: number?, id: string? } } = {}
+	for index = 2, #items do
+		table.insert(chips, items[index])
+	end
+	if main.kind == "cash" then
+		return {
+			kind = "cash",
+			picture = "art_reveal_cash",
+			wordKey = "adventKidCash",
+			amount = main.amount,
+			chips = chips,
+		}
+	elseif main.kind == "reputation" then
+		return {
+			kind = "reputation",
+			picture = "art_reveal_reputation",
+			wordKey = "adventKidRep",
+			amount = main.amount,
+			chips = chips,
+		}
+	elseif main.kind == "boost" then
+		return { kind = "boost", picture = "art_pass_cash_x2", wordKey = "adventKidBoost", chips = chips }
+	end
+	return { kind = "decor", picture = "decor", wordKey = "adventKidDecor", decorId = main.id, chips = chips }
+end
+
+-- The word key and format arguments of a kid view at `value` (cash and reputation count up).
+function UiTheme.adventKidWord(view: AdventKidView, value: number): (string, { any })
+	if view.kind == "cash" then
+		return view.wordKey, { UiTheme.formatMoney(value) }
+	elseif view.kind == "reputation" then
+		return view.wordKey, { value }
+	end
+	return view.wordKey, {}
 end
 
 -- Plot picker at session start (CM2-PP). PROVISIONAL. CM2-SPAWN: from titleText on, sizes are

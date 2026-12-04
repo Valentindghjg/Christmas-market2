@@ -3469,4 +3469,67 @@ return function(t)
 		local config = UiTheme.AdventReveal
 		expect.truthy(config.popSeconds + config.rollSeconds + config.extrasSeconds + config.holdSeconds <= 5)
 	end)
+
+	-- CM2-ADVREVEAL (kid reveal)
+	t.test("Advent kid view for all 24 doors (CM2-ADVREVEAL)", function()
+		local Localization = require(Shared:WaitForChild("Localization"))
+		local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
+		local function view(door: number): any
+			local result = UiTheme.adventKidView(UiTheme.adventRevealItems(AdventCalendar.rewardFor(door)))
+			expect.truthy(result ~= nil)
+			return result
+		end
+		local function word(v: any): string
+			local key, args = UiTheme.adventKidWord(v, v.amount or 0)
+			return Localization.format("en", key, table.unpack(args))
+		end
+		expect.equal(UiTheme.adventKidView({}), nil)
+		local kinds = { cash = true, reputation = true, boost = true, decor = true, special = true }
+		for door = 1, 24 do
+			local v = view(door)
+			expect.truthy(kinds[v.kind])
+			expect.truthy(v.picture ~= "")
+			expect.truthy(v.wordKey ~= "")
+			local text = word(v)
+			expect.truthy(text ~= "")
+			expect.truthy(string.find(string.lower(text), "min", 1, true) == nil)
+			expect.truthy(#text <= 16)
+		end
+		for _, door in ipairs({ 4, 10, 15, 21 }) do
+			expect.equal(view(door).kind, "boost")
+			expect.equal(word(view(door)), "x2 CASH!")
+		end
+		for _, door in ipairs({ 6, 13, 20, 24 }) do
+			local v = view(door)
+			expect.equal(v.kind, "special")
+			expect.equal(#v.chips, 2)
+			expect.equal(word(v), "MEGA GIFT!")
+		end
+		expect.equal(view(5).kind, "decor")
+		expect.equal(word(view(1)), "+$500!")
+		expect.equal(word(view(2)), "+100 ★!")
+	end)
+
+	t.test("Advent kid config (CM2-ADVREVEAL)", function()
+		local Localization = require(Shared:WaitForChild("Localization"))
+		local config = UiTheme.AdventReveal
+		expect.equal(config.kidStyle, true)
+		expect.truthy(config.kidPopSeconds + config.kidRollSeconds + config.kidThumpSeconds <= 1.5)
+		expect.truthy(config.kidConfettiSeconds <= 1.5)
+		expect.truthy(config.kidSparkleSeconds <= 1.5)
+		expect.truthy(config.kidPopSeconds + config.kidRollSeconds + config.extrasSeconds + config.holdSeconds <= 5)
+		expect.truthy(config.kidCompactHeight <= 390 - 2 * 24)
+		for _, key in ipairs({
+			"adventKidCash",
+			"adventKidRep",
+			"adventKidBoost",
+			"adventKidDecor",
+			"adventKidSpecial",
+			"adventKidX2",
+		}) do
+			for _, language in ipairs({ "en", "de" }) do
+				expect.truthy(Localization.Strings[language][key] ~= nil)
+			end
+		end
+	end)
 end
