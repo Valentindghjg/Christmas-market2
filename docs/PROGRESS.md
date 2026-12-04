@@ -112,6 +112,6 @@ Archived 2026-12-04 (entry CM2-BUS reviewed and committed): [archive/PROGRESS_20
 
 ## 2026-12-04 CM2-SLIM run 18 reviewed and committed (reviewer, main; tier S, docs only, standing plan `docs/plans/CM2-SLIM.md`)
 - Sizes: `CLAUDE_BACKLOG.md` 153,239 -> 79,008 bytes, `DECISION_LOG.md` 90,441 -> 74,966, `BACKLOG_LATER.md` 47,736 (appended: BREAKART2, FIRSMALL-B, GROUPXFER). New archives: `BACKLOG_DONE_2026-12-04_SLIM18.md`, `DECISION_LOG_2026-12-02.md`, `DECISION_LOG_2026-12-02_owner.md`.
-- Checks: `git diff --stat` docs only (no src, tests, tools, assets); all 129 backlog and 59 decision-log removed lines over 60 characters found verbatim in an archive or BACKLOG_LATER; all 268 CM2-/PC- IDs of the old files still found by `grep -rn docs/`; open `[ ] **` set identical, 39 entries = 39 index rows. Test suite not run (docs only).
+- Checks: `git diff --stat` docs only (no src, tests, tools, assets); all 129 backlog and 59 decision-log removed lines over 60 characters found verbatim in an archive or BACKLOG_LATER; all 268 CM2-/PC- IDs of the old files still found by `grep -rn docs/`; open `[ ] **` set identical, 39 entries = 39 index rows. `tools/check.luau` CHECK PASS, tests=1532/1532.
 - Own decision accepted: the owner's Hub steps in the "Für dich am PC" header point to `RELEASE_CHECKLIST.md` B7, which lists all four (delete API key, archive duplicate, devices, under-16 access).
 - Next SLIM run: `BACKLOG_LATER.md` at 47.7 KB is a candidate. Studio: not applicable (docs only).
