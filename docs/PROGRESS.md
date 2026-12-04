@@ -50,3 +50,12 @@ Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [arc
 - BLOCKED: the real-input hold (the prompt frame stayed at 0,0, the camera moved, the screen capture showed no 3D view, one 2.6 s E keyDown did nothing; the tool's key input did not reach the game before either). Inconclusive, not a game FAIL; P3 not rerun after A1 (server code unchanged). NOT claimed: a real hold passed.
 - The owner is asked to try netting by real hold himself in Studio (manual and electric machine); residual filed in CM2-RC10 live check (8).
 - Backlog: CM2-NETSELF ticked, index row 2 removed (rows renumbered, 47). PROGRESS archived first (CM2-BUS A1 entry, 8f4ff1c).
+
+## 2026-12-04 CM2-EVENTART Phase B reviewed and committed (reviewer, main; plan `docs/plans/CM2-EVENTART.md`, tier M; Phase A cut dd06b59)
+- Review: only the plan's files (UiAssets, UiTheme, UiKit `HeaderIcon` override, EventShopPanel, CommunityPopup, WorldLabels toast) plus `uploads.json` (owner's PC-43, 6 `imageId`); client only, no remote, save or text change; every branch falls back to today's look. Own decisions (private helper names, UiAssets_Test art count 55 -> 59, x offset 0 without art, `message.key` to showToast, `VipBadge.Image = ""` while hidden) are minor.
+- Checks, run with the 4 CM2-VIPID paths stashed (restored byte-identical): `lune run tools/check.luau` PASS stylua, selene, rojo, tests=1543/1543 (1540 + 3); `ui_assets.luau check` ok, 152 pieces.
+- Studio run 1 (B1-B5, desktop 1564x730): header Advent1-4 `HeaderIcon` eventadvent1-4 with each art; pack row Picture 52x52 at (0,0), Name/Info at x=60; community pop-up Picture 56x56 left of Body, TextFits true; captures clean; no [UiSkins] failure.
+- Studio run 2 (B6): `vipArrived` toast shows VipBadge (art_vip_guest, a top hat; the cane is not visible at toast size), sage and error badges hidden; a non-VIP toast brings the sage badge back; an error toast shows ErrorBadge. Toasts were injected via `Remotes.Notify`: client rendering tested, not the natural trigger.
+- Full Studio run with CM2-VIPID also in the tree: 109/112 PASS; failures 102 VIP_GUEST, 37 NPC_WALK, 22 LEAK_CHECK (a leftover VipWaiting customer), all traced to the VIPID change (not in this commit; it goes back to planning). Before VIPID the full run was 112/112.
+- Not run: phone 844x390 and the natural `vipArrived` toast, both in the CM2-RC10 live check (8) residual. The garland over the community pop-up title predates Phase B.
+- Backlog: CM2-EVENTART ticked, PC-43 moved to Erledigt, index row 1 removed (rows renumbered, 50).
