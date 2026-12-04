@@ -1762,6 +1762,15 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 	local hugConnection: RBXScriptConnection? = nil
 	local token = 0
 
+	-- CM2-EVENTART: a "HeaderIcon" attribute on the Title overrides iconName (the event window's picture).
+	local function currentIcon(): string?
+		local override = title:GetAttribute("HeaderIcon")
+		if type(override) == "string" and override ~= "" then
+			return override
+		end
+		return iconName
+	end
+
 	local function applyHug()
 		local skin = title:FindFirstChild("Skin")
 		local width = hugWidth
@@ -1841,7 +1850,8 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 		local parent = title.Parent
 		local host = if parent and parent:IsA("GuiObject") then parent else nil
 		local straddleOn = plaqueReady and straddle ~= nil and not compact and host ~= nil
-		local iconReady = iconName ~= nil and iconContent(iconName) ~= nil
+		local icon = currentIcon()
+		local iconReady = icon ~= nil and iconContent(icon) ~= nil
 		if plaqueFrame then
 			plaqueFrame.Visible = straddleOn
 		end
@@ -1867,8 +1877,8 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 			text.TextSize = title.TextSize
 			text.FontFace = title.FontFace
 			text:SetAttribute("IconBaseLeft", nil)
-			if iconName then
-				UiKit.setIcon(text, iconName, "left", false)
+			if icon then
+				UiKit.setIcon(text, icon, "left", false)
 			end
 			local iconSpace = if iconReady then iconTheme.left + iconTheme.gap else 0
 			local hostWidth = logicalWidth(host)
@@ -1892,8 +1902,8 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 		pad.PaddingLeft = UDim.new(0, side)
 		pad.PaddingRight = UDim.new(0, side)
 		title:SetAttribute("IconBaseLeft", nil)
-		if iconName then
-			UiKit.setIcon(title, iconName, "left", compact)
+		if icon then
+			UiKit.setIcon(title, icon, "left", compact)
 		end
 		if plaqueReady then
 			title.TextColor3 = colors.PlaqueText
@@ -1931,6 +1941,7 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 	title:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	title:GetPropertyChangedSignal("TextSize"):Connect(refresh)
 	title:GetPropertyChangedSignal("FontFace"):Connect(refresh)
+	title:GetAttributeChangedSignal("HeaderIcon"):Connect(refresh)
 	UiSkins.onReady(refresh, title)
 	watchCompact(title, refresh)
 	local host = title.Parent

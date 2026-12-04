@@ -365,6 +365,7 @@ export type CommunityPopupLayout = {
 	body: Box,
 	join: Box,
 	claim: Box,
+	picture: Box?,
 }
 
 -- UI colours as RGB tuples; they stay separate from ArtPalette (3D materials).
@@ -785,6 +786,11 @@ UiTheme.ArtIcons = {
 	tileevent = "art_tile_event",
 	-- CM2-ADVART
 	adventwreath = "art_advent_wreath",
+	-- CM2-EVENTART
+	eventadvent1 = "art_event_candlelight",
+	eventadvent2 = "art_event_frost",
+	eventadvent3 = "art_event_fair",
+	eventadvent4 = "art_event_christmaseve",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -822,7 +828,48 @@ UiTheme.IconFallback = {
 	tileevent = "event",
 	-- CM2-ADVART
 	adventwreath = "calendar",
+	-- CM2-EVENTART
+	eventadvent1 = "event",
+	eventadvent2 = "event",
+	eventadvent3 = "event",
+	eventadvent4 = "event",
 } :: { [string]: string }
+
+-- CM2-EVENTART: event id -> its header icon name; pack item key -> its picture; community and VIP art.
+UiTheme.EventHeaderArt = {
+	Advent1 = "eventadvent1",
+	Advent2 = "eventadvent2",
+	Advent3 = "eventadvent3",
+	Advent4 = "eventadvent4",
+} :: { [string]: string }
+UiTheme.EventPackArt = {
+	CandlelightPack = "art_event_candlelight",
+	FrostPack = "art_event_frost",
+	FairPack = "art_event_fair",
+	ChristmasEvePack = "art_event_christmaseve",
+} :: { [string]: string }
+UiTheme.CommunityArt = "art_community_boost"
+UiTheme.VipToastArt = "art_vip_guest"
+
+-- The event window's header icon: the running event's picture once ready, else the event tile art, else "event".
+function UiTheme.eventHeaderIcon(eventId: any, ready: (piece: string) -> boolean): string
+	local name = if type(eventId) == "string" then UiTheme.EventHeaderArt[eventId] else nil
+	if name ~= nil and ready(UiTheme.ArtIcons[name]) then
+		return name
+	elseif ready("art_tile_event") then
+		return "tileevent"
+	end
+	return "event"
+end
+
+-- A pack row's picture key once ready, else nil (the row keeps today's look).
+function UiTheme.eventPackArt(itemKey: any, ready: (piece: string) -> boolean): string?
+	local key = if type(itemKey) == "string" then UiTheme.EventPackArt[itemKey] else nil
+	if key ~= nil and ready(key) then
+		return key
+	end
+	return nil
+end
 
 -- CM2-UIREF-ICONS2: species id -> its illustrated tree icon name; team size -> its icon name.
 UiTheme.SpeciesIcons = {
@@ -2177,7 +2224,8 @@ UiTheme.CommunityPopup = {
 }
 
 -- The community pop-up under the toast row, centred; nil where popupFrame finds no room.
-function UiTheme.communityPopupLayout(m: Metrics): CommunityPopupLayout?
+-- CM2-EVENTART: with picture the art sits left of the body, square at the body's height.
+function UiTheme.communityPopupLayout(m: Metrics, picture: boolean?): CommunityPopupLayout?
 	local spec = UiTheme.CommunityPopup
 	local w = if m.compact then spec.compactWidth else spec.width
 	local h = if m.compact then spec.compactHeight else spec.height
@@ -2188,13 +2236,21 @@ function UiTheme.communityPopupLayout(m: Metrics): CommunityPopupLayout?
 	end
 	local cw = w - 2 * spec.pad
 	local ch = h - 2 * spec.pad
+	local body = box(0, 26, cw, ch - 74)
+	local pictureBox: Box? = nil
+	if picture == true then
+		local ph = ch - 74
+		pictureBox = box(0, 26, ph, ph)
+		body = box(ph + 8, 26, cw - ph - 8, ch - 74)
+	end
 	return {
 		frame = frame,
 		close = box(cw - 44, 0, 44, 44),
 		title = box(0, 0, cw - 52, 24),
-		body = box(0, 26, cw, ch - 74),
+		body = body,
 		join = box(0, ch - 44, bw, 44),
 		claim = box(cw - bw, ch - 44, bw, 44),
+		picture = pictureBox,
 	}
 end
 

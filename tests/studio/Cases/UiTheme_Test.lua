@@ -2230,6 +2230,55 @@ return function(t)
 		expect.equal(UiTheme.Icon.cornerInset, 2)
 	end)
 
+	-- CM2-EVENTART: the event header icon and the pack pictures follow the ready art.
+	t.test("event art maps (CM2-EVENTART)", function()
+		local all = function(_piece: string): boolean
+			return true
+		end
+		local tileOnly = function(piece: string): boolean
+			return piece == "art_tile_event"
+		end
+		local none = function(_piece: string): boolean
+			return false
+		end
+		local expected = {
+			Advent1 = { "eventadvent1", "art_event_candlelight" },
+			Advent2 = { "eventadvent2", "art_event_frost" },
+			Advent3 = { "eventadvent3", "art_event_fair" },
+			Advent4 = { "eventadvent4", "art_event_christmaseve" },
+		}
+		for id, pair in pairs(expected) do
+			expect.equal(UiTheme.eventHeaderIcon(id, all), pair[1])
+			expect.equal(UiTheme.ArtIcons[pair[1]], pair[2])
+			expect.equal(UiTheme.IconFallback[pair[1]], "event")
+			expect.equal(UiTheme.eventHeaderIcon(id, tileOnly), "tileevent")
+			expect.equal(UiTheme.eventHeaderIcon(id, none), "event")
+		end
+		-- An unknown id, nil and a number never pick an event picture (no ipairs: nil would end the list).
+		local strays: { any } = { "Advent9", false, 5 }
+		strays[2] = nil
+		for index = 1, 3 do
+			local name = UiTheme.eventHeaderIcon(strays[index], all)
+			expect.equal(string.sub(name, 1, 11) == "eventadvent", false)
+			expect.equal(name, "tileevent")
+		end
+		expect.equal(UiTheme.eventHeaderIcon(nil, none), "event")
+		local packs = {
+			CandlelightPack = "art_event_candlelight",
+			FrostPack = "art_event_frost",
+			FairPack = "art_event_fair",
+			ChristmasEvePack = "art_event_christmaseve",
+		}
+		for itemKey, art in pairs(packs) do
+			expect.equal(UiTheme.eventPackArt(itemKey, all), art)
+			expect.equal(UiTheme.eventPackArt(itemKey, none), nil)
+		end
+		expect.equal(UiTheme.eventPackArt("CashBundle", all), nil)
+		expect.equal(UiTheme.eventPackArt(nil, all), nil)
+		expect.equal(UiTheme.CommunityArt, "art_community_boost")
+		expect.equal(UiTheme.VipToastArt, "art_vip_guest")
+	end)
+
 	-- CM2-PLACEICONS: the placement bar's icon names, their art and their tinted fallbacks.
 	t.test("placement bar icon maps (CM2-PLACEICONS)", function()
 		local UiAssets = require(Shared:WaitForChild("UiAssets"))
@@ -2499,6 +2548,36 @@ return function(t)
 			expect.falsy(UiTheme.overlaps(placed.body, placed.claim))
 			expect.truthy(placed.body.h >= 30)
 			expect.truthy(placed.title.w >= 200)
+		end
+	end)
+
+	-- CM2-EVENTART: the community picture sits left of the body and overlaps nothing; without it nothing moves.
+	t.test("community popup with picture (CM2-EVENTART)", function()
+		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local placed = assert(UiTheme.communityPopupLayout(m, true), "community popup layout")
+			local picture = assert(placed.picture, "picture box")
+			for _, other in ipairs({ placed.title, placed.body, placed.join, placed.claim, placed.close }) do
+				expect.falsy(UiTheme.overlaps(picture, other))
+			end
+			expect.truthy(placed.body.w >= 200)
+			expect.truthy(placed.body.h >= 30)
+			local plain = assert(UiTheme.communityPopupLayout(m), "plain layout")
+			local before = assert(UiTheme.communityPopupLayout(m, false), "layout without picture")
+			expect.equal(plain.picture, nil)
+			expect.equal(before.picture, nil)
+			for _, name in ipairs({ "frame", "close", "title", "body", "join", "claim" }) do
+				local a = (plain :: any)[name]
+				local b = (before :: any)[name]
+				expect.equal(a.x, b.x)
+				expect.equal(a.y, b.y)
+				expect.equal(a.w, b.w)
+				expect.equal(a.h, b.h)
+			end
+			-- Without the picture the body keeps today's full width at x 0.
+			local cw = plain.frame.w - 2 * UiTheme.CommunityPopup.pad
+			expect.equal(plain.body.x, 0)
+			expect.equal(plain.body.w, cw)
 		end
 	end)
 

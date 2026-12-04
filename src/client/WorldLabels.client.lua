@@ -15,6 +15,7 @@ local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
 
 -- The locale rule lives in UiKit (one place for CM2-43).
@@ -394,6 +395,16 @@ toastErrorBadge.Name = "ErrorBadge"
 toastErrorBadge.AnchorPoint = Vector2.new(0, 0.5)
 toastErrorBadge.Position = UDim2.new(0, toastSlot.x, 0.5, 0)
 toastErrorBadge.Visible = false
+-- CM2-EVENTART: the VIP guest picture replaces the sage badge on the vipArrived toast once its art is ready.
+local vipBadge = Instance.new("ImageLabel")
+vipBadge.Name = "VipBadge"
+vipBadge.Size = UDim2.fromOffset(UiStyle.ToastBadge.size, UiStyle.ToastBadge.size)
+vipBadge.AnchorPoint = Vector2.new(0, 0.5)
+vipBadge.Position = UDim2.new(0, toastSlot.x, 0.5, 0)
+vipBadge.BackgroundTransparency = 1
+vipBadge.ScaleType = Enum.ScaleType.Fit
+vipBadge.Visible = false
+vipBadge.Parent = toast
 local toastPadding = Instance.new("UIPadding")
 toastPadding.PaddingLeft = UDim.new(0, toastSlot.padLeft)
 toastPadding.Parent = toast
@@ -425,12 +436,15 @@ local function fitToast()
 end
 
 local shownAt = 0
-local function showToast(text: string, isError: boolean?)
+local function showToast(text: string, isError: boolean?, key: string?)
 	Effects.play(if isError == true then "Error" else "Notice")
 	toast.Text = text
 	fitToast()
+	local vip = if isError ~= true and key == "vipArrived" then UiSkins.content(UiTheme.VipToastArt) else nil
 	toastErrorBadge.Visible = isError == true
-	toastBadge.Visible = not toastErrorBadge.Visible
+	vipBadge.Image = vip or ""
+	vipBadge.Visible = vip ~= nil
+	toastBadge.Visible = not toastErrorBadge.Visible and vip == nil
 	toast.Visible = true
 	UiKit.animateToast(toast, toastBox, true)
 	local token = os.clock()
@@ -458,7 +472,11 @@ notify.OnClientEvent:Connect(function(message)
 	if Reviews.TextKeys[message.key] then
 		args[1] = Reviews.starText(args[1])
 	end
-	showToast(UiKit.localizedFormat(message.key, table.unpack(args)), ERROR_TOAST_KEYS[message.key] == true)
+	showToast(
+		UiKit.localizedFormat(message.key, table.unpack(args)),
+		ERROR_TOAST_KEYS[message.key] == true,
+		message.key
+	)
 end)
 
 -- Lot sign likes (CM2-G15): the prompt sends Lot.Like; the server checks everything.
