@@ -1,0 +1,7 @@
+## 2026-12-03 Studio batch and full run at 1cc16de (reviewer, main; hasseln step 7.0, docs only)
+- Studio (playtester, place 92354134900807, Play stopped, Edit mode, no code changed): smoke 13/13 PASS; full run 107/108 in 2103 s, beat largest gap 1.2 s, no stall. One FAIL: `[PLAYTEST] FAIL 67 DAILY_REWARD | DailyGroup Active` (new regression, probably CM2-COMMBOOST `d63e7c4` with `GameConfig.DailyRewards.GroupId = 140777119`; cause NOT confirmed, a planner is diagnosing, fix task follows). Open FAIL, noted in the queue and the index.
+- CM2-G18: steps 0, 1, 2, 3, 4 (MusicVolume attribute lagged about 1.5 s), 6a, 6b (Cash via the Quest_1 claim) PASS; BLOCKED: step 5 (real rejoin) and 6c (Click/Error with a real click), both to the CM2-RC10 live check. G18 stays open (steps 5, 6c, 8).
+- CM2-FAVPROMPT steps 1-3 BLOCKED (save past goal 2, needs a fresh save); CM2-INVITE steps 4-7 BLOCKED (Team panel not reachable by hook, footer InviteFriends hidden, 780x281 needs window emulation); all stay open for the RC10 live and phone checks.
+- Not run (stay in the RC10 live and phone checks): screenshots, phone, live, German and real-click items.
+- Console: DataStore queue warnings x5 (profile keys); `[ART] MissingArtAsset Trees/FallbackProbe/Small` in step 64 (expected probe); SessionLocked in step 28 (expected).
+- Queue: G18 entry rewritten (steps 5, 6c, 8 open), FAVPROMPT/INVITE entry marked BLOCKED to RC10, new entry for the step 67 FAIL; index row 9 and the queue line updated; no row added or removed.
