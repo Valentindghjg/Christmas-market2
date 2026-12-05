@@ -1317,11 +1317,11 @@ return function(t)
 				state.supplier.stock[speciesId .. ":" .. sizeId] = nil
 			end
 		end
-		expect.equal(state.schemaVersion, 32)
+		expect.equal(state.schemaVersion, BusinessState.SCHEMA_VERSION)
 		local migrated, err = BusinessState.migrate(state, "personal:42", 42)
 		expect.equal(err, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 32)
+		expect.equal(migrated.schemaVersion, BusinessState.SCHEMA_VERSION)
 		expect.equal(BusinessState.SCHEMA_VERSION, 32)
 		expect.truthy(BusinessState.validate(migrated))
 		expect.equal(migrated.mediumPrices.FrostcrownFir, 1740)
