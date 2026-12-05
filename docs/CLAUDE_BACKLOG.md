@@ -225,7 +225,7 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 ### PC-52 Acht Winter-Waren-Modelle 9-16 hochladen (CM2-SEASON2-b2)
 - Status: offen (erst nach dem RC10-Publish; Upload bis Do 2026-12-17)
 - Art: zugriff
-- Problem: Die Winter-Waren 9-16 (Winterjacke, Rodel, Ski-Set, Snowboard, Wunderkerzen-Box, Raketenbündel, Feuerwerksfontäne, Große Feuerwerksbatterie) liegen als Quelle auf `wip/CM2-SEASON2` (Waren 9-12 `106c714`, 13-16 im Commit nach dem b2b-Review); den Upload führen die Agenten nicht aus (DECISION_LOG 2026-12-03, wie PC-51). Ohne Upload verkauft der Winter-Markt ab 2026-12-26 nur die Waren 1-8.
+- Problem: Die Winter-Waren 9-16 (Winterjacke, Rodel, Ski-Set, Snowboard, Wunderkerzen-Box, Raketenbündel, Feuerwerksfontäne, Große Feuerwerksbatterie) liegen als Quelle auf `wip/CM2-SEASON2` (Waren 9-12 `106c714`, 13-16 `46e862a`); den Upload führen die Agenten nicht aus (DECISION_LOG 2026-12-03, wie PC-51). Ohne Upload verkauft der Winter-Markt ab 2026-12-26 nur die Waren 1-8.
 - Deine Schritte:
   1. Nach dem RC10-Publish PowerShell öffnen (gern direkt nach PC-51).
   2. Diese Zeile einfügen und ausführen:
