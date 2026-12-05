@@ -369,7 +369,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(migrated.cash, 777)
 		expect.equal(#migrated.purchases.receipts, 0)
 		expect.equal(next(migrated.purchases.owned), nil)
@@ -388,7 +388,7 @@ return function(t)
 		}
 		local fromV1 = BusinessState.migrate(v1, "personal:42", 42)
 		expect.truthy(fromV1)
-		expect.equal(fromV1.schemaVersion, 29)
+		expect.equal(fromV1.schemaVersion, 32)
 		expect.equal(fromV1.purchases.boosts.CashX2, 0)
 		expect.truthy(BusinessState.validate(fromV1))
 		local broken = BusinessState.new("save:" .. SAVE_ID, 42)
@@ -430,7 +430,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		for index = 1, 2 do
 			local order = migrated.customerOrders[tostring(index)]
 			expect.equal(order.netStage, "netted")
@@ -531,7 +531,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(type(migrated.decorPlacements), "table")
 		expect.equal(next(migrated.decorPlacements), nil)
 		expect.equal(migrated.decorInventory.MarketGiftPile, 3)
@@ -544,7 +544,7 @@ return function(t)
 		record.decorPlacements = {
 			{ id = "decor:a_000001", itemId = "MarketGiftPile", x = -30, z = 0, yaw = 0 },
 			{ id = "decor:b_000001", itemId = "AdventSnowman", x = -30, z = 6, yaw = 45 },
-			{ id = "decor:c_000001", itemId = "FrostIgloo", x = -30, z = 20.5, yaw = 270 },
+			{ id = "decor:c_000001", itemId = "FrostIgloo", x = -36.5, z = 20.5, yaw = 270 }, -- CM2-G9d-b: outside Checkout3
 		}
 		expect.truthy(BusinessState.validate(record))
 		local migrated = BusinessState.migrate(deepCopy(record), "save:" .. SAVE_ID, 42)
@@ -600,7 +600,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(migrated.cocoaMachine, false)
 		expect.truthy(BusinessState.validate(migrated))
 	end)
@@ -614,7 +614,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
 		expect.equal(reason, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(migrated.appeal.lot, 0)
 		expect.equal(#migrated.salesStats.days, 0)
 		expect.equal(next(migrated.salesStats.soldBySpecies), nil)
@@ -638,5 +638,92 @@ return function(t)
 		expect.equal(loaded.decorPlacements[1].yaw, 90)
 		expect.equal(loaded.decorInventory.CocoaMachine, nil)
 		expect.truthy(BusinessState.validate(loaded))
+	end)
+
+	-- CM2-SAVETOLERANT: unknown ids of a newer build are held, never fail the load.
+	local function deepEqual(a: any, b: any): boolean
+		if type(a) ~= "table" or type(b) ~= "table" then
+			return a == b
+		end
+		for key, value in pairs(a) do
+			if not deepEqual(value, b[key]) then
+				return false
+			end
+		end
+		for key in pairs(b) do
+			if a[key] == nil then
+				return false
+			end
+		end
+		return true
+	end
+
+	t.test("schema 31 with unknown ids migrates to 32 and keeps them", function()
+		local record = BusinessState.new("save:" .. SAVE_ID, 42)
+		record.schemaVersion = 31
+		record.hqPlacement = nil
+		record.decorInventory = { FutureDecor = 2 }
+		local placed = { id = "decor:f_000001", itemId = "FutureDecor", x = 10, z = 20, yaw = 0 } -- Checkout2
+		record.decorPlacements = { placed }
+		record.bays[2] = { speciesId = "FutureFir", counts = { Medium = 3 } }
+		local migrated, reason = BusinessState.migrate(record, "save:" .. SAVE_ID, 42)
+		expect.equal(reason, nil)
+		expect.truthy(migrated)
+		expect.equal(migrated.schemaVersion, 32)
+		expect.truthy(BusinessState.validate(migrated))
+		local held = migrated.unknownHeld
+		expect.equal(held.decor.FutureDecor, 2)
+		expect.truthy(deepEqual(held.placedDecor[1], placed))
+		expect.equal(held.stock[1].speciesId, "FutureFir")
+		expect.equal(held.stock[1].quantity, 3)
+		expect.equal(next(migrated.decorPlacements), nil)
+		expect.equal(migrated.decorInventory.FutureDecor, nil)
+	end)
+
+	t.test("higher schema stays refused and untouched", function()
+		local store = fakeStore()
+		local record = BusinessState.new("save:" .. SAVE_ID, 42)
+		record.schemaVersion = BusinessState.SCHEMA_VERSION + 1
+		record.decorInventory = { FutureDecor = 2 }
+		store.records[TARGET_KEY] = deepCopy(record)
+		local before = deepCopy(record)
+		local state, errorCode = persistence(store, "job-a", 100):load("save:" .. SAVE_ID, 42)
+		expect.equal(state, nil)
+		expect.truthy(string.find(tostring(errorCode), "LoadFailed:", 1, true) == 1)
+		expect.truthy(string.find(tostring(errorCode), "UnsupportedSchema", 1, true))
+		expect.truthy(deepEqual(store.records[TARGET_KEY], before))
+		expect.equal(store.records[TARGET_KEY]._session, nil)
+		expect.equal(store.writes, 0)
+	end)
+
+	t.test("persistence keeps unknown ids over load, save, load", function()
+		local store = fakeStore()
+		local record = BusinessState.new("save:" .. SAVE_ID, 42)
+		record.decorInventory = { FutureDecor = 2 }
+		record.bays[2] = { speciesId = "FutureFir", counts = { Medium = 3 } }
+		record.futureField = { note = "x", n = 7 } -- unknown top-level field (base-chat ruling)
+		store.records[TARGET_KEY] = deepCopy(record)
+		local service = persistence(store, "job-a", 100)
+		local state, loadError = service:load("save:" .. SAVE_ID, 42)
+		expect.equal(loadError, nil)
+		expect.truthy(state)
+		local held = deepCopy(state.unknownHeld)
+		expect.equal(held.decor.FutureDecor, 2)
+		state.cash += 1
+		local saved, saveError = service:save("save:" .. SAVE_ID, state)
+		expect.truthy(saved)
+		expect.equal(saveError, nil)
+		local released = service:release("save:" .. SAVE_ID)
+		expect.truthy(released)
+		local raw = store.records[TARGET_KEY]
+		expect.truthy(deepEqual(raw.unknownHeld, held))
+		expect.truthy(deepEqual(raw.futureField, { note = "x", n = 7 }))
+		expect.equal(raw.cash, record.cash + 1)
+		expect.equal(raw._session, nil)
+		local again, againError = persistence(store, "job-b", 200):load("save:" .. SAVE_ID, 42)
+		expect.equal(againError, nil)
+		expect.truthy(again)
+		expect.truthy(deepEqual(again.unknownHeld, held))
+		expect.truthy(deepEqual(again.futureField, { note = "x", n = 7 }))
 	end)
 end

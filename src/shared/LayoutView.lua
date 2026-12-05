@@ -115,9 +115,12 @@ function LayoutView.step(state: State, event: Event): (State, { string })
 end
 
 -- CM2-LAYOUT5 R5: the bar's hint key; an empty lot wins, then a selection, then the input kind.
-function LayoutView.hintKey(selected: boolean, empty: boolean, touch: boolean): string
+-- CM2-RC10-FULLFIX: a selected HQ (`hq`) gets its own hint (it cannot be put away).
+function LayoutView.hintKey(selected: boolean, empty: boolean, touch: boolean, hq: boolean?): string
 	if empty then
 		return "layoutEmpty"
+	elseif selected and hq == true then
+		return "layoutHintHq"
 	elseif selected then
 		return "layoutHintSelected"
 	elseif touch then

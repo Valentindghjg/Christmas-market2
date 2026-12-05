@@ -1,0 +1,124 @@
+# CM2-SHOPAPPEAL-c — server-wide purchase toast and buyer celebration
+
+Planner: `planner-high`. Pipeline `cm2-task`. All decided; if something is missing, stop and report.
+
+## Goal
+When a premium decor, special tree, event tree, the event decor crate or a game pass is really granted, every player in the server sees a 4 s toast "<DisplayName> got <item>!" (at most one per 20 s per server, queued). The buyer gets a short celebration (burst, sparkles, sound) with "Place it now" (decor) or "Order it now" (trees).
+
+## Source of truth
+Design `docs/design/2026-12-05_SHOPAPPEAL.md` §2, §3C, §4c; DECISION_LOG 2026-12-05 SHOPAPPEAL (OWNER DECIDED point 2; no self-drawn art) and the Starter Kit ruling; backlog row 38g; `OWNER_UI_PROMPTS.md` Batches 15-17; plan -a.
+
+## Implementer tier
+Tier: L. Reason: hooks the receipt and pass grant paths (once per grant across retries) and adds a rate-limited server-wide broadcast.
+
+## Merge position and conflicts
+Built on `main` after -a and -b (merge `main` in first). No schema change. Likely conflicts: `main.server.lua` (-a: `onApplied`, pass handler, `OfferMoment`), `MonetizationService.lua` (-a `_eligible`; -c only `_process` step 4 and `onPassPurchaseFinished`), `StudioTestService`, `ShopConfig`, `UiKit`, `UiTheme`, `Localization`, `UiController` (-b "+"), their tests, `RunPlaytest`. Runner step **112**.
+
+## Skill checks
+- monetization: no grant, product or receipt-decision change; the hook runs only after `ledger:finish` succeeded in the same `_process` call and never changes the return value; pcall around it.
+- monetization: no toast on `Done` replay, the `Other`/`Applied` branch, any `NotProcessedYet`, Studio hooks (`options ~= nil`) or the join-time pass check.
+- networking/privacy: `SocialToast` is server-to-client only (drain `OnServerEvent`); server gap limit and queue cap; payload = DisplayName (≤ 32 bytes) + product key only, no UserId, price or spend.
+- gui: phone first; toast non-interactive; buttons ≥ 44 px; clear of rail, sign, toast row, mini cards; create once, toggle `Visible`.
+- art: only `art_toast_plate`, `art_toast_star`, `art_fx_sparkle`, `art_fx_confetti`, `art_fx_burst`, `art_product_<Key>`; until ready today's UiKit look; no new images. Sound: the licensed `Notice` only.
+- localization: en + de keys in the KID3 classes below; no pressure words.
+
+## Files
+| File | New/Change | Purpose |
+|---|---|---|
+| `src/shared/SocialToast.lua`, `src/server/Services/SocialToastService.lua`, `src/client/SocialToast.client.lua`, `src/client/PurchaseCelebration.lua` | New | rules, server queue, toast row, buyer card |
+| `ShopConfig.lua`, `MonetizationService.lua`, `main.server.lua`, `StudioTestService.lua` | Change | config, `onGranted`, wiring, 3 commands |
+| `UiKit.lua`, `DecorCratePanel.lua`, `UiController.client.lua`, `UiTheme.lua`, `Localization.lua` | Change | signals and answers, layouts, keys |
+| tests below; `tests/studio/Playtest/Steps/SocialToast.lua` (New), `RunPlaytest.lua` | | step 112 |
+
+## Data and config
+`ShopConfig.SocialToast = { categories = { "PremiumDecor", "SpecialTrees", "Event", "Passes" }, gapSeconds = 20, showSeconds = 4, queueMax = 5, maxAgeSeconds = 120, tickSeconds = 1, nameMaxBytes = 32 }` (categories, 20 s and 4 s from the design, OWNER DECIDED scope; the rest PROVISIONAL). Excluded by omission: Starter, Cash, Boosts, VipGuest. No save field, no schema bump.
+
+## Steps
+1. **`SocialToast.lua`** (`--!strict`, requires `ShopConfig`):
+   - `SocialToast.toastable(product: ShopConfig.Product?): boolean` = product non-nil and `product.category` in `ShopConfig.SocialToast.categories`.
+   - `SocialToast.action(product): (string?, string?)` → `"Place", grant.decor` for PremiumDecor; `"Place", nil` for a product with `grant.decorSet` (EventDecorPack); `"Order", grant.species` for a product with a string `grant.species`; `nil, nil` otherwise (passes).
+2. **`MonetizationService.lua`** (deps comment gains `onGranted(userId, product)?`):
+   - `_process` step 4: after `self:_cacheRecord(userId, record)` and the `refreshPerks` line, before `return GRANTED`: `if options == nil then local ok, err = self:_dep("onGranted", userId, product); if not ok and err ~= "MissingDep:onGranted" then warn("[ChristmasMarket2] purchase announce hook failed: ...") end end`. No other branch calls it (the `Done` return, the `Other`/`Applied` return, every `NOT_PROCESSED`).
+   - `onPassPurchaseFinished`: after `product` is known, `local wasOwned = owned[product.key] == true` (read before it is set); at the end, `if not wasOwned then` call `onGranted(userId, product)` the same way. `refreshPasses` and `setPassesForTest` never call it.
+3. **`SocialToastService.lua`** (`--!strict`, headless; `SocialToastService.new(deps)`; deps `clock(): number`, `displayName(userId): string?`, `broadcast(payload)`, `celebrate(userId, payload)`, `config?` (default `ShopConfig.SocialToast`); each dep call in pcall; state `_queue: {{name, productKey, at}}`, `_lastSentAt: number?`, `_announced = 0`, `_celebrated = 0`):
+   - `:announce(userId: number, product): string` → `"NotToasted"` when `not SocialToast.toastable(product)`; name = `displayName(userId)`, not a non-empty string → `"NoName"`; name = `string.sub(name, 1, nameMaxBytes)`; `celebrate(userId, { kind = "Celebrate", productKey = product.key })`, `_celebrated += 1`; `#_queue >= queueMax` → `"QueueFull"` (no enqueue); else insert `{ name, productKey = product.key, at = clock() }`, call `:tick()`, return `"Queued"`.
+   - `:tick()`: `now = clock()`; drop leading entries with `now - at > maxAgeSeconds`; if the queue is non-empty and (`_lastSentAt == nil` or `now - _lastSentAt >= gapSeconds`): pop the first, `broadcast({ kind = "Toast", name = e.name, productKey = e.productKey })`, `_lastSentAt = now`, `_announced += 1`. At most one broadcast per call.
+   - `:stateForTest(): { queued: number, announced: number, celebrated: number, lastSentAt: number? }`; `:resetForTest()` (empty queue, counters 0, `_lastSentAt = nil`).
+4. **`main.server.lua`**:
+   - RemoteEvent `Remotes.SocialToast`, created like `Notify`, `OnServerEvent:Connect(function() end)`.
+   - Before `MonetizationService.new`: `local toasts = SocialToastService.new({ clock = businessClock, displayName = player.DisplayName via Players:GetPlayerByUserId (nil if gone), broadcast = socialToast:FireAllClients(payload), celebrate = socialToast:FireClient(player, payload) if present })`.
+   - Monetization deps: `onGranted = function(userId, product) toasts:announce(userId, product) end`.
+   - `task.spawn` loop: `task.wait(ShopConfig.SocialToast.tickSeconds)` then `toasts:tick()` in pcall.
+   - StudioTestService install context gains `toasts = toasts`.
+   - `onApplied`, `onRefused`, `ProcessReceipt` and the pass handler stay unchanged.
+5. **`StudioTestService`** (Studio only, as today): `socialToastState {}` → `success(toasts:stateForTest())`; `socialToastReset {}` → `resetForTest`, `success(true)`; `socialToastPreview {userId, productKey}` → `ShopConfig.byKey`, nil → `failure("BadArgument")`; `success(toasts:announce(userId, product))`. Ruling: Studio grant hooks (`shopReceipt`, `vipGrant`, `shopPasses`) never announce; the preview is the only Studio entry and goes through the same queue and gap; it grants nothing.
+6. **`UiKit.lua`**: `UiKit.requestDecorPlace(itemId: string?)` / `UiKit.onDecorPlaceRequested(fn: (string?) -> ()): () -> ()`; `UiKit.requestSupplier()` / `UiKit.onSupplierRequested(fn: () -> ()): () -> ()` (listener lists like `onComputerToggled`).
+7. **`DecorCratePanel.lua`**: `UiKit.onDecorPlaceRequested(function(itemId))`: `tile.Visible` false → return; `itemId` non-nil, the crate lists it with `count > 0` and `placed < max` → `place(itemId)`; else `open()` if `panel.Visible` is false.
+8. **`UiController.client.lua`**: `UiKit.onSupplierRequested`: `UiKit.isComputerOpen()` → `UiKit.closeModals()`, `manager.select(UiTheme.lotManagerTabId(nil))`, `manager.open()`; else nothing. The celebration checks `UiKit.isComputerOpen()` itself before calling (step 10).
+9. **`SocialToast.client.lua`** (ScreenGui `SocialToastUI`, `UiTheme.SocialToast.displayOrder`; built once):
+   - Frame `Toast` (`UiKit.card`; `UiKit.skin(frame, "art_toast_plate")` once `UiSkins.content` has it), `Icon`, TextLabel `Text` (wrapped, truncated at end).
+   - `OnClientEvent(payload)`: not a table → ignore. `kind == "Celebrate"` and `ShopConfig.byKey(productKey)` → `PurchaseCelebration.play(product)`. `kind == "Toast"`, string `name` ≤ 32 bytes, known product → `pending = { text, key, untilAt = os.clock() + waitSeconds }` (newest wins).
+   - 0.25 s loop: pending and expired → drop; pending, no toast showing and no `Visible` StormUI banner → show for `ShopConfig.SocialToast.showSeconds`, then hide.
+   - Text: `UiKit.localizedFormat("socialToastGot", name, UiKit.localized((ShopConfig.textKeys(product))))`.
+   - Icon: `art_product_<Key>` content, else `art_toast_star`, else `UiKit.iconBadge(frame, OfferRotation.icon(product.category), iconSize, "Header", "Cream")`.
+   - `UiKit.onLayout` places it with `UiTheme.socialToastLayout(m)`.
+   - Studio action `socialtoast` → `{ toastShown, toastText, celebrateShown, celebrateAction }` (the last two from `PurchaseCelebration.report()`).
+10. **`PurchaseCelebration.lua`** (ScreenGui `CelebrateUI`, `UiTheme.PurchaseCelebration.displayOrder`; built once):
+    - Card: `UiKit.card` frame, `Burst` (`art_fx_burst`, hidden when nil), `Picture` (toast icon chain), `Title` = `localizedFormat("celebrateGot", productName)`, `Action` (Primary), `Close` X (button kind `"close"`).
+    - `play(product)`: `Effects.play("Notice")`; `sparkles` + `confetti` pieces over the gui (`art_fx_sparkle` / `art_fx_confetti` ImageLabels when ready, else plain Frames in `colorNames` as in `FirstSaleBurst`), tweened over `seconds`, destroyed; layout nil → pieces and sound only.
+    - `SocialToast.action`: `"Place"` → Action text `celebratePlace`; `"Order"` → `celebrateOrder`; nil → Action hidden.
+    - Card hides after `showSeconds`, on X, or after an action.
+    - Place tap: `UiKit.closeModals()`, `UiKit.requestDecorPlace(itemId)`, hide.
+    - Order tap: `UiKit.isComputerOpen()` → `UiKit.requestSupplier()`, hide; else Title = `localized("tutorialComputer")`, Action hidden, hide after `hintSeconds`.
+    - A new `play` replaces the shown card.
+    - `PurchaseCelebration.report(): { shown: boolean, action: string? }`.
+11. **`UiTheme.lua`**:
+    - `UiTheme.SocialToast = { maxWidth = 340, compactMaxWidth = 260, height = 48, compactHeight = 36, textSize = 18, compactTextSize = 14, pad = 6, displayOrder = 9, waitSeconds = 8 }`.
+    - `UiTheme.socialToastLayout(m): { frame: Box, icon: Box, text: Box }`: `w = min(maxWidth, m.width - 2 * hudSide(m))`, frame `box(floor((m.width - w) / 2), m.margin, w, h)` (the storm banner slot), icon `box(pad, pad, h - 2pad, h - 2pad)`, text `box(h, 4, w - h - pad, h - 8)`.
+    - `UiTheme.PurchaseCelebration = { width = 340, height = 150, compactWidth = 320, compactHeight = 120, pad = 10, picture = 72, compactPicture = 56, burstScale = 1.6, sparkles = 10, confetti = 24, pieceSize = { 10, 18 }, seconds = 1.6, showSeconds = 6, hintSeconds = 3, displayOrder = 26, colorNames = { "Red", "Primary", "Valid", "Cream", "Pine" } }`.
+    - `UiTheme.celebrationLayout(m): { frame, picture, burst, title, close, action }?` via the local `popupFrame(m, w, h)` (nil → nil); with `cw = w - 2pad`, `ch = h - 2pad`, `pic`: picture `box(0, 0, pic, pic)`; burst = picture scaled by `burstScale` about its centre; close `box(cw - 44, 0, 44, 44)`; title `box(pic + 8, 0, cw - pic - 60, ch - 50)`; action `box(pic + 8, ch - 44, cw - pic - 8, 44)`.
+12. **Localization** (en / de):
+    - `socialToastGot` "%s got %s!" / "%s hat jetzt %s!";
+    - `celebrateGot` "You got %s!" / "Du hast jetzt %s!";
+    - `celebratePlace` "Place it now" / "Jetzt aufstellen";
+    - `celebrateOrder` "Order it now" / "Jetzt bestellen".
+    - In the KID3 test: the first two go to `TOAST_KEYS`, the last two to `LABEL_KEYS`. They are not added to the OFFERPOP urgency-word list (post-purchase buttons, not an offer).
+
+## Tests (headless)
+| File | Test | Asserts |
+|---|---|---|
+| SocialToast_Test (New) | toastable set | every PremiumDecor, SpecialTrees, Event and Pass product true; StarterPack, all Cash, BoostCashX2, BoostRested, VipGuest false; nil false |
+| | action | DecorToyTrain → Place, DecorToyTrain; EventDecorPack → Place, nil; TreeFrostcrown → Order, FrostcrownFir; EventTreeStarlight → Order; PassVip → nil |
+| SocialToastService_Test (New) | one grant | announce DecorVillageExpress → `Queued`, 1 broadcast `{kind="Toast", name, productKey}` with exactly these 3 keys, 1 celebrate to the buyer with exactly `{kind, productKey}` |
+| | two at once | two announces at t → 1 broadcast; tick at t+19 → still 1; t+20 → 2; further ticks → 2 |
+| | not toastable | CashPinecone, StarterPack, BoostRested, VipGuest → `NotToasted`, nothing sent |
+| | cap and age | 6 announces at t → 6th `QueueFull`; queued entries older than 120 s are dropped unsent |
+| | name rules | displayName nil → `NoName`, nothing sent; 40-byte name → 32 bytes |
+| MonetizationService_Test | announce once per receipt | DecorToyTrain receipt → `granted` = {DecorToyTrain}; same receipt again → unchanged |
+| | announce after a retry | save fails (`failCount`) → NotProcessedYet, `granted` empty; retry → PurchaseGranted, 1 entry |
+| | no announce when refused or by hook | full crate → NotProcessedYet, 0; after space → 1; `processReceiptByKey(..., {present = true})` → 0; finish in another save (`Applied` branch) → 0; CashPinecone receipt → 1 call (filtering is the service's job) |
+| | pass announce once | `onPassPurchaseFinished` true → 1; again → 1; purchased false or unknown pass → no change; owned via `refreshPasses` first → 0 |
+| Localization_Test | social keys | the 4 keys present in en and de, `%s` counts 2/1/0/0 |
+| UiTheme_Test | social toast row | MATRIX + PHONES: frame inside screen, clear of `hudLayout(m, 4)` rail and sign and of `hudLayout(m, 0).toast`; icon and text inside frame |
+| | celebration card | the offer popup sizes: non-nil, grown frame inside, clear of rail, sign, toast, mini cards; action h ≥ 44; picture, title, close, action pairwise disjoint |
+
+MonetizationService_Test `setup()` gains `granted = {}` and an `onGranted` dep inserting `product.key`; existing tests unchanged.
+Expected: the merged base count (after -b) **+ 14** (SocialToast 2, Service 5, Monetization 4, Localization 1, UiTheme 2).
+
+## Playtest (Studio, via playtester)
+Runner step **112 SOCIAL_TOAST** (`Steps/SocialToast.lua`, full mode, after 111, registered like -a's step 110; needs 03; R = the real player):
+1. `socialToastReset`; `decorClear`; `shopReceipt {R, DecorToyTrain, pt112-<clock>, 99}` → `PurchaseGranted`; `socialToastState` announced 0, celebrated 0 (Studio grant hooks never announce); `decorClear`.
+2. `socialToastPreview {R, CashPinecone}` → `NotToasted`; `{R, StarterPack}` → `NotToasted`; state unchanged.
+3. Preview DecorVillageExpress then TreeFrostcrown → announced 1, queued 1, celebrated 2; `advanceClock 20`; within 3 s announced 2, queued 0.
+4. `advanceClock 20`; preview PassVip → announced 3 within 3 s.
+5. `socialToastReset` (cleanup).
+Real-click (two clients, desktop + phone 666x374): C1 `shopReceipt` then preview DecorVillageExpress for A → both clients show "<A's name> got Village Express!" top-centre ~4 s; only A gets card, burst, sound; C2 "Place it now" starts its placement; C3 TreeFrostcrown away from the computer → "Walk to your computer!", at the computer (`openmanager`) → Tree Supplier; C4 two previews → second toast ~20 s later on both; C5 phone: nothing overlaps rail, pills, toast row. Dark monitor → "Studio-Test ausstehend".
+
+Note: the Studio-only `socialToastPreview` (display-only toast through the same queue and gap, grants nothing) is allowed; "never on a test hook" means only the grant hooks (`shopReceipt`, `vipGrant`, `shopPasses`) never toast.
+
+## Acceptance
+- `lune run tools/check.luau` green (stylua, selene, tests = merged base + 14, rojo build).
+- Row 38g (a)-(e) via the tests and step 112 plus real-click; existing receipt tests unchanged and green; no new products, grants or images.
+
+## Out of scope
+Toast analytics; a toast on the `Other`/`Applied` reconciliation branch (deliberately silent); CM2-SHOPART15 cutting; P2-D; changes to `onApplied` thanks or receipt decisions; a trail to the computer.

@@ -26,6 +26,7 @@ return function(ctx: any)
 
 	local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 	local NpcPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NpcPath"))
+	local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b
 	local Stocking = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Stocking"))
 	local ArtLibrary = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArtLibrary"))
 	local Services = ServerScriptService:WaitForChild("Server"):WaitForChild("Services")
@@ -550,7 +551,8 @@ return function(ctx: any)
 
 	-- CM2-CHECKOUTCARRY: PickupTree_<number> of userId stands on its counter spot (within 1 stud of
 	-- NpcPath.counterSpot(parkingSpace)) and within 6 studs of the counter body. The text names
-	-- the tree's lot-frame position and gap for details.
+	-- the tree's lot-frame position and gap for details. CM2-32/33b Amendment 2 B3: in the plot's HQ
+	-- frame (HqX/HqZ/HqYaw).
 	local function atCounterSpot(plotId: string, number: number, userId: number): (boolean, string)
 		local part = orderPart(plotId, "PickupTree_" .. number)
 		local plot = plotFolder(plotId)
@@ -569,8 +571,10 @@ return function(ctx: any)
 		local ground = ((plot :: Model).PrimaryPart :: BasePart).Position
 		local position = (part :: BasePart).Position
 		local lot = NpcPath.fromWorld({ x = ground.X, z = ground.Z }, position.X, position.Z)
-		local spot = NpcPath.counterSpot(row.parkingSpace)
-		local gap = NpcPath.counterGap(lot)
+		local hq =
+			HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw"))
+		local spot = NpcPath.counterSpot(row.parkingSpace, hq)
+		local gap = NpcPath.counterGap(lot, hq)
 		local text = string.format("#%d at (%.1f, %.1f), gap %.1f", number, lot.x, lot.z, gap)
 		return NpcPath.distance(lot, spot) <= 1 and gap <= 6, text
 	end

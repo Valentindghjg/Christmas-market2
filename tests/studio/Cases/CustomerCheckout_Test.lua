@@ -427,7 +427,7 @@ return function(t)
 		runUntil(h, visitId, "CheckingOut", 100)
 		local price = state.reservations.douglas_1.salePrice
 		local cash, sales = state.cash, state.sales
-		local ok = h.npc:checkout(A, PLOT_1, 42)
+		local ok = h.npc:checkout(A, PLOT_1, nil, 42)
 		expect.truthy(ok)
 		local number = (visitOf(h, visitId) :: any).orderNumber
 		expect.truthy(type(number) == "number")
@@ -435,7 +435,7 @@ return function(t)
 		expect.equal((orderRow(h, A, number) :: any).carried, true)
 		expect.equal(state.sales, sales + 1)
 		expect.equal(state.cash, cash + price)
-		local again, code = h.npc:checkout(A, PLOT_1, 42)
+		local again, code = h.npc:checkout(A, PLOT_1, nil, 42)
 		expect.falsy(again)
 		expect.equal(code, "NoCustomer")
 		expect.equal(state.sales, sales + 1)
@@ -458,9 +458,9 @@ return function(t)
 		expect.equal(#queue, 2)
 		local first, second = queue[1], queue[2]
 		local sales = state.sales
-		expect.truthy(h.npc:checkout(A, PLOT_1, 42))
+		expect.truthy(h.npc:checkout(A, PLOT_1, nil, 42))
 		runUntil(h, second, "CheckingOut", 20)
-		expect.truthy(h.npc:checkout(A, PLOT_1, 42))
+		expect.truthy(h.npc:checkout(A, PLOT_1, nil, 42))
 		local one = (visitOf(h, first) :: any).orderNumber
 		local two = (visitOf(h, second) :: any).orderNumber
 		expect.equal(h.service:getCarriedOrderNumber(A, 42), one)
@@ -500,7 +500,7 @@ return function(t)
 			local visitId = spawn(h, A, 8)
 			runUntil(h, visitId, "CheckingOut", 100)
 			local sales = state.sales
-			expect.truthy(h.npc:checkout(A, PLOT_1, carrier))
+			expect.truthy(h.npc:checkout(A, PLOT_1, nil, carrier))
 			expect.equal(state.sales, sales + 1)
 			local number = (visitOf(h, visitId) :: any).orderNumber
 			expect.equal((orderRow(h, A, number) :: any).carried, false)

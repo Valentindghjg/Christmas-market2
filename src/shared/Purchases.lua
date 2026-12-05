@@ -14,6 +14,9 @@ local Purchases = {}
 local MAX_OWNED = 10000
 local MAX_PURCHASE_ID_BYTES = 64
 
+-- CM2-SAVETOLERANT: the boost keys this build knows; any other key is held (SaveTolerance).
+Purchases.BOOST_KEYS = { CashX2 = true }
+
 Purchases.NO_PERKS = table.freeze({
 	cashX2 = false,
 	reputationX2 = false,
@@ -87,7 +90,7 @@ function Purchases.isValid(state: any): boolean
 		return false
 	end
 	for key in pairs(boosts) do
-		if key ~= "CashX2" then
+		if Purchases.BOOST_KEYS[key] == nil then
 			return false
 		end
 	end

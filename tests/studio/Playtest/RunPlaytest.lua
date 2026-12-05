@@ -368,6 +368,9 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"RowFill",
 				"Npc",
 				"Checkout",
+				"Stations", -- CM2-G9d-b
+				"HqMove", -- CM2-32/33b
+				"SaveTolerant", -- CM2-SAVETOLERANT
 				"Reviews",
 				"Staff",
 				"Shop",

@@ -468,4 +468,36 @@ return function(t)
 		expect.truthy(four)
 		expect.equal(four.active, true)
 	end)
+
+	-- CM2-G9d-b: the CheckoutStations unlock is live; open stations follow D5.
+	t.test("checkout stations unlock and open stations", function()
+		for target = 1, Config.HQ.maxLevel do
+			for _, unlock in ipairs(Progression.unlocks("HQ", target)) do
+				if unlock.id == "CheckoutStations" then
+					expect.equal(unlock.active, true)
+					expect.equal(unlock.value, Config.HQ.tiers[target].checkoutStations)
+				end
+			end
+		end
+		local function open(hqLevel: number, staff): string
+			local state = BusinessState.new("personal:42", 42)
+			state.progression.hqLevel = hqLevel
+			for role, count in pairs(staff) do
+				state.staff[role] = count
+			end
+			return table.concat(Progression.openCheckoutStations(state), ",")
+		end
+		local state = BusinessState.new("personal:42", 42)
+		expect.equal(Progression.checkoutStations(state), 1)
+		state.progression.hqLevel = 4
+		expect.equal(Progression.checkoutStations(state), 3)
+		expect.equal(open(1, { Cashier2 = 1, Cashier3 = 1 }), "1")
+		expect.equal(open(2, {}), "1")
+		expect.equal(open(2, { Cashier2 = 1 }), "1,2")
+		expect.equal(open(2, { Cashier3 = 1 }), "1")
+		expect.equal(open(3, { Cashier2 = 1, Cashier3 = 1 }), "1,2")
+		expect.equal(open(4, { Cashier3 = 1 }), "1,3")
+		expect.equal(open(4, { Cashier2 = 1, Cashier3 = 1 }), "1,2,3")
+		expect.equal(table.concat(Progression.openCheckoutStations(nil), ","), "1")
+	end)
 end

@@ -295,7 +295,7 @@ return function(ctx: any)
 				table.insert(ids, id)
 			end
 		end
-		check(#ids == 25, string.format("%d decor ids, expected 25", #ids))
+		check(#ids == 34, string.format("%d decor ids, expected 34", #ids)) -- 25 + 9 premium (CM2-DECORECON-b)
 		local missing = missingArt(ids)
 		check(missing == nil, tostring(missing))
 		call("setProgression", { userId = R.userId, lotExpansion = GameConfig.Progression.LotExpansion.maxLevel })

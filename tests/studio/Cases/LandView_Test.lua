@@ -40,6 +40,7 @@ return function(t)
 			{ { id = "NewSpecies", value = 4, active = false }, "landUnlockNewSpeciesSoon", 4 },
 			{ { id = "NewSpecies", value = 4, active = true }, "landUnlockNewSpecies", 4 },
 			{ { id = "CheckoutStations", value = 2, active = false }, "landUnlockCheckoutStationsSoon", 2 },
+			{ { id = "CheckoutStations", value = 3, active = true }, "landUnlockCheckoutStations", 3 }, -- CM2-G9d-b
 			{ { id = "EmployeeCapacity", value = 3, active = true }, "landUnlockEmployeeCapacity", 3 },
 			{ { id = "CustomerPatience", value = 12, active = true }, "landUnlockCustomerPatience", 12 },
 			{ { id = "LotManager", active = true }, "landUnlockLotManager", nil },
@@ -120,6 +121,7 @@ return function(t)
 			"landUnlockNewSpecies",
 			"landUnlockNewSpeciesSoon",
 			"landUnlockCheckoutStationsSoon",
+			"landUnlockCheckoutStations", -- CM2-G9d-b
 			"landUnlockEmployeeCapacity",
 			"landUnlockCustomerPatience",
 			"landUnlockLotManager",

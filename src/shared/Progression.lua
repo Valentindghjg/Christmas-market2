@@ -110,6 +110,25 @@ function Progression.employeeCapacity(state): number
 	return Config.HQ.tiers[Progression.hqLevel(state)].employeeCapacity
 end
 
+-- CM2-G9d-b: the checkout stations the HQ level has (tier value).
+function Progression.checkoutStations(state): number
+	return Config.HQ.tiers[Progression.hqLevel(state)].checkoutStations
+end
+
+-- CM2-G9d-b (D5): the open checkout stations, ascending. Station 1 is always open; station k >= 2
+-- opens when the HQ level has it and its Cashier (Staff.StationCashiers[k]) is hired.
+function Progression.openCheckoutStations(state): { number }
+	local open = { 1 }
+	local staff = if type(state) == "table" and type(state.staff) == "table" then state.staff else {}
+	local cashiers = GameConfig.Staff.StationCashiers
+	for station = 2, math.min(Progression.checkoutStations(state), #cashiers) do
+		if numberOr(staff[cashiers[station]], 0) >= 1 then
+			table.insert(open, station)
+		end
+	end
+	return open
+end
+
 -- Queue patience in seconds at an HQ level: 90, 101, 108, 117.
 function Progression.queuePatienceFor(level: number): number
 	local tier = Config.HQ.tiers[math.clamp(math.floor(level), 1, Config.HQ.maxLevel)]
@@ -215,7 +234,7 @@ end
 
 -- What buying `target` of `kind` unlocks (derived, never stored). Inactive entries show
 -- "coming soon": new species are active once GameConfig.Trees holds them for that HQ level
--- (CM2-G9d); more counters still come with CM2-G9d-b, the workshop's content later.
+-- (CM2-G9d); more counters are live since CM2-G9d-b, the workshop's content comes later.
 function Progression.unlocks(kind: string, target: number): { Unlock }
 	if kind == "LotExpansion" then
 		return {
@@ -249,7 +268,7 @@ function Progression.unlocks(kind: string, target: number): { Unlock }
 		})
 	end
 	if previous == nil or tier.checkoutStations > previous.checkoutStations then
-		table.insert(list, { id = "CheckoutStations", value = tier.checkoutStations, active = false })
+		table.insert(list, { id = "CheckoutStations", value = tier.checkoutStations, active = true })
 	end
 	table.insert(list, { id = "EmployeeCapacity", value = tier.employeeCapacity, active = true })
 	if tier.customerPatienceBonus > 0 then

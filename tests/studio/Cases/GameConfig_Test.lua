@@ -202,7 +202,9 @@ return function(t)
 		expect.equal(#frozen, 7)
 		for _, box in ipairs(GameConfig.Placement.KeepClear) do
 			-- CM2-NET1: schema 26 clears the new Netting box (BusinessState.clearNettingBox).
-			if box.id == "Netting" then
+			-- CM2-G9d-b: schema 31 clears Checkout2/3 (BusinessState.clearCheckoutBoxes); their contents
+			-- are asserted in "keep-clear checkout stations 2 and 3" (Amendment 1 A4).
+			if box.id == "Netting" or box.id == "Checkout2" or box.id == "Checkout3" then
 				continue
 			end
 			local inside = false
@@ -773,6 +775,44 @@ return function(t)
 		expect.equal(#atFour, 4)
 		for index, speciesId in ipairs({ "GoldenSpruce", "BlueIceCypress", "WeepingBlueAtlasCedar", "GiantNobleFir" }) do
 			expect.equal(atFour[index], speciesId)
+		end
+	end)
+
+	-- CM2-G9d-b (D3): the keep-clear boxes of checkout stations 2 and 3 hold their counter and queue
+	-- slots with CounterClearance and overlap none of Gate, Sign, Pickup, Stand.
+	t.test("keep-clear checkout stations 2 and 3", function()
+		local Npc = GameConfig.Customers.Npc
+		local margin = Npc.CounterClearance
+		local byId = {}
+		for _, box in ipairs(GameConfig.Placement.KeepClear) do
+			byId[box.id] = box
+		end
+		local function holds(box, minX: number, maxX: number, minZ: number, maxZ: number)
+			expect.truthy(box.minX <= minX and box.maxX >= maxX and box.minZ <= minZ and box.maxZ >= maxZ)
+		end
+		for station = 2, 3 do
+			local box = byId["Checkout" .. station]
+			expect.truthy(box ~= nil)
+			local extra = Npc.Path.ExtraStations[station]
+			-- Amendment 1 (A4): the box holds its counter body and every queue slot.
+			holds(box, extra.Counter.minX, extra.Counter.maxX, extra.Counter.minZ, extra.Counter.maxZ)
+			for _, slot in ipairs(extra.QueueSlots) do
+				holds(box, slot.x, slot.x, slot.z, slot.z)
+			end
+			local counter = extra.Counter
+			holds(box, counter.minX - margin, counter.maxX + margin, counter.minZ - margin, counter.maxZ + margin)
+			expect.equal(#extra.QueueSlots, #Npc.Path.QueueSlots)
+			for _, slot in ipairs(extra.QueueSlots) do
+				holds(box, slot.x - margin, slot.x + margin, slot.z - margin, slot.z + margin)
+			end
+			for _, otherId in ipairs({ "Gate", "Sign", "Pickup", "Stand" }) do
+				local other = byId[otherId]
+				local overlaps = box.minX < other.maxX
+					and other.minX < box.maxX
+					and box.minZ < other.maxZ
+					and other.minZ < box.maxZ
+				expect.falsy(overlaps)
+			end
 		end
 	end)
 
