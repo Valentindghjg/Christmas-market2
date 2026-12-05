@@ -71,3 +71,8 @@ Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [arc
 - Full Studio run with CM2-VIPID also in the tree: 109/112 PASS; failures 102 VIP_GUEST, 37 NPC_WALK, 22 LEAK_CHECK (a leftover VipWaiting customer), all traced to the VIPID change (not in this commit; it goes back to planning). Before VIPID the full run was 112/112.
 - Not run: phone 844x390 and the natural `vipArrived` toast, both in the CM2-RC10 live check (8) residual. The garland over the community pop-up title predates Phase B.
 - Backlog: CM2-EVENTART ticked, PC-43 moved to Erledigt, index row 1 removed (rows renumbered, 50).
+
+## 2026-12-05 CM2-SLIM run 20 reviewed and committed (reviewer, main; tier S, standing plan `docs/plans/CM2-SLIM.md`; docs only)
+- Review: only `docs/CLAUDE_BACKLOG.md` and `docs/DECISION_LOG.md` changed, plus 2 new archives; a line comparison of all removed lines against the archives found 0 missing (114 decision log, 5 backlog); no owner entry moved, the 18 moved entries are engineering and planner rulings of 2026-12-03 with a pointer section left behind.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests=1548/1548; open tasks 47 = index rows 47.
+- Sizes: backlog 80,741 to ~73.3 KB, decision log 89,204 to 71,288 bytes (still over the 60 KB budget; the 2026-12-03 owner entries, ~33 KB, can move once the planner rules them superseded). Read text per task 150,243 to 142,698 bytes. Studio: not run (docs only).
