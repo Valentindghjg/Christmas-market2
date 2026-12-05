@@ -7,6 +7,12 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 Entries of 2026-12-04 and 2026-12-05 (CM2-GAMEPAD to the GAMEPAD merge, 9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md)
 
+## 2026-12-05 CM2-ROBUXID part B committed on wip/CM2-ROBUXID (reviewer, tier S, Studio pending; not merged to main)
+- Merge aed4d9a1 of `wip/CM2-EVENTROBUX-m` (9 event tree models, uploaded under PC-54, d8d6c30; `art.luau verify` 159 integrated, 0 pending, 0 failed). Conflicts resolved: tree_common.py docstring, MODEL_INTEGRATION, PROGRESS; ArtPalette merged cleanly.
+- Part B: `CREATED_IDS` gains EventTreeCandlelight 3740077239, EventTreeStarlight 3740077353, EventTreeSnowberry 3740077450 (owner confirmation of all 6 products in DECISION_LOG, part A). Tests ShopConfig/ShopView (no Soon tab, PremiumDecor last with 9 items)/OfferRotation/CompanyEvents (row.ready true); steps 53 (28 live, 0 ComingSoon), 51s, 51e adjusted; RELEASE_CHECKLIST. No schema change.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1651/1651.
+- Studio: deferred, must PASS before `main`: smoke, 53, 51s, 51e, 64, GetProductInfo for all 6 IDs (149/149/199/199/199/29), shop tabs fit; after 32/33b is on `main` (test save is schema 32). Not run.
+
 ## 2026-12-05 CM2-ROBUXID part A committed on wip/CM2-ROBUXID (reviewer, tier S, Studio pending; not merged to main)
 - Branch `wip/CM2-ROBUXID` from `main` cddb98c, code commit bd1a6f9; plan `docs/plans/CM2-ROBUXID.md`. Owner confirmation ("Ja, einbauen", "Nach dem Reset") recorded verbatim in DECISION_LOG.
 - Part A: `CREATED_IDS` gains TreeFrostcrown 3740076988, TreeHollyberry 3740077120, EventDecorPack 3740077550; the 3 event tree IDs are absent from `src` and `tests` (git grep), they wait for part B (CM2-EVENTROBUX-m after PC-54). No schema change.

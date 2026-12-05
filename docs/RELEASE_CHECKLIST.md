@@ -110,9 +110,9 @@ IDs der ersten 12 stehen schon im Code (`ShopConfig.lua:96-109`). „Später“-
 | Entwicklerprodukt | BoostRested | Hot Cider Round | 5 | All your staff are fully rested at once. | ja |
 | Entwicklerprodukt | TreeFrostcrown | Frostcrown Fir | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | ja, ID 3740076988 (CM2-ROBUXID) |
 | Entwicklerprodukt | TreeHollyberry | Hollyberry Spruce | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | ja, ID 3740077120 (CM2-ROBUXID) |
-| Entwicklerprodukt | EventTreeCandlelight | Candlelight Fir | 199 | An Advent event tree, unlocked forever on every save. | angelegt, ID 3740077239; im Code mit CM2-EVENTROBUX-m nach PC-54 (CM2-ROBUXID Teil B) |
-| Entwicklerprodukt | EventTreeStarlight | Starlight Spruce | 199 | An Advent event tree, unlocked forever on every save. | angelegt, ID 3740077353; im Code mit CM2-EVENTROBUX-m nach PC-54 (CM2-ROBUXID Teil B) |
-| Entwicklerprodukt | EventTreeSnowberry | Snowberry Pine | 199 | An Advent event tree, unlocked forever on every save. | angelegt, ID 3740077450; im Code mit CM2-EVENTROBUX-m nach PC-54 (CM2-ROBUXID Teil B) |
+| Entwicklerprodukt | EventTreeCandlelight | Candlelight Fir | 199 | An Advent event tree, unlocked forever on every save. | ja, ID 3740077239 (CM2-ROBUXID) |
+| Entwicklerprodukt | EventTreeStarlight | Starlight Spruce | 199 | An Advent event tree, unlocked forever on every save. | ja, ID 3740077353 (CM2-ROBUXID) |
+| Entwicklerprodukt | EventTreeSnowberry | Snowberry Pine | 199 | An Advent event tree, unlocked forever on every save. | ja, ID 3740077450 (CM2-ROBUXID) |
 | Entwicklerprodukt | EventDecorPack | Advent Decor Crate | 29 | Five Advent decorations, three of each, for your lot. | ja, ID 3740077550 (CM2-ROBUXID) |
 | Entwicklerprodukt | DecorLanternBoardwalk | Lantern Boardwalk ×25 | 49 | An animated, lit premium decoration for your lot. | wenn Deko fertig ist |
 | Entwicklerprodukt | DecorFarmTruck | Classic Farm Truck | 75 | An animated, lit premium decoration for your lot. | wenn Deko fertig ist |
