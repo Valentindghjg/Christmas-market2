@@ -48,6 +48,7 @@ for name, path in pairs({
 	CompanyDayCycle = "src/server/Services/CompanyDayCycle.lua",
 	CompanyDecor = "src/server/Services/CompanyDecor.lua", -- CM2-DECO1
 	CompanyDecorPlace = "src/server/Services/CompanyDecorPlace.lua", -- CM2-DECO3
+	CompanyHqMove = "src/server/Services/CompanyHqMove.lua", -- CM2-32/33b
 	CompanyDecorVisit = "src/server/Services/CompanyDecorVisit.lua", -- CM2-35c
 	DecorWorld = "src/server/Services/DecorWorld.lua", -- CM2-DECO3
 	CompanyEvents = "src/server/Services/CompanyEvents.lua",
@@ -120,6 +121,8 @@ local sourcePaths = {
 	GameConfig = "src/shared/GameConfig.lua",
 	GoalLadder = "src/shared/GoalLadder.lua",
 	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
+	HqFrame = "src/shared/HqFrame.lua", -- CM2-32/33b
+	HqMove = "src/shared/HqMove.lua", -- CM2-32/33b
 	Inventory = "src/shared/Inventory.lua",
 	JoinRoute = "src/shared/JoinRoute.lua",
 	LabelDeclutter = "src/shared/LabelDeclutter.lua",
@@ -156,6 +159,7 @@ local sourcePaths = {
 	SaveListSync = "src/shared/SaveListSync.lua",
 	SaveProfile = "src/shared/SaveProfile.lua",
 	SaveSummary = "src/shared/SaveSummary.lua",
+	SaveTolerance = "src/shared/SaveTolerance.lua", -- CM2-SAVETOLERANT
 	SpawnPopups = "src/shared/SpawnPopups.lua", -- CM2-SPAWNPOP
 	ShopConfig = "src/shared/ShopConfig.lua",
 	ShopView = "src/shared/ShopView.lua", -- CM2-SHOPVIS
@@ -561,6 +565,25 @@ do
 	else
 		failures += 1
 		warn("[FAIL] client > layout by tile only, press carry (CM2-LAYOUTFIX) | " .. tostring(err))
+	end
+end
+-- RC10-FULLFIX A1: updateSlice ignores nested AbsoluteSize calls, and VIP step (d) empties R's hands
+-- before it places a tree.
+total += 1
+do
+	local ok, err = pcall(function()
+		local kit = fs.readFile("src/client/UiKit.lua")
+		for _, needle in ipairs({ "local sliceBusy = false", "if sliceBusy then" }) do
+			assert(string.find(kit, needle, 1, true), "UiKit misses " .. needle)
+		end
+		local shop = fs.readFile("tests/studio/Playtest/Steps/Shop.lua")
+		assert(string.find(shop, "ctx.releaseHeld()", 1, true), "Shop step misses ctx.releaseHeld()")
+	end)
+	if ok then
+		print("[PASS] UiKit updateSlice re-entrancy guard (RC10-FULLFIX A1)")
+	else
+		failures += 1
+		warn("[FAIL] UiKit updateSlice re-entrancy guard (RC10-FULLFIX A1) | " .. tostring(err))
 	end
 end
 -- CM2-LAYOUT5: light panels keep the action tiles, an outside tap closes them, and the layout bar

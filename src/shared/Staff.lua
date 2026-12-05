@@ -4,6 +4,7 @@
 -- to. Pure and deterministic; every point is in the lot frame (x from the plot centre, z the
 -- depth toward the road).
 local GameConfig = require(script.Parent.GameConfig)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local NpcPath = require(script.Parent.NpcPath)
 local Stocking = require(script.Parent.Stocking)
 
@@ -78,7 +79,7 @@ function Staff.checkBreakArea(input: Stocking.LayoutInput, x: number, z: number)
 	then
 		return false, "OutsideLot"
 	end
-	for _, keepClear in ipairs(placement.KeepClear) do
+	for _, keepClear in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b: the group in the HQ frame
 		if overlaps(box, keepClear) then
 			return false, "KeepClear"
 		end
@@ -148,10 +149,11 @@ function Staff.pickupApproach(space: number): Point
 end
 
 -- CM2-CHECKOUTCARRY: where staff stand to take the tree of parking space `space` (the counter
--- spot with Customers.CheckoutCarry on, today's pickup row off).
-function Staff.orderApproach(space: number): Point
+-- spot with Customers.CheckoutCarry on, today's pickup row off). CM2-32/33b Amendment 2 B3: the
+-- counter spot follows the HQ frame `hq` (nil = the default frame); the pickup row does not.
+function Staff.orderApproach(space: number, hq: HqFrame.Placement?): Point
 	if GameConfig.Customers.CheckoutCarry then
-		return NpcPath.counterApproach(space)
+		return NpcPath.counterApproach(space, hq)
 	end
 	return Staff.pickupApproach(space)
 end

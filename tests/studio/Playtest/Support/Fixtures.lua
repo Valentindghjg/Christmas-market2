@@ -25,7 +25,8 @@
 -- (`shopPasses`), so manual shop checks before a run cannot double sale cash (CM2-UVF8). It also
 -- sets every employee of R (CM2-50FIX, `RunPlaytest.staffResetRoles`) to 0 (`setStaff` with `userId`) and names the reset in its
 -- detail. CM2-STORM: PREFLIGHT holds the snowstorm calm (soak: starts it), CLEANUP sets `stormNow`
--- mode auto. CM2-VIPID: shadowJoin sets vipOffers off, CLEANUP auto.
+-- mode auto. CM2-VIPID: shadowJoin sets vipOffers off, CLEANUP auto. CM2-32/33b: PREFLIGHT also puts R's HQ back
+-- to the default frame (`hqPlacement` with `reset`) and names the frame it found ("hq reset: <x,z,yaw before>").
 return function(ctx: any)
 	local Players = ctx.Players
 	local R = ctx.R
@@ -57,6 +58,7 @@ return function(ctx: any)
 	local npcSnapshot = ctx.npcSnapshot
 	local playSave = ctx.playSave
 	local plotClean = ctx.plotClean
+	local plotFolder = ctx.plotFolder -- CM2-32/33b
 	local poll = ctx.poll
 	local priceToSell = ctx.priceToSell
 	local realPlayer = ctx.realPlayer
@@ -277,6 +279,21 @@ return function(ctx: any)
 		return if #notes == 0 then "none" else table.concat(notes, ", ")
 	end
 
+	-- CM2-32/33b: R's HQ back to the default frame; returns the frame the plot showed before.
+	local function resetPlayerHq(): string
+		local plot = plotFolder(R.plotId)
+		local found = if plot
+			then string.format(
+				"%s,%s,%s",
+				tostring(plot:GetAttribute("HqX")),
+				tostring(plot:GetAttribute("HqZ")),
+				tostring(plot:GetAttribute("HqYaw"))
+			)
+			else "no plot"
+		call("hqPlacement", { userId = R.userId, reset = true })
+		return found
+	end
+
 	local function preflight(soak: boolean): string
 		resetCustomers()
 		-- CM2-UVF8: manual shop checks may leave a Cash Rush or a pass override on R; sales steps expect x1 cash.
@@ -287,6 +304,7 @@ return function(ctx: any)
 		-- CM2-TRAFFIC Amendment 4: every step but 101 runs the traffic-off path (the old 2-s drive).
 		call("trafficEnable", { enabled = false })
 		local staffReset = if soak then "skipped" else resetPlayerStaff()
+		local hqReset = resetPlayerHq() -- CM2-32/33b
 		-- CM2-G12a: every run starts in the morning; call() checks each response is ok.
 		call("setDay", { userId = R.userId, elapsed = 0 })
 		if shadowJoined then
@@ -333,16 +351,18 @@ return function(ctx: any)
 		check(snapshot.receiving.storageCapacity - snapshot.receiving.storageUsed >= 3, "storage room below 3")
 		if not shadowJoined then
 			return string.format(
-				"cash %d, bays %d/%d, no shadow, staff reset: %s, R bays drained: %s",
+				"cash %d, bays %d/%d, no shadow, staff reset: %s, hq reset: %s, R bays drained: %s",
 				snapshot.cash,
 				snapshot.receiving.baysUsed,
 				snapshot.receiving.bayCount,
 				staffReset,
+				hqReset,
 				rDrained
 			)
 		end
 		return string.format(
-			"cash %d, bays %d/%d, shadow bays 0/%d, sold back %s, shadow lot cleared %d, staff reset: %s, R bays drained: %s",
+			"cash %d, bays %d/%d, shadow bays 0/%d, sold back %s, shadow lot cleared %d, staff reset: %s, "
+				.. "hq reset: %s, R bays drained: %s",
 			snapshot.cash,
 			snapshot.receiving.baysUsed,
 			snapshot.receiving.bayCount,
@@ -350,6 +370,7 @@ return function(ctx: any)
 			drained,
 			cleared,
 			staffReset,
+			hqReset,
 			rDrained
 		)
 	end

@@ -112,6 +112,20 @@ LotArt.COUNTER = {
 	z = (counterBox.minZ + counterBox.maxZ) / 2,
 }
 
+-- The centre of checkout station `station`'s counter box in the lot frame (station nil/1 =
+-- LotArt.COUNTER; 2, 3 = Npc.Path.ExtraStations, CM2-G9d-b).
+function LotArt.counterAt(station: number?): { x: number, z: number }
+	if station == nil or station == 1 then
+		return LotArt.COUNTER
+	end
+	local extra = GameConfig.Customers.Npc.Path.ExtraStations[station :: number]
+	if extra == nil then
+		error("unknown checkout station")
+	end
+	local box = extra.Counter
+	return { x = (box.minX + box.maxX) / 2, z = (box.minZ + box.maxZ) / 2 }
+end
+
 -- The netting machine centre in the lot frame (CM2-NET1).
 LotArt.NETTING = { x = GameConfig.Netting.Machine.x, z = GameConfig.Netting.Machine.z }
 -- A netted tree is squeezed to this share of its width; the TreeNet art is this tall at scale 1 (CM2-NET1 A1).

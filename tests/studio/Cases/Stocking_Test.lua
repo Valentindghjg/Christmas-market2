@@ -94,6 +94,14 @@ return function(t)
 		expect.falsy(pcall(Stocking.keepClearBox, "Nowhere"))
 	end)
 
+	-- CM2-32/33b: the HQ group's keep-clear boxes follow the HQ frame.
+	t.test("moved boxes", function()
+		local moved = { lotExpansion = 0, trees = {}, hq = { x = -8, z = -12, yaw = 0 } }
+		expect.equal(reason(input(), -12, 23), "KeepClear")
+		expect.equal(reason(moved, -12, 23), nil)
+		expect.equal(reason(moved, -12, 10), "KeepClear")
+	end)
+
 	-- CM2-PLACEBAR-CLOSE: the bar closes only after this player's place emptied the bay.
 	t.test("auto-closes only an emptied, armed, non-store session", function()
 		expect.equal(Stocking.shouldAutoClose(0, true, false), true)

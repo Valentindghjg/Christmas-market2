@@ -52,10 +52,9 @@ return function(t)
 		for _, product in ipairs(ShopConfig.Products) do
 			local copy = table.clone(product)
 			copy.id = IDS[product.key] or 0
-			-- The shipped special trees have ID 0 until CM2-ROBUXID; here they get test IDs and start not ready
-			-- (like DecorSnowGlobe), and the tests that need them ready set it.
-			-- CM2-DECORECON-ID: the shipped decor is ready; here it is ready only where a test opts in.
-			if copy.category == "SpecialTrees" or copy.category == "PremiumDecor" then
+			-- Test copies of SpecialTrees, Event and PremiumDecor start not ready (CM2-ROBUXID: the shipped
+			-- special trees and event pack are ready); the tests that need them ready opt in.
+			if copy.category == "SpecialTrees" or copy.category == "PremiumDecor" or copy.category == "Event" then
 				copy.ready = false
 			end
 			table.insert(products, copy)

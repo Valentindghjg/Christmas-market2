@@ -17,6 +17,7 @@ local ArtLibrary = require(Shared:WaitForChild("ArtLibrary")) -- CM2-PLACEGHOST
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local GamepadFocus = require(Shared:WaitForChild("GamepadFocus")) -- CM2-GAMEPAD
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local TreeArt = require(Shared:WaitForChild("TreeArt")) -- CM2-PLACEGHOST
@@ -468,6 +469,12 @@ local function render(current: Session)
 			trees = current.trees,
 			breakArea = current.breakArea,
 			decor = current.decor, -- CM2-DECO3
+			-- CM2-32/33b: the HQ frame the server replicated on the plot.
+			hq = HqFrame.fromAttributes(
+				current.plot:GetAttribute("HqX"),
+				current.plot:GetAttribute("HqZ"),
+				current.plot:GetAttribute("HqYaw")
+			),
 		}
 		local wanted = if current.rowOn then math.min(available, PLACEMENT.RowMax) else 1
 		local positions = Stocking.rowPositions(
