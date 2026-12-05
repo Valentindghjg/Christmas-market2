@@ -184,7 +184,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "personal:42", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(BusinessState.SCHEMA_VERSION, 29)
+		expect.equal(BusinessState.SCHEMA_VERSION, 32)
 		expect.equal(migrated.schemaVersion, BusinessState.SCHEMA_VERSION)
 		expect.equal(migrated.cash, 777)
 		expect.equal(migrated.reputation, 120)
@@ -203,7 +203,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(migrated.progression.lotExpansion, 2)
 		expect.equal(migrated.progression.parkingTier, 4) -- old tier 2 -> 4 (the chain runs on to 24)
 		expect.equal(migrated.progression.hqLevel, 2)
@@ -228,8 +228,8 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(BusinessState.SCHEMA_VERSION, 29)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(BusinessState.SCHEMA_VERSION, 32)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(migrated.questClaims, nil)
 		expect.truthy(QuestBoard.isValid(migrated.quests))
 		expect.equal(migrated.quests.period, 0)
@@ -246,7 +246,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(type(migrated.decorInventory), "table")
 		expect.equal(next(migrated.decorInventory), nil)
 		expect.equal(migrated.cash, 1357)
@@ -274,7 +274,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.equal(type(migrated.eventPurchases), "table")
 		expect.equal(next(migrated.eventPurchases), nil)
 		expect.equal(migrated.cash, 2468)
@@ -304,7 +304,7 @@ return function(t)
 			local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 			expect.truthy(migrated)
 			expect.equal(reason, nil)
-			expect.equal(migrated.schemaVersion, 29)
+			expect.equal(migrated.schemaVersion, 32)
 			expect.equal(migrated.progression.parkingTier, case.new)
 			expect.equal(migrated.customerOrders[tostring(order.orderNumber)].parkingSpace, case.space)
 			expect.equal(migrated.cash, 3579)
@@ -320,7 +320,7 @@ return function(t)
 	t.test("a fresh v24 save starts at tier 1 and round-trips", function()
 		local Progression = require(Shared:WaitForChild("Progression"))
 		local fresh = BusinessState.new("save:42_x", 42)
-		expect.equal(fresh.schemaVersion, 29)
+		expect.equal(fresh.schemaVersion, 32)
 		expect.equal(fresh.progression.parkingTier, 1)
 		expect.equal(Progression.parkingSpaces(fresh), 1)
 		local copy = BusinessState.new("save:42_x", 42)
@@ -900,7 +900,7 @@ return function(t)
 		expect.truthy(BusinessState.validate(migrated))
 		-- A schema-29 save from before CM2-STAFF2: one Lot Worker, a Netter, no LotWorker2 keys.
 		local old = BusinessState.new("personal:43", 43)
-		expect.equal(old.schemaVersion, 29)
+		expect.equal(old.schemaVersion, 32)
 		old.staff.LotWorker = 1
 		old.staff.Netter = 1
 		old.staff.LotWorker2 = nil
@@ -1142,8 +1142,144 @@ return function(t)
 		for _, sizeId in ipairs(GameConfig.SizeIds) do
 			expect.equal(migrated.supplier.stock["BalsamFir:" .. sizeId], GameConfig.Supplier.BaseStock[sizeId])
 		end
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 32)
 		expect.truthy(BusinessState.validate(migrated))
+	end)
+
+	-- CM2-G9d-b (D4): schema 31 clears the keep-clear boxes of checkout stations 2 and 3 (30 skipped):
+	-- trees back to a bay, decor into the crate, the break area to the default; nothing is lost.
+	t.test("schema 31 boxes cleared, migrates on to 32", function()
+		expect.equal(BusinessState.SCHEMA_VERSION, 32)
+		local function v29()
+			local record = BusinessState.new("personal:44", 44)
+			record.schemaVersion = 29
+			record.bays[1] = { speciesId = "DouglasFir", counts = { Medium = 1 } }
+			record.layout.placements.boxed = {
+				speciesId = "DouglasFir",
+				sizeId = "Medium",
+				transform = { x = 12, y = 0, z = 21, rotation = 0 },
+			}
+			record.layout.placements.kept = {
+				speciesId = "DouglasFir",
+				sizeId = "Medium",
+				transform = { x = -30, y = 0, z = -10, rotation = 0 },
+			}
+			record.decorPlacements = {
+				{ id = "decor:a_000001", itemId = "MarketGiftPile", x = 10, z = 20, yaw = 0 }, -- Checkout2
+				{ id = "decor:b_000001", itemId = "MarketGiftPile", x = -24, z = 22, yaw = 0 }, -- Checkout3
+				{ id = "decor:c_000001", itemId = "MarketGiftPile", x = -36, z = 20, yaw = 0 }, -- outside
+			}
+			record.decorInventory.MarketGiftPile = 2
+			record.breakArea = { x = 12, z = 18, rotation = 0 } -- reaches into Checkout2
+			return record
+		end
+		local record = v29()
+		local cash = record.cash
+		local migrated = BusinessState.migrate(record, "personal:44", 44)
+		expect.truthy(migrated)
+		expect.equal(migrated.schemaVersion, 32)
+		expect.equal(migrated.layout.placements.boxed, nil)
+		expect.truthy(migrated.layout.placements.kept ~= nil)
+		expect.equal(migrated.bays[1].counts.Medium, 2)
+		expect.equal(migrated.cash, cash)
+		expect.equal(#migrated.decorPlacements, 1)
+		expect.equal(migrated.decorPlacements[1].id, "decor:c_000001")
+		expect.equal(migrated.decorInventory.MarketGiftPile, 4)
+		expect.equal(migrated.breakArea.x, GameConfig.Staff.BreakArea.Candidates[1].x)
+		expect.equal(migrated.breakArea.z, GameConfig.Staff.BreakArea.Candidates[1].z)
+		expect.truthy(BusinessState.validate(migrated))
+		-- A second migrate is a no-op.
+		local again = BusinessState.migrate(migrated, "personal:44", 44)
+		expect.truthy(again)
+		expect.equal(again.schemaVersion, 32)
+		expect.equal(again.bays[1].counts.Medium, 2)
+		expect.equal(again.cash, cash)
+		expect.equal(#again.decorPlacements, 1)
+		expect.equal(again.decorInventory.MarketGiftPile, 4)
+		-- No bay or storage left: the tree is refunded at wholesale and the refund recorded.
+		local full = v29()
+		for index = 1, 4 do
+			full.bays[index] = { speciesId = "FrasierFir", counts = { Medium = if index < 4 then 9 else 3 } }
+		end
+		local fullCash = full.cash
+		local refunded = BusinessState.migrate(full, "personal:44", 44)
+		expect.truthy(refunded)
+		expect.equal(refunded.layout.placements.boxed, nil)
+		local wholesale = GameConfig.wholesaleFor("DouglasFir", "Medium") :: number
+		expect.equal(refunded.cash, fullCash + wholesale)
+		local recorded = false
+		for _, entry in ipairs(refunded.history) do
+			if entry.kind == "MigrationRefund" and entry.amount == wholesale then
+				recorded = true
+			end
+		end
+		expect.truthy(recorded)
+		-- Amendment 1 (A2): a full crate moves the decor to the first free spot (id and yaw kept).
+		local crate = v29()
+		crate.decorInventory.MarketGiftPile = GameConfig.Advent.DecorMaxCount
+		local moved = BusinessState.clearCheckoutBoxes(crate)
+		expect.equal(moved, 3) -- the tree and both decor entries
+		expect.equal(#crate.decorPlacements, 3)
+		expect.equal(crate.decorInventory.MarketGiftPile, GameConfig.Advent.DecorMaxCount)
+		local DecorFootprint = require(game:GetService("ReplicatedStorage").Shared.DecorFootprint)
+		local ids = {}
+		for _, entry in ipairs(crate.decorPlacements) do
+			table.insert(ids, entry.id)
+			expect.equal(entry.yaw, 0)
+			local box = DecorFootprint.box(entry.itemId, entry.x, entry.z, entry.yaw) :: any
+			for _, keepClear in ipairs(GameConfig.Placement.KeepClear) do
+				local overlaps = box.minX < keepClear.maxX
+					and keepClear.minX < box.maxX
+					and box.minZ < keepClear.maxZ
+					and keepClear.minZ < box.maxZ
+				expect.falsy(overlaps)
+			end
+		end
+		table.sort(ids)
+		expect.equal(table.concat(ids, ","), "decor:a_000001,decor:b_000001,decor:c_000001")
+	end)
+
+	-- CM2-32/33b: schema 32 adds hqPlacement at today's spot; validate refuses a bad one.
+	t.test("schema 32", function()
+		expect.equal(BusinessState.SCHEMA_VERSION, 32)
+		local anchor = GameConfig.HqMove.Anchor
+		local fresh = BusinessState.new("personal:45", 45)
+		expect.equal(fresh.hqPlacement.x, anchor.x)
+		expect.equal(fresh.hqPlacement.z, anchor.z)
+		expect.equal(fresh.hqPlacement.yaw, 0)
+		expect.truthy(BusinessState.validate(fresh))
+		-- v31 -> 32; a second migrate is a no-op.
+		local v31 = BusinessState.new("personal:45", 45)
+		v31.schemaVersion = 31
+		v31.hqPlacement = nil
+		local migrated = BusinessState.migrate(v31, "personal:45", 45)
+		expect.truthy(migrated)
+		expect.equal(migrated.schemaVersion, 32)
+		expect.equal(migrated.hqPlacement.x, anchor.x)
+		expect.equal(migrated.hqPlacement.z, anchor.z)
+		expect.equal(migrated.hqPlacement.yaw, 0)
+		migrated.hqPlacement = { x = -8, z = -12, yaw = 0 }
+		local again = BusinessState.migrate(migrated, "personal:45", 45)
+		expect.truthy(again)
+		expect.equal(again.schemaVersion, 32)
+		expect.equal(again.hqPlacement.z, -12)
+		-- v29 -> 32.
+		local v29 = BusinessState.new("personal:46", 46)
+		v29.schemaVersion = 29
+		v29.hqPlacement = nil
+		local fromV29 = BusinessState.migrate(v29, "personal:46", 46)
+		expect.truthy(fromV29)
+		expect.equal(fromV29.schemaVersion, 32)
+		expect.equal(fromV29.hqPlacement.x, anchor.x)
+		expect.truthy(BusinessState.validate(fromV29))
+		-- validate refuses yaw 45 and a missing field.
+		local bad = BusinessState.new("personal:47", 47)
+		bad.hqPlacement = { x = -8, z = -4, yaw = 45 }
+		expect.falsy(BusinessState.validate(bad))
+		bad.hqPlacement = { x = -8, z = -4 }
+		expect.falsy(BusinessState.validate(bad))
+		bad.hqPlacement = nil
+		expect.falsy(BusinessState.validate(bad))
 	end)
 
 	-- CM2-V2-SPT: a special tree is refused without the save's runtime unlock set.
@@ -1181,12 +1317,12 @@ return function(t)
 				state.supplier.stock[speciesId .. ":" .. sizeId] = nil
 			end
 		end
-		expect.equal(state.schemaVersion, 29)
+		expect.equal(state.schemaVersion, BusinessState.SCHEMA_VERSION)
 		local migrated, err = BusinessState.migrate(state, "personal:42", 42)
 		expect.equal(err, nil)
 		expect.truthy(migrated)
-		expect.equal(migrated.schemaVersion, 29)
-		expect.equal(BusinessState.SCHEMA_VERSION, 29)
+		expect.equal(migrated.schemaVersion, BusinessState.SCHEMA_VERSION)
+		expect.equal(BusinessState.SCHEMA_VERSION, 32)
 		expect.truthy(BusinessState.validate(migrated))
 		expect.equal(migrated.mediumPrices.FrostcrownFir, 1740)
 		expect.equal(migrated.mediumPrices.HollyberrySpruce, 1740)

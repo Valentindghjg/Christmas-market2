@@ -415,6 +415,12 @@ Localization.Strings = {
 		staffNetterRole = "Nets sold trees.",
 		staffLotWorker2 = "Lot Worker 2", -- CM2-STAFF2
 		staffLotWorker2Role = "Does every lot job, like Lot Worker 1.",
+		-- CM2-G9d-b
+		staffCashier2 = "Cashier 2",
+		staffCashier3 = "Cashier 3",
+		staffCashier2Role = "Runs checkout station 2.",
+		staffCashier3Role = "Runs checkout station 3.",
+		staffLockedHq2 = "Requires the Timber Pavilion (HQ 2).",
 		staffCost = "One-time cost: $%s",
 		staffHire = "Hire",
 		staffHireConfirm = "Confirm $%s",
@@ -460,6 +466,7 @@ Localization.Strings = {
 		landUnlockNewSpecies = "%d new tree species",
 		landUnlockNewSpeciesSoon = "%d new tree species (coming soon)",
 		landUnlockCheckoutStationsSoon = "%d checkout stations (coming soon)",
+		landUnlockCheckoutStations = "%d checkout stations", -- CM2-G9d-b
 		landUnlockEmployeeCapacity = "Room for %d employees",
 		landUnlockCustomerPatience = "Customers wait %d%% longer",
 		landUnlockLotManager = "You can hire the Lot Manager",
@@ -870,6 +877,12 @@ Localization.Strings = {
 		layoutReasonOutside = "Only things on your lot can move.",
 		layoutReasonGround = "Nothing there. Pick a decoration.",
 		layoutReasonBusy = "One moment, please.",
+		-- CM2-32/33b: the HQ in layout mode
+		layoutHqTitle = "Headquarters",
+		layoutHintHq = "Move or turn. Then Done.", -- CM2-RC10-FULLFIX
+		hqMovedToast = "HQ moved!",
+		hqBusy = "Wait until the checkout is free",
+		hqUnreachable = "Customers could not reach the checkout",
 		-- CM2-35c: decor appeal, sightseers and tips
 		lmDecorTitle = "Decorations",
 		lmDecorPercent = "%d%%",
@@ -1301,6 +1314,12 @@ Localization.Strings = {
 		staffNetterRole = "Netzt verkaufte Bäume ein.",
 		staffLotWorker2 = "Platzarbeiter 2", -- CM2-STAFF2
 		staffLotWorker2Role = "Macht alle Arbeiten wie Platzarbeiter 1.",
+		-- CM2-G9d-b
+		staffCashier2 = "Kassierer 2",
+		staffCashier3 = "Kassierer 3",
+		staffCashier2Role = "Bedient Kasse 2.",
+		staffCashier3Role = "Bedient Kasse 3.",
+		staffLockedHq2 = "Benötigt den Holzpavillon (HQ 2).",
 		staffCost = "Einmalige Kosten: $%s",
 		staffHire = "Einstellen",
 		staffHireConfirm = "$%s bestätigen",
@@ -1346,6 +1365,7 @@ Localization.Strings = {
 		landUnlockNewSpecies = "%d neue Baumarten",
 		landUnlockNewSpeciesSoon = "%d neue Baumarten (kommt bald)",
 		landUnlockCheckoutStationsSoon = "%d Kassen (kommt bald)",
+		landUnlockCheckoutStations = "%d Kassen", -- CM2-G9d-b
 		landUnlockEmployeeCapacity = "Platz für %d Angestellte",
 		landUnlockCustomerPatience = "Kunden warten %d%% länger",
 		landUnlockLotManager = "Du kannst den Lot Manager einstellen",
@@ -1751,6 +1771,12 @@ Localization.Strings = {
 		layoutReasonOutside = "Nur Sachen auf deinem Grundstück gehen.",
 		layoutReasonGround = "Da ist nichts. Nimm eine Deko.",
 		layoutReasonBusy = "Einen Moment bitte.",
+		-- CM2-32/33b
+		layoutHqTitle = "Hauptquartier",
+		layoutHintHq = "Verschieben oder drehen. Dann Fertig.", -- CM2-RC10-FULLFIX
+		hqMovedToast = "HQ verschoben!",
+		hqBusy = "Warte, bis die Kasse frei ist",
+		hqUnreachable = "Kunden kämen nicht zur Kasse",
 		-- CM2-35c: Deko-Anziehung, Schaulustige und Trinkgeld
 		lmDecorTitle = "Dekoration",
 		lmDecorPercent = "%d%%",

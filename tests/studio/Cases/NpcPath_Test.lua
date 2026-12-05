@@ -158,9 +158,36 @@ return function(t)
 				samePoint(route[#route], slot.x, slot.z)
 			end
 		end
-		local left = NpcPath.route({ x = -35, z = -9.4 }, NpcPath.queueSlot(2), 0)
+		-- CM2-G9d-b Amendment 1 (A5): one built station, the pre-task corner.
+		local left = NpcPath.route({ x = -35, z = -9.4 }, NpcPath.queueSlot(2), 0, 1)
 		expect.truthy(#left >= 2)
 		samePoint(left[#left - 1], -27, 11)
+	end)
+
+	-- CM2-G9d-b Amendment 1 (A5): with three built stations the route skirts the inflated Counter3
+	-- (x -26..-18, z 14..19) past the Stand corner.
+	t.test("routes skirt counter 3 at three stations", function()
+		local left = NpcPath.route({ x = -35, z = -9.4 }, NpcPath.queueSlot(2), 0, 3)
+		expect.truthy(#left >= 4)
+		samePoint(left[#left - 3], -27, 11)
+		samePoint(left[#left - 2], -18, 14)
+		samePoint(left[#left - 1], -18, 19)
+	end)
+
+	-- CM2-G9d-b Amendment 1 (A3): the counters of stations 2 and 3 are obstacles only once built.
+	t.test("obstacles per station count", function()
+		local function ids(stations: number?): string
+			local list = {}
+			for _, box in ipairs(NpcPath.obstacles(stations)) do
+				table.insert(list, box.id)
+			end
+			return table.concat(list, ",")
+		end
+		local base = "Stand,Counter,Bays,Netting,FenceLeft,FenceRight"
+		expect.equal(ids(1), base)
+		expect.equal(ids(2), base .. ",Counter2")
+		expect.equal(ids(3), base .. ",Counter2,Counter3")
+		expect.equal(ids(nil), base .. ",Counter2,Counter3")
 	end)
 
 	-- Raw (uninflated) geometry a customer must not cross: the fence pieces, the gate posts, Stand,
@@ -333,7 +360,7 @@ return function(t)
 		for _, box in ipairs(obstacles) do
 			table.insert(ids, box.id)
 		end
-		expect.equal(table.concat(ids, ","), "Stand,Counter,Bays,Netting,FenceLeft,FenceRight")
+		expect.equal(table.concat(ids, ","), "Stand,Counter,Bays,Netting,FenceLeft,FenceRight,Counter2,Counter3")
 		local points = {}
 		for index = 1, 4 do
 			table.insert(points, Staff.pickupApproach(index))
@@ -359,6 +386,93 @@ return function(t)
 			end
 			samePoint(from, approach.x, approach.z)
 		end
+	end)
+
+	-- CM2-G9d-b: checkout stations 2 and 3 (D1/D2): slots, staff points, counters and routes.
+	t.test("station geometry", function()
+		samePoint(NpcPath.queueSlot(1, 1), -14, 19.5)
+		samePoint(NpcPath.queueSlot(1, 2), 14, 19.5)
+		samePoint(NpcPath.queueSlot(2, 2), 14, 23)
+		samePoint(NpcPath.queueSlot(3, 2), 10.5, 23)
+		samePoint(NpcPath.queueSlot(4, 2), 7, 23)
+		samePoint(NpcPath.queueSlot(1, 3), -22, 19.5)
+		samePoint(NpcPath.queueSlot(2, 3), -22, 23)
+		samePoint(NpcPath.queueSlot(3, 3), -25.5, 23)
+		samePoint(NpcPath.queueSlot(4, 3), -29, 23)
+		samePoint(NpcPath.staffPoint(1), -14, 14)
+		samePoint(NpcPath.staffPoint(2), 14, 14)
+		samePoint(NpcPath.staffPoint(3), -22, 14)
+		local box2 = NpcPath.counterBox(2)
+		near(box2.minX, 11.5)
+		near(box2.maxX, 16.5)
+		local ok = pcall(NpcPath.staffPoint, 4)
+		expect.falsy(ok)
+		local obstacles = NpcPath.obstacles()
+		local count = #obstacles
+		expect.equal(obstacles[count - 1].id, "Counter2")
+		expect.equal(obstacles[count].id, "Counter3")
+		for station = 1, 3 do
+			local slot = NpcPath.queueSlot(1, station)
+			local inflated = obstacles[if station == 1 then 2 else count - 3 + station]
+			expect.equal(inflated.id, if station == 1 then "Counter" else "Counter" .. station)
+			local inside = slot.x > inflated.minX
+				and slot.x < inflated.maxX
+				and slot.z > inflated.minZ
+				and slot.z < inflated.maxZ
+			expect.falsy(inside)
+			local tail = NpcPath.queueSlot(4, station)
+			for space = 1, 4 do
+				local from = NpcPath.aisle(space)
+				local route = NpcPath.route(from, tail, 0)
+				local previous = from
+				for _, p in ipairs(route) do
+					expect.truthy(NpcPath.segmentClear(previous, p, obstacles))
+					previous = p
+				end
+				samePoint(previous, tail.x, tail.z)
+			end
+		end
+	end)
+
+	-- CM2-32/33b: checkout points, counters and obstacles in the HQ frame; the H5 route check.
+	t.test("frame", function()
+		local HqFrame = require(Shared:WaitForChild("HqFrame"))
+		local V0 = { x = -8, z = -12, yaw = 0 }
+		local V270 = { x = -11, z = -4, yaw = 270 }
+		for station = 1, 3 do
+			for index = 1, 4 do
+				local slot = NpcPath.queueSlot(index, station)
+				local x, z = HqFrame.point(V270, slot.x, slot.z)
+				samePoint(NpcPath.queueSlot(index, station, V270), x, z)
+			end
+			local post = NpcPath.staffPoint(station)
+			local px, pz = HqFrame.point(V270, post.x, post.z)
+			samePoint(NpcPath.staffPoint(station, V270), px, pz)
+			local box = HqFrame.box(V270, NpcPath.counterBox(station))
+			local turned = NpcPath.counterBox(station, V270)
+			near(turned.minX, box.minX)
+			near(turned.maxX, box.maxX)
+			near(turned.minZ, box.minZ)
+			near(turned.maxZ, box.maxZ)
+		end
+		local plain = NpcPath.obstacles(3)
+		local moved = NpcPath.obstacles(3, V0)
+		expect.equal(#moved, #plain)
+		local shifted = { Stand = true, Counter = true, Counter2 = true, Counter3 = true }
+		for index, box in ipairs(plain) do
+			expect.equal(moved[index].id, box.id)
+			local dz = if shifted[box.id :: string] then -8 else 0
+			near(moved[index].minX, box.minX)
+			near(moved[index].maxX, box.maxX)
+			near(moved[index].minZ, box.minZ + dz)
+			near(moved[index].maxZ, box.maxZ + dz)
+		end
+		for station = 1, 3 do
+			expect.truthy(NpcPath.routeFound(NpcPath.aisle(1), NpcPath.queueSlot(4, station, V0), 0, 3, V0))
+			expect.truthy(NpcPath.routeFound(NpcPath.aisle(1), NpcPath.staffPoint(station, V0), 0, 3, V0))
+		end
+		-- A goal walled in by the netting machine and the bays at the lot edge.
+		expect.falsy(NpcPath.routeFound(NpcPath.aisle(1), { x = 42, z = 3 }, 0, 3, V0))
 	end)
 
 	-- CM2-CHECKOUTCARRY: the counter pickup spots and their staff approaches.
@@ -416,6 +530,23 @@ return function(t)
 			end
 			expect.truthy(NpcPath.inWalkArea(approach, 1))
 			expect.truthy(#NpcPath.route(approach, NpcPath.door(k), 1) > 0)
+		end
+	end)
+
+	-- CM2-32/33b Amendment 2 B3: the counter pickup spots and approaches turn with the HQ frame.
+	t.test("counter pickup follows the HQ (A2)", function()
+		local HqFrame = require(Shared:WaitForChild("HqFrame"))
+		local V270 = { x = -11, z = -4, yaw = 270 }
+		local pickup = GameConfig.Customers.CounterPickup
+		for k = 1, 4 do
+			local spot, approach = pickup.Spots[k], pickup.Approach[k]
+			local sx, sz = HqFrame.point(V270, spot.x, spot.z)
+			samePoint(NpcPath.counterSpot(k, V270), sx, sz)
+			local ax, az = HqFrame.point(V270, approach.x, approach.z)
+			samePoint(NpcPath.counterApproach(k, V270), ax, az)
+			samePoint(NpcPath.counterSpot(k), spot.x, spot.z)
+			samePoint(NpcPath.counterApproach(k), approach.x, approach.z)
+			near(NpcPath.counterGap(NpcPath.counterSpot(k, V270), V270), NpcPath.counterGap(NpcPath.counterSpot(k)))
 		end
 	end)
 end

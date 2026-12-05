@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/CandlelightFir/Large",
+	"displayName": "Candlelight Fir Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "124765983478460",
+		"sourceSha256": "834a7ceddea0fb87cbf82209682599ed56b88ae630602c59baebc13c1c8c3190",
+		"uploadedAt": "2026-12-05T13:50:21Z"
+	}
+}

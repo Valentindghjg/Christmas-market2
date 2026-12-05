@@ -875,17 +875,34 @@ GameConfig.Employees = {
 		requiredHqTier = 4,
 		evidence = GameConfig.Evidence.Observed,
 	},
+	-- CM2-G9d-b: the Cashiers of checkout stations 2 (HQ 2) and 3 (HQ 4); PROVISIONAL (DECISION_LOG D7).
+	Cashier2 = {
+		hireCost = 1200,
+		role = "Checkout",
+		maxCount = 1,
+		requiredHqTier = 2,
+		evidence = GameConfig.Evidence.Provisional,
+	},
+	Cashier3 = {
+		hireCost = 1200,
+		role = "Checkout",
+		maxCount = 1,
+		requiredHqTier = 4,
+		evidence = GameConfig.Evidence.Provisional,
+	},
 }
 
 -- Visible staff at work, energy and the break area (CM2-25/26, docs/archive/plans/CM2-25-26a.md). All
 -- values are PROVISIONAL unless marked. Points are in the lot frame (x from the plot centre, z
 -- toward the road). No wages: staff cost only the one-time hire.
 GameConfig.Staff = {
-	Roles = { "Cashier", "LotWorker", "LotManager", "Netter", "LotWorker2" }, -- index = rest point
-	-- LotManager: CM2-G9c; LotWorker2: CM2-STAFF2
-	WorkingRoles = { "Cashier", "LotWorker", "Netter", "LotWorker2", "LotManager" },
-	-- CM2-NET3, CM2-STAFF2: saved only once hired or refilled; nil = 0 hired, full energy; no schema bump.
-	OptionalRoles = { Netter = true, LotWorker2 = true },
+	Roles = { "Cashier", "LotWorker", "LotManager", "Netter", "LotWorker2", "Cashier2", "Cashier3" }, -- index = rest point
+	-- LotManager: CM2-G9c; LotWorker2: CM2-STAFF2; Cashier2/3: CM2-G9d-b
+	WorkingRoles = { "Cashier", "LotWorker", "Netter", "LotWorker2", "LotManager", "Cashier2", "Cashier3" },
+	-- CM2-NET3, CM2-STAFF2, CM2-G9d-b: saved only once hired or refilled; nil = 0 hired, full energy; no schema bump.
+	OptionalRoles = { Netter = true, LotWorker2 = true, Cashier2 = true, Cashier3 = true },
+	-- CM2-G9d-b: the Cashier of each checkout station (index = station).
+	StationCashiers = { "Cashier", "Cashier2", "Cashier3" },
 	-- The Lot Worker's carrier ID on customer orders; Roblox UserIds are >= 1 live, Studio test
 	-- players <= -1 and the playtest shadows 999999999001/2.
 	CarrierUserId = 0,
@@ -895,8 +912,8 @@ GameConfig.Staff = {
 	-- CM2-STAFF2: the second Lot Worker's carrier ID; never a live UserId, the Studio players,
 	-- CompanyNetting.TEST_HOLDER -999999, the Netter -999998 or the playtest shadows.
 	LotWorker2CarrierUserId = -999997,
-	MaxPerPlot = 5,
-	MaxPerServer = 30, -- = 6 plots x 5
+	MaxPerPlot = 7,
+	MaxPerServer = 42, -- = 6 plots x 7
 	TickSeconds = 0.25,
 	EnergySaveSeconds = 15,
 	RespawnSeconds = 5,
@@ -924,6 +941,8 @@ GameConfig.Staff = {
 			{ x = 3.6, z = 0 },
 			{ x = 0, z = -3.6 },
 			{ x = 2.6, z = 2.6 }, -- 5th: CM2-STAFF2, standing, no log
+			{ x = -2.6, z = 2.6 }, -- 6th, 7th: CM2-G9d-b, standing, no log
+			{ x = 2.6, z = -2.6 },
 		},
 	},
 	-- Uniform in our palette (ArtPalette RoofGreen, MetalDark, GoldAccent, FabricCream, RoofRed).
@@ -940,6 +959,8 @@ GameConfig.Staff = {
 			LotWorker2 = { 170, 46, 46 }, -- CM2-STAFF2: same red as the Lot Worker
 			LotManager = { 52, 58, 64 },
 			Netter = { 72, 112, 168 }, -- CM2-NET3: winter blue
+			Cashier2 = { 214, 170, 72 }, -- CM2-G9d-b: same gold as the Cashier
+			Cashier3 = { 214, 170, 72 },
 		},
 	},
 }
@@ -1122,6 +1143,23 @@ GameConfig.Customers = {
 			EntryDepth = 20,
 			ApproachGap = 0.8,
 			Counter = { minX = -16.5, maxX = -11.5, minZ = 15.5, maxZ = 17.5 }, -- counter body 5 x 2 at (-14, 16.5), facing the road
+			-- CM2-G9d-b (PROVISIONAL, D1/D2): stations 2 and 3; station 2 mirrors station 1 across the gate,
+			-- station 3 stands left of station 1; each queue is an L (station 2 toward, 3 away from the gate).
+			ExtraStations = {
+				[2] = {
+					Counter = { minX = 11.5, maxX = 16.5, minZ = 15.5, maxZ = 17.5 },
+					QueueSlots = { { x = 14, z = 19.5 }, { x = 14, z = 23 }, { x = 10.5, z = 23 }, { x = 7, z = 23 } },
+				},
+				[3] = {
+					Counter = { minX = -24.5, maxX = -19.5, minZ = 15.5, maxZ = 17.5 },
+					QueueSlots = {
+						{ x = -22, z = 19.5 },
+						{ x = -22, z = 23 },
+						{ x = -25.5, z = 23 },
+						{ x = -29, z = 23 },
+					},
+				},
+			},
 		},
 		Look = { -- RGB, own palette
 			Skin = { { 255, 220, 190 }, { 234, 184, 146 }, { 198, 140, 98 }, { 141, 94, 62 }, { 96, 64, 44 } },
@@ -1523,6 +1561,8 @@ GameConfig.Placement = {
 		{ id = "Bays", minX = 30, maxX = 40, minZ = -26, maxZ = 0 },
 		{ id = "Sign", minX = 18, maxX = 28, minZ = 21, maxZ = 25 }, -- lot sign (CM2-G15)
 		{ id = "Netting", minX = 32, maxX = 40, minZ = 0, maxZ = 10 }, -- netting machine (CM2-NET1; CM2-NET4 maxZ 6 -> 10)
+		{ id = "Checkout2", minX = 5.5, maxX = 18, minZ = 13, maxZ = 25 }, -- checkout station 2 (CM2-G9d-b)
+		{ id = "Checkout3", minX = -31, maxX = -18, minZ = 13, maxZ = 25 }, -- checkout station 3 (CM2-G9d-b)
 	},
 	StandFitMargin = 0.1, -- PROVISIONAL (CM2-G9a A1): HQ art fits KeepClear Stand minus this per side
 	-- CM2-LOTLAY (PROVISIONAL): the centred gate in the front fence (lot frame x, post centre from the pivot)
@@ -1547,6 +1587,19 @@ GameConfig.Placement = {
 	-- decorative fences, lot frame (CM2-13W); none since CM2-LOTLAY (the fence runs are the front runs)
 	DecorFences = {},
 	DecorFenceRadius = 5.5, -- covers the 8.6 x 0.6 FenceRail8 art from its centre at any yaw
+}
+
+-- CM2-32/33b (PROVISIONAL, DECISION_LOG H1-H4): the free HQ move in layout mode. The HQ group (the
+-- GroupIds KeepClear boxes, the station paths and the HQ art) turns rigidly about Anchor (the Stand
+-- centre); x/z on Grid studs, yaw in YawStep degrees. WorkYard keeps bays, delivery approach,
+-- staff posts, racks and the pickup row clear.
+GameConfig.HqMove = {
+	Grid = 1,
+	YawStep = 90,
+	Anchor = { x = -8, z = -4 },
+	GroupIds = { "Stand", "Checkout", "Checkout2", "Checkout3" },
+	IgnoredIds = { "Spawn" },
+	WorkYard = { minX = 20, maxX = 40, minZ = -75, maxZ = 27 },
 }
 
 -- Snow emission rate for a graphics quality level (0 = Automatic counts as full; 1 to 3 is off).

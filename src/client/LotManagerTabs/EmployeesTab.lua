@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig")) -- CM2-G9d-b
 local StaffView = require(Shared:WaitForChild("StaffView"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -26,7 +27,8 @@ type TabHandle = {
 
 local EmployeesTab = {}
 
-local ROLES = { "Cashier", "LotWorker", "LotWorker2", "Netter", "LotManager" } -- card order; Netter: CM2-NET3; LotWorker2: CM2-STAFF2
+-- card order; Netter: CM2-NET3; LotWorker2: CM2-STAFF2; Cashier2/3: CM2-G9d-b
+local ROLES = { "Cashier", "Cashier2", "Cashier3", "LotWorker", "LotWorker2", "Netter", "LotManager" }
 local CONFIRM_SECONDS = 4
 
 local STATUS_KEYS: { [string]: string } = {
@@ -213,7 +215,11 @@ function EmployeesTab.create(page: ScrollingFrame, context: TabContext): TabHand
 		local hired = entry.hired == true
 		card.hired = hired
 		if entry.locked == true then
-			card.info.Text = localized("staffLocked")
+			local definition = GameConfig.Employees[role]
+			-- CM2-G9d-b: the HQ 2 roles name their own requirement.
+			card.info.Text = localized(
+				if definition ~= nil and definition.requiredHqTier == 2 then "staffLockedHq2" else "staffLocked"
+			)
 			card.info.TextColor3 = colors.Muted
 		elseif hired then
 			local energy = math.floor(math.clamp(if type(entry.energy) == "number" then entry.energy else 0, 0, 100))

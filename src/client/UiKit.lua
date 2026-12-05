@@ -614,11 +614,18 @@ local function applySkin(target: GuiObject, record: SkinRecord)
 		skin.ZIndex = skinTheme.z.skin
 		skin.Parent = target
 		cover(target, skin, 0, record.skinConnections, nil)
+		local sliceBusy = false
 		local function updateSlice()
+			-- RC10-FULLFIX A1: reading AbsoluteSize may re-fire AbsoluteSize at once; nested calls return.
+			if sliceBusy then
+				return
+			end
+			sliceBusy = true
 			local current = if record.piece then UiSkins.piece(record.piece) else nil
 			if current then
 				skin.SliceScale = sliceScale(target, current)
 			end
+			sliceBusy = false
 		end
 		record.updateSlice = updateSlice
 		table.insert(record.skinConnections, target:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSlice))

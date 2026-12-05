@@ -80,6 +80,13 @@ return function(t)
 			"CashMountain",
 			"BoostCashX2",
 			"BoostRested",
+			-- CM2-ROBUXID
+			"TreeFrostcrown",
+			"TreeHollyberry",
+			"EventTreeCandlelight",
+			"EventTreeStarlight",
+			"EventTreeSnowberry",
+			"EventDecorPack",
 			-- CM2-DECORECON-ID: the 9 premium decor with their PC-44 IDs.
 			"DecorLanternBoardwalk",
 			"DecorFarmTruck",

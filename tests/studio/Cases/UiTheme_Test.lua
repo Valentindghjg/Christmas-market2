@@ -2223,7 +2223,7 @@ return function(t)
 			expect.truthy(UiTheme.ArtIcons[UiTheme.StaffIcons[role]], role)
 			staffCount += 1
 		end
-		expect.equal(staffCount, 5) -- CM2-NET3, CM2-STAFF2
+		expect.equal(staffCount, 7) -- CM2-NET3, CM2-STAFF2, CM2-G9d-b
 		for key in pairs(UiTheme.StaffIcons) do
 			expect.truthy(table.find(GameConfig.Staff.Roles, key), key)
 		end
