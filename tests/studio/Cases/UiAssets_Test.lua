@@ -129,6 +129,11 @@ return function(t)
 			"art_product_DecorFarmTruck",
 			"art_product_DecorSnowGlobe",
 			"art_product_DecorWorkshopElf",
+			-- CM2-SHOPART17B: the first four of the eleven remaining product pictures.
+			"art_product_DecorToyTrain",
+			"art_product_DecorSnowMaker",
+			"art_product_DecorFatherChristmas",
+			"art_product_DecorPhotoCorner",
 		}) do
 			expect.truthy(UiAssets.Pieces[key], key)
 		end

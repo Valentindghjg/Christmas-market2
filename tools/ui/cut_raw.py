@@ -275,6 +275,42 @@ SOURCES = [
         "names": ["product_DecorWorkshopElf"],
     },
     {
+        "file": "toy_train_loop.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorToyTrain"],
+    },
+    {
+        "file": "snow_maker.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorSnowMaker"],
+    },
+    {
+        "file": "father_christmas.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorFatherChristmas"],
+    },
+    {
+        "file": "christmas_photo_corner.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorPhotoCorner"],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,
@@ -309,6 +345,10 @@ LAYOUTS = {
     "product_DecorFarmTruck": ("fit", (512, 512), None),
     "product_DecorSnowGlobe": ("fit", (512, 512), None),
     "product_DecorWorkshopElf": ("fit", (512, 512), None),
+    "product_DecorToyTrain": ("fit", (512, 512), None),
+    "product_DecorSnowMaker": ("fit", (512, 512), None),
+    "product_DecorFatherChristmas": ("fit", (512, 512), None),
+    "product_DecorPhotoCorner": ("fit", (512, 512), None),
 }
 
 

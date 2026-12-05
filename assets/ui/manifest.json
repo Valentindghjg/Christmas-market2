@@ -2278,6 +2278,20 @@
    "source": "classic_farm_truck.png r1c1"
   },
   {
+   "name": "art_product_DecorFatherChristmas",
+   "file": "art/product_DecorFatherChristmas.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "father_christmas.png r1c1"
+  },
+  {
    "name": "art_product_DecorLanternBoardwalk",
    "file": "art/product_DecorLanternBoardwalk.png",
    "logicalSize": [
@@ -2292,6 +2306,20 @@
    "source": "lantern_boardwalk.png r1c1"
   },
   {
+   "name": "art_product_DecorPhotoCorner",
+   "file": "art/product_DecorPhotoCorner.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "christmas_photo_corner.png r1c1"
+  },
+  {
    "name": "art_product_DecorSnowGlobe",
    "file": "art/product_DecorSnowGlobe.png",
    "logicalSize": [
@@ -2304,6 +2332,34 @@
    ],
    "tint": false,
    "source": "giant_snow_globe_v2.png r1c1"
+  },
+  {
+   "name": "art_product_DecorSnowMaker",
+   "file": "art/product_DecorSnowMaker.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "snow_maker.png r1c1"
+  },
+  {
+   "name": "art_product_DecorToyTrain",
+   "file": "art/product_DecorToyTrain.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "toy_train_loop.png r1c1"
   },
   {
    "name": "art_product_DecorWorkshopElf",

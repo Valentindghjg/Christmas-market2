@@ -19,6 +19,15 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1758/1758 (plan expected 1758).
 - Studio: deferred (batch): Layout + Decor tiles show their own art on desktop 1920x1080 and phone 666x374, labels on one line, header bands keep the tinted icon; queued in "Studio-Test ausstehend" (CM2-POLISH Part 1).
 
+## 2026-12-05 PC-56 done: 4 product pictures uploaded (reviewer, docs)
+- Owner ran the upload ("Die Bilder-Uploads sind fertig."); diff checked: only `assets/ui/uploads.json`, +4 entries with `decalId` and `imageId` for `art_product_DecorToyTrain`, `_DecorSnowMaker`, `_DecorFatherChristmas`, `_DecorPhotoCorner`. No code changed, no check re-run; Studio: not run. CM2-SHOPART17B: 4 of 11 uploaded; next `generate` + UiAssets check for those 4 (small wip step, Studio look check), the other 7 pictures still from the owner. Backlog, index and PC-56 Erledigt updated.
+
+## 2026-12-05 CM2-SHOPART17B partial cut, 4 of 11 pictures (reviewer, tier S, art/tooling/docs only, committed to main)
+- Cut from the owner files toy_train_loop, snow_maker, father_christmas, christmas_photo_corner: `product_DecorToyTrain`, `product_DecorSnowMaker`, `product_DecorFatherChristmas`, `product_DecorPhotoCorner` (512x512, transparent, one motif each, no text; viewed); `cut_raw.py` +4 SOURCES and +4 fit LAYOUTS rows, `manifest.json` +4 entries; existing PNGs byte-identical; keys match `GameConfig.PremiumDecor`.
+- Checks: `ui_assets.luau check` ok (152 required); `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755 (reviewer re-run). Studio: not run (no code or wiring change).
+- PC-56 filed (upload of the 4 pictures, same command as PC-55); backlog 38h2 stays open: remaining 7 (VillageExpress, TreeFrostcrown, TreeHollyberry, 3 EventTrees, EventDecorPack) not yet delivered; `generate` and the UiAssets check follow the upload. Index row 5 updated.
+
+
 
 ## 2026-12-05 CM2-SHOPAPPEAL-c Amendment 1 committed on wip/CM2-SHOPAPPEAL-c (reviewer, tier L, Studio pending; not on main)
 - Fixes the intermittent silent "Place it now" (Studio at 55079984): the card auto-hid after 6 s, so a late click hit nothing; now `showSeconds` 10, hover on card or button holds it up to 10 s more (`holdMaxSeconds`, re-check every 0.5 s, token-guarded).
@@ -66,3 +75,8 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 - `wip/CM2-RC10-FINAL` = `wip/CM2-SEASON2` e37fda2c (main bc7421c9 + REBIRTH Amendment 2, schema 33, + FULLFIX2 + SEASON2-a/-c) + POLISH Part 1. Only doc conflicts (BACKLOG_INDEX, PROGRESS), kept both sides; UiTheme.lua, Localization.lua and their tests merged automatically.
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1825/1825 (1823 + 2 from POLISH); `ui_assets.luau check` ok (152 pieces).
 - Studio: not run. This branch is the single Studio target for REBIRTH + SEASON2 + POLISH, in this order: (1) smoke (cleanup of leftovers); (2) full run (release gate, schema 33); (3) 109 alone, then 108; (4) repeat `only 51c 105 112`; (5) POLISH phone checks + Part 2 playthrough D1-D10; (6) SEASON2 manual forced-Winter phone check.
+
+## 2026-12-05 CM2-SHOPART17B-gen committed on wip/CM2-SHOPART17B-gen (reviewer, tier S, Studio pending; not on main)
+- `ui_assets generate` wired 4 product pictures in `UiAssets.lua` (DecorToyTrain, DecorSnowMaker, DecorFatherChristmas, DecorPhotoCorner); ids match the `imageId` entries in `assets/ui/uploads.json`; `UiAssets_Test` "Batch 15-17 keys" extended with the 4 keys.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755; `ui_assets check` PASS (152, per the implementer).
+- Studio: deferred (batch), queued: the 4 decor shop cards show their pictures on desktop and phone, plus smoke. Not run.
