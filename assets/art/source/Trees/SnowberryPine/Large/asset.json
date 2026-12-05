@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/SnowberryPine/Large",
+	"displayName": "Snowberry Pine Large",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "78476347967719",
+		"sourceSha256": "9f609822bbef24e9bd1b93991ae4de302ff6320a0d954c52fcd5770e331722a1",
+		"uploadedAt": "2026-12-05T13:51:39Z"
+	}
+}
