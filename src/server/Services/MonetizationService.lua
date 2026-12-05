@@ -8,6 +8,8 @@
 -- receipt ID into the save record and saves it; the ledger then records the purchase as done.
 -- Only after all three succeed is the receipt PurchaseGranted. Every failure returns
 -- NotProcessedYet, and a retry finds the receipt in the save, so nothing is granted twice.
+-- A premium decor receipt whose crate is full (DecorFull, CM2-DECORECON-b Amendment 2) is also
+-- NotProcessedYet: nothing is written, the ledger entry stays pending and Roblox retries.
 -- The purchase effect (staff rest, thanks notice) follows the live record: it runs once per
 -- live grant, also when the save after the grant failed (Amendment 1).
 -- Engineering creates or publishes nothing on Roblox: with every ID 0 nothing is prompted.
@@ -251,6 +253,13 @@ function MonetizationService:_process(userId: number, purchaseId: string, produc
 		end
 	end
 	if not granted then
+		-- CM2-DECORECON-b Amendment 2: a full crate refuses the grant; tell the buyer.
+		if grantError == "DecorFull" then
+			local ok, err = self:_dep("onRefused", userId, product.key, "DecorFull")
+			if not ok then
+				warn(string.format("[ChristmasMarket2] refusal notice failed: %s", tostring(err)))
+			end
+		end
 		warn(string.format("[ChristmasMarket2] receipt %s not granted: %s", purchaseId, tostring(grantError)))
 		return NOT_PROCESSED
 	end

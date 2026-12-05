@@ -4,6 +4,11 @@ Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 
+## 2026-12-05 CM2-DECORECON-b Amendment 2 full crate keeps a paid receipt pending (reviewer, `wip/CM2-DECORECON-b`; tier L, post-ad, not on `main`)
+- Reviewed against Amendment 2 and the A2 text ruling: `Purchases.refusal` (`DecorFull` at crate 999, premium decor only) is checked in `grantPurchase` after `hasReceipt` (a granted receipt stays granted), before `apply`; a refusal writes no receipt, no revision, no dirty flag and no save, so `_process` returns NotProcessedYet and the ledger entry stays `pending` (a retry re-binds the same save without a write). No loop in our code; the Other/peek-Free move to a save with room is unchanged. Schema stays 29, all product IDs stay 0.
+- `onRefused` hook tells the buyer with `shopDecorFullPending` (en/de, 8 words, error toast key). Closes the lost-Robux finding of the entry below.
+- `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, tests 1578/1578, rojo ok. Studio: not run (headless-only edge; the earlier deferral stands).
+
 ## 2026-12-05 CM2-DECORECON-b Robux decor grant into the crate (reviewer, `wip/CM2-DECORECON-b`; tier L, post-ad, not on `main`)
 - Reviewed against `docs/plans/CM2-DECORECON-b.md` + Amendment 1: grant only through `Purchases.apply` inside `grantPurchase` (one receipt record per PurchaseId, replay grants nothing), crate capped at `Advent.DecorMaxCount`, prompt refusals `ComingSoon` (ID 0, all 9) then `DecorFull`, no schema change (29), no product created, no Studio gate outside hook paths; the shop cell appears only when the model exists.
 - Finding (plan-decided, not a blocker): a receipt that arrives while the crate is already full consumes the receipt with `decor` 0 (a race after the prompt check); the plan accepts it, a follow-up could refund via NotProcessedYet. Matters only after PC-44 and CM2-DECORECON-ID.

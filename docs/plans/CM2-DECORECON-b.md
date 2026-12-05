@@ -121,3 +121,26 @@ Rulings on the implementer's open points.
 | 5g | Step 51c copying step 96's free-spot search: confirmed (a local copy in `Steps/Shop.lua` is fine). |
 
 Expected headless count after these changes: 1576/1576 (no test added or removed).
+
+## Amendment 2 (2026-12-05)
+Finding: a premium decor receipt at a full crate (999) is consumed with `decor` 0 (lost Robux). Ruling (a) NotProcessedYet. Not (c): `isDecorInventory` rejects >999 (LoadFailed) and pickup clamps to 999. Not (b): schema field. (a) reuses the idempotent retry path: receipt unwritten, ledger stays `pending` (same-save re-bind writes nothing), Roblox retries; no loop in our code. Schema 29.
+
+| File | Change |
+|---|---|
+| `Purchases.lua` | `Purchases.refusal(state: any, product: ShopConfig.Product): string?` → `"DecorFull"` when `grant.decor` is premium and its crate count >= `Advent.DecorMaxCount`, else nil. `apply`'s `math.min` stays. |
+| `CompanyPurchases.lua` `grantPurchase` | In the section after the `hasReceipt` check (granted stays granted): `local refusal = Purchases.refusal(state, product); if refusal ~= nil then return refusal end` (no revision, not dirty). After `_withSession`: `if entered and applied == "DecorFull" then return false, "DecorFull", false end` before `_save`. Doc comment. |
+| `MonetizationService.lua` `_process` | In `if not granted`, first: `if grantError == "DecorFull"` → `self:_dep("onRefused", userId, product.key, "DecorFull")`, warn `refusal notice failed` on error; return `NOT_PROCESSED` as today. Header: DecorFull also NotProcessedYet. |
+| `main.server.lua` | dep `onRefused(userId, productKey, errorCode)`: present player and `DecorFull` → `tell(player, "shopDecorFullPending")`. |
+| `Localization.lua` | `shopDecorFullPending` en/de: see "A2 text ruling" below. |
+| `WorldLabels.client.lua` | `ERROR_TOAST_KEYS.shopDecorFullPending = true` |
+
+Prompt check `DecorFull` stays. A save with room gets it via the existing Other/peek-Free move.
+
+Tests (MonetizationService_Test; setup: `refused = {}`, dep `onRefused` inserts `key .. ":" .. code`; both set `byKey("DecorToyTrain").ready = true`, crate 999, receipt `{USER, IDS.DecorToyTrain, "deco-1", 99}`):
+- "a full crate keeps a premium decor receipt unprocessed": `NotProcessedYet`; crate 999; `owned.DecorToyTrain` nil; `#applied` 0; `companyStore.writes` unchanged; `pending["deco-1"].saveId == SAVE_A`; `#done` 0; `robuxSpent` 0; `refused == {"DecorToyTrain:DecorFull"}`.
+- "a refused premium decor receipt grants once after space is made": refused as above; crate 998 → `PurchaseGranted`, crate 999, `owned` 1, `#applied` 1; replay at full crate → `PurchaseGranted`, crate 999, `owned` 1, `#applied` 1, `robuxSpent` 99, `#done` 1, stored crate 999, `#refused` 1.
+- Purchases_Test "premium decor grant": `refusal` nil at 1, `"DecorFull"` at 999, nil for the stray grant.
+
+Expected headless count: 1578/1578. Studio unchanged (headless-only edge).
+
+A2 text ruling (2026-12-05): `shopDecorFullPending` is an error toast (`ERROR_TOAST_KEYS`), so Localization_Test CM2-KID3 limit is the default 8 words; do not add it to `TOAST_KEYS` (5) or `ALLOW`. en `"Crate full! Make space, item comes on rejoin."` (8), de `"Kiste voll! Mach Platz, Artikel kommt nächstes Mal."` (8). No test-list change.

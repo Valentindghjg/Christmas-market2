@@ -496,6 +496,7 @@ Localization.Strings = {
 		breakAreaTrees = "Trees are in the way.",
 		-- Robux shop notices (CM2-46a).
 		shopThanks = "Thanks! Added to your lot.",
+		shopDecorFullPending = "Crate full! Make space, item comes on rejoin.",
 		shopPassActive = "Thanks! Pass active.",
 		shopNameStarterPack = "Tree Lot Starter Kit",
 		shopNamePassCashX2 = "Golden Till",
@@ -1341,6 +1342,7 @@ Localization.Strings = {
 		breakAreaMoved = "Pausenplatz verschoben.",
 		breakAreaTrees = "Hier stehen Bäume im Weg.",
 		shopThanks = "Danke! Auf deinem Platz.",
+		shopDecorFullPending = "Kiste voll! Mach Platz, Artikel kommt nächstes Mal.",
 		shopPassActive = "Danke! Pass aktiv.",
 		shopNameStarterPack = "Tree Lot Starter Kit",
 		shopNamePassCashX2 = "Golden Till",

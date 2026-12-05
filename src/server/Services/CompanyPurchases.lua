@@ -106,6 +106,9 @@ function CompanyPurchases.install(CompanyStateService)
 	-- receipt into the live record, also when the save failed, and false when the record
 	-- already held it (Amendment 1: the effect follows the live record). (false, "SaveFailed",
 	-- applied) when the save failed, (false, code) when the section was not entered.
+	-- CM2-DECORECON-b Amendment 2: (false, "DecorFull", false) when the save cannot take the
+	-- product now (Purchases.refusal, checked after hasReceipt so a granted receipt stays
+	-- granted): nothing is written and nothing saved, so the receipt stays unprocessed.
 	function CompanyStateService:grantPurchase(
 		companyId: string,
 		purchaseId: string,
@@ -119,6 +122,10 @@ function CompanyPurchases.install(CompanyStateService)
 			if Purchases.hasReceipt(state, purchaseId) then
 				return false
 			end
+			local refusal = Purchases.refusal(state, product)
+			if refusal ~= nil then
+				return refusal
+			end
 			local result = Purchases.apply(state, product, purchaseId)
 			if result.cash > 0 then
 				BusinessState.record(state, "RobuxPurchase", result.cash)
@@ -129,6 +136,9 @@ function CompanyPurchases.install(CompanyStateService)
 		end)
 		if not entered then
 			return false, applied, nil
+		end
+		if entered and applied == "DecorFull" then
+			return false, "DecorFull", false
 		end
 		local saved = self:_save(companyId, session)
 		if not saved then

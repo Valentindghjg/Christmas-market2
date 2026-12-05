@@ -130,6 +130,21 @@ function Purchases.hasReceipt(state: any, purchaseId: string): boolean
 	return false
 end
 
+-- CM2-DECORECON-b Amendment 2: why this save cannot take the product now, or nil. "DecorFull"
+-- when it grants a premium decor whose crate count is already at the cap, so the receipt stays
+-- unprocessed (Roblox retries) instead of being consumed for nothing. Callers check hasReceipt
+-- first: an already granted receipt stays granted.
+function Purchases.refusal(state: any, product: ShopConfig.Product): string?
+	local grant: ShopConfig.Grant = product.grant or {}
+	if type(grant.decor) == "string" and DecorShop.isPremium(grant.decor) then
+		local count = state.decorInventory[grant.decor :: string] or 0
+		if count >= GameConfig.Advent.DecorMaxCount then
+			return "DecorFull"
+		end
+	end
+	return nil
+end
+
 export type Applied = {
 	cash: number,
 	reputation: number,

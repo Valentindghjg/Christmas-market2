@@ -110,6 +110,7 @@ return function(t)
 			companyStore = fakeStore(),
 			ledgerStore = fakeStore(),
 			vipPromptable = false, -- CM2-VIP
+			refused = {}, -- CM2-DECORECON-b Amendment 2
 		}
 		local function clock()
 			return NOW
@@ -154,6 +155,9 @@ return function(t)
 			end,
 			onApplied = function(_, _, product)
 				table.insert(env.applied, product.key)
+			end,
+			onRefused = function(_, key, code)
+				table.insert(env.refused, key .. ":" .. code)
 			end,
 			setAttribute = function(userId, name, value)
 				env.attributes[userId .. ":" .. name] = value
@@ -478,6 +482,51 @@ return function(t)
 		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "ComingSoon")
 		expect.equal(env.prompts, 0)
 		expect.equal(ShopConfig.byKey("DecorToyTrain").id, 0)
+	end)
+
+	-- CM2-DECORECON-b Amendment 2: a full crate leaves a premium decor receipt unprocessed.
+	t.test("a full crate keeps a premium decor receipt unprocessed", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		state.decorInventory.DecorToyTrain = 999
+		local writes = env.companyStore.writes
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, nil)
+		expect.equal(#env.applied, 0)
+		expect.equal(env.companyStore.writes, writes)
+		local record = ledgerOf(env)
+		expect.equal(record.pending["deco-1"].saveId, SAVE_A)
+		expect.equal(#record.done, 0)
+		expect.equal(record.robuxSpent, 0)
+		expect.equal(#env.refused, 1)
+		expect.equal(env.refused[1], "DecorToyTrain:DecorFull")
+	end)
+
+	t.test("a refused premium decor receipt grants once after space is made", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		state.decorInventory.DecorToyTrain = 999
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(env.refused[1], "DecorToyTrain:DecorFull")
+		state.decorInventory.DecorToyTrain = 998
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, 1)
+		expect.equal(#env.applied, 1)
+		-- A replay at a full crate stays granted: the receipt check comes before the refusal.
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, 1)
+		expect.equal(#env.applied, 1)
+		expect.equal(env.monetization:robuxSpent(USER), 99)
+		expect.equal(#ledgerOf(env).done, 1)
+		expect.equal(stored(env, COMPANY_A).decorInventory.DecorToyTrain, 999)
+		expect.equal(#env.refused, 1)
 	end)
 
 	t.test("a VIP receipt grants once into the save", function()
