@@ -1000,4 +1000,15 @@ return function(t)
 			expect.truthy(#(Localization.Strings.en[key] :: string) <= 49)
 		end
 	end)
+
+	-- CM2-POLISH (c): the 44 px phone action tile holds 6 letters at 12 px ("Layout" reads whole in Studio).
+	t.test("phone action tile labels fit (CM2-POLISH)", function()
+		for _, key in ipairs({ "layoutTile", "decorateTile" }) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.truthy((utf8.len(text :: string) :: number) <= 6)
+			end
+		end
+	end)
 end

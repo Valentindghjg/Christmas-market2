@@ -830,7 +830,7 @@ Localization.Strings = {
 		cocoaOwned = "Yours!",
 		cocoaCupToast = "+$%s cocoa",
 		-- CM2-DECO3: decor crate and place mode
-		decorateTile = "Decorate",
+		decorateTile = "Decor",
 		decorCrateTitle = "Decor crate",
 		decorCrateEmpty = "Your crate is empty",
 		decorCount = "x%d",
