@@ -107,3 +107,9 @@ Studio playtest now (purchases + world wiring). Each `only` run includes its dep
 - Changing the production offer schedule, timings or the `pauseCustomers` semantics.
 - Any real test purchase (stays the owner's manual PC-10 check).
 - The other uncommitted UI changes in the working tree.
+
+## Verification (2026-12-05, reviewer; Studio place 92354134900807, playtester)
+- Combined run of steps 102, 37 and 22: `SUMMARY mode=smoke steps=15 pass=15 fail=0 result=PASS`; `PASS 102 VIP_GUEST / x1 vip=700 art=Art walk=5.2`. Steps 22 and 37 PASS singly.
+- Full run, aborted at the owner's request after step 101: every step PASS up to it (01 UNIT_RUNNER 1531/1531, 37, 53 SHOP_GUARD "13 live (Buy/Owned), 15 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts", 102 VIP_GUEST); no FAIL. Step 103 still waited (>= 150 s) when the server datamodel became unreachable during the abort; it is not a VIPID step. The full 112/112 run is covered by the CM2-RC10 full run, which should watch step 103 (owner speed decision 2026-12-05: no separate full run per task before the freeze).
+- Test-isolation note: step 102 run entirely alone failed once with `vipSpawn failed: NoStock` (no earlier step stocked the plot); the combined and full runs pass.
+- Headless `lune run tools/check.luau` on `main` after the merge: PASS, tests 1545/1545.
