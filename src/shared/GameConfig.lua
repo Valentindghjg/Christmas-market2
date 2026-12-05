@@ -312,18 +312,19 @@ GameConfig.Storm = {
 	WarningSeconds = 10,
 	RampSeconds = 4, -- visual fade in and out
 	ClientUpdateSeconds = 0.25,
-	SnowRate = 120, -- particles per second at full storm
-	LightSnowRate = 25, -- quality 1 to 3 (no regular snow there)
-	MaxParticles = 900, -- budget: SnowRate x Snow.LifetimeMax must stay within it
-	Wind = { x = 14, y = 0, z = 4 }, -- emitter acceleration at full storm
+	SnowRate = 300, -- particles per second at full storm, quality 7 and up (CM2-STORMPLUS)
+	MidSnowRate = 160, -- quality 0 (Automatic) and 4 to 6 (CM2-STORMPLUS)
+	LightSnowRate = 60, -- quality 1 to 3 (no regular snow there)
+	MaxParticles = 2100, -- budget: SnowRate x Snow.LifetimeMax must stay within it
+	Wind = { x = 24, y = 0, z = 7 }, -- emitter acceleration at full storm
 	-- agents' pick 2026-12-03; docs/AUDIO.md
 	WindSoundId = 97357579003831 :: number?,
-	WindVolume = 0.35,
-	AtmosphereMaxDensity = 0.48, -- Atmosphere Density stays below 0.5
+	WindVolume = 0.55, -- in the Effects SoundGroup, so master and effects volume scale and mute it
+	AtmosphereMaxDensity = 0.6, -- cap for the storm fog
 	-- additive deltas at full storm on top of the day/night look (shared/LightingBlend.lua)
 	Lighting = {
-		CM2Atmosphere = { Density = 0.2, Haze = 1.3, Glare = -0.4 },
-		CM2ColorCorrection = { Brightness = -0.06, Saturation = -0.12 },
+		CM2Atmosphere = { Density = 0.32, Haze = 3, Glare = -0.4 },
+		CM2ColorCorrection = { Brightness = -0.08, Saturation = -0.12 },
 		Lighting = { ExposureCompensation = -0.3 },
 	},
 }
@@ -1421,16 +1422,20 @@ function GameConfig.snowRate(qualityLevel: number): number
 	return snow.Rate
 end
 
--- Snow emission rate at full storm (CM2-STORM): quality 1 to 3 gets the light rate, else the storm rate.
+-- Snow emission rate at full storm (CM2-STORM, CM2-STORMPLUS): quality 1 to 3 gets the light rate,
+-- 0 (Automatic) and 4 to 6 the mid rate, 7 and up the full storm rate.
 function GameConfig.stormSnowRate(qualityLevel: number): number
 	local snow = GameConfig.Snow
 	if not snow.Enabled then
 		return 0
 	end
-	if qualityLevel >= 1 and qualityLevel < snow.MinQualityLevel then
-		return GameConfig.Storm.LightSnowRate
+	local storm = GameConfig.Storm
+	if qualityLevel >= 1 and qualityLevel <= 3 then
+		return storm.LightSnowRate
+	elseif qualityLevel >= 7 then
+		return storm.SnowRate
 	end
-	return GameConfig.Storm.SnowRate
+	return storm.MidSnowRate
 end
 
 -- CM2-HQFX: true when HQ smoke and light show for this quality level at this distance.
