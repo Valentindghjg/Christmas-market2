@@ -10,6 +10,11 @@ Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD to the CM2-GAMEPAD merge (
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 
+## 2026-12-05 CM2-SHOPART17B partial cut, 4 of 11 pictures (reviewer, tier S, art/tooling/docs only, committed to main)
+- Cut from the owner files toy_train_loop, snow_maker, father_christmas, christmas_photo_corner: `product_DecorToyTrain`, `product_DecorSnowMaker`, `product_DecorFatherChristmas`, `product_DecorPhotoCorner` (512x512, transparent, one motif each, no text; viewed); `cut_raw.py` +4 SOURCES and +4 fit LAYOUTS rows, `manifest.json` +4 entries; existing PNGs byte-identical; keys match `GameConfig.PremiumDecor`.
+- Checks: `ui_assets.luau check` ok (152 required); `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755 (reviewer re-run). Studio: not run (no code or wiring change).
+- PC-56 filed (upload of the 4 pictures, same command as PC-55); backlog 38h2 stays open: remaining 7 (VillageExpress, TreeFrostcrown, TreeHollyberry, 3 EventTrees, EventDecorPack) not yet delivered; `generate` and the UiAssets check follow the upload. Index row 5 updated.
+
 ## 2026-12-05 CM2-SHOPAPPEAL-a, -b, -c and CM2-SHOPART15 merged to main (reviewer; merge faefa5ee of `wip/CM2-SHOPAPPEAL-c` 8d97a612 onto main 6f5118fe, merge chain (6b)-(6d))
 - Check on the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755; `ui_assets.luau check` ok (152 required pieces); no conflicts.
 - Studio 8d97a612 (final short run): smoke + 110/111/112 16/16 PASS; C2 5/5 "Place it now" clicks never silent; desktop "+" opens Cash; Tired offer shows and fits; phone 666x374: visible "+" opens Cash, 4 decor product pictures fully visible with the badge under the name, celebration close and offer close show only the red X, Starter "6x the value" fits, toast clear of HUD and "+"; console clean.
