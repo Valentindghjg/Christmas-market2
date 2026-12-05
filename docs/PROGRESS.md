@@ -10,6 +10,9 @@ Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD to the CM2-GAMEPAD merge (
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 
+## 2026-12-05 PC-56 done: 4 product pictures uploaded (reviewer, docs)
+- Owner ran the upload ("Die Bilder-Uploads sind fertig."); diff checked: only `assets/ui/uploads.json`, +4 entries with `decalId` and `imageId` for `art_product_DecorToyTrain`, `_DecorSnowMaker`, `_DecorFatherChristmas`, `_DecorPhotoCorner`. No code changed, no check re-run; Studio: not run. CM2-SHOPART17B: 4 of 11 uploaded; next `generate` + UiAssets check for those 4 (small wip step, Studio look check), the other 7 pictures still from the owner. Backlog, index and PC-56 Erledigt updated.
+
 ## 2026-12-05 CM2-SHOPART17B partial cut, 4 of 11 pictures (reviewer, tier S, art/tooling/docs only, committed to main)
 - Cut from the owner files toy_train_loop, snow_maker, father_christmas, christmas_photo_corner: `product_DecorToyTrain`, `product_DecorSnowMaker`, `product_DecorFatherChristmas`, `product_DecorPhotoCorner` (512x512, transparent, one motif each, no text; viewed); `cut_raw.py` +4 SOURCES and +4 fit LAYOUTS rows, `manifest.json` +4 entries; existing PNGs byte-identical; keys match `GameConfig.PremiumDecor`.
 - Checks: `ui_assets.luau check` ok (152 required); `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755 (reviewer re-run). Studio: not run (no code or wiring change).
