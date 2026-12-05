@@ -89,3 +89,9 @@ Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM 
 - Plan step 2 done: `MarketGoods.ghostTemplate` used by StockingMode. Amendment 2 reviewed: `MarketGoods.ghostScale` (good by `GoodsScale`, tree as before), ghost pool keyed by season, +1 test `ghostScale matches the placed good`; no schema, remote or money change.
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1808/1808 (plan 1807 + 1).
 - Studio: deferred (batch), the chain's final gate: step 109 alone, smoke, full run incl. 106/107, manual ghost check (queue in the backlog). Not run.
+
+## 2026-12-05 CM2-SEASON2-c on wip/CM2-SEASON2 (reviewer, tier L, Studio pending; not on main)
+- Winter decor (4 ids with a `season` field, `DecorShop.inSeason`/`seasonItems`, season filter in `isOnSale` before the Studio gate force, so `Decor.Buy` refuses off-season ids as `UnknownItem`; owned and crate items, premium decor and placement are untouched), 3 New Year events (Advent4 ends 2026-12-26, `robuxItems = {}`, no paid product), Advent tile hidden in Winter, winter toast once, radio list switch with an empty `WinterTrackIds`, picture wiring with fallback. `WinterEnabled` stays false, schema stays 33, no new remote.
+- Reviewed: Final Accept c7 has tests (13 crate ids, `SaveTolerance.hold` keeps winter crate and placements), REBIRTH test returns winter decor to the crate; countdown values checked by hand (Dec 23 12:00 to Dec 26 00:00 = 216000 s, Dec 20 to Dec 26 = 518400 s; design S9 sets `1798243200`).
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1820/1820 (plan 1820).
+- Studio: deferred (batch): 109 alone, then smoke + 108, then the full run (SEASON2's final gate) plus the manual forced-Winter phone check. Not run.

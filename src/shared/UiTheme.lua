@@ -800,6 +800,30 @@ UiTheme.ArtIcons = {
 	eventadvent4 = "art_event_christmaseve",
 } :: { [string]: string }
 
+-- CM2-SEASON2-c: icon name -> a winter piece not cut yet (Batches 18-20). iconPieces treats it as
+-- art; until it is ready the icon falls back to its IconFallback glyph.
+UiTheme.PendingArt = {
+	good_firewood_bundle = "art_good_firewood_bundle",
+	good_wool_scarf = "art_good_wool_scarf",
+	good_snow_shovel = "art_good_snow_shovel",
+	good_wooden_sled = "art_good_wooden_sled",
+	good_knit_mittens = "art_good_knit_mittens",
+	good_snow_boots = "art_good_snow_boots",
+	good_ice_skates = "art_good_ice_skates",
+	good_snowshoes = "art_good_snowshoes",
+	good_winter_jacket = "art_good_winter_jacket",
+	good_toboggan = "art_good_toboggan",
+	good_ski_set = "art_good_ski_set",
+	good_snowboard = "art_good_snowboard",
+	good_sparkler_box = "art_good_sparkler_box",
+	good_rocket_bundle = "art_good_rocket_bundle",
+	good_firework_fountain = "art_good_firework_fountain",
+	good_firework_battery = "art_good_firework_battery",
+	eventnewyear = "art_event_newyear",
+	eventicefestival = "art_event_icefestival",
+	eventsnowgames = "art_event_snowgames",
+} :: { [string]: string }
+
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
 -- trash, rename, order and team1..4 have no tinted piece (no entry): text as today.
 UiTheme.IconFallback = {
@@ -840,6 +864,26 @@ UiTheme.IconFallback = {
 	eventadvent2 = "event",
 	eventadvent3 = "event",
 	eventadvent4 = "event",
+	-- CM2-SEASON2-c: winter goods and New Year events
+	good_firewood_bundle = "gift",
+	good_wool_scarf = "gift",
+	good_snow_shovel = "gift",
+	good_wooden_sled = "gift",
+	good_knit_mittens = "gift",
+	good_snow_boots = "gift",
+	good_ice_skates = "gift",
+	good_snowshoes = "gift",
+	good_winter_jacket = "gift",
+	good_toboggan = "gift",
+	good_ski_set = "gift",
+	good_snowboard = "gift",
+	good_sparkler_box = "gift",
+	good_rocket_bundle = "gift",
+	good_firework_fountain = "gift",
+	good_firework_battery = "gift",
+	eventnewyear = "event",
+	eventicefestival = "event",
+	eventsnowgames = "event",
 } :: { [string]: string }
 
 -- CM2-EVENTART: event id -> its header icon name; pack item key -> its picture; community and VIP art.
@@ -848,20 +892,30 @@ UiTheme.EventHeaderArt = {
 	Advent2 = "eventadvent2",
 	Advent3 = "eventadvent3",
 	Advent4 = "eventadvent4",
+	-- CM2-SEASON2-c
+	NewYear = "eventnewyear",
+	IceFestival = "eventicefestival",
+	SnowGames = "eventsnowgames",
 } :: { [string]: string }
 UiTheme.EventPackArt = {
 	CandlelightPack = "art_event_candlelight",
 	FrostPack = "art_event_frost",
 	FairPack = "art_event_fair",
 	ChristmasEvePack = "art_event_christmaseve",
+	-- CM2-SEASON2-c
+	CountdownPack = "art_event_newyear",
+	IceFestivalPack = "art_event_icefestival",
+	SnowGamesPack = "art_event_snowgames",
 } :: { [string]: string }
 UiTheme.CommunityArt = "art_community_boost"
 UiTheme.VipToastArt = "art_vip_guest"
+UiTheme.SeasonToastArt = "art_season_winter" -- CM2-SEASON2-c
 
 -- The event window's header icon: the running event's picture once ready, else the event tile art, else "event".
 function UiTheme.eventHeaderIcon(eventId: any, ready: (piece: string) -> boolean): string
 	local name = if type(eventId) == "string" then UiTheme.EventHeaderArt[eventId] else nil
-	if name ~= nil and ready(UiTheme.ArtIcons[name]) then
+	local art = if name ~= nil then (UiTheme.iconPieces(name)) else nil
+	if name ~= nil and art ~= nil and ready(art) then
 		return name
 	elseif ready("art_tile_event") then
 		return "tileevent"
@@ -1054,8 +1108,9 @@ function UiTheme.questStatusIcon(claimed: boolean, locked: boolean, complete: bo
 end
 
 -- The art piece (nil without art) and the tinted piece name for an icon name.
+-- CM2-SEASON2-c: a PendingArt piece counts as art (shown once ready).
 function UiTheme.iconPieces(name: string): (string?, string)
-	return UiTheme.ArtIcons[name], "icon_" .. (UiTheme.IconFallback[name] or name)
+	return UiTheme.ArtIcons[name] or UiTheme.PendingArt[name], "icon_" .. (UiTheme.IconFallback[name] or name)
 end
 
 -- The piece an icon shows: the art once ready, else the tinted piece once ready, else nil (CM2-PLACEICONS).

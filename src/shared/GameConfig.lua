@@ -185,16 +185,21 @@ GameConfig.DecorShop = {
 	Enabled = true, -- R2: CM2-DECO3 sets true (CM2-DECO3 R6)
 	ArtFolder = "Decor",
 	Items = {
-		{ id = "MarketGiftPile", price = 2000, sizeX = 4, sizeZ = 4, height = 3 },
+		{ id = "MarketGiftPile", price = 2000, sizeX = 4, sizeZ = 4, height = 3, season = "Christmas" },
 		{ id = "MarketSnowyBench", price = 3500, sizeX = 6, sizeZ = 3, height = 4 },
 		{ id = "MarketFirewoodStack", price = 6000, sizeX = 5, sizeZ = 3, height = 4 },
 		{ id = "MarketSkateSign", price = 10000, sizeX = 3, sizeZ = 2, height = 8 },
-		{ id = "MarketSantaMailbox", price = 15000, sizeX = 3, sizeZ = 3, height = 6 },
+		{ id = "MarketSantaMailbox", price = 15000, sizeX = 3, sizeZ = 3, height = 6, season = "Christmas" },
 		{ id = "MarketLanternRow", price = 25000, sizeX = 10, sizeZ = 2, height = 7 },
 		{ id = "MarketLightArch", price = 40000, sizeX = 10, sizeZ = 3, height = 12 },
-		{ id = "MarketCarouselHorse", price = 60000, sizeX = 4, sizeZ = 6, height = 8 },
-		{ id = "MarketChristmasPyramid", price = 90000, sizeX = 6, sizeZ = 6, height = 12 },
-	},
+		{ id = "MarketCarouselHorse", price = 60000, sizeX = 4, sizeZ = 6, height = 8, season = "Christmas" },
+		{ id = "MarketChristmasPyramid", price = 90000, sizeX = 6, sizeZ = 6, height = 12, season = "Christmas" },
+		-- CM2-SEASON2-c: Winter decor (docs/plans/CM2-SEASON2-c.md), sold only in Winter. PROVISIONAL.
+		{ id = "WinterSnowLantern", price = 2000, sizeX = 4, sizeZ = 4, height = 4, season = "Winter" },
+		{ id = "WinterIceSculpture", price = 15000, sizeX = 4, sizeZ = 4, height = 7, season = "Winter" },
+		{ id = "WinterCountdownClock", price = 60000, sizeX = 4, sizeZ = 4, height = 12, season = "Winter" },
+		{ id = "WinterSnowCastle", price = 90000, sizeX = 8, sizeZ = 8, height = 10, season = "Winter" },
+	} :: { { id: string, price: number, sizeX: number, sizeZ: number, height: number, season: string? } },
 }
 -- CM2-DECORECON-b: premium decor (Robux), docs/plans/CM2-DECORECON-b.md. Crate ids granted by a
 -- developer-product receipt (ShopConfig category PremiumDecor), never sold for cash.
@@ -283,6 +288,8 @@ GameConfig.WelcomeGift = {
 GameConfig.Music = {
 	-- OWNER DECIDED 2026-11-28; provenance docs/AUDIO.md
 	TrackIds = { 9047801895, 140169923347660, 119871365837884, 1838667168 } :: { number },
+	-- CM2-SEASON2-c: 0 or 4 licensed ids (c2); empty = Winter plays TrackIds.
+	WinterTrackIds = {} :: { number },
 	DefaultVolume = 0.5,
 	TrackVolume = 0.5, -- per Sound; heard = TrackVolume x setting
 	VolumeStep = 0.1,
@@ -1309,6 +1316,11 @@ GameConfig.DecorAppeal = {
 		MarketLightArch = 10,
 		MarketCarouselHorse = 12,
 		MarketChristmasPyramid = 15,
+		-- CM2-SEASON2-c: Winter decor
+		WinterSnowLantern = 2,
+		WinterIceSculpture = 6,
+		WinterCountdownClock = 12,
+		WinterSnowCastle = 15,
 		-- CM2-DECORECON-b: premium decor (Robux)
 		DecorLanternBoardwalk = 10,
 		DecorFarmTruck = 12,

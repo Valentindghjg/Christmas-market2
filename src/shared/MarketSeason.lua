@@ -56,6 +56,16 @@ function MarketSeason.active(now: unknown, ready: boolean, force: unknown): stri
 	return season
 end
 
+-- CM2-SEASON2-c: the Advent tile shows in every season but Winter.
+function MarketSeason.showsAdvent(season: unknown): boolean
+	return MarketSeason.normalize(season) ~= "Winter"
+end
+
+-- CM2-SEASON2-c: the one-time Winter toast, once the company is ready and not yet shown.
+function MarketSeason.shouldToast(season: unknown, shown: boolean, ready: boolean): boolean
+	return ready and not shown and MarketSeason.normalize(season) == "Winter"
+end
+
 -- Sets the local season (the server's published value, tests); an invalid value clears it.
 function MarketSeason.setCurrent(season: unknown)
 	override = if isSeason(season) then season :: string else nil

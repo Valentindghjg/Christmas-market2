@@ -23,8 +23,14 @@ return function(t)
 		"MarketLightArch",
 		"MarketCarouselHorse",
 		"MarketChristmasPyramid",
+		-- CM2-SEASON2-c: + 4 Winter
+		"WinterSnowLantern",
+		"WinterIceSculpture",
+		"WinterCountdownClock",
+		"WinterSnowCastle",
 	}
-	local PRICES = { 2000, 3500, 6000, 10000, 15000, 25000, 40000, 60000, 90000 } -- CM2-DECORECON-a
+	-- CM2-DECORECON-a; CM2-SEASON2-c: + 4 Winter
+	local PRICES = { 2000, 3500, 6000, 10000, 15000, 25000, 40000, 60000, 90000, 2000, 15000, 60000, 90000 }
 
 	-- A fake instance with the members ArtLibrary reads (as ArtLibrary_Test).
 	local function node(className: string): any
@@ -81,7 +87,7 @@ return function(t)
 
 	t.test("catalog matches the decision", function()
 		local items = GameConfig.DecorShop.Items
-		expect.equal(#items, 9)
+		expect.equal(#items, 13) -- CM2-SEASON2-c: + 4 Winter
 		for index, id in ipairs(IDS) do
 			local item = items[index]
 			expect.equal(item.id, id)
@@ -101,12 +107,18 @@ return function(t)
 	end)
 
 	-- CM2-DECORECON-a: dearer decor always brings more customers.
+	-- CM2-SEASON2-c: per season list.
 	t.test("ladder rises", function()
-		local items = GameConfig.DecorShop.Items
-		for index = 2, #items do
-			local before, item = items[index - 1], items[index]
-			expect.truthy(item.price > before.price, item.id)
-			expect.truthy(DecorAppeal.itemPoints(item.id) > DecorAppeal.itemPoints(before.id), item.id)
+		for _, season in ipairs({ "Christmas", "Winter" }) do
+			local items = DecorShop.seasonItems(season)
+			for index = 2, #items do
+				local before, item = items[index - 1], items[index]
+				expect.truthy(item.price > before.price, season .. " " .. item.id)
+				expect.truthy(
+					DecorAppeal.itemPoints(item.id) > DecorAppeal.itemPoints(before.id),
+					season .. " " .. item.id
+				)
+			end
 		end
 	end)
 

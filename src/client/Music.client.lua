@@ -8,6 +8,8 @@
 -- stored value. Only the local volume is optimistic. An empty TrackIds list means no music.
 -- CM2-RADIO1 (docs/plans/CM2-RADIO1.md): the attribute MusicTrack (nil = rotation, 0 = Off,
 -- 1-4 = that TrackIds index looped) picks what plays; Radio.client.lua sends the choice.
+-- CM2-SEASON2-c: in Winter the loop plays GameConfig.Music.WinterTrackIds (MusicSettings.listFor);
+-- an empty or unloaded Winter list falls back to TrackIds. A season change switches like a radio pick.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MarketSeason = require(Shared:WaitForChild("MarketSeason"))
 local MusicSettings = require(Shared:WaitForChild("MusicSettings"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -26,6 +29,7 @@ local businessAction = remotes:WaitForChild("BusinessAction") :: RemoteFunction
 
 local Config = GameConfig.Music
 local TRACK_IDS = Config.TrackIds
+local WINTER_TRACK_IDS = Config.WinterTrackIds
 local MODAL_ID = "Music"
 local MUSIC_ACTION = "Settings.SetMusicVolume"
 local EFFECTS_ACTION = "Settings.SetEffectsVolume"
@@ -54,17 +58,23 @@ group.Name = "Music"
 group.Volume = 0
 group.Parent = SoundService
 
-local sounds: { Sound } = {}
-for index, id in ipairs(TRACK_IDS) do
-	local sound = Instance.new("Sound")
-	sound.Name = "Track_" .. index
-	sound.SoundId = MusicSettings.soundId(id)
-	sound.Volume = 0
-	sound.Looped = false
-	sound.SoundGroup = group
-	sound.Parent = group
-	table.insert(sounds, sound)
+local function makeSounds(ids: { number }, prefix: string): { Sound }
+	local list: { Sound } = {}
+	for index, id in ipairs(ids) do
+		local sound = Instance.new("Sound")
+		sound.Name = prefix .. index
+		sound.SoundId = MusicSettings.soundId(id)
+		sound.Volume = 0
+		sound.Looped = false
+		sound.SoundGroup = group
+		sound.Parent = group
+		table.insert(list, sound)
+	end
+	return list
 end
+
+local sounds = makeSounds(TRACK_IDS, "Track_")
+local winterSounds = makeSounds(WINTER_TRACK_IDS, "WinterTrack_") -- CM2-SEASON2-c
 
 local function tween(target: Instance, seconds: number, goal: { [string]: any }): Tween
 	local created = TweenService:Create(target, TweenInfo.new(seconds, Enum.EasingStyle.Sine), goal)
@@ -370,6 +380,7 @@ end
 
 local trackMode: number? = nil
 local modeGeneration = 0
+local playingList = "Christmas"
 player:GetAttributeChangedSignal("MusicTrack"):Connect(function()
 	local value = attributeTrack()
 	if value ~= trackMode then
@@ -377,15 +388,35 @@ player:GetAttributeChangedSignal("MusicTrack"):Connect(function()
 		modeGeneration += 1
 	end
 end)
+-- CM2-SEASON2-c: a season change switches the list at once.
+ReplicatedStorage:GetAttributeChangedSignal("MarketSeason"):Connect(function()
+	modeGeneration += 1
+end)
 
--- loadedByIndex: TrackIds index -> loaded Sound; rotation: the loaded indexes in order.
-local function playLoop(loadedByIndex: { [number]: Sound }, rotation: { number })
-	local rotationPos = math.random(1, #rotation)
+-- One track list: loaded = list index -> loaded Sound; rotation = the loaded indexes in order.
+type TrackSet = { loaded: { [number]: Sound }, rotation: { number } }
+
+-- sets.Christmas (TrackIds) and sets.Winter (WinterTrackIds); one rotation position per list.
+local function playLoop(sets: { [string]: TrackSet })
+	local positions: { [string]: number } = {}
+	for name, set in sets do
+		if #set.rotation > 0 then
+			positions[name] = math.random(1, #set.rotation)
+		end
+	end
 	while true do
 		local generation = modeGeneration
 		local mode = trackMode
-		local index = if mode == nil then rotation[rotationPos] else mode
-		local sound = if mode == 0 then nil else loadedByIndex[index]
+		local listName = MusicSettings.listFor(MarketSeason.current())
+		local set = sets[listName]
+		if set == nil or #set.rotation == 0 then
+			listName = "Christmas"
+			set = sets.Christmas
+		end
+		playingList = listName
+		local position = positions[listName]
+		local index: number? = if mode ~= nil then mode elseif position ~= nil then set.rotation[position] else nil
+		local sound = if mode == 0 or index == nil then nil else set.loaded[index]
 		if sound == nil then
 			-- Off, or the chosen track did not load: wait for another choice.
 			while modeGeneration == generation do
@@ -411,8 +442,8 @@ local function playLoop(loadedByIndex: { [number]: Sound }, rotation: { number }
 		sound:Stop()
 		if not switching then
 			task.wait(Config.GapSeconds)
-			if mode == nil then
-				rotationPos = rotationPos % #rotation + 1
+			if mode == nil and position ~= nil then
+				positions[listName] = position % #set.rotation + 1
 			end
 		end
 	end
@@ -438,6 +469,7 @@ UiKit.setStudioAction("musicstate", function(_: string)
 		musicVolume = if type(musicVolume) == "number" then musicVolume else -1,
 		channel = music.current(),
 		trackVolume = trackVolume,
+		list = playingList,
 	}
 end)
 
@@ -460,22 +492,30 @@ task.spawn(function()
 		effects.setVolume(MusicSettings.EFFECTS_DEFAULT)
 	end
 	trackMode = attributeTrack()
-	if #sounds == 0 then
+	if #sounds == 0 and #winterSounds == 0 then
 		return
 	end
-	pcall(ContentProvider.PreloadAsync, ContentProvider, sounds)
-	local loadedByIndex: { [number]: Sound } = {}
-	local rotation: { number } = {}
-	for index, sound in ipairs(sounds) do
-		if sound.IsLoaded == false or sound.TimeLength <= 0 then
-			warn(string.format("[ChristmasMarket2] music track %d did not load", TRACK_IDS[index]))
-		else
-			loadedByIndex[index] = sound
-			table.insert(rotation, index)
+	local all: { Sound } = table.clone(sounds)
+	table.move(winterSounds, 1, #winterSounds, #all + 1, all)
+	pcall(ContentProvider.PreloadAsync, ContentProvider, all)
+	local function loadSet(list: { Sound }, ids: { number }): TrackSet
+		local set: TrackSet = { loaded = {}, rotation = {} }
+		for index, sound in ipairs(list) do
+			if sound.IsLoaded == false or sound.TimeLength <= 0 then
+				warn(string.format("[ChristmasMarket2] music track %d did not load", ids[index]))
+			else
+				set.loaded[index] = sound
+				table.insert(set.rotation, index)
+			end
 		end
+		return set
 	end
-	if #rotation == 0 then
+	local sets = {
+		Christmas = loadSet(sounds, TRACK_IDS),
+		Winter = loadSet(winterSounds, WINTER_TRACK_IDS),
+	}
+	if #sets.Christmas.rotation == 0 and #sets.Winter.rotation == 0 then
 		return
 	end
-	playLoop(loadedByIndex, rotation)
+	playLoop(sets)
 end)

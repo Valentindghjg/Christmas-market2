@@ -130,10 +130,11 @@ function MarketGoods.artScale(role: string, sizeId: unknown, artHeight: number, 
 	return TreeArt.artScale(role, sizeId, artHeight)
 end
 
--- UI icon name; c wires the good pictures (art_good_<snake>).
+-- UI icon name. CM2-SEASON2-c: a good shows "good_<snake>" (UiTheme.PendingArt art_good_<snake>,
+-- falling back to the gift glyph until the picture is cut).
 function MarketGoods.icon(speciesId: unknown, season: unknown?): string
 	if MarketGoods.goodId(speciesId, season) ~= nil then
-		return "gift"
+		return "good_" .. MarketGoods.Goods[speciesId :: string].snake
 	end
 	local icon = if type(speciesId) == "string" then UiTheme.SpeciesIcons[speciesId] else nil
 	return icon or "tree"

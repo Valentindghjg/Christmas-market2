@@ -451,12 +451,19 @@ local function fitToast()
 	toast.Size = UDim2.fromOffset(toastBox.w, height)
 end
 
+-- CM2-SEASON2-c: toast key -> its picture (shown once ready, else today's badge).
+local TOAST_ART: { [string]: string } = {
+	vipArrived = UiTheme.VipToastArt,
+	seasonWinterOpened = UiTheme.SeasonToastArt,
+}
+
 local shownAt = 0
 local function showToast(text: string, isError: boolean?, key: string?)
 	Effects.play(if isError == true then "Error" else "Notice")
 	toast.Text = text
 	fitToast()
-	local vip = if isError ~= true and key == "vipArrived" then UiSkins.content(UiTheme.VipToastArt) else nil
+	local artKey = if isError ~= true and key ~= nil then TOAST_ART[key] else nil
+	local vip = if artKey ~= nil then UiSkins.content(artKey) else nil
 	toastErrorBadge.Visible = isError == true
 	vipBadge.Image = vip or ""
 	vipBadge.Visible = vip ~= nil
@@ -542,3 +549,18 @@ ReplicatedStorage:GetAttributeChangedSignal("MarketSeason"):Connect(function()
 		end
 	end)
 end)
+
+-- CM2-SEASON2-c: the one-time Winter toast (once per session, after the company is ready).
+local seasonToastShown = false
+local function seasonToast()
+	local ready = Players.LocalPlayer:GetAttribute("CompanyReady") == true
+	if MarketSeason.shouldToast(MarketSeason.current(), seasonToastShown, ready) then
+		seasonToastShown = true
+		showToast(UiKit.localized("seasonWinterOpened"), false, "seasonWinterOpened")
+	end
+end
+ReplicatedStorage:GetAttributeChangedSignal("MarketSeason"):Connect(function()
+	task.defer(seasonToast)
+end)
+Players.LocalPlayer:GetAttributeChangedSignal("CompanyReady"):Connect(seasonToast)
+seasonToast()

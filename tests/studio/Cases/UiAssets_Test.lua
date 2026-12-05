@@ -225,12 +225,17 @@ return function(t)
 	-- CM2-DECOPICS: every decor id has the owner's picture key.
 	t.test("decor pictures", function()
 		local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
+		local DecorShop = require(Shared:WaitForChild("DecorShop"))
 		-- The 9 premium decor ids (CM2-DECORECON-b) and the Cocoa Machine come last and have no picture.
+		-- CM2-SEASON2-c: + 4 Winter, no picture until c2 cuts sheets 18-20 (c2 drops the skip)
 		local ids = DecorFootprint.ids()
-		expect.equal(#ids, 35)
-		for index = 1, 25 do
+		expect.equal(#ids, 39)
+		for index = 1, 29 do
 			local id = ids[index]
-			expect.truthy(UiAssets.Pieces["art_decor_" .. id], id)
+			local item = DecorShop.item(id)
+			if not (item ~= nil and item.season == "Winter") then
+				expect.truthy(UiAssets.Pieces["art_decor_" .. id], id)
+			end
 		end
 	end)
 

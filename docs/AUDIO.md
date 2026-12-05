@@ -18,6 +18,10 @@ Track_n is the `Sound` name under `SoundService.Music`, in `TrackIds` order (own
 
 CM2-RADIO1: the HQ radio picks one of these tracks per player (profile `musicTrack`, 0 = Off); no new IDs.
 
+## Winter tracks (CM2-SEASON2-c)
+
+`GameConfig.Music.WinterTrackIds` ships empty: in the Winter season the music plays `TrackIds` (`MusicSettings.listFor` gives "Christmas") until CM2-SEASON2-c2 adds 4 ids under the creator rule above, each with a row in this table (`Sound` names `WinterTrack_n`). The radio's slots 1-4 then index the Winter list while the season is Winter.
+
 ## Sound effects (CM2-G18): shipped
 
 `GameConfig.SoundEffects.SoundIds` holds Cash, Error and Notice (agents' pick 2026-12-03, DECISION_LOG "agents pick the licensed sound IDs"; rows above). No PlaybackRegion slice is configured; Cash and Error lengths are unverified, so the Studio batch checks `TimeLength` (0.1–3 s) and load, and adds a slice only if one is longer.

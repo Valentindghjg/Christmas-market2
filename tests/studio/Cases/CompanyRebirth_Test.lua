@@ -467,6 +467,16 @@ return function(t)
 		expect.equal(Receiving.storedTotal(reloaded), STARTER.count)
 	end)
 
+	-- CM2-SEASON2-c (RB5): a placed Winter decor goes back to the crate like any decor.
+	t.test("winter decor returns to the crate", function()
+		local env = eligible()
+		env.state.decorPlacements = { decorEntry("decor:castle", "WinterSnowCastle", -20) }
+		local response = confirm(env, 0)
+		expect.truthy(response.ok)
+		expect.equal(env.state.decorInventory.WinterSnowCastle, 1)
+		expect.equal(#env.state.decorPlacements, 0)
+	end)
+
 	-- Amendment 2 A7/A9: the reset parts of unknownHeld go, the paid parts and unnamed keys stay;
 	-- unknown keys of the rebirth record stay.
 	t.test("a rebirth filters held data", function()
