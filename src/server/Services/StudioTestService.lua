@@ -612,6 +612,110 @@ function StudioTestService.install(context)
 		end)
 	end
 
+	-- CM2-SAVETOLERANT (Amendment 1): leaves the save (final save, lock released), edits the
+	-- stored record only while it is unlocked, and always plays the save again on the previous
+	-- plot. No flushDirty: the leave saves.
+	local function editAndReplay(player: Player, userId: number, saveId: string, companyId: string, transform)
+		local plotId = player:GetAttribute("PlotId")
+		local left, leaveError = saveSlots:leave(userId)
+		if not left then
+			saveSlots:play(userId, saveId)
+			return failure(tostring(leaveError))
+		end
+		if companies:isAvailable(companyId) then
+			saveSlots:play(userId, saveId)
+			return failure("SaveInUse")
+		end
+		local applied = false
+		local result = updateSaveRecord(saveId, function(previous)
+			applied = false
+			if type(previous) ~= "table" or previous._session ~= nil then
+				return nil
+			end
+			transform(previous)
+			applied = true
+			return previous
+		end)
+		local played, playError =
+			saveSlots:play(userId, saveId, if type(plotId) == "string" then { plotId = plotId } else nil)
+		if not played then
+			return failure(tostring(playError))
+		end
+		if not result.ok then
+			return result
+		end
+		if not applied then
+			return failure("NotApplied")
+		end
+		return success()
+	end
+
+	-- CM2-SAVETOLERANT: {userId, op}. "inject" writes ids this build does not know into the
+	-- active save and plays it again; "read" returns the stored unknownHeld (uncached);
+	-- "clear" removes unknownHeld from the stored record and plays the save again.
+	function commands.saveTolerance(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or (arg.op ~= "inject" and arg.op ~= "read" and arg.op ~= "clear")
+		then
+			return failure("BadArgument")
+		end
+		local player = realPlayer(arg.userId)
+		if not player then
+			return failure("NoPlayer")
+		end
+		local companyId = companyIdFor(player.UserId)
+		local activeSaveId = companyId and string.match(companyId, "^save:(.+)$")
+		if not activeSaveId then
+			return failure("NoActiveSave")
+		end
+		if arg.op == "read" then
+			local store = DataStoreService:GetDataStore(context.persistenceStoreName)
+			local ok, record = pcall(function()
+				local options = Instance.new("DataStoreGetOptions")
+				options.UseCache = false
+				return store:GetAsync(PersistenceService.keyFor("save:" .. activeSaveId), options)
+			end)
+			if not ok then
+				return failure("StoreError:" .. tostring(record))
+			end
+			local held = if type(record) == "table" then record.unknownHeld else nil
+			local crate = if type(record) == "table" then record.decorInventory else nil
+			return success({
+				held = held,
+				crateHas = type(crate) == "table" and crate.StudioFutureDecor ~= nil,
+				json = HttpService:JSONEncode(held),
+			})
+		end
+		if arg.op == "inject" then
+			return editAndReplay(player, arg.userId, activeSaveId, companyId, function(record)
+				record.decorInventory.StudioFutureDecor = 2
+				table.insert(
+					record.decorPlacements,
+					{ id = "studio-future-1", itemId = "StudioFutureDecor", x = 0, z = 0, yaw = 0 }
+				)
+				record.layout.placements["studio-future-tree"] = {
+					speciesId = "StudioFutureFir",
+					sizeId = "Medium",
+					transform = { x = 0, y = 0, z = 0, rotation = 0 },
+				}
+				record.pendingOrders["studio-future-order"] = {
+					speciesId = "StudioFutureFir",
+					sizeId = "Medium",
+					quantity = 1,
+					status = "Pending",
+					dueAt = 0,
+					createdAt = 0,
+				}
+				record.purchases.boosts.StudioFutureBoost = 60
+			end)
+		end
+		return editAndReplay(player, arg.userId, activeSaveId, companyId, function(record)
+			record.unknownHeld = nil
+		end)
+	end
+
 	-- CM2-PARK (step 79): rewrites the shadow's first save as a schema 23 record with old parking
 	-- tier 1 or 2, so its next load runs the 23 -> 24 migration. Only while the shadow is out and
 	-- the stored record is a current, unlocked save; else NotWritten.
