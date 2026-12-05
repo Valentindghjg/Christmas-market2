@@ -1,7 +1,8 @@
 --!strict
--- Playtest steps 51-53, 51c, 51r, 51s, 102 and 102r (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md),
+-- Playtest steps 51-53, 51c, 51e, 51r, 51s, 102 and 102r (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md),
 -- the premium decor grant (CM2-DECORECON-b, docs/plans/CM2-DECORECON-b.md), the receipt race (CM2-RECEIPTCAP),
--- the VIP guest (CM2-VIP, docs/plans/CM2-VIP.md Amendment 2) and the special trees (CM2-V2-SPT, docs/plans/CM2-V2-SPT.md).
+-- the VIP guest (CM2-VIP, docs/plans/CM2-VIP.md Amendment 2), the special trees (CM2-V2-SPT, docs/plans/CM2-V2-SPT.md)
+-- and the event Robux items (CM2-EVENTROBUX, docs/plans/CM2-EVENTROBUX.md).
 -- Installed by RunPlaytest.execute after Steps/Staff. Receipts are simulated through the real
 -- receipt path (StudioTestHook shopReceipt); nothing charges. The owner's product IDs exist for 24
 -- products (ShopConfig CREATED_IDS); only step 51c (4) prompts one of them (a Studio test purchase
@@ -52,7 +53,16 @@
 -- again changes nothing; (d) FrostcrownFir Medium x1 ordered (cash -80), delivered, placed; up to 6 `visit 8`
 -- until the `customerOrders` row of the returned order number is FrostcrownFir: sizeId Medium, salePrice =
 -- its Medium price, the visit's cash delta > 0 and a whole multiple of salePrice (R may carry a paid
--- multiplier, step 102); (e) after `shopUnlockReset` the summary `specials` is empty)
+-- multiplier, step 102); (e) after `shopUnlockReset` the summary `specials` is empty),
+-- `51e SHOP_EVENT_ITEMS` (CM2-EVENTROBUX, needs 03, all on R, `shopUnlockReset {R, EventTreeStarlight}` and
+-- `decorClear` at the start, the end and on failure: (a) `Shop.Prompt` EventTreeStarlight and EventDecorPack are
+-- `ComingSoon` (ID 0), `shopPrompts` unchanged; (b) `shopReceipt {R, EventTreeStarlight, pt51e-t-<clock>, 199}` is
+-- `PurchaseGranted`: ledger unlock, `robuxSpent` +199, summary `specials` contains StarlightSpruce, pricing row
+-- `typicalMedium` 2090; the same call again changes nothing; (c) `shopReceipt {R, EventDecorPack, pt51e-p-<clock>, 29}`
+-- is `PurchaseGranted`: crate +3 for each Candle id (3 on a fresh crate), `owned.EventDecorPack` +1, cash unchanged;
+-- the same call again leaves the crate; (d) `rejoin`: crate counts and `owned` kept, `specials` still has
+-- StarlightSpruce (ledger reloaded); (e) after `shopUnlockReset` `specials` lacks StarlightSpruce; no event tree
+-- is ordered (no models before CM2-EVENTROBUX-m; step 64 covers them there))
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local EXPIRY_WAIT = ctx.EXPIRY_WAIT
@@ -866,6 +876,107 @@ return function(ctx: any)
 		)
 	end
 
+	-- Step 51e (CM2-EVENTROBUX): the event tree unlock and the event decor pack, granted once and
+	-- kept after a rejoin; both "Coming soon" while their ID is 0.
+	local EVENT_TREE_KEY = "EventTreeStarlight"
+	local EVENT_SPECIES = "StarlightSpruce"
+	local EVENT_PACK_KEY = "EventDecorPack"
+	local CANDLE_IDS = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
+
+	local function hasEventSpecies(summary: any): boolean
+		return type(summary.specials) == "table" and table.find(summary.specials, EVENT_SPECIES) ~= nil
+	end
+
+	local function crateOf(snapshot: any): { [string]: number }
+		local counts = {}
+		for _, id in CANDLE_IDS do
+			counts[id] = (snapshot.decorInventory or {})[id] or 0
+		end
+		return counts
+	end
+
+	local function checkCrate(snapshot: any, expected: { [string]: number }, label: string)
+		local counts = crateOf(snapshot)
+		for _, id in CANDLE_IDS do
+			check(
+				counts[id] == expected[id],
+				string.format("crate %s %d %s, expected %d", id, counts[id], label, expected[id])
+			)
+		end
+	end
+
+	local function eventStep(): string
+		-- (a) ID 0: both prompts are refused, nothing is prompted.
+		local promptsBefore = call("shopPrompts", nil)
+		for _, key in { EVENT_TREE_KEY, EVENT_PACK_KEY } do
+			local response = invoke("shopAction", {
+				userId = R.userId,
+				action = "Shop.Prompt",
+				payload = { productKey = key },
+			})
+			local code = if type(response) == "table" then response.errorCode else tostring(response)
+			check(code == "ComingSoon", "Shop.Prompt " .. key .. " returned " .. tostring(code))
+		end
+		check(call("shopPrompts", nil) == promptsBefore, "a purchase prompt was shown for an event item")
+
+		-- (b) The tree receipt unlocks the species once.
+		local treeId = string.format("pt51e-t-%d", call("clock", nil))
+		local ledgerBefore = ledger(R.userId)
+		local first = receipt(R.userId, EVENT_TREE_KEY, treeId, 199)
+		check(first == "PurchaseGranted", "event tree receipt returned " .. tostring(first))
+		local ledgerAfter = ledger(R.userId)
+		check(ledgerAfter.unlocks[EVENT_TREE_KEY] == true, EVENT_TREE_KEY .. " not unlocked in the ledger")
+		check(
+			ledgerAfter.robuxSpent == ledgerBefore.robuxSpent + 199,
+			string.format("robuxSpent %d -> %d, expected +199", ledgerBefore.robuxSpent, ledgerAfter.robuxSpent)
+		)
+		local unlocked = summaryOf(R.userId)
+		check(hasEventSpecies(unlocked), "summary specials lack " .. EVENT_SPECIES)
+		local row = nil
+		for _, entry in unlocked.pricing.species do
+			if entry.speciesId == EVENT_SPECIES then
+				row = entry
+			end
+		end
+		check(row ~= nil and row.typicalMedium == 2090, "pricing row typicalMedium is not 2090")
+		local again = receipt(R.userId, EVENT_TREE_KEY, treeId, 199)
+		check(again == "PurchaseGranted", "replayed event tree receipt returned " .. tostring(again))
+		check(ledger(R.userId).robuxSpent == ledgerAfter.robuxSpent, "robuxSpent changed on the replayed receipt")
+
+		-- (c) The pack receipt adds 3 of each Candle decoration once.
+		local packId = string.format("pt51e-p-%d", call("clock", nil))
+		local before = snap(R.userId)
+		local expected = crateOf(before)
+		for _, id in CANDLE_IDS do
+			expected[id] += 3
+		end
+		local ownedBefore = before.purchases.owned[EVENT_PACK_KEY] or 0
+		local packFirst = receipt(R.userId, EVENT_PACK_KEY, packId, 29)
+		check(packFirst == "PurchaseGranted", "event decor pack receipt returned " .. tostring(packFirst))
+		local granted = snap(R.userId)
+		checkCrate(granted, expected, "after the pack")
+		local owned = granted.purchases.owned[EVENT_PACK_KEY]
+		check(
+			owned == ownedBefore + 1,
+			string.format("owned.%s %d -> %s", EVENT_PACK_KEY, ownedBefore, tostring(owned))
+		)
+		check(granted.cash == before.cash, string.format("cash %d -> %d on a pack receipt", before.cash, granted.cash))
+		local packAgain = receipt(R.userId, EVENT_PACK_KEY, packId, 29)
+		check(packAgain == "PurchaseGranted", "replayed pack receipt returned " .. tostring(packAgain))
+		checkCrate(snap(R.userId), expected, "after the replay")
+
+		-- (d) Kept after a rejoin; the ledger reloads the unlock.
+		rejoin(R.userId)
+		local rejoined = snap(R.userId)
+		checkCrate(rejoined, expected, "after the rejoin")
+		check(rejoined.purchases.owned[EVENT_PACK_KEY] == owned, "owned changed after the rejoin")
+		check(hasEventSpecies(summaryOf(R.userId)), "summary specials lack " .. EVENT_SPECIES .. " after the rejoin")
+		return string.format(
+			"%s ComingSoon, unlocked once (+199, typical 2090), pack +3 x5 once, kept after rejoin",
+			EVENT_TREE_KEY
+		)
+	end
+
 	addStep("51", "SHOP_RECEIPT", { "02a" }, receiptStep)
 	addStep("51c", "PREMIUM_DECOR", { "03" }, function(): string
 		local ok, result = pcall(premiumStep)
@@ -899,6 +1010,32 @@ return function(ctx: any)
 		check(endError == nil, tostring(endError))
 		-- (e) After the reset the species is locked again.
 		check(not hasSpecial(summaryOf(R.userId)), "summary specials still list " .. SPECIAL .. " after the reset")
+		return result
+	end)
+	addStep("51e", "SHOP_EVENT_ITEMS", { "03" }, function(): string
+		-- shopUnlockReset and decorClear at the start and at the end (also on failure), as step 51s.
+		local function eventReset(): string?
+			pcall(call, "decorClear", { userId = R.userId })
+			local called, response =
+				pcall(invoke, "shopUnlockReset", { userId = R.userId, productKey = EVENT_TREE_KEY })
+			if called and type(response) == "table" and response.ok == true then
+				return nil
+			end
+			return "shopUnlockReset " .. tostring(if type(response) == "table" then response.errorCode else response)
+		end
+		local startError = eventReset()
+		check(startError == nil, tostring(startError))
+		local ok, result = pcall(eventStep)
+		local endError = eventReset()
+		if not ok then
+			error(result, 0)
+		end
+		check(endError == nil, tostring(endError))
+		-- (e) After the reset the species is locked again.
+		check(
+			not hasEventSpecies(summaryOf(R.userId)),
+			"summary specials still list " .. EVENT_SPECIES .. " after the reset"
+		)
 		return result
 	end)
 	addStep(

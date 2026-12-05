@@ -520,6 +520,10 @@ GameConfig.Pricing = {
 		-- CM2-V2-SPT: PROVISIONAL from the OBSERVED "about $1,740" shop text
 		FrostcrownFir = 1740,
 		HollyberrySpruce = 1740,
+		-- CM2-EVENTROBUX E3: PROVISIONAL, 1740 x 1.2
+		CandlelightFir = 2090,
+		StarlightSpruce = 2090,
+		SnowberryPine = 2090,
 	} :: { [string]: number },
 	Steps = { -5, -1, 1, 5 }, -- OBSERVED price buttons
 	SentimentPercent = { Bargain = 85, Fair = 110, Pricey = 130 }, -- PROVISIONAL, above Pricey = TooHigh
@@ -549,6 +553,9 @@ GameConfig.SpeciesOrder = {
 	-- CM2-V2-SPT: Robux special trees last (earlier supplier rolls keep their order)
 	"FrostcrownFir",
 	"HollyberrySpruce",
+	"CandlelightFir",
+	"StarlightSpruce",
+	"SnowberryPine",
 }
 
 GameConfig.Trees = {
@@ -688,6 +695,31 @@ GameConfig.Trees = {
 		evidence = GameConfig.Evidence.Provisional,
 		wholesale = { Small = 60, Medium = 80, Large = 115 },
 	},
+	-- CM2-EVENTROBUX E1, E3: event trees (Robux), wholesale PROVISIONAL
+	CandlelightFir = {
+		displayName = "Candlelight Fir",
+		rarity = "Special",
+		requiredHqLevel = 1,
+		special = true,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 70, Medium = 95, Large = 135 },
+	},
+	StarlightSpruce = {
+		displayName = "Starlight Spruce",
+		rarity = "Special",
+		requiredHqLevel = 1,
+		special = true,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 70, Medium = 95, Large = 135 },
+	},
+	SnowberryPine = {
+		displayName = "Snowberry Pine",
+		rarity = "Special",
+		requiredHqLevel = 1,
+		special = true,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 70, Medium = 95, Large = 135 },
+	},
 }
 
 GameConfig.SpecialTrees = { Interest = 1 } -- CM2-V2-SPT R4, PROVISIONAL
@@ -700,6 +732,8 @@ GameConfig.SpeciesShortNames = {
 	WeepingBlueAtlasCedar = "Atlas Cedar",
 	GiantNobleFir = "Giant Noble",
 	HollyberrySpruce = "Hollyberry", -- CM2-V2-SPT
+	CandlelightFir = "Candlelight", -- CM2-EVENTROBUX
+	StarlightSpruce = "Starlight", -- CM2-EVENTROBUX
 }
 
 function GameConfig.isValidSize(size: unknown): boolean

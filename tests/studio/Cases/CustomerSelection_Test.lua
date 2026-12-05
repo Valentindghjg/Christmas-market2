@@ -138,4 +138,17 @@ return function(t)
 		expect.equal(candidate.placementId, "special")
 		expect.equal(candidate.salePrice, 1740)
 	end)
+
+	-- CM2-EVENTROBUX E3: an event tree sells at its own benchmark ($2,090).
+	t.test("a displayed event tree sells within budget", function()
+		local state = BusinessState.new("personal:42", 42)
+		expect.equal(state.mediumPrices.StarlightSpruce, 2090)
+		state.layout.placements.special = { speciesId = "StarlightSpruce", sizeId = "Medium" }
+		local profile = CustomerProfile.create(1)
+		profile.budgetPercent = 100
+		local candidate = CustomerSelection.choose(state, profile)
+		expect.truthy(candidate)
+		expect.equal(candidate.placementId, "special")
+		expect.equal(candidate.salePrice, 2090)
+	end)
 end

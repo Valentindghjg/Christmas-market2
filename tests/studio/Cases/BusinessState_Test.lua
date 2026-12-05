@@ -1195,4 +1195,18 @@ return function(t)
 			expect.equal(migrated.supplier.stock["HollyberrySpruce:" .. sizeId], GameConfig.Supplier.BaseStock[sizeId])
 		end
 	end)
+
+	-- CM2-EVENTROBUX E1: an event tree needs the unlock like every special.
+	t.test("placeCart refuses an event tree without the unlock", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 1000
+		local lines = { { speciesId = "SnowberryPine", sizeId = "Medium", quantity = 1 } }
+		local ok, code = BusinessState.placeCart(state, "event_0001", lines, 100, nil, {})
+		expect.falsy(ok)
+		expect.equal(code, "SpecialLocked")
+		expect.equal(state.cash, 1000)
+		local placed = BusinessState.placeCart(state, "event_0002", lines, 100, nil, { SnowberryPine = true })
+		expect.truthy(placed)
+		expect.equal(state.cash, 1000 - 95)
+	end)
 end

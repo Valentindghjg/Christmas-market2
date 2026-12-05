@@ -424,3 +424,12 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 - Owner (2026-12-05, directly in the dispatcher chat, verbatim): "Die 9 Deko-Produkte sind ok, einbauen." OWNER DECIDED. This is the direct owner confirmation the `wip/CM2-DECORECON-b` commit ac244ed waited for: the 9 developer products (names and prices of PC-44: Lantern Boardwalk 49, Classic Farm Truck 75, Giant Snow Globe 79, Workshop Elf 79, Toy Train Loop 99, Snow Maker 99, Father Christmas 99, Photo Corner 129, Village Express Train 149 R$) exist and their IDs in `ShopConfig.CREATED_IDS` may go to `main`. No product was created or enabled by an agent.
 - Receipt path unified when `origin/main` (RECEIPTCAP) met DECORECON-b (A2): one gate `Purchases.fits` before any write returns `BoostFull`, `VipFull` or `DecorFull`; the receipt stays unprocessed and `onRefused(userId, companyId, product, errorCode)` toasts `shopReceiptWaitBoost`, `shopReceiptWaitVip` or `shopDecorFullPending`. `Purchases.refusal` is gone (merged into `fits`).
 - Still open before the push to `main`: Studio steps 51c, 51, 51r, 53, 91, 100 and `GetProductInfo` of the 9 IDs.
+
+## 2026-12-05 — planner-high: CM2-EVENTROBUX rulings E1-E7 (plan docs/plans/CM2-EVENTROBUX.md; PROVISIONAL, reversible)
+- E1 Event tree = special species: `CandlelightFir`, `StarlightSpruce`, `SnowberryPine` (`special = true`); the products grant `{ species = <id> }`, `perPlayer = true`; V2-SPT R1, R2, R4, R5, R6 apply unchanged.
+- E2 Sold always (Advent1 ends 2026-12-06 00:00 UTC, before the release); shop tab Event; `EventConfig` and the event panel unchanged.
+- E3 Value: 199 R$ vs 149 R$: typical Medium 2090 (1740 x 1.2), wholesale Small 70, Medium 95, Large 135 for all three.
+- E4 `EventDecorPack` (29 R$) = the Candlelight set (CandleArch, CandleLanternPost, CandleWreathStand, CandleMiniFir, CandleStarSled, 3 each), repeatable, `perPlayer = false`, into the active save's crate.
+- E5 Full crate: a pack with any id over `Advent.DecorMaxCount` (999) after +3 is refused whole: prompt `DecorFull`, receipt `fits` false "DecorFull" -> NotProcessedYet (RECEIPTCAP pattern, nothing written); no partial grant.
+- E6 Models: new original event tree models via the Blender kit (CM2-EVENTROBUX-m); the tree products get IDs only after those are uploaded, so no primitive tree is sold live; no tint alias.
+- E7 No schema bump (save 29, ledger 1): unlock in the ledger, crate ids already valid, `owned` per key.

@@ -480,6 +480,15 @@ function MonetizationService:_prompt(userId: number, productKey: string)
 				return { ok = false, errorCode = "DecorFull" }
 			end
 		end
+		-- CM2-EVENTROBUX E5: no prompt while any id of a decor set would pass the cap (unknown count: refused).
+		if grant ~= nil and type(grant.decorSet) == "table" then
+			for _, entry in ipairs(grant.decorSet) do
+				local count = self._companies:decorCrateCount(companyId, entry.id) or GameConfig.Advent.DecorMaxCount
+				if count + entry.count > GameConfig.Advent.DecorMaxCount then
+					return { ok = false, errorCode = "DecorFull" }
+				end
+			end
+		end
 	end
 	self._prompts += 1
 	local ok, err = self:_dep("prompt", userId, product.kind, product.id)

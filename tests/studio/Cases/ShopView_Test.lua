@@ -95,7 +95,9 @@ return function(t)
 			last = scale
 		end
 		expect.equal(ShopView.picture("DecorToyTrain").icon, "decorshop")
-		expect.equal(ShopView.picture("EventTreeStarlight").icon, "adventspecial")
+		expect.equal(ShopView.picture("EventTreeStarlight").icon, "treespruce") -- CM2-EVENTROBUX
+		expect.equal(ShopView.picture("EventTreeStarlight").model, "Trees/StarlightSpruce/Large")
+		expect.equal(ShopView.picture("EventDecorPack").icon, "adventspecial")
 		expect.equal(ShopView.picture("TreeFrostcrown").model, "Trees/FrostcrownFir/Large")
 	end)
 

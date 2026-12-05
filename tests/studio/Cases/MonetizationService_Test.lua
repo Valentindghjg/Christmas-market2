@@ -40,6 +40,10 @@ return function(t)
 		TreeFrostcrown = 1011, -- CM2-V2-SPT
 		TreeHollyberry = 1012, -- CM2-V2-SPT
 		DecorToyTrain = 1013, -- CM2-DECORECON-b: made ready per test
+		EventTreeCandlelight = 1021, -- CM2-EVENTROBUX
+		EventTreeStarlight = 1022,
+		EventTreeSnowberry = 1023,
+		EventDecorPack = 1024,
 	}
 
 	local function configWithIds()
@@ -796,5 +800,144 @@ return function(t)
 			states[entry.key] = entry.state
 		end
 		expect.equal(states.TreeFrostcrown, "Owned")
+	end)
+
+	-- CM2-EVENTROBUX: the event trees (per-player unlocks) and the event decor pack (crate set).
+	local CANDLE_IDS = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
+
+	local function packReceipt(purchaseId: string)
+		return receipt(purchaseId, IDS.EventDecorPack, 29)
+	end
+
+	local function expectCrate(state, count: number)
+		for _, id in ipairs(CANDLE_IDS) do
+			expect.equal(state.decorInventory[id], count)
+		end
+	end
+
+	t.test("an event tree receipt unlocks its species", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local cash = state.cash
+		local info = receipt("et1", IDS.EventTreeStarlight, 199)
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		local record = ledgerOf(env)
+		expect.equal(record.unlocks.EventTreeStarlight, true)
+		expect.equal(record.robuxSpent, 199)
+		expect.equal(state.purchases.owned.EventTreeStarlight, 1)
+		expect.equal(state.cash, cash)
+		expect.equal(env.companies:specialsOf(COMPANY_A).StarlightSpruce, true)
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(ledgerOf(env).robuxSpent, 199)
+		expect.equal(#ledgerOf(env).done, 1)
+		expect.equal(state.purchases.owned.EventTreeStarlight, 1)
+		expect.equal(state.cash, cash)
+		expect.equal(#env.applied, 1)
+	end)
+
+	t.test("an event tree unlock applies to a teammate's save", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		play(env, COMPANY_A, OTHER_USER)
+		local info =
+			{ PlayerId = OTHER_USER, ProductId = IDS.EventTreeStarlight, PurchaseId = "et1", CurrencySpent = 199 }
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(ledgerOf(env, OTHER_USER).unlocks.EventTreeStarlight, true)
+		expect.equal(env.companies:specialsOf(COMPANY_A).StarlightSpruce, true)
+		env.monetization:refreshPerks(COMPANY_A, OTHER_USER)
+		expect.equal(env.companies:specialsOf(COMPANY_A).StarlightSpruce, nil)
+		play(env, COMPANY_B)
+		env.monetization:onPlayerJoined(USER)
+		env.monetization:refreshPerks(COMPANY_B)
+		expect.equal(env.companies:specialsOf(COMPANY_B).StarlightSpruce, nil)
+		local own = ledgerOf(env)
+		expect.equal(own == nil or own.unlocks.EventTreeStarlight == nil, true)
+	end)
+
+	t.test("an event decor pack receipt fills the crate once", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		expect.equal(env.monetization:processReceipt(packReceipt("pk1")), "PurchaseGranted")
+		expectCrate(state, 3)
+		expect.equal(state.purchases.owned.EventDecorPack, 1)
+		expect.equal(env.monetization:processReceipt(packReceipt("pk1")), "PurchaseGranted")
+		expectCrate(state, 3)
+		expect.equal(stored(env, COMPANY_A).decorInventory.CandleArch, 3)
+		expect.equal(#env.applied, 1)
+		expect.equal(#ledgerOf(env).done, 1)
+	end)
+
+	t.test("a failed save keeps the pack receipt unprocessed", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.companyStore.failCount = 3
+		expect.equal(env.monetization:processReceipt(packReceipt("pk1")), "NotProcessedYet")
+		expect.equal(#ledgerOf(env).done, 0)
+		expect.equal(env.monetization:processReceipt(packReceipt("pk1")), "PurchaseGranted")
+		expectCrate(state, 3)
+		expect.equal(stored(env, COMPANY_A).decorInventory.CandleStarSled, 3)
+		expect.equal(state.purchases.owned.EventDecorPack, 1)
+	end)
+
+	t.test("a full crate keeps the pack receipt unprocessed", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		state.decorInventory.CandleArch = 998
+		local writes = env.companyStore.writes
+		expect.equal(env.monetization:processReceipt(packReceipt("pk1")), "NotProcessedYet")
+		expect.equal(state.decorInventory.CandleArch, 998)
+		expect.equal(state.decorInventory.CandleMiniFir, nil)
+		expect.equal(state.purchases.owned.EventDecorPack, nil)
+		expect.equal(env.companyStore.writes, writes)
+		expect.equal(ledgerOf(env).pending.pk1.saveId, SAVE_A)
+		expect.equal(#env.refused, 1)
+		expect.equal(env.refused[1], "EventDecorPack:DecorFull")
+		state.decorInventory.CandleArch = 996
+		expect.equal(env.monetization:processReceipt(packReceipt("pk1")), "PurchaseGranted")
+		expect.equal(state.decorInventory.CandleArch, 999)
+		for index = 2, #CANDLE_IDS do
+			expect.equal(state.decorInventory[CANDLE_IDS[index]], 3)
+		end
+		expect.equal(state.purchases.owned.EventDecorPack, 1)
+	end)
+
+	t.test("two pack receipts in a race both grant", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		expect.equal(env.monetization:processReceipt(packReceipt("pk1")), "PurchaseGranted")
+		expect.equal(env.monetization:processReceipt(packReceipt("pk2")), "PurchaseGranted")
+		expectCrate(state, 6)
+		expect.equal(state.purchases.owned.EventDecorPack, 2)
+		expect.equal(ledgerOf(env).robuxSpent, 58)
+	end)
+
+	t.test("event prompts: ComingSoon at ID 0, DecorFull, AlreadyOwned", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.monetization:onPlayerJoined(USER)
+		local function code(key: string): string?
+			return shop(env, USER, "Shop.Prompt", { productKey = key }).errorCode
+		end
+		-- The shipped ID 0: never prompted.
+		local pack = env.config.byKey("EventDecorPack")
+		local tree = env.config.byKey("EventTreeCandlelight")
+		pack.id = 0
+		tree.id = 0
+		expect.equal(code("EventDecorPack"), "ComingSoon")
+		expect.equal(code("EventTreeCandlelight"), "ComingSoon")
+		expect.equal(env.prompts, 0)
+		pack.id = IDS.EventDecorPack
+		pack.ready = true
+		state.decorInventory.CandleMiniFir = 997
+		expect.equal(code("EventDecorPack"), "DecorFull")
+		expect.equal(env.prompts, 0)
+		tree.id = IDS.EventTreeCandlelight
+		tree.ready = true
+		expect.equal(code("EventTreeCandlelight"), nil)
+		expect.equal(env.prompts, 1)
+		local info = receipt("et1", IDS.EventTreeCandlelight, 199)
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(code("EventTreeCandlelight"), "AlreadyOwned")
+		expect.equal(env.prompts, 1)
 	end)
 end

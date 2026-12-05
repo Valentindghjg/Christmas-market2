@@ -16,6 +16,7 @@ export type Grant = {
 	vipGuest: number?, -- CM2-VIP: one paid VIP guest
 	species: string?, -- CM2-V2-SPT: a special tree species the per-player unlock lets the buyer's saves order
 	decor: string?, -- CM2-DECORECON-b: one premium decor id into the save's decor crate
+	decorSet: { { id: string, count: number } }?, -- CM2-EVENTROBUX: event decor into the crate
 }
 
 export type Product = {
@@ -69,9 +70,10 @@ local function product(
 	}
 end
 
--- `ready = false`: the target system (events CM2-45, decor) does not exist yet; "Coming soon", never
--- prompted. A stray receipt only stores the owned count. Special trees (CM2-V2-SPT) wait only for their
--- IDs: ready once the ID is set (below).
+-- `ready = false`: the target system does not exist yet; "Coming soon", never prompted. A stray
+-- receipt only stores the owned count. Special trees (CM2-V2-SPT), premium decor (CM2-DECORECON-b)
+-- and the Event items (CM2-EVENTROBUX) wait only for their IDs: ready once the ID is set (below).
+-- The event tree IDs are entered only after their CM2-EVENTROBUX-m models are uploaded.
 ShopConfig.Products = {
 	product("StarterPack", "Starter", 49, true, true, { cash = 20000, reputation = 750 }),
 	pass("PassCashX2", 99, "cashX2"),
@@ -87,10 +89,18 @@ ShopConfig.Products = {
 	product("BoostRested", "Boosts", 5, true, false, { rested = true }),
 	product("TreeFrostcrown", "SpecialTrees", 149, false, true, { species = "FrostcrownFir" }),
 	product("TreeHollyberry", "SpecialTrees", 149, false, true, { species = "HollyberrySpruce" }),
-	product("EventTreeCandlelight", "Event", 199, false, true, {}),
-	product("EventTreeStarlight", "Event", 199, false, true, {}),
-	product("EventTreeSnowberry", "Event", 199, false, true, {}),
-	product("EventDecorPack", "Event", 29, false, false, {}),
+	product("EventTreeCandlelight", "Event", 199, false, true, { species = "CandlelightFir" }),
+	product("EventTreeStarlight", "Event", 199, false, true, { species = "StarlightSpruce" }),
+	product("EventTreeSnowberry", "Event", 199, false, true, { species = "SnowberryPine" }),
+	product("EventDecorPack", "Event", 29, false, false, {
+		decorSet = {
+			{ id = "CandleArch", count = 3 },
+			{ id = "CandleLanternPost", count = 3 },
+			{ id = "CandleWreathStand", count = 3 },
+			{ id = "CandleMiniFir", count = 3 },
+			{ id = "CandleStarSled", count = 3 },
+		},
+	}),
 	product("DecorLanternBoardwalk", "PremiumDecor", 49, false, false, { decor = "DecorLanternBoardwalk" }),
 	product("DecorFarmTruck", "PremiumDecor", 75, false, false, { decor = "DecorFarmTruck" }),
 	product("DecorSnowGlobe", "PremiumDecor", 79, false, false, { decor = "DecorSnowGlobe" }),
@@ -134,7 +144,7 @@ local CREATED_IDS: { [string]: number } = {
 for _, entry in ipairs(ShopConfig.Products) do
 	entry.id = CREATED_IDS[entry.key] or 0
 	-- CM2-DECORECON-b: premium decor is ready exactly when its ID exists (no ID = "Coming soon").
-	if entry.category == "SpecialTrees" or entry.category == "PremiumDecor" then
+	if entry.category == "SpecialTrees" or entry.category == "PremiumDecor" or entry.category == "Event" then
 		entry.ready = entry.id > 0
 	end
 end

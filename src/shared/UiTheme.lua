@@ -881,6 +881,9 @@ UiTheme.SpeciesIcons = {
 	BlueSpruce = "treespruce",
 	FrostcrownFir = "treespruce", -- CM2-V2-SPT
 	HollyberrySpruce = "treespruce", -- CM2-V2-SPT
+	CandlelightFir = "treespruce", -- CM2-EVENTROBUX
+	StarlightSpruce = "treespruce", -- CM2-EVENTROBUX
+	SnowberryPine = "treespruce", -- CM2-EVENTROBUX
 } :: { [string]: string }
 
 UiTheme.TeamSizeIcons = {

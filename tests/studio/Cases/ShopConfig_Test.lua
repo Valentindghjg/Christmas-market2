@@ -203,6 +203,10 @@ return function(t)
 				expect.equal(product.ready, product.id > 0)
 				local species = grant.species :: string
 				seen[species] = (seen[species] or 0) + 1
+			elseif product.category == "Event" and product.grant ~= nil and product.grant.species ~= nil then
+				-- CM2-EVENTROBUX: the event trees sell the other special species.
+				local species = product.grant.species :: string
+				seen[species] = (seen[species] or 0) + 1
 			end
 		end
 		expect.equal(products, 2)
@@ -212,6 +216,41 @@ return function(t)
 			if (tree :: any).special == true then
 				expect.equal(seen[speciesId], 1)
 			end
+		end
+	end)
+
+	-- CM2-EVENTROBUX E1, E4: the event trees unlock a special; the pack fills the crate.
+	t.test("event products grant their items", function()
+		local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+		local EventConfig = require(Shared:WaitForChild("EventConfig"))
+		local GameConfig = require(Shared:WaitForChild("GameConfig"))
+		local trees = {
+			EventTreeCandlelight = "CandlelightFir",
+			EventTreeStarlight = "StarlightSpruce",
+			EventTreeSnowberry = "SnowberryPine",
+		}
+		for key, speciesId in pairs(trees) do
+			local product = ShopConfig.byKey(key) :: ShopConfig.Product
+			local grant = product.grant :: ShopConfig.Grant
+			expect.equal(product.category, "Event")
+			expect.equal(grant.species, speciesId)
+			expect.truthy(GameConfig.isSpecial(grant.species))
+			expect.equal(product.perPlayer, true)
+			expect.equal(product.price, 199)
+			expect.equal(product.ready, product.id > 0)
+		end
+		local pack = ShopConfig.byKey("EventDecorPack") :: ShopConfig.Product
+		local grant = pack.grant :: ShopConfig.Grant
+		expect.equal(pack.price, 29)
+		expect.equal(pack.perPlayer, false)
+		expect.equal(pack.ready, pack.id > 0)
+		local set = grant.decorSet :: { { id: string, count: number } }
+		expect.equal(#set, 5)
+		local expected = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
+		for index, entry in ipairs(set) do
+			expect.equal(entry.id, expected[index])
+			expect.equal(entry.count, 3)
+			expect.truthy(EventConfig.isDecorItem(entry.id), entry.id)
 		end
 	end)
 end

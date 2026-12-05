@@ -18,7 +18,7 @@ return function(t)
 	end)
 
 	t.test("lists the species in supplier order", function()
-		expect.equal(#GameConfig.SpeciesOrder, 18) -- CM2-V2-SPT: was 16, plus the two special trees
+		expect.equal(#GameConfig.SpeciesOrder, 21) -- CM2-V2-SPT: was 16, plus the two special trees; CM2-EVENTROBUX: plus 3
 		local order = {
 			"DouglasFir",
 			"FrasierFir",
@@ -38,6 +38,9 @@ return function(t)
 			"GiantNobleFir",
 			"FrostcrownFir",
 			"HollyberrySpruce",
+			"CandlelightFir",
+			"StarlightSpruce",
+			"SnowberryPine",
 		}
 		for index, speciesId in ipairs(order) do
 			expect.equal(GameConfig.SpeciesOrder[index], speciesId)
@@ -46,7 +49,7 @@ return function(t)
 		for _ in pairs(GameConfig.Trees) do
 			treeCount += 1
 		end
-		expect.equal(treeCount, 18) -- CM2-V2-SPT: was 16
+		expect.equal(treeCount, 21) -- CM2-V2-SPT: was 16; CM2-EVENTROBUX: 21
 		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
 			expect.truthy(GameConfig.Trees[speciesId])
 		end
@@ -137,8 +140,30 @@ return function(t)
 			expect.truthy(GameConfig.Trees[speciesId])
 			expect.truthy(type(value) == "number" and value == math.floor(value) and value > 0)
 		end
-		expect.equal(keyCount, 3) -- CM2-V2-SPT: was 1, plus the two special trees
-		local expected = { 140, 160, 184, 210, 225, 240, 255, 280, 300, 320, 340, 380, 440, 480, 520, 580, 1740, 1740 }
+		expect.equal(keyCount, 6) -- CM2-V2-SPT: was 1, plus the two special trees; CM2-EVENTROBUX: plus 3
+		local expected = {
+			140,
+			160,
+			184,
+			210,
+			225,
+			240,
+			255,
+			280,
+			300,
+			320,
+			340,
+			380,
+			440,
+			480,
+			520,
+			580,
+			1740,
+			1740,
+			2090,
+			2090,
+			2090,
+		}
 		for index, speciesId in ipairs(GameConfig.SpeciesOrder) do
 			expect.equal(GameConfig.typicalMediumFor(speciesId), expected[index])
 		end
@@ -754,9 +779,12 @@ return function(t)
 	-- CM2-V2-SPT: the Robux special trees (R1-R5).
 	t.test("special trees are configured", function()
 		local count = #GameConfig.SpeciesOrder
-		expect.equal(count, 18)
-		expect.equal(GameConfig.SpeciesOrder[count - 1], "FrostcrownFir")
-		expect.equal(GameConfig.SpeciesOrder[count], "HollyberrySpruce")
+		expect.equal(count, 21) -- CM2-EVENTROBUX: the last five are the Robux specials
+		expect.equal(GameConfig.SpeciesOrder[count - 4], "FrostcrownFir")
+		expect.equal(GameConfig.SpeciesOrder[count - 3], "HollyberrySpruce")
+		expect.equal(GameConfig.SpeciesOrder[count - 2], "CandlelightFir")
+		expect.equal(GameConfig.SpeciesOrder[count - 1], "StarlightSpruce")
+		expect.equal(GameConfig.SpeciesOrder[count], "SnowberryPine")
 		for _, speciesId in ipairs({ "FrostcrownFir", "HollyberrySpruce" }) do
 			local tree = GameConfig.Trees[speciesId] :: any
 			expect.equal(tree.special, true)
@@ -806,5 +834,35 @@ return function(t)
 		expect.equal(fromList.FrostcrownFir, true)
 		expect.equal(next(GameConfig.specialSet(nil)), nil)
 		expect.equal(next(GameConfig.specialSet("FrostcrownFir")), nil)
+	end)
+
+	-- CM2-EVENTROBUX E1, E3: the event trees are three more Robux specials.
+	t.test("event trees are configured", function()
+		local count = #GameConfig.SpeciesOrder
+		expect.equal(count, 21)
+		local events = { "CandlelightFir", "StarlightSpruce", "SnowberryPine" }
+		for index, speciesId in ipairs(events) do
+			expect.equal(GameConfig.SpeciesOrder[count - 3 + index], speciesId)
+			local tree = GameConfig.Trees[speciesId] :: any
+			expect.equal(tree.special, true)
+			expect.equal(tree.rarity, "Special")
+			expect.equal(tree.requiredHqLevel, 1)
+			expect.equal(tree.evidence, GameConfig.Evidence.Provisional)
+			expect.equal(tree.wholesale.Small, 70)
+			expect.equal(tree.wholesale.Medium, 95)
+			expect.equal(tree.wholesale.Large, 135)
+			expect.equal(GameConfig.typicalMediumFor(speciesId), 2090)
+			expect.truthy(GameConfig.isSpecial(speciesId))
+		end
+		expect.equal(GameConfig.Trees.CandlelightFir.displayName, "Candlelight Fir")
+		expect.equal(GameConfig.Trees.StarlightSpruce.displayName, "Starlight Spruce")
+		expect.equal(GameConfig.Trees.SnowberryPine.displayName, "Snowberry Pine")
+		expect.equal(GameConfig.speciesShortName("CandlelightFir"), "Candlelight")
+		expect.equal(GameConfig.speciesShortName("StarlightSpruce"), "Starlight")
+		expect.equal(GameConfig.speciesShortName("SnowberryPine"), "Snowberry Pine")
+		local unlocked = GameConfig.unlockedSpecies(4, {})
+		for _, speciesId in ipairs(events) do
+			expect.equal(table.find(unlocked, speciesId), nil)
+		end
 	end)
 end
