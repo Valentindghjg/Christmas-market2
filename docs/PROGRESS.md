@@ -41,3 +41,11 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 - Reviewed: Final Accept c7 has tests (13 crate ids, `SaveTolerance.hold` keeps winter crate and placements), REBIRTH test returns winter decor to the crate; countdown values checked by hand (Dec 23 12:00 to Dec 26 00:00 = 216000 s, Dec 20 to Dec 26 = 518400 s; design S9 sets `1798243200`).
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1820/1820 (plan 1820).
 - Studio: deferred (batch): 109 alone, then smoke + 108, then the full run (SEASON2's final gate) plus the manual forced-Winter phone check. Not run.
+
+
+## 2026-12-05 Merge wip/CM2-REBIRTH 5fa3763b into wip/CM2-SEASON2 (CM2-SEASON2-a, tier L, schema 33; reviewer, merge commit 6c7c1baf)
+- 5fa3763b = main bc7421c9 (SHOPAPPEAL a-c, SHOPART15) + REBIRTH Amendment 2 + RC10-FULLFIX2 9637e24b. Only doc conflicts (BACKLOG_INDEX, CLAUDE_BACKLOG, PROGRESS), kept both sides; code, art and Events.lua (FULLFIX2 step 72 plus SEASON2 72c/72d and AFTER_EVENTS) merged cleanly.
+- Steps 104-112 unique (104 CHECKOUT_STATIONS ... 109 SEASON_FLIP, 110-112 SHOPAPPEAL); `SCHEMA_VERSION` 33. Index: SEASON2-c2 stays row 15, 52 rows.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1823/1823 (1820 SEASON2-c + 3 from REBIRTH 1788 vs 1785; main's SHOPAPPEAL tests were already in fbaf3f14); `ui_assets.luau check` ok (152 pieces).
+- Studio: not run on this head (deferred, the chain's final gate): 109 alone, smoke, full run incl. 106/107/108, then the SEASON2-c forced-Winter phone check and the ghost check.
+- PROGRESS was 28 KB after the merge: 18 older entries moved to the archive (8a4c4a1b).
