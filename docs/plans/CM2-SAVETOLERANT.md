@@ -187,3 +187,19 @@ No `flushDirty` call (the leave saves). `inject` transform: the five edits of th
 | `""` bay moves no unknown sizes | accepted (such a bay is invalid in every build) |
 
 **Remaining steps:** 8 (above), Studio step file + `RunPlaytest` line, both test files, docs (Files table), `lune run tools/check.luau` 1662/1662.
+
+## Amendment 2 (2026-12-05)
+**1. Step 106 part 4: deep compare.** Review risk (moderate): `JSONEncode` key order follows the live table's iteration at each save, so equal content can give a different string and a false FAIL. `ctx.sameTable` is shallow (`==` per key; nested `held` tables are new on every `GetAsync`), so do not use it here.
+- `Steps/SaveTolerant.lua`: add a local `deepSame(a: any, b: any, path: string): string?` that returns nil when equal, else the first differing path (`"held.decor.StudioFutureDecor"`). Rule: `type(a) ~= type(b)` -> differs; non-table -> `a == b`; table -> the union of keys of both sides (no order), recurse with `path .. "." .. tostring(key)`.
+- Part 4: `local diff = deepSame(first.held, again.held, "held")`; `check(diff == nil, ctx.clip(string.format("held changed after rejoin: %s (before %s, after %s)", tostring(diff), tostring(first.json), tostring(again.json))))`. `json` appears only in this message, never compared.
+- Hook `read` and the hook return shape unchanged. Header comment of the step file: "the json equals" -> "the held table deep-equals".
+- Studio-only change: headless count unaffected.
+
+**2. Merge `origin/wip/CM2-32-33b` before the Studio run** (c62c559; contains G9d-b 40270ad and main cddb98c). Order: commit and push the deep-compare change first, then:
+1. `git fetch`; `git merge origin/wip/CM2-32-33b` into `wip/CM2-SAVETOLERANT` (no rebase, no force-push). If `origin/wip/CM2-32-33b` moved past c62c559, merge the new head and report the SHA.
+2. Expected (dry run `git merge-tree` on 42be47b): code, `TEST_PLAN`, `TECHNICAL_ARCHITECTURE`, `run.luau` auto-merge; conflicts only in `docs/BACKLOG_INDEX.md`, `CLAUDE_BACKLOG.md`, `DECISION_LOG.md`, `PROGRESS.md`. Resolve all by keeping both sides (entries of both branches, newest-first order kept; BACKLOG_INDEX: both rows, each with its own status).
+3. If `migrate`, `validate`, `RunPlaytest`/step registration or `TEST_PLAN` do conflict after all: keep both sides. `migrate`: the `SaveTolerance.hold` guard stays right after the `type(state) ~= "table"` guard, before the 29->31->32 chain steps; `restore` then `hold` stay the first lines of the `== SCHEMA_VERSION` branch, before `pruneCompletedOrders`; guard uses `SCHEMA_VERSION`, no literal. `validate`: the `isValid(unknownHeld)` line stays after the `EventCalendar.isPurchases` check, next to any new check. Step id stays `106` (32-33b ends at `105 HQ_MOVE`).
+4. `grep -n "<<<<<<<\|>>>>>>>"` over the tree: none. `lune run tools/check.luau` PASS, **tests 1700/1700** (1688 on 32-33b + 12). Another count: stop and report both numbers.
+5. Commit `Merge origin/wip/CM2-32-33b (<sha>) into wip/CM2-SAVETOLERANT (CM2-SAVETOLERANT)`, push; then the Studio run (smoke + 106) on the merged head.
+
+**Acceptance (added):** step 106 part 4 compares deeply; merged head checks 1700/1700; Studio run on the merged head.

@@ -1,12 +1,12 @@
 --!strict
 -- Playtest step 106 (full mode): a save with ids of a newer build loads, plays and saves
--- (CM2-SAVETOLERANT, docs/plans/CM2-SAVETOLERANT.md Amendment 1). Installed by
+-- (CM2-SAVETOLERANT, docs/plans/CM2-SAVETOLERANT.md Amendments 1 and 2). Installed by
 -- RunPlaytest.execute after Steps/HqMove (it uses npcVisit and ensureDouglas).
 -- `106 SAVE_TOLERANT` (needs 03): (1) `saveTolerance {op = "inject"}` ok; within 10 s the player's
 -- ActiveSaveId is the save and PlotId the one before the hook, else FAIL "not back on the plot".
 -- (2) `read`: the five held entries and `crateHas == false`, else FAIL "held missing: <key>"; no
 -- StudioFutureFir tree, bay or supplier order on the plot or in the snapshot. (3) one Medium
--- Douglas Fir, one npcVisit sold, cash rises. (4) `flush`, `rejoin`, `read`: the json equals
+-- Douglas Fir, one npcVisit sold, cash rises. (4) `flush`, `rejoin`, `read`: the held table deep-equals
 -- step 2's, else FAIL "held changed after rejoin". The playtester checks the client output for
 -- errors. Cleanup always: `clear` (back on the plot, then `read` has no held) and the pause state.
 return function(ctx: any)
@@ -48,6 +48,29 @@ return function(ctx: any)
 
 	local function read(): any
 		return call("saveTolerance", { userId = R.userId, op = "read" })
+	end
+
+	-- nil when a and b are deeply equal, else the first differing path ("held.decor.StudioFutureDecor").
+	-- Key order plays no part: both sides' keys are walked.
+	local function deepSame(a: any, b: any, path: string): string?
+		if type(a) ~= type(b) then
+			return path
+		end
+		if type(a) ~= "table" then
+			return if a == b then nil else path
+		end
+		for key, value in a do
+			local diff = deepSame(value, b[key], path .. "." .. tostring(key))
+			if diff ~= nil then
+				return diff
+			end
+		end
+		for key in b do
+			if a[key] == nil then
+				return path .. "." .. tostring(key)
+			end
+		end
+		return nil
 	end
 
 	-- FAIL "held missing: <key>" for the first held entry that is not there.
@@ -125,7 +148,18 @@ return function(ctx: any)
 		call("flush", nil)
 		rejoin(R.userId)
 		local again = read()
-		check(again.json == first.json, "held changed after rejoin")
+		local diff = deepSame(first.held, again.held, "held")
+		check(
+			diff == nil,
+			ctx.clip(
+				string.format(
+					"held changed after rejoin: %s (before %s, after %s)",
+					tostring(diff),
+					tostring(first.json),
+					tostring(again.json)
+				)
+			)
+		)
 		return string.format("held kept over inject, sale (cash %d -> %d) and rejoin", before.cash, after.cash)
 	end
 
