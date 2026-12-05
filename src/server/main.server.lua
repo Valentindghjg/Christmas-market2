@@ -655,6 +655,8 @@ companies:setHqMovedHandler(function(companyId: string, hq, hqLevel: number)
 	local plotId = plots:getPlot(companyId)
 	if plotId then
 		WorldService.applyHQVisual(plotId, hqLevel, hq)
+		-- CM2-32/33b Amendment 2 B3: the counter pickup trees follow the moved HQ.
+		resyncNettingOrders(plotId, companyId)
 	end
 	staff:repost(companyId)
 end)

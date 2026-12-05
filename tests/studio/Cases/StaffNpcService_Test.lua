@@ -353,26 +353,30 @@ return function(t)
 	end)
 
 	-- CM2-CHECKOUTCARRY A1-3: the Lot Worker takes the order at Staff.orderApproach (switch on: counter spot).
-	local function loadsOldestOnce(carryOn: boolean)
+	-- CM2-32/33b Amendment 2 B3: `hq` (optional) is the save's HQ frame, set before the orders.
+	local function loadsOldestOnce(carryOn: boolean, hq: { x: number, z: number, yaw: number }?)
 		local original = GameConfig.Customers.CheckoutCarry
 		GameConfig.Customers.CheckoutCarry = carryOn
 		local ok, err = pcall(function()
 			local h = harness()
 			local state = addCompany(h)
+			if hq ~= nil then
+				state.hqPlacement = { x = hq.x, z = hq.z, yaw = hq.yaw }
+			end
 			local first = addOrder(h, state, 2)
 			local second = addOrder(h, state, 1)
 			expect.truthy(first.orderNumber < second.orderNumber)
 			hire(h, "LotWorker")
 			local revision, loaded = state.revision, state.loadedOrders
 			runUntil(h, WORKER, "CarryingToCar", 60)
-			local approach = Staff.orderApproach(2)
-			local expected = if carryOn then NpcPath.counterApproach(2) else Staff.pickupApproach(2)
+			local approach = Staff.orderApproach(2, hq)
+			local expected = if carryOn then NpcPath.counterApproach(2, hq) else Staff.pickupApproach(2)
 			expect.equal(approach.x, expected.x)
 			expect.equal(approach.z, expected.z)
 			local claimedAt = lastCall(h, "holdTree", WORKER) :: any
 			expect.equal(claimedAt.args[2], "Medium")
 			-- The fake world puts the avatar on the first waypoint (a corner of the gate fence since CM2-LOTLAY).
-			local firstStop = NpcPath.route(approach, NpcPath.door(2), 0)[1] or approach
+			local firstStop = NpcPath.route(approach, NpcPath.door(2), 0, nil, hq)[1] or approach
 			samePoint(h.world.positions[WORKER], firstStop.x, firstStop.z)
 			expect.equal(state.customerOrders[tostring(first.orderNumber)].carriedBy, GameConfig.Staff.CarrierUserId)
 			expect.equal(state.customerOrders[tostring(second.orderNumber)].carriedBy, nil)
@@ -410,6 +414,11 @@ return function(t)
 
 	t.test("the Lot Worker loads the oldest order exactly once (switch off)", function()
 		loadsOldestOnce(false)
+	end)
+
+	-- CM2-32/33b Amendment 2 B3: with the HQ at V0 the Lot Worker takes the tree at the moved counter.
+	t.test("pickup at the moved counter (A2)", function()
+		loadsOldestOnce(true, { x = -8, z = -12, yaw = 0 })
 	end)
 
 	t.test("a player cannot take an order the Lot Worker carries", function()

@@ -1458,6 +1458,9 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 	end
 	local center = (plot.PrimaryPart :: BasePart).Position
 	local artRoot = ArtLibrary.root(ReplicatedStorage)
+	-- CM2-32/33b Amendment 2 B3: counter pickup spots follow the replicated HQ frame.
+	local hq = HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw"))
+	local hqSpot = string.format("%s,%s,%s", tostring(hq.x), tostring(hq.z), tostring(hq.yaw))
 	local wanted = {}
 	local orders = if type(summary) == "table" and type(summary.orders) == "table" then summary.orders else {}
 	for _, order in ipairs(orders) do
@@ -1537,8 +1540,15 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 			pickup:Destroy()
 			pickup = nil
 		end
-		-- CM2-NET4: also when its stage or output slot changed.
-		if pickup and (pickup:GetAttribute("Stage") ~= stage or pickup:GetAttribute("Slot") ~= slot) then
+		-- CM2-NET4: also when its stage or output slot changed (CM2-32/33b Amendment 2 B3: or the HQ moved).
+		if
+			pickup
+			and (
+				pickup:GetAttribute("Stage") ~= stage
+				or pickup:GetAttribute("Slot") ~= slot
+				or pickup:GetAttribute("HqSpot") ~= hqSpot
+			)
+		then
 			pickup:Destroy()
 			pickup = nil
 		end
@@ -1559,7 +1569,7 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 					center.Z + (if center.Z < 0 then 13 else -13)
 				)
 				if GameConfig.Customers.CheckoutCarry then
-					local spot = NpcPath.counterSpot(order.parkingSpace)
+					local spot = NpcPath.counterSpot(order.parkingSpace, hq)
 					base = lotPosition(plot, spot.x, spot.z, lotTop(plot))
 				end
 				-- CM2-NET4: a tree on the output rack stands on its slot
@@ -1572,6 +1582,7 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 				pickupTree:SetAttribute("OrderNumber", orderNumber)
 				pickupTree:SetAttribute("Stage", stage) -- CM2-NET4
 				pickupTree:SetAttribute("Slot", slot)
+				pickupTree:SetAttribute("HqSpot", hqSpot) -- CM2-32/33b Amendment 2 B3
 				NettingWorld.applyNetLook(pickupTree, order.netted == true)
 				setCollisionGroup(pickupTree, GameConfig.Customers.Npc.CollisionGroups.Tree)
 				local trunk = pickupTree.PrimaryPart :: BasePart

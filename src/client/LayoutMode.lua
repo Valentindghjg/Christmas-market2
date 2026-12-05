@@ -3,7 +3,8 @@
 -- own lot. Tap (or click) a placed decoration or the Cocoa Machine to select it; Move starts the
 -- DecorPlaceMode ghost for it (Decor.Move), Turn sends Decor.Move with yaw + YawStep, Put away sends
 -- Decor.PickUp; Done leaves (CM2-LAYOUTFIX: no L or Q key). Only the plot's Decor folder can be
--- picked: display trees, the netting machine and the HQ stay fixed. The client check is only a preview; the server
+-- picked: display trees and the netting machine stay fixed (CM2-32/33b H10/H12: the HQ and the checkout
+-- counters are selectable). The client check is only a preview; the server
 -- checks every move again. Gamepad selection is out of scope (R6).
 -- CM2-LAYOUTCAM (docs/plans/CM2-LAYOUTCAM.md): while the mode is open the camera hangs over the own
 -- lot (LayoutCamera); leaving swings the camera back (instantly for the INSTANT exit reasons).
@@ -200,24 +201,51 @@ local function destroyGlows(current: Mode)
 	table.clear(current.glows)
 end
 
+-- CM2-32/33b: whether a direct plot child is the HQ model or a checkout counter.
+local function isHqGroupModel(child: Instance): boolean
+	return child.Name == "StarterSalesTent" or string.sub(child.Name, 1, 15) == "CheckoutCounter"
+end
+
 -- CM2-LAYOUT5 R6: a pulsing Highlight on each own decoration but the selected one (at most GlowMax,
--- by PlacementId).
+-- by PlacementId). CM2-32/33b Amendment 2 B2: the HQ group glows too, first (StarterSalesTent, then
+-- each CheckoutCounter* by Name), unless the HQ is selected; all within GlowMax.
 refreshGlow = function(current: Mode)
 	destroyGlows(current)
-	local folder = current.plot:FindFirstChild("Decor")
-	if folder == nil then
-		return
-	end
 	local models: { Model } = {}
-	for _, child in folder:GetChildren() do
-		local id = child:GetAttribute("PlacementId")
-		if child:IsA("Model") and type(id) == "string" and id ~= current.selected then
-			table.insert(models, child)
+	if current.selected ~= HQ_ID then
+		local tent = current.plot:FindFirstChild("StarterSalesTent")
+		if tent ~= nil and tent:IsA("Model") then
+			table.insert(models, tent)
+		end
+		local counters: { Model } = {}
+		for _, child in current.plot:GetChildren() do
+			if child:IsA("Model") and child.Name ~= "StarterSalesTent" and isHqGroupModel(child) then
+				table.insert(counters, child)
+			end
+		end
+		table.sort(counters, function(a, b)
+			return a.Name < b.Name
+		end)
+		for _, counter in counters do
+			table.insert(models, counter)
 		end
 	end
-	table.sort(models, function(a, b)
+	local folder = current.plot:FindFirstChild("Decor")
+	local decor: { Model } = {}
+	if folder ~= nil then
+		for _, child in folder:GetChildren() do
+			local id = child:GetAttribute("PlacementId")
+			if child:IsA("Model") and type(id) == "string" and id ~= current.selected then
+				table.insert(decor, child)
+			end
+		end
+	end
+	table.sort(decor, function(a, b)
 		return (a:GetAttribute("PlacementId") :: string) < (b:GetAttribute("PlacementId") :: string)
 	end)
+	for _, model in decor do
+		table.insert(models, model)
+	end
 	local config = LayoutView.CONFIG
 	local color = Color3.fromRGB(config.GlowColor[1], config.GlowColor[2], config.GlowColor[3])
 	local fill = LayoutView.glowFill(os.clock() - current.openedAt)
@@ -262,11 +290,6 @@ local function setSelection(current: Mode, placementId: string?)
 	end
 	refreshGlow(current)
 	render(current)
-end
-
--- CM2-32/33b: whether a direct plot child is the HQ model or a checkout counter.
-local function isHqGroupModel(child: Instance): boolean
-	return child.Name == "StarterSalesTent" or string.sub(child.Name, 1, 15) == "CheckoutCounter"
 end
 
 -- What a tap hit (CM2-LAYOUT5 R4, A2): an own decoration (with its id), a fixed thing on the own lot, the
@@ -665,9 +688,9 @@ open = function(selectId: string?)
 		close("plot")
 	end))
 	-- The Decor folder is rebuilt on every change: find the selection again by its id.
-	-- CM2-32/33b: so is the HQ model on every move.
+	-- CM2-32/33b: so is the HQ model on every move (Amendment 2 B2: and a counter, for its glow).
 	track(plot.ChildAdded:Connect(function(child)
-		if mode ~= current or (child.Name ~= "Decor" and child.Name ~= "StarterSalesTent") then
+		if mode ~= current or (child.Name ~= "Decor" and not isHqGroupModel(child)) then
 			return
 		end
 		local id = current.selected
@@ -733,10 +756,11 @@ local function hookPlot(): Model?
 end
 
 -- Studio hook target `fixed`: a part of the first fixed model on the lot (by name), or nil.
+-- CM2-32/33b Amendment 2 B1: the HQ and the checkout counters are selectable, not fixed.
 local function fixedPart(plot: Model): BasePart?
 	local models: { Model } = {}
 	for _, child in plot:GetChildren() do
-		if child:IsA("Model") and child.Name ~= "Decor" then
+		if child:IsA("Model") and child.Name ~= "Decor" and not isHqGroupModel(child) then
 			table.insert(models, child)
 		end
 	end

@@ -57,6 +57,12 @@ local function reachable(spot: HqFrame.Placement, lotLevel: number): boolean
 			return false
 		end
 	end
+	-- CM2-32/33b Amendment 2 B4: and every counter pickup approach (staff carry trees there).
+	for k = 1, #GameConfig.Customers.CounterPickup.Approach do
+		if not NpcPath.routeFound(from, NpcPath.counterApproach(k, spot), lotLevel, STATIONS, spot) then
+			return false
+		end
+	end
 	return true
 end
 

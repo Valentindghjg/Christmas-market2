@@ -149,10 +149,11 @@ function Staff.pickupApproach(space: number): Point
 end
 
 -- CM2-CHECKOUTCARRY: where staff stand to take the tree of parking space `space` (the counter
--- spot with Customers.CheckoutCarry on, today's pickup row off).
-function Staff.orderApproach(space: number): Point
+-- spot with Customers.CheckoutCarry on, today's pickup row off). CM2-32/33b Amendment 2 B3: the
+-- counter spot follows the HQ frame `hq` (nil = the default frame); the pickup row does not.
+function Staff.orderApproach(space: number, hq: HqFrame.Placement?): Point
 	if GameConfig.Customers.CheckoutCarry then
-		return NpcPath.counterApproach(space)
+		return NpcPath.counterApproach(space, hq)
 	end
 	return Staff.pickupApproach(space)
 end

@@ -108,21 +108,26 @@ local function counterIndex(space: number): number
 	return math.clamp(math.floor(space), 1, 4)
 end
 
--- The spot next to the counter where the uncarried tree of parking space `space` waits.
-function NpcPath.counterSpot(space: number): Point
+-- The spot next to the counter where the uncarried tree of parking space `space` waits, in the HQ
+-- frame `hq` (CM2-32/33b Amendment 2 B3; nil = the default frame).
+function NpcPath.counterSpot(space: number, hq: HqFrame.Placement?): Point
 	local spot = GameConfig.Customers.CounterPickup.Spots[counterIndex(space)]
-	return point(spot.x, spot.z)
+	local x, z = HqFrame.point(hq, spot.x, spot.z)
+	return point(x, z)
 end
 
--- Where staff stand to pick up the tree on counter spot `space`.
-function NpcPath.counterApproach(space: number): Point
+-- Where staff stand to pick up the tree on counter spot `space`, in the HQ frame `hq` (CM2-32/33b
+-- Amendment 2 B3).
+function NpcPath.counterApproach(space: number, hq: HqFrame.Placement?): Point
 	local spot = GameConfig.Customers.CounterPickup.Approach[counterIndex(space)]
-	return point(spot.x, spot.z)
+	local x, z = HqFrame.point(hq, spot.x, spot.z)
+	return point(x, z)
 end
 
--- Horizontal distance from `p` to the counter body box (0 inside).
-function NpcPath.counterGap(p: Point): number
-	local counter = config().Path.Counter
+-- Horizontal distance from `p` to the counter body box (0 inside), in the HQ frame `hq` (CM2-32/33b
+-- Amendment 2 B3: the box of `counterBox(1, hq)`).
+function NpcPath.counterGap(p: Point, hq: HqFrame.Placement?): number
+	local counter = NpcPath.counterBox(1, hq)
 	local dx = math.max(counter.minX - p.x, 0, p.x - counter.maxX)
 	local dz = math.max(counter.minZ - p.z, 0, p.z - counter.maxZ)
 	return math.sqrt(dx * dx + dz * dz)

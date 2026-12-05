@@ -251,4 +251,26 @@ return function(t)
 			error(err, 0)
 		end
 	end)
+
+	-- CM2-32/33b Amendment 2 B3: the counter approach follows the HQ frame; the pickup row does not.
+	t.test("orderApproach follows the HQ (A2)", function()
+		local V0 = { x = -8, z = -12, yaw = 0 }
+		local original = GameConfig.Customers.CheckoutCarry
+		local ok, err = pcall(function()
+			GameConfig.Customers.CheckoutCarry = true
+			local on = Staff.orderApproach(2, V0)
+			local counter = NpcPath.counterApproach(2, V0)
+			near(on.x, counter.x)
+			near(on.z, counter.z)
+			GameConfig.Customers.CheckoutCarry = false
+			local off = Staff.orderApproach(2, V0)
+			local pickup = Staff.pickupApproach(2)
+			near(off.x, pickup.x)
+			near(off.z, pickup.z)
+		end)
+		GameConfig.Customers.CheckoutCarry = original
+		if not ok then
+			error(err, 0)
+		end
+	end)
 end

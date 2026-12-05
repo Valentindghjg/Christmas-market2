@@ -532,4 +532,21 @@ return function(t)
 			expect.truthy(#NpcPath.route(approach, NpcPath.door(k), 1) > 0)
 		end
 	end)
+
+	-- CM2-32/33b Amendment 2 B3: the counter pickup spots and approaches turn with the HQ frame.
+	t.test("counter pickup follows the HQ (A2)", function()
+		local HqFrame = require(Shared:WaitForChild("HqFrame"))
+		local V270 = { x = -11, z = -4, yaw = 270 }
+		local pickup = GameConfig.Customers.CounterPickup
+		for k = 1, 4 do
+			local spot, approach = pickup.Spots[k], pickup.Approach[k]
+			local sx, sz = HqFrame.point(V270, spot.x, spot.z)
+			samePoint(NpcPath.counterSpot(k, V270), sx, sz)
+			local ax, az = HqFrame.point(V270, approach.x, approach.z)
+			samePoint(NpcPath.counterApproach(k, V270), ax, az)
+			samePoint(NpcPath.counterSpot(k), spot.x, spot.z)
+			samePoint(NpcPath.counterApproach(k), approach.x, approach.z)
+			near(NpcPath.counterGap(NpcPath.counterSpot(k, V270), V270), NpcPath.counterGap(NpcPath.counterSpot(k)))
+		end
+	end)
 end
