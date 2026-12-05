@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorPhotoCorner",
+	"displayName": "Photo Corner",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 4000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {}
+}

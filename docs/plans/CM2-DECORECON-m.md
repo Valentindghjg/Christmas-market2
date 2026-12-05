@@ -129,3 +129,21 @@ Checklist 1-7 must still PASS on the new renders; previews recopied.
 | DecorPhotoCorner | 2600-3600 | 2000-2400 |
 
 **Floor:** a model still below 1500 after the amended geometry → stop and report; never improvise geometry. Render rounds count anew from this amendment (≤ 3 per model).
+
+## Amendment 3 (2026-12-05, planner ruling on the m3 deviations and observations)
+**Deviations accepted** (list both in MODEL_INTEGRATION as m3 deviations):
+1. SnowGlobe crown star at z 6.65 (top 7.1): closes a 0.14 gap to the crown; inside the collider.
+2. Boardwalk planks start x -4.4 (12 planks, size x 0.78, step 0.8; deck -4.79..4.79): the value the plan left open.
+
+**Fixes (modeler, one render round; zero new keys):**
+| # | Model | Part | Change | Tris |
+|---|---|---|---|---|
+| a | PhotoCorner | wall star (-3.2, 5.2) | move to (-2.3, 5.5) (clear of the left fir) | 0 |
+| a2 | PhotoCorner | wall star (3.3, 4.2) | move to (2.2, 4.0): the same defect behind the right fir (front render: only two stars visible) | 0 |
+| b | SnowGlobe | pedestal light k 7 (φ 270°, inside the bow knot) | delete; 9 lights remain (k 0..6, 8, 9) | -20 |
+| c | SnowGlobe | equator ring end segments i 0 and i 7 | size (0.62,0.12,0.12), loc (-2.2265,-0.5958,3.9) for i 0 and (2.2265,-0.5958,3.9) for i 7, rot unchanged (inner ends stay, outer ends pulled 0.15 along the tangent, inside the shell silhouette) | 0 |
+Wall stars keep y 2.22 and size. Expected SnowGlobe 1776/9, PhotoCorner 2116/10, Boardwalk unchanged 3164/9.
+
+Then rerun Step 6 (checklist 1-7 on the new renders, previews recopied), `art.luau verify` (137/9/0) and check; update the m3 lines in MODEL_INTEGRATION and PROGRESS. Any other defect seen: stop and report.
+
+**PC entry:** the draft above is filed as PC-50 in `docs/CLAUDE_BACKLOG.md` on this branch (number free on `origin/main` at filing).

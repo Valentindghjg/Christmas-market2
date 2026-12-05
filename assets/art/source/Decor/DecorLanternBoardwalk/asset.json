@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorLanternBoardwalk",
+	"displayName": "Lantern Boardwalk",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 3200,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {}
+}
