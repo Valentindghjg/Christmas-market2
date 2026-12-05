@@ -665,14 +665,14 @@ local function begin(
 	end)
 	buildBar(current)
 	if not pointer then
-		-- CM2-GAMEPAD: the ghost stays in front of the character, so there is no reticle.
+		-- CM2-GAMEPAD: the centre reticle aims.
 		local keys = GamepadFocus.ModeKeys.DecorPlace
 		unbindPad = GamepadNav.bindMode("DecorPlace", {
 			[padKey(keys.Place)] = place,
 			[padKey(keys.Turn)] = function()
 				turn(current)
 			end,
-		}, false)
+		}, true)
 	end
 
 	local function track(connection: RBXScriptConnection)
@@ -761,6 +761,8 @@ local function begin(
 		end
 		if current.dragInput and current.aim then
 			followPointer(current)
+		elseif not current.pointer and GamepadNav.isGamepad() then
+			aimAt(current, GamepadNav.aimRay(), false)
 		elseif
 			UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and not PlaceGhost.mouseOverGui(current.bar)
 		then

@@ -498,7 +498,7 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 		-- frame), so its buttons can be used.
 		if
 			UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
-			and not PlaceGhost.mouseOverGui(current.bar)
+			and (GamepadNav.isGamepad() or not PlaceGhost.mouseOverGui(current.bar))
 			and not current.done
 			and not current.inFlight
 		then

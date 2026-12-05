@@ -92,3 +92,19 @@ Owner PC later, real controller: R2 places, L1 row, B leaves.
 
 ## Out of scope
 Layout mode on gamepad (R6; tile hidden, prompt pick-up works); Back inside a window (closes it whole); TV-safe area/`ViewportDisplaySize`; console chat; PlotPicker hint. Follow-up: CM2-GAMEPAD2 (layout cursor).
+
+## Amendment 2026-12-05 (after merging main 09b950f)
+Tier stays M. Ruling: option (a), the Stocking/BreakArea pattern (centre reticle). Replaces step 6; extends steps 3 and 5.
+- A1 **DecorPlaceMode**: bindMode third argument `true`; comment "CM2-GAMEPAD: the centre reticle aims". RenderStepped: new branch between the drag branch and the mouse branch: `elseif not current.pointer and GamepadNav.isGamepad() then aimAt(current, GamepadNav.aimRay(), false)`. The mouse branch, `holdMouse`, `hoverMoves` and start-time `follow` stay unchanged (a gamepad uses the same hover rule: a red spot keeps a held green spot; off the lot the last spot holds).
+- A2 **BreakAreaMode** (line ~501): `and not PlaceGhost.mouseOverGui(current.bar)` becomes `and (GamepadNav.isGamepad() or not PlaceGhost.mouseOverGui(current.bar))`. Stocking needs nothing.
+- A3 **Tiles under a light panel**: `GamepadFocus.ShortcutState` gets `heldLight: boolean?`; Tiles rule becomes `(state.held == nil or state.heldLight == true) and state.tilesShown`; Rail and Bar unchanged. GamepadNav requires `Shared.ModalCoordinator`; `shortcutState()` sets `heldLight = held ~= nil and ModalCoordinator.Light[held] == true`; `updateGui()` shows TilesHint when `gamepad and playerSelection() == nil and ModalCoordinator.tilesShown(UiKit.heldModal())` (RailHint unchanged). B with a tile selected under a light panel closes the panel (existing `backAction`), accepted.
+- Tests: in "shortcutAllowed gates the D-pad shortcuts" add `allowed("DPadDown", { held = "Quests", heldLight = true })` → true and `allowed("DPadLeft", { held = "Quests", heldLight = true })` → false. run.luau block "client > gamepad nav": add `has("src/client/DecorPlaceMode.lua", { "GamepadNav.aimRay()" })`. No new test; expected count stays **1612**.
+- Docs: TEST_PLAN bullet names GP3b and the light-panel tiles rule.
+
+### Studio (replaces GP1–GP4)
+1. GP1, GP2 as above. GP2b: `openmanager Supplier` (LotManager is light) → `tiles` → `area` "tiles"; `back` → `held` nil.
+2. GP3 as above (stocking). Then BreakArea: `force on`, mouse moved over its bar (`user_mouse_input`), open it, walk 6 studs → pointer moves (reticle aim not blocked).
+3. GP3b decor: StudioTestHook `decorGate {open = true}`, `decorCrate {itemId = "MarketSnowyBench", count = 3}`; `force on`; Decorate tile, crate Place → `gamepad state` `reticle` true; `decorplace state` x/z; walk/turn the character 6 studs → x/z change; `press ButtonR1` → `yaw` +45; `press ButtonR2` on a valid spot → crate 2, a new `Decor_*`. Pick-up prompt on it (move) → `reticle` true, R2 places. `force off`: DECORPLACE Playtest 2 and BARPATH hold check unchanged.
+4. Hints: `force on`, no modal, no selection, 1920x1080 and 1564x730: RailHint/TilesHint visible; each hint's bottom = its frame's top − 4 px (±1), left = frame left; neither covers a rail or tile button. With Quests open: TilesHint visible, RailHint hidden.
+5. GP4 as above.
+Acceptance adds: decor ghost follows the reticle on gamepad; mouse decor behaviour unchanged; check PASS at 1612.

@@ -407,6 +407,7 @@ do
 		}) do
 			has(path, { "GamepadNav.bindMode(" })
 		end
+		has("src/client/DecorPlaceMode.lua", { "GamepadNav.aimRay()" })
 		has("src/client/UiController.client.lua", { "GamepadNav.start()" })
 	end)
 	if ok then

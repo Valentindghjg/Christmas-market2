@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GamepadFocus = require(Shared:WaitForChild("GamepadFocus"))
+local ModalCoordinator = require(Shared:WaitForChild("ModalCoordinator"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 local GamepadNav = {}
@@ -274,8 +275,11 @@ end
 
 local function shortcutState(): GamepadFocus.ShortcutState
 	local hud = UiKit.hudFrames()
+	local held = UiKit.heldModal()
 	return {
-		held = UiKit.heldModal(),
+		held = held,
+		-- Amendment 2026-12-05: the action tiles stay reachable under a light panel.
+		heldLight = held ~= nil and ModalCoordinator.Light[held] == true,
 		selected = playerSelection() ~= nil,
 		textBox = UserInputService:GetFocusedTextBox() ~= nil,
 		barShown = barFrame() ~= nil,
@@ -432,7 +436,11 @@ local function updateGui()
 	local hud = UiKit.hudFrames()
 	local idle = gamepad and UiKit.heldModal() == nil and playerSelection() == nil
 	placeHint(railHint, hud.rail, idle)
-	placeHint(tilesHint, hud.tiles, idle)
+	placeHint(
+		tilesHint,
+		hud.tiles,
+		gamepad and playerSelection() == nil and ModalCoordinator.tilesShown(UiKit.heldModal())
+	)
 end
 
 -- Studio hook -------------------------------------------------------------------------------

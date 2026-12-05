@@ -101,6 +101,7 @@ end
 
 export type ShortcutState = {
 	held: string?,
+	heldLight: boolean?, -- CM2-GAMEPAD Amendment 2026-12-05: the held modal is a light panel
 	selected: boolean,
 	textBox: boolean,
 	barShown: boolean,
@@ -117,7 +118,7 @@ function GamepadFocus.shortcutAllowed(key: string, state: ShortcutState): boolea
 	elseif key == GamepadFocus.Shortcuts.Rail then
 		return state.held == nil and state.railShown
 	elseif key == GamepadFocus.Shortcuts.Tiles then
-		return state.held == nil and state.tilesShown
+		return (state.held == nil or state.heldLight == true) and state.tilesShown
 	end
 	return false
 end
