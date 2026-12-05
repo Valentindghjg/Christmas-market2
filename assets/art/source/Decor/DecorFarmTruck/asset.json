@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorFarmTruck",
+	"displayName": "Farm Truck",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 3600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "133388470747732",
+		"sourceSha256": "060b0060578c4e519dee6b9a7f417ae5d5a64a9e9bd50128a126f9c2b528f183",
+		"uploadedAt": "2026-12-05T10:16:55Z"
+	}
+}

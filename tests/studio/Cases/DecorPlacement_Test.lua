@@ -108,7 +108,8 @@ return function(t)
 
 	t.test("every crate id has a footprint", function()
 		local ids = DecorFootprint.ids()
-		expect.equal(#ids, 26) -- CM2-COCOA1: the 25 crate ids plus the machine, last
+		-- CM2-COCOA1: the 25 crate ids plus the machine, last; CM2-DECORECON-b: + 9 premium ids
+		expect.equal(#ids, 35)
 		expect.equal(ids[#ids], "CocoaMachine")
 		local expected: { string } = {}
 		for _, item in ipairs(GameConfig.DecorShop.Items) do
@@ -132,7 +133,11 @@ return function(t)
 			expect.truthy(DecorFootprint.size(id) ~= nil)
 		end
 		for _, id in ipairs(ids) do
-			expect.truthy(table.find(expected, id) ~= nil or id == "CocoaMachine") -- CM2-COCOA1
+			expect.truthy(
+				table.find(expected, id) ~= nil
+					or id == "CocoaMachine" -- CM2-COCOA1
+					or table.find(GameConfig.PremiumDecor.Ids, id) ~= nil -- CM2-DECORECON-b
+			)
 			expect.equal(DecorFootprint.artPath(id), "Decor/" .. id)
 		end
 		for index, item in ipairs(GameConfig.DecorShop.Items) do

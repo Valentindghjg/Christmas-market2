@@ -5,6 +5,7 @@ return function(t)
 	local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
 	local BusinessState = require(Shared:WaitForChild("BusinessState"))
 	local DecorAppeal = require(Shared:WaitForChild("DecorAppeal"))
+	local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 	local DecorShop = require(Shared:WaitForChild("DecorShop"))
 	local EventConfig = require(Shared:WaitForChild("EventConfig"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -129,6 +130,23 @@ return function(t)
 		expect.truthy(ok, err)
 	end)
 
+	-- CM2-DECORECON-b: the Robux decor ids are crate ids, never cash shop items.
+	t.test("premium ids", function()
+		local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
+		expect.equal(#GameConfig.PremiumDecor.Ids, 9)
+		for _, id in ipairs(GameConfig.PremiumDecor.Ids) do
+			expect.truthy(DecorShop.isPremium(id), id)
+			expect.falsy(DecorShop.isItem(id), id)
+			expect.truthy(DecorFootprint.size(id), id)
+		end
+		for _, id in ipairs(IDS) do
+			expect.falsy(DecorShop.isPremium(id), id)
+		end
+		expect.falsy(DecorShop.isPremium("Nope"))
+		expect.falsy(DecorShop.isPremium(5))
+		expect.equal(DecorShop.nameKey("DecorToyTrain"), "shopNameDecorToyTrain")
+	end)
+
 	t.test("crate takes shop ids, old save unchanged", function()
 		local crate = {}
 		for _, id in ipairs(IDS) do
@@ -142,5 +160,38 @@ return function(t)
 		expect.truthy(copy)
 		expect.truthy(deepEqual(copy, fresh))
 		expect.equal(copy.schemaVersion, fresh.schemaVersion)
+	end)
+
+	-- CM2-DECORECON-b A3: every client site names decor through DecorShop.nameKey.
+	t.test("premium names localize", function()
+		for _, id in ipairs(GameConfig.PremiumDecor.Ids) do
+			for _, lang in ipairs({ "en", "de" }) do
+				local key = DecorShop.nameKey(id)
+				local text = Localization.get(lang, key)
+				expect.truthy(text ~= key, lang .. " " .. id)
+				expect.truthy(text ~= "", lang .. " " .. id)
+			end
+		end
+		expect.equal(DecorShop.nameKey("AdventWreath"), "decorNameAdventWreath")
+		expect.equal(DecorShop.nameKey("CocoaMachine"), "decorNameCocoaMachine")
+	end)
+
+	-- CM2-DECORECON-b A3: the decor shop reads its crate counts from the summary's decorCrate.
+	t.test("crate counts come from decorCrate", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.decorInventory.DecorSnowGlobe = 999
+		state.decorInventory.MarketGiftPile = 2
+		local counts = DecorShop.crateCounts(DecorPlacement.crateView(state, function()
+			return true
+		end))
+		expect.equal(counts.DecorSnowGlobe, 999)
+		expect.equal(counts.MarketGiftPile, 2)
+		expect.equal(next(DecorShop.crateCounts(nil)), nil)
+		expect.equal(
+			next(DecorShop.crateCounts({
+				items = { { id = 5, count = 1 }, { id = "X", count = -1 }, { id = "Y", count = 0 / 0 } },
+			})),
+			nil
+		)
 	end)
 end

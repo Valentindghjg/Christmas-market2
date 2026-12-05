@@ -22,7 +22,7 @@ return function(t)
 	local COMPANY_B = "save:" .. SAVE_B
 	local NOW = 1000
 
-	-- Test-only IDs; the shipped config keeps every ID 0.
+	-- Test-only IDs, in place of the shipped ones.
 	local IDS = {
 		CashPinecone = 1001,
 		StarterPack = 1002,
@@ -31,6 +31,7 @@ return function(t)
 		PassCashX2 = 2001,
 		PassVip = 2002,
 		VipGuest = 1010, -- CM2-VIP
+		DecorToyTrain = 1011, -- CM2-DECORECON-b: made ready per test
 	}
 
 	local function configWithIds()
@@ -39,6 +40,10 @@ return function(t)
 		for _, product in ipairs(ShopConfig.Products) do
 			local copy = table.clone(product)
 			copy.id = IDS[product.key] or 0
+			if copy.category == "PremiumDecor" then
+				-- CM2-DECORECON-ID: the shipped decor is ready; here it is ready only where a test opts in.
+				copy.ready = false
+			end
 			table.insert(products, copy)
 		end
 		config.Products = products
@@ -467,6 +472,68 @@ return function(t)
 		expect.equal(env.monetization:promptKey(USER, "VipGuest").errorCode, "ComingSoon")
 		expect.equal(env.prompts, 1)
 		expect.equal(ShopConfig.byKey("VipGuest").id, 3739643915)
+	end)
+
+	-- CM2-DECORECON-b: a premium decor is never prompted into a full crate or without an ID.
+	t.test("DecorFull and ComingSoon", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local train = env.config.byKey("DecorToyTrain")
+		train.ready = true
+		state.decorInventory.DecorToyTrain = 999
+		expect.equal(env.companies:decorCrateCount(COMPANY_A, "DecorToyTrain"), 999)
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "DecorFull")
+		expect.equal(env.prompts, 0)
+		train.id = 0
+		train.ready = false
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "ComingSoon")
+		expect.equal(env.prompts, 0)
+		expect.equal(ShopConfig.byKey("DecorToyTrain").id, 3740064611)
+	end)
+
+	-- CM2-DECORECON-b Amendment 2: a full crate leaves a premium decor receipt unprocessed.
+	t.test("a full crate keeps a premium decor receipt unprocessed", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		state.decorInventory.DecorToyTrain = 999
+		local writes = env.companyStore.writes
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, nil)
+		expect.equal(#env.applied, 0)
+		expect.equal(env.companyStore.writes, writes)
+		local record = ledgerOf(env)
+		expect.equal(record.pending["deco-1"].saveId, SAVE_A)
+		expect.equal(#record.done, 0)
+		expect.equal(record.robuxSpent, 0)
+		expect.equal(#env.refused, 1)
+		expect.equal(env.refused[1], "DecorToyTrain:DecorFull")
+	end)
+
+	t.test("a refused premium decor receipt grants once after space is made", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		state.decorInventory.DecorToyTrain = 999
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(env.refused[1], "DecorToyTrain:DecorFull")
+		state.decorInventory.DecorToyTrain = 998
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, 1)
+		expect.equal(#env.applied, 1)
+		-- A replay at a full crate stays granted: the receipt check comes before the refusal.
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, 1)
+		expect.equal(#env.applied, 1)
+		expect.equal(env.monetization:robuxSpent(USER), 99)
+		expect.equal(#ledgerOf(env).done, 1)
+		expect.equal(stored(env, COMPANY_A).decorInventory.DecorToyTrain, 999)
+		expect.equal(#env.refused, 1)
 	end)
 
 	t.test("a VIP receipt grants once into the save", function()

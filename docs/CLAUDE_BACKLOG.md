@@ -13,7 +13,7 @@ Status: **launched, public (16+) since 2026-11-29**: live version 320 = RC7 `803
 Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisions). The `planner` writes them during `hasseln` in the format of `.claude/skills/hasseln/SKILL.md`; the next run checks each `Prüfen` first, then starts its `Danach` task.
 
 ### PC-44 9 Entwicklerprodukte Premium-Deko anlegen (CM2-DECORECON-b)
-- Status: offen (jetzt, vor dem Freeze So 2026-12-06 ~12:00 CET, in der Merge-Reihenfolge (Owner 2026-12-05 ~10:45: die Nach-Werbung-Aufgaben kommen vor die Werbung); PC-50 ist erledigt)
+- Status: offen (jetzt, vor dem Freeze So 2026-12-06 ~12:00 CET, in der Merge-Reihenfolge (Owner 2026-12-05 ~10:45: die Nach-Werbung-Aufgaben kommen vor die Werbung); PC-50 ist erledigt). Stand 2026-12-05: die 9 IDs stehen in `CREATED_IDS` auf `wip/CM2-DECORECON-b`; der Owner hat die 9 Produkte im Dispatcher-Chat bestätigt („Die 9 Deko-Produkte sind ok, einbauen.“); offen bleibt das Studio-`GetProductInfo` und der Live-Testkauf
 - Art: zugriff
 - Problem: Die 9 Robux-Dekorationen (DECISION_LOG 2026-12-04 „decor economy rework“) brauchen je ein Entwicklerprodukt. Bezahlte Produkte legst nur du an und schaltest sie frei; ohne IDs bleiben sie im Spiel „Coming soon“ und werden nie angeboten.
 - Deine Schritte:
@@ -195,7 +195,7 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 
 #### Erledigt
 
-- PC-50, PC-42 and PC-41 (2026-12-05): uploads done by the owner ("alle modelle sind hochgeladen"); the reviewer commits the `.rbxm` files and IDs on the wip branches; entry text verbatim: archive SCOPE.
+- PC-50, PC-42 and PC-41 (2026-12-05): uploads done by the owner ("alle modelle sind hochgeladen"); PC-50 models and IDs are committed on `wip/CM2-DECORECON-b`; the reviewer commits the `.rbxm` files and IDs on the wip branches; entry text verbatim: archive SCOPE.
 - PC-39 (2026-12-05), PC-45 (2026-12-05), PC-43 (2026-12-04), PC-33 to PC-40 (2026-12-03), PC-24, PC-28, PC-20, PC-30, PC-22, PC-27, PC-26, PC-25, PC-15, PC-23, PC-21, PC-18, PC-19, PC-2 to PC-11, PC-13, PC-16, PC-17 are resolved or obsolete; their lines and text: archives `BACKLOG_DONE_2026-12-04_to_2026-12-05.md`, SLIM19, SLIM18, `BACKLOG_DONE_2026-12-03_FEEDBACK.md`, SLIM15, SLIM13 and older.
 
 
@@ -207,6 +207,7 @@ Queue of tasks whose Studio playtest is deferred to the next batch run (skill `c
 - **CM2-TUT5 and CM2-CHECKOUTCARRY residual** (ticked 2026-12-05; batch2 rendered no frames: no screenshots, no real clicks): open, in the CM2-RC10 live check (8) and the next Studio batch with rendering: (a) TUT5 phone run <= 3:00 on a fresh save (owner, real phone; PC-12 then 49T record it); (b) TUT5 OBSERVATION: the goal card stayed hidden 12 s after Done and showed only after `goalcard settle`; it may be the missing render frames or a real bug: owner check that the goal card appears after the tutorial ends, re-check in the next batch with rendering; (c) TUT5 and CHECKOUTCARRY screenshots (tutorial pointer and trail, the tree in hand, the counter spot) in the next rendering batch; (d) CHECKOUTCARRY look: the sold tree appears in the hand and, with full hands or a Cashier, next to the counter; (e) flake note: runner step 41 failed once in a separate setup pass ("visit:281 not CheckingOut within 15 s (Queued)") and passed in 4 other runs; watch it like step 37, no task filed.
 - **RC10 merge chain wip branches** (not on `main`; Launch order item 3 names each branch, SHA, schema and Studio test, in its order; each merge needs its Studio test before the push to `main`): DECORECON-b step 51c plus 51, 91, 100 (PC-50 done); FIRSMALL-B step 64 with V2-SPT (PC-42 done); GAMEPAD GP1-GP4 and hint positions; G9d-b step 104 and 32/33b step 105, plus a full run; REBIRTH step 106, smoke and a full run; BREAKART2 L3 step 45 (PC-41 done); SEASON2 step 108 (renumbered) plus a full run. Previous line: archive SCOPE.
 
+- **CM2-DECORECON-b** (`wip/CM2-DECORECON-b`, plan `docs/plans/CM2-DECORECON-b.md` with Amendments 1 and 2; `origin/main` merged in 2026-12-05, one receipt gate `Purchases.fits`; the 9 IDs are in `CREATED_IDS`, owner confirmation given in the dispatcher chat 2026-12-05): Studio deferred to the merge into `main`: step 51c PREMIUM_DECOR (receipt grants once, replay no second item, place, +16 %, `Shop.Prompt` ok with one prompt (Studio test dialog, never confirmed), full-crate receipt `NotProcessedYet` and no second item, rejoin keeps it), steps 51, 51r, 53 (22 live / 6 ComingSoon), 91, 100, `GetProductInfo` of the 9 IDs (name and price as PC-44) and the visual check of the Robux cells.
 - **Watch: step 37 NPC_WALK snap (flaky)**: full run 2026-12-04 and the CM2-50 full run (110/111 at 89a8a04) each snapped once in WalkingToCar@(~15,32.7)->(17.0,33.0), 0/3 solo reruns. Owner ruling: no fix before the freeze, CM2-NPCSNAP stays `later`, CM2-RC10 repeats the full run.
 - **CM2-SUPPROWS**: phone 844x390 (emulator, else CM2-RC10 phone check (8)): `Picture` 42, text 15, `TextFits` true, buttons >= 44 px, all text >= 12 px.
 - **CM2-41CASH NOTE path** (plan `docs/plans/CM2-41CASH.md`): the `NOTE 41 cash outside the checkouts` line was never printed (no claimable reward in R2); see it in any later run where a quest is claimed; no dedicated run.
@@ -312,6 +313,7 @@ Binding (a PC entry's "Danach" pointing here means this list). hasseln step 1 ch
 
 - [ ] **CM2-BREAKART2 Fourth break-area seat** · MODEL · Depends: PC-41 (done 2026-12-05; merge chain "art", rides with any merge). Full entry: `docs/BACKLOG_LATER.md`.
 - [ ] **CM2-FIRSMALL-B Small and Medium models for the two special trees** · MODEL · Depends: CM2-FIRSMALL, V2-SPT (L2 only), PC-42 (done 2026-12-05); merge chain step 2. Full entry: `docs/BACKLOG_LATER.md`.
+- [ ] **CM2-KITBALL `K.ball` docs match the kit** (planner 2026-12-05, CM2-DECORECON-m Amendment 2: `detail` 0 and 1 both give 20 triangles, the docs say 80) · S · Depends: CM2-DECORECON-m merged (post-ad). Change only text, never behaviour: the `ball` docstring in `tools/art/kit/cm2_kit.py` and the `K.ball` row in `.claude/skills/cm2-modeling/SKILL.md` say "detail 0 and 1 = 20 triangles, 2 = 80, 3 = 320". Accept: rebuilding DecorToyTrain and DecorWorkshopElf prints the committed `CM2_KIT_OK triangles=` values; `lune run tools/check.luau` PASS.
 
 **Launch item 0d: vibe pass** (owner 2026-11-28 evening): done (VIBE1, VIBE2, VIBE2B–2D, VIBE3, VIBE3W, VIBE5, RAILSKIN, UISKIN, RC5FIX, HANG41, UIPOLISH, RC5, RC6; archive `docs/archive/BACKLOG_DONE_2026-11-29.md`), except:
 - [ ] **CM2-VIBE4 Full UI redesign** · plans · Depends: UIP. Full entry: `docs/BACKLOG_LATER.md`.

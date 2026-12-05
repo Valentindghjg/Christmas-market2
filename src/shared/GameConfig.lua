@@ -196,6 +196,21 @@ GameConfig.DecorShop = {
 		{ id = "MarketChristmasPyramid", price = 90000, sizeX = 6, sizeZ = 6, height = 12 },
 	},
 }
+-- CM2-DECORECON-b: premium decor (Robux), docs/plans/CM2-DECORECON-b.md. Crate ids granted by a
+-- developer-product receipt (ShopConfig category PremiumDecor), never sold for cash.
+GameConfig.PremiumDecor = {
+	Ids = {
+		"DecorLanternBoardwalk",
+		"DecorFarmTruck",
+		"DecorSnowGlobe",
+		"DecorWorkshopElf",
+		"DecorToyTrain",
+		"DecorSnowMaker",
+		"DecorFatherChristmas",
+		"DecorPhotoCorner",
+		"DecorVillageExpress",
+	} :: { string },
+}
 -- CM2-DECO3: placing decor from the crate on the own lot (docs/plans/CM2-DECO3.md,
 -- shared/DecorFootprint.lua, shared/DecorPlacement.lua). Lot frame; x/z on Grid studs, yaw in
 -- degrees on YawStep. MaxPlaced, YawStep, GhostDistance PROVISIONAL (DECISION_LOG 2026-11-30).
@@ -225,6 +240,16 @@ GameConfig.DecorPlacement = {
 		{ id = "FrostIgloo", sizeX = 5, sizeZ = 5, height = 3 },
 		{ id = "FrostPolarBear", sizeX = 3, sizeZ = 5, height = 3 },
 		{ id = "FrostCrystalFir", sizeX = 3, sizeZ = 3, height = 7 },
+		-- CM2-DECORECON-b: premium decor (Robux)
+		{ id = "DecorLanternBoardwalk", sizeX = 10, sizeZ = 3, height = 7 },
+		{ id = "DecorFarmTruck", sizeX = 6, sizeZ = 12, height = 7 },
+		{ id = "DecorSnowGlobe", sizeX = 5, sizeZ = 5, height = 8 },
+		{ id = "DecorWorkshopElf", sizeX = 4, sizeZ = 4, height = 6 },
+		{ id = "DecorToyTrain", sizeX = 6, sizeZ = 12, height = 5 },
+		{ id = "DecorSnowMaker", sizeX = 4, sizeZ = 4, height = 8 },
+		{ id = "DecorFatherChristmas", sizeX = 4, sizeZ = 4, height = 9 },
+		{ id = "DecorPhotoCorner", sizeX = 10, sizeZ = 6, height = 10 },
+		{ id = "DecorVillageExpress", sizeX = 6, sizeZ = 18, height = 8 },
 	} :: { { id: string, sizeX: number, sizeZ: number, height: number } },
 }
 -- CM2-COCOA1: hot chocolate vending machine (docs/plans/CM2-COCOA1.md, shared/CocoaMachine.lua,
@@ -1156,6 +1181,16 @@ GameConfig.DecorAppeal = {
 		MarketLightArch = 10,
 		MarketCarouselHorse = 12,
 		MarketChristmasPyramid = 15,
+		-- CM2-DECORECON-b: premium decor (Robux)
+		DecorLanternBoardwalk = 10,
+		DecorFarmTruck = 12,
+		DecorSnowGlobe = 13,
+		DecorWorkshopElf = 13,
+		DecorToyTrain = 16,
+		DecorSnowMaker = 16,
+		DecorFatherChristmas = 16,
+		DecorPhotoCorner = 20,
+		DecorVillageExpress = 25,
 	} :: { [string]: number },
 	CustomerPercentPerPoint = 1,
 	CountedItems = 10,
