@@ -194,7 +194,7 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 ### PC-50 Neun Premium-Deko-Modelle hochladen (CM2-DECORECON-m L1)
 - Status: offen (erst nach dem RC10-Publish; du musst am PC sein)
 - Art: zugriff
-- Problem: Die 9 Robux-Dekorationen liegen fertig als Quelle auf `wip/CM2-DECORECON-b` (nicht auf `main`; m1 `f77fbcf`, m2 `4ce3120`, m3 im nächsten Commit); Uploads machst du in Batches, die Agenten führen sie nicht aus (DECISION_LOG 2026-12-03 „art uploads run by the owner in batches“). Erst nach dem RC10-Publish; die Modelle gehen mit CM2-DECORECON-b nach der Werbung live.
+- Problem: Die 9 Robux-Dekorationen liegen fertig als Quelle auf `wip/CM2-DECORECON-b` (nicht auf `main`; m1 `f77fbcf`, m2 `4ce3120`, m3 `b1af231`); Uploads machst du in Batches, die Agenten führen sie nicht aus (DECISION_LOG 2026-12-03 „art uploads run by the owner in batches“). Erst nach dem RC10-Publish; die Modelle gehen mit CM2-DECORECON-b nach der Werbung live.
 - Deine Schritte:
   1. Nach dem RC10-Publish (So 2026-12-06 ab ~17:00 CET) PowerShell öffnen.
   2. Diese Zeile einfügen und ausführen:
