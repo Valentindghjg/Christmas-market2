@@ -865,4 +865,26 @@ return function(t)
 			expect.truthy(type(Localization.Strings.de[key]) == "string")
 		end
 	end)
+
+	-- CM2-LAYOUT5: the layout hints and pick reasons fit the bar (en <= 49 characters).
+	t.test("has the LAYOUT5 keys", function()
+		local keys = {
+			"layoutHintClick",
+			"layoutHintTap",
+			"layoutHintSelected",
+			"layoutReasonFixed",
+			"layoutReasonNotYours",
+			"layoutReasonOutside",
+			"layoutReasonGround",
+			"layoutReasonBusy",
+		}
+		for _, key in ipairs(keys) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.truthy(#text > 0)
+			end
+			expect.truthy(#(Localization.Strings.en[key] :: string) <= 49)
+		end
+	end)
 end

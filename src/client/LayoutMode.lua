@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local LayoutView = require(Shared:WaitForChild("LayoutView"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
@@ -136,7 +137,10 @@ local function render(current: Mode)
 		else UiKit.localized("layoutTitle")
 	local folder = current.plot:FindFirstChild("Decor")
 	local empty = folder == nil or #folder:GetChildren() == 0
-	current.reason.Text = current.result or UiKit.localized(if empty then "layoutEmpty" else "layoutPick")
+	-- CM2-LAYOUT5 R5: the hint names the action and Done; the input kind is read now, not cached.
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	current.reason.Text = current.result or UiKit.localized(LayoutView.hintKey(model ~= nil, empty, touch))
+	UiKit.setStatusError(current.reason, current.result ~= nil)
 	local buttons = current.buttons
 	buttons.MoveButton.Text = UiKit.localized("layoutMove")
 	buttons.TurnButton.Text = UiKit.localized("decorTurn")
@@ -146,6 +150,9 @@ local function render(current: Mode)
 	UiKit.setEnabled(buttons.MoveButton, enabled, UiKit.Colors.Primary)
 	UiKit.setEnabled(buttons.TurnButton, enabled, UiKit.Colors.Sand)
 	UiKit.setEnabled(buttons.PutAwayButton, enabled, UiKit.Colors.Sand)
+	buttons.MoveButton.Active = enabled
+	buttons.TurnButton.Active = enabled
+	buttons.PutAwayButton.Active = enabled
 end
 
 -- Selection ------------------------------------------------------------------------------------
@@ -330,7 +337,8 @@ local function buildBar(current: Mode)
 	local header = UiKit.label(frame, "Header", "", UiTheme.TextSize.Body)
 	UiKit.headerBand(header, "layout", "left")
 	local reason = UiKit.label(frame, "Reason", "", UiTheme.TextSize.Small)
-	reason.TextColor3 = UiKit.Colors.Muted
+	reason.TextColor3 = UiKit.Colors.DarkText
+	reason.TextWrapped = false
 	current.header = header
 	current.reason = reason
 	local order = { "MoveButton", "TurnButton", "PutAwayButton", "DoneButton" }
@@ -353,8 +361,13 @@ local function buildBar(current: Mode)
 		end,
 	}
 	for _, id in ipairs(order) do
-		local color = if id == "MoveButton" then UiKit.Colors.Primary else UiKit.Colors.Sand
-		local button = UiKit.button(frame, id, "", color, UiTheme.TextSize.Small)
+		-- CM2-LAYOUT5: Done is the big green button.
+		local color = if id == "MoveButton"
+			then UiKit.Colors.Primary
+			elseif id == "DoneButton" then UiKit.Colors.Valid
+			else UiKit.Colors.Sand
+		local textSize = if id == "DoneButton" then UiTheme.TextSize.Body else UiTheme.TextSize.Small
+		local button = UiKit.button(frame, id, "", color, textSize)
 		UiKit.onActivated(button, actions[id])
 		current.buttons[id] = button
 	end
@@ -374,10 +387,12 @@ local function buildBar(current: Mode)
 			LayoutCamera.setBottomInset(m.height - (box.y + box.h - height))
 			placeBox(header, layout.header.x, layout.header.y, layout.header.w, layout.header.h)
 			placeBox(reason, layout.reason.x, layout.reason.y, layout.reason.w, layout.reason.h)
-			local width =
-				math.min(BUTTON_MAX_WIDTH, math.floor((box.w - 2 * BAR_PADDING - (#order - 1) * BAR_GAP) / #order))
+			reason.TextSize = if m.compact then UiTheme.TextSize.Small else UiTheme.TextSize.Body
+			-- CM2-LAYOUT5: three equal buttons and a Done 1.5 times as wide.
+			local unit, done = LayoutView.barButtons(box.w - 2 * BAR_PADDING, BAR_GAP, BUTTON_MAX_WIDTH)
 			for index, id in ipairs(order) do
-				placeBox(current.buttons[id], BAR_PADDING + (index - 1) * (width + BAR_GAP), buttonY, width, first.h)
+				local width = if index == 4 then done else unit
+				placeBox(current.buttons[id], BAR_PADDING + (index - 1) * (unit + BAR_GAP), buttonY, width, first.h)
 			end
 		end)
 	)
@@ -487,6 +502,12 @@ open = function(selectId: string?)
 end
 
 -- Bind -----------------------------------------------------------------------------------------
+
+-- Studio probe (CM2-LAYOUT5): whether the status line shows its red error badge.
+local function errorBadgeShown(label: TextLabel): boolean
+	local badge = label:FindFirstChild("ErrorBadge")
+	return badge ~= nil and badge:IsA("GuiObject") and badge.Visible
+end
 
 local function toggle()
 	if mode ~= nil then
@@ -605,6 +626,13 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			tileClicks = tileClicks,
 			doneClicks = doneClicks,
 			restoredType = LayoutCamera.restoredType() or false,
+			-- CM2-LAYOUT5 probes.
+			tilesShown = UiKit.actionTilesShown(),
+			outsideCloses = UiKit.outsideCloseCount(),
+			doneWidth = if current then current.buttons.DoneButton.AbsoluteSize.X else false,
+			moveWidth = if current then current.buttons.MoveButton.AbsoluteSize.X else false,
+			reasonFits = if current then current.reason.TextFits else false,
+			reasonError = if current then errorBadgeShown(current.reason) else false,
 		}
 	end)
 end

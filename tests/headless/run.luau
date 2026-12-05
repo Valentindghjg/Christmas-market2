@@ -458,6 +458,27 @@ do
 		warn("[FAIL] client > layout by tile only, press carry (CM2-LAYOUTFIX) | " .. tostring(err))
 	end
 end
+-- CM2-LAYOUT5: light panels keep the action tiles, an outside tap closes them, and the layout bar
+-- names the action and Done with a big Done button.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
+			end
+		end
+		has("src/client/UiKit.lua", { "ModalCoordinator.tilesShown(", "ModalCoordinator.outsideAction(", "MenuIsOpen" })
+		has("src/client/LayoutMode.lua", { "LayoutView.hintKey(", "LayoutView.barButtons(", "outsideCloses" })
+	end)
+	if ok then
+		print("[PASS] client > layout for five-year-olds (CM2-LAYOUT5)")
+	else
+		failures += 1
+		warn("[FAIL] client > layout for five-year-olds (CM2-LAYOUT5) | " .. tostring(err))
+	end
+end
 -- CM2-RC8FIX1: the lot computer spot rotates with its HQ (soak 03b HQ2_MIRROR).
 total += 1
 do

@@ -106,4 +106,24 @@ function LayoutView.step(state: State, event: Event): (State, { string })
 	return transition.state, table.clone(transition.actions)
 end
 
+-- CM2-LAYOUT5 R5: the bar's hint key; an empty lot wins, then a selection, then the input kind.
+function LayoutView.hintKey(selected: boolean, empty: boolean, touch: boolean): string
+	if empty then
+		return "layoutEmpty"
+	elseif selected then
+		return "layoutHintSelected"
+	elseif touch then
+		return "layoutHintTap"
+	end
+	return "layoutHintClick"
+end
+
+-- CM2-LAYOUT5: widths of the three action buttons (unit) and of the 1.5 times wider Done button in a
+-- bar row of `inner` pixels with `gap` between the buttons; unit is capped at maxUnit.
+function LayoutView.barButtons(inner: number, gap: number, maxUnit: number): (number, number)
+	local unit = math.max(0, math.min(maxUnit, math.floor((inner - 3 * gap) / 4.5)))
+	local done = math.floor(1.5 * unit)
+	return unit, done
+end
+
 return LayoutView

@@ -3367,8 +3367,22 @@ type ActionTile = { button: TextButton, keyCap: TextLabel, key: Enum.KeyCode?, i
 local actionTiles: { ActionTile } = {}
 local actionFrame: Frame? = nil
 
+-- CM2-LAYOUT5 R1: the row stays visible under light panels (ModalCoordinator.Light); a panel still draws over it.
 local function actionTilesShown(): boolean
-	return not railHidden and UiKit.heldModal() == nil and not computerOpen
+	return not railHidden and ModalCoordinator.tilesShown(UiKit.heldModal()) and not computerOpen
+end
+
+function UiKit.actionTilesShown(): boolean
+	return actionTilesShown()
+end
+
+-- CM2-LAYOUT5 R2: outside taps that closed a light panel or the computer tray (Studio probe).
+local outsideCloses = 0
+type OutsidePress = { position: Vector3, held: string?, computer: boolean }
+local outsidePresses: { [any]: OutsidePress } = {}
+
+function UiKit.outsideCloseCount(): number
+	return outsideCloses
 end
 
 local function updateKeyCaps(compact: boolean)
@@ -3686,6 +3700,54 @@ local function ensureRail(): ScrollingFrame
 			applyRailActive()
 		end
 		actions.Visible = actionTilesShown()
+	end)
+	-- CM2-LAYOUT5 R2: a tap that began on no Active GUI and ended within OutsideTapPixels closes a light
+	-- panel or the computer tray. It only calls the close, never a button; the world tap is not consumed.
+	local function pressKey(input: InputObject): any
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch then
+			return input
+		elseif kind == Enum.UserInputType.MouseButton1 then
+			return Enum.UserInputType.MouseButton1
+		end
+		return nil
+	end
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local key = pressKey(input)
+		if key == nil then
+			return
+		end
+		if processed or UserInputService:GetFocusedTextBox() ~= nil or GuiService.MenuIsOpen then
+			outsidePresses[key] = nil
+			return
+		end
+		outsidePresses[key] = { position = input.Position, held = modals.held(), computer = computerOpen }
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		local key = pressKey(input)
+		if key == nil then
+			return
+		end
+		local press = outsidePresses[key]
+		outsidePresses[key] = nil
+		if press == nil or press.held ~= modals.held() or press.computer ~= computerOpen then
+			return
+		end
+		local step = localPlayer:GetAttribute("TutorialStep")
+		local action = ModalCoordinator.outsideAction(
+			press.held,
+			press.computer,
+			false,
+			(input.Position - press.position).Magnitude,
+			step ~= "Done" and step ~= "Skipped"
+		)
+		if action == "closeComputer" then
+			UiKit.setComputerOpen(false)
+			outsideCloses += 1
+		elseif action == "closeModal" then
+			modals.closeAll()
+			outsideCloses += 1
+		end
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		local m = railMetrics

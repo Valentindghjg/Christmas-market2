@@ -19,6 +19,52 @@ export type Coordinator = {
 -- JoinPad opens over the save picker; closing the pad returns to it (CM2-KID1).
 ModalCoordinator.OverBase = table.freeze({ Finder = true, JoinPad = true }) :: { [string]: boolean }
 
+-- CM2-LAYOUT5 R1: light panels. Under them the action tiles stay visible and a tap outside closes them;
+-- every other modal hides the tiles and ignores outside taps.
+ModalCoordinator.Light = table.freeze({
+	Quests = true,
+	Shop = true,
+	Decor = true,
+	DecorCrate = true,
+	Event = true,
+	Advent = true,
+	Music = true,
+	Radio = true,
+	Team = true,
+	LotManager = true,
+}) :: { [string]: boolean }
+
+-- CM2-LAYOUT5 R2: a press that moved this many pixels or more is a drag and closes nothing. PROVISIONAL.
+ModalCoordinator.OutsideTapPixels = 12
+
+export type OutsideAction = "closeModal" | "closeComputer" | "none"
+
+-- CM2-LAYOUT5 R1: whether the action tiles may show while `held` is the claimed modal (nil: none).
+function ModalCoordinator.tilesShown(held: string?): boolean
+	return held == nil or ModalCoordinator.Light[held] == true
+end
+
+-- CM2-LAYOUT5 R2: what an ended press does. `processed`: it began on an Active GUI; `movedPixels`: the
+-- distance from its start; `tutorialActive`: a tutorial step is running.
+function ModalCoordinator.outsideAction(
+	held: string?,
+	computerOpen: boolean,
+	processed: boolean,
+	movedPixels: number,
+	tutorialActive: boolean
+): OutsideAction
+	if processed or tutorialActive or movedPixels >= ModalCoordinator.OutsideTapPixels then
+		return "none"
+	end
+	if computerOpen then
+		return "closeComputer"
+	end
+	if held ~= nil and ModalCoordinator.Light[held] then
+		return "closeModal"
+	end
+	return "none"
+end
+
 function ModalCoordinator.new(): Coordinator
 	local holders: { [string]: () -> () } = {}
 	local base: (() -> ())? = nil
