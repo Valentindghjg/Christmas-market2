@@ -32,6 +32,7 @@ local TAP_PIXELS = 12
 local STORE_PICK_DISTANCE = 4
 local RESULT_SECONDS = 2
 local BAY_CHANGED_SECONDS = 1.5
+local AUTO_CLOSE_SECONDS = 0.8 -- CM2-PLACEBAR-CLOSE: keeps "N trees placed." readable
 local GAP_MIN_TEXT = 10 -- smallest size the spacing label scales down to
 
 type Session = {
@@ -53,6 +54,7 @@ type Session = {
 	lastPreviewAt: number,
 	inFlight: boolean,
 	closing: boolean,
+	closeArmed: boolean, -- CM2-PLACEBAR-CLOSE: set by this player's successful Stock.Place
 	result: string?,
 	resultError: boolean,
 	resultAt: number,
@@ -225,6 +227,25 @@ local function exit()
 	UiKit.releaseModal(MODAL_ID)
 	current.ghostFolder:Destroy()
 	current.gui:Destroy()
+end
+
+-- CM2-PLACEBAR-CLOSE: once this player's place emptied the bay (every size at 0), leave the
+-- session after a short pause, the same path as Done. Done or another exit first wins.
+local function maybeAutoClose(current: Session)
+	if session ~= current or current.closing then
+		return
+	end
+	local bay = current.bay
+	local remaining = count(bay, "Small") + count(bay, "Medium") + count(bay, "Large")
+	if not Stocking.shouldAutoClose(remaining, current.closeArmed, current.storeOn) then
+		return
+	end
+	current.closing = true
+	task.delay(AUTO_CLOSE_SECONDS, function()
+		if session == current then
+			exit()
+		end
+	end)
 end
 
 -- CM2-DECO3: the footprint boxes of the placed decor in the plot's Decor folder.
@@ -519,6 +540,7 @@ local function place()
 	end
 	current.inFlight = false
 	if not response.ok then
+		current.closeArmed = false -- CM2-PLACEBAR-CLOSE
 		showResult(current, errorText(response.errorCode), true)
 	elseif current.storeOn then
 		showResult(current, UiKit.localized("stockingStored"))
@@ -532,10 +554,13 @@ local function place()
 				then UiKit.localized("stockingPlacedOne")
 				else UiKit.localizedFormat("stockingPlacedMany", placed)
 		)
+		current.closeArmed = true -- CM2-PLACEBAR-CLOSE
+		maybeAutoClose(current)
 	end
 end
 
 local function chooseSize(current: Session, sizeId: string)
+	current.closeArmed = false -- CM2-PLACEBAR-CLOSE: a size change disarms
 	if count(current.bay, sizeId) > 0 then
 		current.sizeId = sizeId
 	end
@@ -562,11 +587,13 @@ end
 
 local function toggleRow(current: Session)
 	current.rowOn = not current.rowOn
+	current.closeArmed = false -- CM2-PLACEBAR-CLOSE: a mode change disarms
 	render(current)
 end
 
 local function toggleStore(current: Session)
 	current.storeOn = not current.storeOn
+	current.closeArmed = false -- CM2-PLACEBAR-CLOSE: Store mode disarms
 	render(current)
 end
 
@@ -797,6 +824,7 @@ local function start(prompt: ProximityPrompt)
 		lastPreviewAt = 0,
 		inFlight = false,
 		closing = false,
+		closeArmed = false,
 		result = nil,
 		resultError = false,
 		resultAt = 0,
@@ -858,6 +886,7 @@ local function start(prompt: ProximityPrompt)
 			end)
 			return
 		end
+		maybeAutoClose(current) -- CM2-PLACEBAR-CLOSE
 		render(current)
 	end))
 
