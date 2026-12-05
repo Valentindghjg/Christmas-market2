@@ -3,6 +3,14 @@
 Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_<first date>_to_<last date>[_<task ID>].md`, from 2026-11-19. Find an ID with `grep -rn <ID> docs/archive/`; read them only when a task needs that history.
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 
+## 2026-12-05 CM2-PLACEBAR-CLOSE and CM2-STORMPLUS committed, CM2-DECORBADGE Studio batch PASS (reviewer, main; all tier S)
+- Commits on `main`: CM2-PLACEBAR-CLOSE 7e40d70 (client bar auto-close plus `Stocking.shouldAutoClose`), CM2-STORMPLUS in the next commit (storm values and `stormSnowRate`: q 1-3 light, 0 and 4-6 mid 160, 7+ 300). `lune run tools/check.luau`: PASS, tests 1551/1551 with both, and PLACEBAR-CLOSE alone.
+- Studio (place 92354134900807, playtester, both changes synced): `SUMMARY mode=smoke steps=19 pass=19 fail=0 result=PASS` (smoke + 36/86/91/92/100).
+- PLACEBAR-CLOSE: 2 trees, place 1 -> bar stays, "1 trees waiting"; place the last -> bar gone 0.83 s after the count hit 0, camera Custom, no ghost, no stale "This bay is empty now."; Row places the last 3 -> closes; Store works at a bay with 1 tree. "Empty bay shows the bar": N/A (an empty bay loses `SpeciesId` and its StockBay prompt is disabled, existing behaviour). Follow-up candidate: "1 trees waiting" is a plural on 1 (pre-existing).
+- STORMPLUS: emitter rate follows `stormSnowRate` (160 at Automatic; 300 at quality 7+ BLOCKED, the tool cannot set it); `StormWind` in Effects at Volume 0.55, muted by effects volume 0; storm Density 0.57 (cap 0.6), Haze 4.2; after the end 0.25/1.2/0.02 restored. UNRESOLVED: the visual look (haze, flakes) is not visible in the screenshots; goes to the RC10 live check (8) as an owner look check with the phone frame time.
+- CM2-DECORBADGE (73fb418) Studio batch PASS: desktop 10/10 gold pills with pulse; crate 6 Limited cells, 0 overlaps; phone 844x390 23 badges, 0 clipped, 0 overlaps (cosmetic: at 120 px cells the text wraps to 2 lines and "customers" touches the plate edge).
+- Full run: not run (RC10's).
+
 ## 2026-12-05 CM2-DECORECON-a and CM2-PRICES merged to main and ticked (reviewer; DECORECON-a tier M, PRICES tier S)
 - Merges on `main`: `wip/CM2-DECORECON-a` (87e94fd), `wip/CM2-PRICES` (9be89a7), clean; `lune run tools/check.luau` on `main`: PASS, tests 1548/1548.
 - Studio (place 92354134900807, combined run on `test/predeploy-0105`, faster mode): `SUMMARY mode=smoke steps=17 pass=17 fail=0 skip=0 result=PASS` incl. 53 ("0 prompts"), 91, 100 ("12% after place and move; tip +$6 once"). Crate badge PASS (AdventSnowman: Limited pill top-left, "+1% customers" at the picture bottom, no overlap; Gift Pile +2 %, Pyramid +15 %).
