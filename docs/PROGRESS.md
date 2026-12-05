@@ -4,6 +4,11 @@ Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 
+## 2026-12-05 CM2-RECEIPTCAP committed on wip/CM2-RECEIPTCAP (reviewer, tier L, Studio pending; not merged to main)
+- Base `origin/main` 7e1058c. `lune run tools/check.luau`: CHECK PASS (stylua, selene, rojo ok), tests 1577/1577 (1570 + 7 as planned).
+- Reviewed: `Purchases.fits` runs after `hasReceipt` and before any write; a refused receipt writes nothing (no save, no revision, ledger stays pending, `NotProcessedYet`, toast via `onRefused`). `apply` has no `math.min` left; BoostCashX2 grants in full up to `BoostHardCapSeconds` 57600 (validator and `normalize` bound; an old save <= 21600 loads); VIP refuses at 20 pending, +1 below; `grantReward` never lowers a paid boost. Cash, StarterPack, BoostRested and idempotency unchanged; schema 29; Studio hooks only in `StudioTestService`; toasts 7 and 6 words (en/de), error style in `WorldLabels`.
+- Studio: not run (no Studio in this review). Queued in "Studio-Test ausstehend": smoke plus 51, 51r, 52, 53, 102, 102r before the merge.
+
 ## 2026-12-05 CM2-PLACEBAR-CLOSE and CM2-STORMPLUS committed, CM2-DECORBADGE Studio batch PASS (reviewer, main; all tier S)
 - Commits on `main`: CM2-PLACEBAR-CLOSE 7e40d70 (client bar auto-close plus `Stocking.shouldAutoClose`), CM2-STORMPLUS in the next commit (storm values and `stormSnowRate`: q 1-3 light, 0 and 4-6 mid 160, 7+ 300). `lune run tools/check.luau`: PASS, tests 1551/1551 with both, and PLACEBAR-CLOSE alone.
 - Studio (place 92354134900807, playtester, both changes synced): `SUMMARY mode=smoke steps=19 pass=19 fail=0 result=PASS` (smoke + 36/86/91/92/100).
