@@ -83,3 +83,9 @@ Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entr
 - Phone toast over "Free bay": ruled a 3D world label, no layout change; `UiTheme_Test` "social toast row" now uses real sizes plus top bar and asserts the toast never covers the "+".
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755 (1754 + "decor badge in the perk row").
 - Studio: deferred (batch), queued with the a+b+c run: product pictures visible with the badge below the name, celebration close only the red X, phone toast clear of `Hud` and `CashPlus`. Not run.
+
+## 2026-12-05 CM2-POLISH Part 1 committed on wip/CM2-POLISH (reviewer, tier M, Studio pending; not on main, merges after REBIRTH and SEASON2)
+- c3f4af0e from main bc7421c9: (a) phone Shop list full width (`Dialogs.Shop.compactFooterHeight` 0, `dialogLayout` 0-footer phone rule, `UiKit.cornerClose(button, true)` red X corner close on phones); (b) Starter contents line keeps 96 px clear of the ribbon on phones; (c) the "Decor" tile label (de "Deko"), GAME_DESIGN l.96.
+- Reviewed: only the Shop matches the new rule (the other dialogs have a footer height > 0 or no footer); `decorateTile` is used only for the tile.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1757/1757 (1755 + 2 new, 1 edited).
+- Studio: deferred (batch), queued: playtest steps 1-4 and then the Part 2 D1-D10 playthrough. Not run.
