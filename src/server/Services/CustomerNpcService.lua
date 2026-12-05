@@ -506,7 +506,7 @@ function CustomerNpcService.browseRoute(
 	return stops
 end
 
-function CustomerNpcService:_settle(visit): (boolean, any)
+function CustomerNpcService:_settle(visit, carrierUserId: number?): (boolean, any)
 	-- Queue time counts toward the customer's review (CM2-G15).
 	local now = self._now()
 	local queueSeconds = math.max(0, math.floor(now - (visit.queuedAt or now)))
@@ -515,7 +515,7 @@ function CustomerNpcService:_settle(visit): (boolean, any)
 			self:_call("adoptCar", visit.plotId, visit.id, sale.order.orderNumber)
 			visit.orderNumber = sale.order.orderNumber
 		end
-	end, queueSeconds, visit.vip == "Paid")
+	end, queueSeconds, visit.vip == "Paid", carrierUserId)
 	if ok then
 		visit.sold = true
 		if visit.passenger ~= nil then
@@ -537,9 +537,9 @@ end
 
 -- Serves the customer at the counter once (CM2-N2): `settling` blocks re-entry while
 -- npcSettle runs; a raised error warns and returns InternalError.
-function CustomerNpcService:_serve(visit): (boolean, any)
+function CustomerNpcService:_serve(visit, carrierUserId: number?): (boolean, any)
 	visit.settling = true
-	local called, ok, result = pcall(self._settle, self, visit)
+	local called, ok, result = pcall(self._settle, self, visit, carrierUserId)
 	visit.settling = false
 	if not called then
 		warn(string.format("[ChristmasMarket2] NpcCheckoutFailed %s: %s", visit.id, tostring(ok)))
@@ -1656,7 +1656,8 @@ end
 
 -- A player at the counter serves the customer there (CM2-N2). Server-trusted callers only;
 -- main.server validates the player first. Returns true plus the sale, or false plus a code.
-function CustomerNpcService:checkout(companyId: string, plotId: string): (boolean, any)
+-- carrierUserId (CM2-CHECKOUTCARRY): the validated player who holds the tree.
+function CustomerNpcService:checkout(companyId: string, plotId: string, carrierUserId: number?): (boolean, any)
 	if self._stopped then
 		return false, "NoCustomer"
 	end
@@ -1673,7 +1674,7 @@ function CustomerNpcService:checkout(companyId: string, plotId: string): (boolea
 	if visit.settling then
 		return false, "CheckoutBusy"
 	end
-	return self:_serve(visit)
+	return self:_serve(visit, carrierUserId)
 end
 
 local function browseStopIds(stops: { BrowseStop }): { string }
