@@ -9,8 +9,8 @@
 -- 3000, the starter trees; plot HqLevel = LotArt.hqLevel(1). (3a) a second CashPinecone receipt:
 -- cash 2484, paidCash 1200. (3b) hook `read`: held decor.StudioFutureDecor 3, boosts.StudioFutureBoost
 -- 60, no placedDecor, trees or supplierOrders, else FAIL "held after rebirth: <key>" (A7). (4) the same request ID `DuplicateRequest`, a new one {0} `StaleRebirth`,
--- count 1. (5) a sale pays salePrice + floor(salePrice x 0.5); with Cash Rush salePrice +
--- floor(salePrice x 2). (6) after `rejoin`: count 1, summary multiplier 1.5. (8) always: Playtest A
+-- count 1. (5) after `resetCustomers`, `shopClearBoosts`, storm calm; exactly one sale each: a
+-- sale pays salePrice + floor(salePrice x 0.5); with Cash Rush salePrice + floor(salePrice x 2). (6) after `rejoin`: count 1, summary multiplier 1.5. (8) always: Playtest A
 -- again, "Playtest Rb" deleted. Every Confirm first moves the business clock 61 s on, clear of the
 -- 2 per 60 s limit. Step 7 (the Land card and the confirm window on a phone-size screen) is done
 -- by hand from screenshots.
@@ -27,6 +27,7 @@ return function(ctx: any)
 	local call = ctx.call
 	local check = ctx.check
 	local deleteLeftover = ctx.deleteLeftover
+	local invoke = ctx.invoke
 	local playSave = ctx.playSave
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
@@ -74,13 +75,33 @@ return function(ctx: any)
 		return response.data.rebirth
 	end
 
-	-- One sale by visit profile 8; returns the cash it paid and the sale price of a Medium Douglas Fir.
-	local function sale(): (number, number)
+	-- One sale by visit profile 8; returns the cash it paid, the sale price of a Medium Douglas Fir
+	-- and a diagnostic (sales delta, Cash Rush seconds, the order's storm multiplier). FAIL when the
+	-- visit was not exactly one sale.
+	local function sale(): (number, number, string)
 		ctx.ensureDouglas(1)
 		local before = snap(R.userId)
+		local salesBefore = before.sales
 		local price = Economy.priceForSize(before.mediumPrices[SPECIES], SIZE)
-		visit(R.userId, 8)
-		return snap(R.userId).cash - before.cash, price
+		local orderNumber = visit(R.userId, 8)
+		local after = snap(R.userId)
+		local summary = invoke("customerOrders", R.userId)
+		local row = nil
+		if type(summary) == "table" and type(summary.orders) == "table" then
+			for _, entry in summary.orders do
+				if entry.orderNumber == orderNumber then
+					row = entry
+				end
+			end
+		end
+		local info = string.format(
+			"sales +%d, CashX2 %s, storm x%s",
+			after.sales - salesBefore,
+			tostring(after.purchases.boosts.CashX2),
+			tostring(row and row.stormMultiplier)
+		)
+		check(after.sales - salesBefore == 1, "extra sale during the rebirth sale: " .. info)
+		return after.cash - before.cash, price, info
 	end
 
 	local function rebirthFlow(): string
@@ -173,16 +194,27 @@ return function(ctx: any)
 
 		-- 5. Sales pay the rebirth bonus, and with Cash Rush on top.
 		call("setProgression", { userId = R.userId, parkingTier = 4 })
+		ctx.phase("5 clean slate")
+		ctx.resetCustomers()
+		call("shopClearBoosts", nil)
+		call("stormNow", { mode = "calm" })
 		priceToSell(R.userId)
-		local paidOnce, price = sale()
+		check(snap(R.userId).purchases.boosts.CashX2 == 0, "Cash Rush live before the rebirth sale")
+		local paidOnce, price, info = sale()
 		local expected = price + math.floor(price * 0.5)
-		check(paidOnce == expected, string.format("rebirth sale paid %d, expected %d", paidOnce, expected))
+		check(
+			paidOnce == expected,
+			string.format("rebirth sale paid %d, expected %d", paidOnce, expected) .. " (" .. info .. ")"
+		)
 		call("shopSetBoost", { userId = R.userId, seconds = ShopConfig.BoostCapSeconds })
-		local paidBoost, boostPrice = sale()
+		local paidBoost, boostPrice, boostInfo = sale()
 		local expectedBoost = boostPrice + math.floor(boostPrice * 2)
 		check(
 			paidBoost == expectedBoost,
 			string.format("rebirth + Cash Rush sale paid %d, expected %d", paidBoost, expectedBoost)
+				.. " ("
+				.. boostInfo
+				.. ")"
 		)
 		call("shopClearBoosts", nil)
 

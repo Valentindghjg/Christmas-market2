@@ -13,6 +13,13 @@ Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM 
 Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md)
 
+## 2026-12-05 CM2-RC10-FULLFIX3: fixes for the RC10-FINAL full-run findings (reviewer, tier M, harness only; plan docs/plans/CM2-RC10-FULLFIX3.md)
+- Triage of the full run on 087c346f: 106 `SaveActionBusy` then NoActiveSave cascade = real harness bug (hook `editAndReplay` played without a busy retry; also on main), fixed by `playRetry` (5 x 1 s, only on `SaveActionBusy`); the 106 re-run `held missing: decor` = leftover inject (inject now drops `unknownHeld`, 106 cleanup re-plays Playtest A); 108 left customers unpaused (now restores the pause state); 107 `paid 210, expected 105` and 109 `NoParking` = test-state leaks (clean slate first, 107 checks exactly one sale and no live Cash Rush, the failure text names sales, CashX2, storm); 92b "placed 25" = stale PASS text (real count now); 37 NPC_WALK = known flake, unchanged; forced-Winter Firewood ghost art = expected (PC-51/52, `WinterEnabled` false).
+- Only `src/` change: `StudioTestService.lua` (Studio-only hook). No game code, schema, money or remote change. Steps: SaveTolerant, Season, Rebirth, DecorPlace; docs: TEST_PLAN, CLAUDE_BACKLOG, BACKLOG_INDEX.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1826/1826 (unchanged, as planned).
+- Review: the hook and step bodies cannot run outside Studio; read in the diff only (`playRetry` retries only on `SaveActionBusy`, 5 times).
+- Studio: not run. Studio pending: smoke then a clean full run on this head (expect `fail=0`; 37 one snap = known flake only if `only 37` passes 3/3), then 109 alone, 108, `only 51c 105 112`.
+
 ## 2026-12-05 Merges into wip/CM2-RC10-FINAL: POLISH Amendment 1 and SHOPART17B-gen (reviewer, merges only)
 - `wip/CM2-POLISH` b2890d7e merged (0aa798fc) and `wip/CM2-SHOPART17B-gen` ee63f2fd merged (15298f30); doc conflicts only (BACKLOG_INDEX, CLAUDE_BACKLOG, PROGRESS), both sides kept, index 52 rows = 52 open entries.
 - Check on the merged head: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1826/1826 (1825 + 1); `ui_assets.luau check` ok (152 required pieces).

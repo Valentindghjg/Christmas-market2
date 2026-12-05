@@ -8,7 +8,8 @@
 -- StudioFutureFir tree, bay or supplier order on the plot or in the snapshot. (3) one Medium
 -- Douglas Fir, one npcVisit sold, cash rises. (4) `flush`, `rejoin`, `read`: the held table deep-equals
 -- step 2's, else FAIL "held changed after rejoin". The playtester checks the client output for
--- errors. Cleanup always: `clear` (back on the plot, then `read` has no held) and the pause state.
+-- errors. Cleanup always: back on Playtest A when the player has no save, then `clear` (back on
+-- the plot, then `read` has no held) and the pause state.
 return function(ctx: any)
 	local GameConfig = ctx.GameConfig
 	local R = ctx.R
@@ -17,6 +18,7 @@ return function(ctx: any)
 	local check = ctx.check
 	local ensureDouglas = ctx.ensureDouglas
 	local npcVisit = ctx.npcVisit
+	local playSave = ctx.playSave
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local rejoin = ctx.rejoin
@@ -163,9 +165,13 @@ return function(ctx: any)
 		return string.format("held kept over inject, sale (cash %d -> %d) and rejoin", before.cash, after.cash)
 	end
 
-	-- Cleanup: clear the held entries (back on the plot, nothing held); nil or the failure text.
+	-- Cleanup: re-plays Playtest A when a failed replay stranded the player, then clears the held
+	-- entries (back on the plot, nothing held); nil or the failure text.
 	local function cleanup(): string?
 		local ok, result = pcall(function()
+			if player():GetAttribute("ActiveSaveId") == nil then
+				playSave(ctx.saveA)
+			end
 			editAndReturn("clear")
 			local data = read()
 			check(data.held == nil, "held left after clear")

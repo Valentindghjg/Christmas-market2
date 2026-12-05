@@ -11,7 +11,7 @@
 -- gone. (f) after `flush` and `rejoin` the LanternRow is back. Always `decorClear` and
 -- `decorGate {clear = true}` afterwards.
 -- `92b DECOR_LOOK` (needs 92): first every id's model `ArtAssets/Decor/<id>` (all missing ones in one
--- fail, gate never forced open; Amendment 1); Winter ids join once WinterEnabled (c2); lot expansion max; all 25 ids placed at yaw 0 in the back area; each
+-- fail, gate never forced open; Amendment 1); Winter ids join once WinterEnabled (c2); lot expansion max; all ids placed (34; 38 with Winter) at yaw 0 in the back area; each
 -- "Art", extents within the envelope + 0.05, Neon only in Glow/Lights/Flames/Flame/Star; holds 60 s
 -- (ServerStorage `PlaytestDecorLookReady`) for the playtester's screenshots; picks all up.
 -- `92c LAYOUT_MOVE` (needs 03, 92; CM2-32/33a): Decor.Move of GiftPile A (same id, attributes,
@@ -385,9 +385,10 @@ return function(ctx: any)
 			end
 		end
 		check(#failures == 0, table.concat(failures, "; "))
-		return "25 decor placed at yaw 0 in the back area: Art, within envelopes, Neon only in glow parts; held "
-			.. HOLD_SECONDS
-			.. " s; all picked up"
+		return string.format(
+			"%d decor placed at yaw 0 in the back area: Art, within envelopes, Neon only in glow parts; held ",
+			#ids
+		) .. HOLD_SECONDS .. " s; all picked up"
 	end
 
 	addStep("92b", "DECOR_LOOK", { "92" }, function()

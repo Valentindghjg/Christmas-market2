@@ -4,7 +4,8 @@
 -- season is forced by the hook's `marketSeason` (Studio only); the server publishes it as the
 -- ReplicatedStorage attribute MarketSeason and rebuilds the lots on a flip.
 -- Step details:
--- `109 SEASON_FLIP` (needs 03): (a) `marketSeason{clear=true}`, one Medium Douglas Fir placed,
+-- `109 SEASON_FLIP` (needs 03): (a) customers reset (leftover orders expired),
+-- `marketSeason{clear=true}`, one Medium Douglas Fir placed,
 -- `visit` -> cash delta C, row salePrice S_c. (b) `marketSeason{force="Winter"}` -> data.season
 -- Winter, attribute Winter within 5 s; 2 Medium Douglas Firs ordered, received and placed; every
 -- DisplayedTree_* with SpeciesId DouglasFir has TreeArtPath Goods/FirewoodBundle and its
@@ -19,7 +20,7 @@
 -- CountdownPack Cash 33000 bought 0; Event.Buy ok -> cash 7000, clock +1, lantern +3; again
 -- `PurchaseLimit`. (4) the GiftPile placement is still saved and its model stands. (5) always:
 -- `eventNow`, `decorGate` and `marketSeason` cleared (Christmas within 5 s), `eventReset`,
--- customers unpaused.
+-- customers back to their pause state from before the step.
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -48,6 +49,9 @@ return function(ctx: any)
 	local GOOD_NAME = "Firewood Bundle"
 	local TREE_PATH = "Trees/DouglasFir/Medium"
 	local FLIP_SECONDS = 5
+
+	-- 108: the customers' pause state at the start of the step, restored by winterCleanup.
+	local pausedBefore = true
 
 	local function setSeason(arg: any): string
 		local data = call("marketSeason", arg)
@@ -135,6 +139,8 @@ return function(ctx: any)
 	end
 
 	local function seasonFlip(): string
+		ctx.phase("0 reset")
+		ctx.resetCustomers()
 		-- (a) Christmas: the reference sale.
 		setSeason({ clear = true })
 		awaitAttribute("Christmas")
@@ -382,7 +388,8 @@ return function(ctx: any)
 			.. "clock +1 lantern +3 once; GiftPile kept"
 	end
 
-	-- (5) always: clocks, gate and season back, purchases cleared, customers running.
+	-- (5) always: clocks, gate and season back, purchases cleared, customers back to their pause
+	-- state from before the step.
 	local function winterCleanup()
 		pcall(call, "eventNow", { clear = true })
 		pcall(call, "decorGate", { clear = true })
@@ -391,13 +398,14 @@ return function(ctx: any)
 			awaitAttribute("Christmas")
 		end)
 		pcall(call, "eventReset", { userId = R.userId })
-		pcall(call, "pauseCustomers", false)
+		pcall(call, "pauseCustomers", pausedBefore)
 		if not seasonOk then
 			error(seasonError, 0)
 		end
 	end
 
 	addStep("108", "WINTER_SHOP", { "03" }, function(): string
+		pausedBefore = call("customersPaused") == true
 		local ok, result = pcall(winterShop)
 		local cleared, clearError = pcall(winterCleanup)
 		if not ok then
