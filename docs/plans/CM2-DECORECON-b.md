@@ -10,7 +10,7 @@ The 9 Robux decorations already listed in the Robux shop become real: buying one
 - Owner wish 2026-12-04 ~18:30 (DECISION_LOG "CM2-DECORECON"); `docs/plans/CM2-DECORECON-a.md` (ladder, `DecorAppeal`, `DecorBadge`).
 - Backlog CM2-V2-PDC (archive `BACKLOG_DONE_2026-11-29.md` l.141): replaced by this task; "animated" is dropped (static models with glow only, see Out of scope).
 - PRODUCT_SPEC monetization: the owner creates every paid product himself (PC-44); agents never create or enable one.
-- `docs/plans/CM2-DECORECON-m.md` does not exist yet: the 9 models are the MODEL task CM2-DECORECON-m (planned by `planner` when picked); this task starts only after its models are on the branch.
+- `docs/plans/CM2-DECORECON-m.md` (with sub-plans -m1, -m2, -m3): the 9 models; this task starts only after all nine are on the branch.
 
 ## Implementer tier
 Tier: L. Reason: developer-product receipt grant into the save's crate (purchases, inventory), a new prompt refusal and a crate validation change.

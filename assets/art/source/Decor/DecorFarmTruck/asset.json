@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorFarmTruck",
+	"displayName": "Farm Truck",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 3600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {}
+}

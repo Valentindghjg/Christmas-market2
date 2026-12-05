@@ -87,3 +87,22 @@ None (no `.rbxm` before the upload). Look check on a lot in -b's step 51c after 
 
 ## Out of scope
 `src/` (-b), animation, sound, particles, uploads, product IDs (PC-44), Studio.
+
+## Amendment 1 (2026-12-05, planner ruling on m1 deviation 1)
+**Ruling: deviation 1 accepted.** It removes only geometry no camera sees (inner wheel faces, faces under roof, rim or ground); the look is unchanged, and the ties 14 → 10 cut is a named m1 reduction. List it in MODEL_INTEGRATION as a deviation ("inner wheel side and hidden bevels dropped, Amendment 1").
+
+**Wheel rule (binding for m1-m3):** every wheel uses the local helper from `DecorToyTrain/build.py` (`wheel(radius, width, loc, key, hub_key)`: 10 sides, bevel 0.03 on the outer rim only, hub on the outer face only), copied into each build.py that has wheels; never `K.wheel`. m2 and m3 plan no `K.wheel` (the m2 toy car's wheels are balls), so the rule changes no m2/m3 estimate.
+
+**Triangle estimates, corrected (Step 4 order unchanged: hidden-face bevels, then named reductions):**
+| Model | Was | Now | Built |
+|---|---|---|---|
+| DecorFarmTruck | 10 MP, 2400-3400 | **9 MP**, 2400-3400 | 2472 |
+| DecorToyTrain | 2400-3400 | 3400-3600 (ties 10) | 3576 |
+| DecorVillageExpress | 2800-3800 | 3700-4000 | 3888 |
+
+**SnowMaker (m2):** the 1500-triangle floor stays binding. Below 1500: apply no reduction and raise `K.fir` tiers 3 → 4; still below 1500 → stop and report.
+
+**Gift fixes (modeler, one render round each, then rerun Step 6 and update MODEL_INTEGRATION/PROGRESS):**
+1. FarmTruck `bed()`: keep the red gift and its ribbons; add a stacked gift on it: `K.box("Trim","GoldAccent",(0.6,0.6,0.8),(-1.2,4.75,2.84),bevel=0.03)` (bottom 2.44, 0.01 into the red gift; top 3.24, 0.29 above the bed walls) and its ribbon `K.box("Paint","CarPaint",(0.62,0.12,0.82),(-1.2,4.75,2.84))`. No new key (9 MP); about +40 tris.
+2. ToyTrain gift wagon: the second gift `box("Trim","GoldAccent",(0.7,0.7,0.6),(0.45,0.9,2.55),…)` becomes key `Wagon`/`RoofGreen` (same size, place, bevel). Zero triangle change (3576 stays); the gold rim then separates two coloured gifts.
+Checklist 1-7 must still PASS on the new renders; previews recopied.
