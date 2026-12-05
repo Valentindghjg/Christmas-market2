@@ -1,12 +1,15 @@
 --!strict
 -- Decor place mode (CM2-DECO3, docs/plans/CM2-DECO3.md): a modal bar that places one crate item on
--- the own lot. A ghost (the model, half transparent, over a green/red footprint) stands
--- GhostDistance in front of the character on the decor Grid; Turn (R), Place! (Enter) and Cancel
--- (Q). The client check is only a preview: the server checks Decor.Place again and decides.
+-- the own lot. CM2-DECORPLACE (docs/plans/CM2-DECORPLACE.md): it works like tree placement. A ghost
+-- (the model, half transparent, over a green/red footprint) starts GhostDistance in front of the
+-- character (a move: on the entry's spot), then follows the mouse on the lot (desktop) or jumps
+-- to a tapped lot point (touch), snapped to the decor Grid. Turn (R), a click on the lot, Place!
+-- or Enter confirm; Cancel (Q) closes. A confirm counts only after the arm window, and Place! only
+-- for a press that began on it after the mode opened (PlacePointer.confirmAllowed). The client
+-- check is only a preview: the server checks Decor.Place again and decides.
 -- bindPickUp enables the `DecorPickUp` prompts of the own plot and sends Decor.PickUp.
 -- CM2-32/33a: startMove runs the same ghost for one placed entry and sends Decor.Move.
--- CM2-LAYOUTCAM: with `pointer` the ghost starts on the entry's spot and follows a held click or
--- touch (ScreenPointToRay onto the lot ground) instead of walking with the character.
+-- CM2-LAYOUTCAM: with `pointer` a held touch also drags the ghost over the lot.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,8 +21,10 @@ local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-DECORPLACE
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 local DecorPlaceMode = {}
@@ -97,10 +102,19 @@ type Session = {
 	onExit: ((reason: string) -> ())?, -- CM2-32/33a
 	pointer: boolean, -- CM2-LAYOUTCAM: the ghost follows a held click or touch
 	aim: Vector2?, -- CM2-LAYOUTCAM: the last pointer position
-	dragInput: InputObject?, -- CM2-LAYOUTCAM: the button or finger that began off the GUI, while held
+	dragInput: InputObject?, -- CM2-LAYOUTCAM: the finger that began off the GUI, while held
+	startedAt: number, -- CM2-DECORPLACE: os.clock() when the mode opened (arm window)
+	placePressAt: number?, -- CM2-DECORPLACE: when the last press on Place! began
+	bar: Frame?, -- CM2-DECORPLACE Amendment 2: the bar frame; the mouse over it keeps the ghost
+	holdMouse: Vector2?, -- CM2-DECORPLACE Amendment 1: the mouse location when a spot was set
 }
 
 local session: Session? = nil
+
+-- CM2-DECORPLACE: the last confirm source that placed and the count of refused confirms; they
+-- survive exit and are read by the Studio action.
+local lastConfirm: string = ""
+local ignoredConfirms = 0
 
 -- Lot frame helpers (same code as BreakAreaMode) -----------------------------------------------
 
@@ -126,8 +140,7 @@ local function plotFacing(plot: Model): number
 end
 
 local function groundY(plot: Model): number
-	local ground = plot.PrimaryPart :: BasePart
-	return ground.Position.Y + ground.Size.Y / 2
+	return PlaceGhost.groundY(plot)
 end
 
 local function worldPoint(plot: Model, x: number, z: number): Vector3
@@ -136,7 +149,7 @@ local function worldPoint(plot: Model, x: number, z: number): Vector3
 end
 
 local function snapGrid(value: number): number
-	return math.floor(value / CONFIG.Grid + 0.5) * CONFIG.Grid
+	return PlacePointer.snap(value, CONFIG.Grid)
 end
 
 -- Toast ----------------------------------------------------------------------------------------
@@ -222,6 +235,7 @@ local function exit(reason: string)
 	end
 	trace("exit " .. reason)
 	session = nil
+	UiKit.holdPrompts("DecorPlace", false)
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
@@ -287,7 +301,9 @@ end
 
 local function reasonText(current: Session): string
 	if current.valid then
-		return UiKit.localized("decorGoodSpot")
+		-- CM2-DECORPLACE: a tap only moves the ghost; a click on the lot places.
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		return UiKit.localized(if touch then "decorGoodSpotTap" else "decorGoodSpotClick")
 	end
 	local key = if current.code then REASON_KEYS[current.code] else nil
 	return UiKit.localized(key or "decorBlocked")
@@ -317,22 +333,41 @@ local function follow(current: Session)
 	current.z = snapGrid((point.Z - center.Z) * plotFacing(current.plot))
 end
 
--- CM2-LAYOUTCAM: the lot point under the pointer (the camera ray onto the lot ground).
-local function followPointer(current: Session)
-	local aim = current.aim
-	local camera = workspace.CurrentCamera
-	if aim == nil or camera == nil then
-		return
-	end
-	local ray = camera:ScreenPointToRay(aim.X, aim.Y)
-	if ray.Direction.Y > -1e-3 then
+-- CM2-DECORPLACE: puts the ghost on the snapped lot point the camera ray hits (the lot ground,
+-- else its plane); a changed spot clears the last request result. DECORPLACE A3: `plane` false (the
+-- mouse hover only) aims on the lot ground alone, off it the last spot holds. BARPATH: a hover on
+-- a red spot keeps a held green spot (PlacePointer.hoverMoves); a click or tap still moves there.
+local function aimAt(current: Session, ray: Ray?, plane: boolean?)
+	if ray == nil then
 		return
 	end
 	local plot = current.plot
-	local hit = ray.Origin + ray.Direction * ((groundY(plot) - ray.Origin.Y) / ray.Direction.Y)
-	local center = plotCenter(plot)
-	current.x = snapGrid(hit.X - center.X)
-	current.z = snapGrid((hit.Z - center.Z) * plotFacing(plot))
+	local hit = PlaceGhost.lotHit(plot, ray, plane ~= false)
+	if hit == nil then
+		return
+	end
+	local x, z = PlacePointer.lotSpot(plotCenter(plot), plotFacing(plot), hit, CONFIG.Grid)
+	if x ~= current.x or z ~= current.z then
+		if plane == false then
+			local spotValid, spotCode = DecorPlacement.check(current.input, current.itemId, x, z, current.yaw)
+			if not PlacePointer.hoverMoves(current.valid, spotValid) then
+				return
+			end
+			current.valid, current.code = spotValid, spotCode
+		end
+		current.x = x
+		current.z = z
+		current.result = nil
+	end
+end
+
+-- CM2-LAYOUTCAM: the lot point under the held touch.
+local function followPointer(current: Session)
+	local aim = current.aim
+	if aim == nil then
+		return
+	end
+	aimAt(current, PlaceGhost.screenRay(aim.X, aim.Y))
 end
 
 local function render(current: Session)
@@ -356,6 +391,8 @@ local function render(current: Session)
 	buttons.TurnButton.Text = UiKit.localized("decorTurn")
 	buttons.PlaceButton.Text = UiKit.localized("decorPlaceNow")
 	UiKit.setEnabled(buttons.PlaceButton, current.valid and not current.inFlight, UiKit.Colors.Primary)
+	buttons.PlaceButton.Active = current.valid and not current.inFlight -- CM2-DECORPLACE
+	UiKit.setStatusError(current.reason, (not current.valid) or current.result ~= nil)
 	buttons.CancelButton.Text = UiKit.localized("decorCancel")
 end
 
@@ -421,6 +458,24 @@ local function place()
 	render(current)
 end
 
+-- CM2-DECORPLACE: every place request goes through here. A confirm inside the arm window, or a
+-- Place! press that did not begin on the button after the mode opened, is counted and ignored.
+local function confirm(source: PlacePointer.Source)
+	local current = session
+	if current == nil or current.inFlight then
+		return
+	end
+	if not PlacePointer.confirmAllowed(source, current.startedAt, os.clock(), current.placePressAt) then
+		ignoredConfirms += 1
+		trace("confirm ignored " .. source)
+		return
+	end
+	current.placePressAt = nil
+	lastConfirm = source
+	trace("confirm " .. source)
+	place()
+end
+
 -- Bar ------------------------------------------------------------------------------------------
 
 local function placeBox(item: GuiObject, x: number, y: number, w: number, h: number)
@@ -443,12 +498,17 @@ local function buildBar(current: Session)
 	reason.TextColor3 = UiKit.Colors.Muted
 	current.header = header
 	current.reason = reason
+	current.bar = frame
 	local order = { "TurnButton", "PlaceButton", "CancelButton" }
-	local actions: { [string]: () -> () } = {
+	local actions: { [string]: (input: any?) -> () } = {
 		TurnButton = function()
 			turn(current)
 		end,
-		PlaceButton = place,
+		-- CM2-DECORPLACE: a real activation passes its InputObject (an Instance: typeof says "Instance",
+		-- DECORPLACE A3); the Studio press hook passes none.
+		PlaceButton = function(input: any?)
+			confirm(if typeof(input) == "Instance" and (input :: Instance):IsA("InputObject") then "button" else "hook")
+		end,
 		CancelButton = function()
 			exit("cancel")
 		end,
@@ -459,6 +519,17 @@ local function buildBar(current: Session)
 		UiKit.onActivated(button, actions[id])
 		current.buttons[id] = button
 	end
+	-- CM2-DECORPLACE: Place! confirms only a press that began on it. Amendment 2: the mouse over the
+	-- bar (a rect test in RenderStepped) keeps the ghost.
+	table.insert(
+		current.connections,
+		current.buttons.PlaceButton.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+				current.placePressAt = os.clock()
+			end
+		end)
+	)
 	UiKit.setIcon(current.buttons.TurnButton, UiTheme.StockingIcons.Rotate, "left")
 	UiKit.setIcon(current.buttons.PlaceButton, "place", "left")
 	UiKit.setIcon(current.buttons.CancelButton, "close", "left")
@@ -488,22 +559,7 @@ local function buildGhost(itemId: string, folder: Folder): (Model?, Part)
 	local art: Model? = nil
 	local template = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), DecorFootprint.artPath(itemId))
 	if template then
-		local model = ArtLibrary.prepareClone(template)
-		for _, descendant in model:GetDescendants() do
-			if descendant:IsA("BasePart") then
-				descendant.Anchored = true
-				descendant.CanCollide = false
-				descendant.CanQuery = false
-				descendant.CanTouch = false
-				descendant.CastShadow = false
-				if descendant.Transparency < 1 then
-					descendant.Transparency = GHOST_TRANSPARENCY
-				end
-			end
-		end
-		model.Name = "DecorGhost"
-		model.Parent = folder
-		art = model
+		art = PlaceGhost.modelGhost(template, folder, "DecorGhost", GHOST_TRANSPARENCY)
 	end
 	local footprint = Instance.new("Part")
 	footprint.Name = "Footprint"
@@ -557,8 +613,8 @@ local function begin(
 	local current: Session = {
 		plot = plot,
 		itemId = itemId,
-		x = if pointer and moving then moving.x else 0,
-		z = if pointer and moving then moving.z else 0,
+		x = if moving then moving.x else 0,
+		z = if moving then moving.z else 0,
 		yaw = if moving then moving.yaw else 0,
 		input = plotInput(plot, if moving then moving.placementId else nil),
 		valid = false,
@@ -581,8 +637,13 @@ local function begin(
 		pointer = pointer,
 		aim = nil,
 		dragInput = nil,
+		startedAt = os.clock(),
+		placePressAt = nil,
+		bar = nil,
+		holdMouse = nil,
 	}
 	session = current
+	UiKit.holdPrompts("DecorPlace", true)
 	if moving then
 		fadeOriginal(plot, moving.placementId, MOVING_FADE)
 	end
@@ -611,69 +672,81 @@ local function begin(
 	track(player:GetAttributeChangedSignal("PlotId"):Connect(function()
 		exit("plot")
 	end))
+	-- CM2-DECORPLACE: like trees, a click on the lot aims and confirms, a tap only aims; with
+	-- `pointer` a held touch drags the ghost. Mouse hover aims every frame (not over the bar).
+	local touchStarts: { [InputObject]: { at: number, position: Vector3 } } = {}
 	track(UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or session ~= current or UserInputService:GetFocusedTextBox() ~= nil then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.Keyboard then
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Keyboard then
 			local key = input.KeyCode
 			if key == Enum.KeyCode.R then
 				turn(current)
 			elseif key == Enum.KeyCode.Return or key == Enum.KeyCode.KeypadEnter then
-				place()
+				confirm("key")
 			elseif key == Enum.KeyCode.Q then
 				exit("keyQ")
 			end
-		end
-	end))
-	if pointer then
-		-- A press that begins off the GUI aims the ghost until it is released; no hover follow.
-		track(UserInputService.InputBegan:Connect(function(input, processed)
-			if processed or session ~= current or UserInputService:GetFocusedTextBox() ~= nil then
-				return
-			end
-			local kind = input.UserInputType
-			if
-				(kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch)
-				and current.dragInput == nil
-			then
+		elseif kind == Enum.UserInputType.MouseButton1 then
+			current.holdMouse = nil -- Amendment 1: a ground click always aims at the cursor
+			aimAt(current, PlaceGhost.mouseRay())
+			evaluate(current)
+			render(current)
+			confirm("click")
+		elseif kind == Enum.UserInputType.Touch then
+			touchStarts[input] = { at = os.clock(), position = input.Position }
+			if current.pointer and current.dragInput == nil then
 				current.dragInput = input
 				current.aim = Vector2.new(input.Position.X, input.Position.Y)
 			end
-		end))
-		track(UserInputService.InputChanged:Connect(function(input, processed)
-			local drag = current.dragInput
-			if processed or session ~= current or drag == nil or UserInputService:GetFocusedTextBox() ~= nil then
-				return
-			end
-			if
-				input == drag
-				or (
-					drag.UserInputType == Enum.UserInputType.MouseButton1
-					and input.UserInputType == Enum.UserInputType.MouseMovement
-				)
-			then
-				current.aim = Vector2.new(input.Position.X, input.Position.Y)
-			end
-		end))
-		track(UserInputService.InputEnded:Connect(function(input)
-			if session == current and input == current.dragInput then
-				current.dragInput = nil
-			end
-		end))
-	end
+		end
+	end))
+	track(UserInputService.InputChanged:Connect(function(input, processed)
+		if processed or session ~= current or UserInputService:GetFocusedTextBox() ~= nil then
+			return
+		end
+		if input == current.dragInput then
+			current.aim = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end))
+	track(UserInputService.InputEnded:Connect(function(input, processed)
+		if session ~= current then
+			return
+		end
+		if input == current.dragInput then
+			current.dragInput = nil
+		end
+		if input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local began = touchStarts[input]
+		touchStarts[input] = nil
+		if processed or began == nil or UserInputService:GetFocusedTextBox() ~= nil then
+			return
+		end
+		if PlacePointer.isTap(os.clock() - began.at, (input.Position - began.position).Magnitude) then
+			aimAt(current, PlaceGhost.screenRay(input.Position.X, input.Position.Y))
+			evaluate(current)
+			render(current)
+		end
+	end))
 	track(RunService.RenderStepped:Connect(function()
 		if session ~= current or current.inFlight then
 			return
 		end
-		local x, z = current.x, current.z
-		if current.pointer then
+		if current.dragInput and current.aim then
 			followPointer(current)
-		else
-			follow(current)
-		end
-		if x ~= current.x or z ~= current.z then
-			current.result = nil
+		elseif
+			UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and not PlaceGhost.mouseOverGui(current.bar)
+		then
+			-- Amendment 1: a set spot holds until the mouse moves; over the bar the hold is kept.
+			local hold = current.holdMouse
+			if hold == nil or PlacePointer.mouseMoved(hold, UserInputService:GetMouseLocation()) then
+				current.holdMouse = nil
+				aimAt(current, PlaceGhost.mouseRay(), false)
+			end
 		end
 		if os.clock() - current.lastPreviewAt >= CONFIG.PreviewSeconds then
 			current.lastPreviewAt = os.clock()
@@ -682,9 +755,10 @@ local function begin(
 		end
 		render(current)
 	end))
-	if not pointer then
+	if moving == nil then
 		follow(current)
 	end
+	current.holdMouse = UserInputService:GetMouseLocation() -- Amendment 1
 	evaluate(current)
 	render(current)
 	trace("start ok")
@@ -697,9 +771,9 @@ function DecorPlaceMode.start(itemId: string, request: Request, refresh: () -> (
 end
 
 -- CM2-32/33a: moves one placed entry with the same ghost; Place! sends Decor.Move. onExit runs
--- deferred with the exit reason ("moved", "cancel", "keyQ", "died", ...). CM2-LAYOUTCAM: `pointer`
--- starts the ghost on the entry's spot and follows a held click or touch; returns false when the
--- mode did not start.
+-- deferred with the exit reason ("moved", "cancel", "keyQ", "died", ...). The ghost starts on the
+-- entry's spot; CM2-LAYOUTCAM: `pointer` lets a held touch drag it; returns false when the mode
+-- did not start.
 function DecorPlaceMode.startMove(
 	entry: MoveEntry,
 	request: Request,
@@ -710,14 +784,15 @@ function DecorPlaceMode.startMove(
 	return begin(entry.itemId, request, refresh, entry, onExit, pointer == true)
 end
 
--- CM2-LAYOUTCAM, Studio only: puts a pointer-mode ghost on the lot spot (x, z) as a held pointer
--- would; false when no pointer session runs or a request is in flight.
+-- CM2-LAYOUTCAM, Studio only: puts the ghost on the lot spot (x, z) as a pointer would; false
+-- when no session runs or a request is in flight (CM2-DECORPLACE: every session aims).
 function DecorPlaceMode.setPointerSpot(x: number, z: number): boolean
 	local current = session
-	if current == nil or not current.pointer or current.inFlight then
+	if current == nil or current.inFlight then
 		return false
 	end
 	current.aim = nil
+	current.holdMouse = UserInputService:GetMouseLocation() -- Amendment 1
 	current.x = snapGrid(x)
 	current.z = snapGrid(z)
 	current.result = nil
@@ -726,14 +801,101 @@ function DecorPlaceMode.setPointerSpot(x: number, z: number): boolean
 	return true
 end
 
--- CM2-LAYOUTCAM, Studio only: the ghost's lot spot and whether it is valid, else false.
+-- CM2-LAYOUTCAM, Studio only: the ghost's lot spot, turn and whether it is valid, else false.
 function DecorPlaceMode.ghostState(): any
 	local current = session
 	if current == nil then
 		return false
 	end
-	return { x = current.x, z = current.z, valid = current.valid }
+	return { x = current.x, z = current.z, yaw = current.yaw, valid = current.valid }
 end
+
+-- CM2-DECORPLACE, Studio only: `state`; `key R|Return|Q` (as the keyboard); `aim <vx> <vy>` (the
+-- viewport point's camera ray); `spot <x> <z>` (setPointerSpot); `place` (a hook confirm). Every
+-- success returns the mode state (fields false while closed).
+local function studioState(): { [string]: any }
+	local current = session
+	if current == nil then
+		return {
+			ok = true,
+			open = false,
+			itemId = false,
+			moving = false,
+			x = false,
+			z = false,
+			yaw = false,
+			valid = false,
+			reason = false,
+			placeActive = false,
+			placeDisabled = false,
+			ghostModel = false,
+			held = false,
+			overBar = false,
+			lastConfirm = lastConfirm,
+			ignored = ignoredConfirms,
+			promptsOn = UiKit.promptsEnabled(),
+		}
+	end
+	local placeButton = current.buttons.PlaceButton
+	return {
+		ok = true,
+		open = true,
+		itemId = current.itemId,
+		moving = current.moving ~= nil,
+		x = current.x,
+		z = current.z,
+		yaw = current.yaw,
+		valid = current.valid,
+		reason = current.reason.Text,
+		placeActive = placeButton.Active,
+		placeDisabled = placeButton:GetAttribute("KitDisabled") == true,
+		ghostModel = current.art ~= nil,
+		held = current.holdMouse ~= nil,
+		overBar = PlaceGhost.mouseOverGui(current.bar),
+		lastConfirm = lastConfirm,
+		ignored = ignoredConfirms,
+		promptsOn = UiKit.promptsEnabled(),
+	}
+end
+
+UiKit.setStudioAction("decorplace", function(arg: string)
+	if arg == "state" then
+		return studioState()
+	end
+	local keyName = string.match(arg, "^key (%a+)$")
+	local ax, ay = string.match(arg, "^aim (%-?[%d%.]+) (%-?[%d%.]+)$")
+	local sx, sz = string.match(arg, "^spot (%-?[%d%.]+) (%-?[%d%.]+)$")
+	local known = (keyName == "R" or keyName == "Return" or keyName == "Q")
+		or (tonumber(ax) ~= nil and tonumber(ay) ~= nil)
+		or (tonumber(sx) ~= nil and tonumber(sz) ~= nil)
+		or arg == "place"
+	if not known then
+		return { ok = false, errorCode = "BadArgument" }
+	end
+	local current = session
+	if current == nil then
+		return { ok = false, errorCode = "NotOpen" }
+	end
+	if keyName == "R" then
+		turn(current)
+	elseif keyName == "Return" then
+		confirm("key")
+	elseif keyName == "Q" then
+		exit("keyQ")
+	elseif ax ~= nil then
+		local camera = workspace.CurrentCamera
+		local ray = if camera then camera:ViewportPointToRay(tonumber(ax) :: number, tonumber(ay) :: number) else nil
+		aimAt(current, ray)
+		current.holdMouse = UserInputService:GetMouseLocation() -- Amendment 1
+		evaluate(current)
+		render(current)
+	elseif sx ~= nil then
+		DecorPlaceMode.setPointerSpot(tonumber(sx) :: number, tonumber(sz) :: number)
+	else
+		confirm("hook")
+	end
+	return studioState()
+end)
 
 -- Pick up --------------------------------------------------------------------------------------
 

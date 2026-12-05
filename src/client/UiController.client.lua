@@ -425,7 +425,7 @@ end
 local function updateChrome()
 	local hide = UiTheme.hudHiddenBy(managerOpen, UiKit.baseLayerOpen(), UiKit.heldModal())
 	hud.Visible = not hide and not UiKit.isComputerOpen()
-	UiKit.setRailHidden(hide)
+	UiKit.setRailHidden(hide, UiKit.baseLayerOpen())
 	if hide then
 		setDetailsOpen(false)
 	end

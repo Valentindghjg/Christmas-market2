@@ -496,6 +496,9 @@ Localization.Strings = {
 		breakAreaTrees = "Trees are in the way.",
 		-- Robux shop notices (CM2-46a).
 		shopThanks = "Thanks! Added to your lot.",
+		-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.
+		shopReceiptWaitBoost = "Cash Rush full! Boost comes on rejoin.",
+		shopReceiptWaitVip = "VIP line full! Guest comes on rejoin.",
 		shopDecorFullPending = "Crate full! Make space, item comes on rejoin.",
 		shopPassActive = "Thanks! Pass active.",
 		shopNameStarterPack = "Tree Lot Starter Kit",
@@ -815,6 +818,8 @@ Localization.Strings = {
 		decorPlaceNow = "Place!",
 		decorCancel = "Cancel",
 		decorGoodSpot = "Good spot!",
+		decorGoodSpotClick = "Good spot! Click to place.", -- CM2-DECORPLACE
+		decorGoodSpotTap = "Good spot! Tap Place!", -- CM2-DECORPLACE
 		decorBlocked = "Something is in the way",
 		decorNoneLeft = "None left",
 		decorLimit = "Decor limit reached",
@@ -831,6 +836,15 @@ Localization.Strings = {
 		layoutDone = "Done",
 		layoutMovedToast = "Moved!",
 		layoutGone = "That one is gone",
+		-- CM2-LAYOUT5: layout hints and pick reasons
+		layoutHintClick = "Click a decoration to move it, then Done.",
+		layoutHintTap = "Tap a decoration to move it, then Done.",
+		layoutHintSelected = "Move, turn or put away. Then Done.",
+		layoutReasonFixed = "That one can't move.",
+		layoutReasonNotYours = "That belongs to another player.",
+		layoutReasonOutside = "Only things on your lot can move.",
+		layoutReasonGround = "Nothing there. Pick a decoration.",
+		layoutReasonBusy = "One moment, please.",
 		-- CM2-35c: decor appeal, sightseers and tips
 		lmDecorTitle = "Decorations",
 		lmDecorPercent = "%d%%",
@@ -1342,6 +1356,9 @@ Localization.Strings = {
 		breakAreaMoved = "Pausenplatz verschoben.",
 		breakAreaTrees = "Hier stehen Bäume im Weg.",
 		shopThanks = "Danke! Auf deinem Platz.",
+		-- CM2-RECEIPTCAP
+		shopReceiptWaitBoost = "Cash Rush voll! Boost kommt nächstes Mal.",
+		shopReceiptWaitVip = "VIP-Schlange voll! VIP-Gast kommt nächstes Mal.",
 		shopDecorFullPending = "Kiste voll! Mach Platz, Artikel kommt nächstes Mal.",
 		shopPassActive = "Danke! Pass aktiv.",
 		shopNameStarterPack = "Tree Lot Starter Kit",
@@ -1658,6 +1675,8 @@ Localization.Strings = {
 		decorPlaceNow = "Hinstellen!",
 		decorCancel = "Abbrechen",
 		decorGoodSpot = "Guter Platz!",
+		decorGoodSpotClick = "Guter Platz! Klicken zum Hinstellen.", -- CM2-DECORPLACE
+		decorGoodSpotTap = "Guter Platz! Tippe auf Hinstellen!", -- CM2-DECORPLACE
 		decorBlocked = "Da steht etwas im Weg",
 		decorNoneLeft = "Keine mehr da",
 		decorLimit = "Deko-Limit erreicht",
@@ -1674,6 +1693,15 @@ Localization.Strings = {
 		layoutDone = "Fertig",
 		layoutMovedToast = "Verschoben!",
 		layoutGone = "Das ist nicht mehr da",
+		-- CM2-LAYOUT5: Aufbau-Hinweise und Gründe beim Antippen
+		layoutHintClick = "Klicke auf eine Deko zum Verschieben, dann Fertig.",
+		layoutHintTap = "Tippe auf eine Deko zum Verschieben, dann Fertig.",
+		layoutHintSelected = "Verschieben, drehen oder wegräumen. Dann Fertig.",
+		layoutReasonFixed = "Das kann nicht bewegt werden.",
+		layoutReasonNotYours = "Das gehört einem anderen Spieler.",
+		layoutReasonOutside = "Nur Sachen auf deinem Grundstück gehen.",
+		layoutReasonGround = "Da ist nichts. Nimm eine Deko.",
+		layoutReasonBusy = "Einen Moment bitte.",
 		-- CM2-35c: Deko-Anziehung, Schaulustige und Trinkgeld
 		lmDecorTitle = "Dekoration",
 		lmDecorPercent = "%d%%",

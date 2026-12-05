@@ -138,6 +138,8 @@ end
 -- Caps and timings (PROVISIONAL unless marked).
 ShopConfig.MaxSaveReceipts = 100
 ShopConfig.BoostCapSeconds = 21600
+-- CM2-RECEIPTCAP: save bound for Cash Rush; BoostCapSeconds + LedgerPendingCap x 1800; only receipts go over BoostCapSeconds
+ShopConfig.BoostHardCapSeconds = 57600
 ShopConfig.PassCashMultiplier = 2
 ShopConfig.BoostCashMultiplier = 2
 ShopConfig.ReputationMultiplier = 2 -- OBSERVED

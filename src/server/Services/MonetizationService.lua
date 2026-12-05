@@ -12,6 +12,8 @@
 -- NotProcessedYet: nothing is written, the ledger entry stays pending and Roblox retries.
 -- The purchase effect (staff rest, thanks notice) follows the live record: it runs once per
 -- live grant, also when the save after the grant failed (Amendment 1).
+-- A receipt whose full value does not fit the save (Purchases.fits) stays NotProcessedYet;
+-- nothing is ever granted cut (CM2-RECEIPTCAP).
 -- Engineering creates or publishes nothing on Roblox: with every ID 0 nothing is prompted.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -50,7 +52,8 @@ end
 -- isPresent(userId), ownsPass(userId, passId), prompt(userId, kind, id),
 -- productPrice(kind, id), onApplied(userId, companyId, product),
 -- setAttribute(userId, name, value), wait(seconds), clock(), shopConfig?,
--- vipPromptable(companyId)? (CM2-VIP: true while the company's unpaid VIP guest waits).
+-- vipPromptable(companyId)? (CM2-VIP: true while the company's unpaid VIP guest waits),
+-- onRefused(userId, companyId, product, errorCode)? (CM2-RECEIPTCAP: the full grant did not fit; toast).
 function MonetizationService.new(deps)
 	local self = setmetatable({}, MonetizationService)
 	self._deps = deps
@@ -253,11 +256,10 @@ function MonetizationService:_process(userId: number, purchaseId: string, produc
 		end
 	end
 	if not granted then
-		-- CM2-DECORECON-b Amendment 2: a full crate refuses the grant; tell the buyer.
-		if grantError == "DecorFull" then
-			local ok, err = self:_dep("onRefused", userId, product.key, "DecorFull")
+		if grantError == "BoostFull" or grantError == "VipFull" or grantError == "DecorFull" then
+			local ok, err = self:_dep("onRefused", userId, companyId, product, grantError)
 			if not ok then
-				warn(string.format("[ChristmasMarket2] refusal notice failed: %s", tostring(err)))
+				warn(string.format("[ChristmasMarket2] purchase refusal hook failed: %s", tostring(err)))
 			end
 		end
 		warn(string.format("[ChristmasMarket2] receipt %s not granted: %s", purchaseId, tostring(grantError)))

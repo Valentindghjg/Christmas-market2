@@ -362,11 +362,16 @@ local monetization = MonetizationService.new({
 			tell(player, if vipGuest then "vipThanks" else "shopThanks")
 		end
 	end,
-	-- CM2-DECORECON-b Amendment 2: a refused receipt (full crate) stays pending; tell the buyer.
-	onRefused = function(userId: number, _productKey: string, errorCode: string)
+	-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.
+	onRefused = function(userId: number, _companyId: string, _product, errorCode: string)
 		local player = Players:GetPlayerByUserId(userId)
-		if player and errorCode == "DecorFull" then
-			tell(player, "shopDecorFullPending")
+		if player then
+			tell(
+				player,
+				if errorCode == "VipFull"
+					then "shopReceiptWaitVip"
+					else if errorCode == "DecorFull" then "shopDecorFullPending" else "shopReceiptWaitBoost"
+			)
 		end
 	end,
 	vipPromptable = function(companyId: string): boolean

@@ -6,6 +6,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
@@ -3025,6 +3026,8 @@ local railFrame: ScrollingFrame? = nil
 local railMetrics: UiTheme.Metrics? = nil
 local railButtons: { TextButton } = {}
 local railHidden = false
+-- CM2-LAYOUT5 A2: the action tiles hide only for the base layer, not for the HUD hide behind dialogs.
+local tilesBaseHidden = false
 -- CM2-UIHALF: the tap area (>= HitMin square, over the tile) of each rail and action tile, and the folders that hold them.
 local tapAreas: { [GuiButton]: TextButton } = {}
 local railTapFolder: Folder? = nil
@@ -3367,8 +3370,35 @@ type ActionTile = { button: TextButton, keyCap: TextLabel, key: Enum.KeyCode?, i
 local actionTiles: { ActionTile } = {}
 local actionFrame: Frame? = nil
 
+-- CM2-LAYOUT5 R1: the row stays visible under light panels (ModalCoordinator.Light); a panel still draws over it.
 local function actionTilesShown(): boolean
-	return not railHidden and UiKit.heldModal() == nil and not computerOpen
+	return ModalCoordinator.actionTilesVisible(tilesBaseHidden, UiKit.heldModal(), computerOpen)
+end
+
+function UiKit.actionTilesShown(): boolean
+	return actionTilesShown()
+end
+
+-- CM2-LAYOUT5 R2: outside taps that closed a light panel or the computer tray (Studio probe).
+local outsideCloses = 0
+type OutsidePress = { position: Vector3, held: string?, computer: boolean }
+local outsidePresses: { [any]: OutsidePress } = {}
+
+function UiKit.outsideCloseCount(): number
+	return outsideCloses
+end
+
+-- CM2-LAYOUT5 A3 D1: modes that hold the world's ProximityPrompts off (prompt buttons near the lot took their
+-- clicks). The service flag has no other writer; each holder sets its key on entry and clears it on exit.
+local promptHolds: { [string]: boolean } = {}
+
+function UiKit.holdPrompts(key: string, held: boolean)
+	promptHolds[key] = if held then true else nil
+	ProximityPromptService.Enabled = ModalCoordinator.promptsEnabled(promptHolds)
+end
+
+function UiKit.promptsEnabled(): boolean
+	return ModalCoordinator.promptsEnabled(promptHolds)
 end
 
 local function updateKeyCaps(compact: boolean)
@@ -3687,6 +3717,54 @@ local function ensureRail(): ScrollingFrame
 		end
 		actions.Visible = actionTilesShown()
 	end)
+	-- CM2-LAYOUT5 R2: a tap that began on no Active GUI and ended within OutsideTapPixels closes a light
+	-- panel or the computer tray. It only calls the close, never a button; the world tap is not consumed.
+	local function pressKey(input: InputObject): any
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch then
+			return input
+		elseif kind == Enum.UserInputType.MouseButton1 then
+			return Enum.UserInputType.MouseButton1
+		end
+		return nil
+	end
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local key = pressKey(input)
+		if key == nil then
+			return
+		end
+		if processed or UserInputService:GetFocusedTextBox() ~= nil or GuiService.MenuIsOpen then
+			outsidePresses[key] = nil
+			return
+		end
+		outsidePresses[key] = { position = input.Position, held = modals.held(), computer = computerOpen }
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		local key = pressKey(input)
+		if key == nil then
+			return
+		end
+		local press = outsidePresses[key]
+		outsidePresses[key] = nil
+		if press == nil or press.held ~= modals.held() or press.computer ~= computerOpen then
+			return
+		end
+		local step = localPlayer:GetAttribute("TutorialStep")
+		local action = ModalCoordinator.outsideAction(
+			press.held,
+			press.computer,
+			false,
+			(input.Position - press.position).Magnitude,
+			step ~= "Done" and step ~= "Skipped"
+		)
+		if action == "closeComputer" then
+			UiKit.setComputerOpen(false)
+			outsideCloses += 1
+		elseif action == "closeModal" then
+			modals.closeAll()
+			outsideCloses += 1
+		end
+	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		local m = railMetrics
 		if m then
@@ -3792,9 +3870,11 @@ function UiKit.pressRail(name: string)
 	end
 end
 
--- Hides the whole rail without touching the buttons' own Visible state.
-function UiKit.setRailHidden(hidden: boolean)
+-- Hides the whole rail without touching the buttons' own Visible state. `tilesHidden` (CM2-LAYOUT5 A2): whether
+-- the action tiles hide too; nil means the same as `hidden`.
+function UiKit.setRailHidden(hidden: boolean, tilesHidden: boolean?)
 	railHidden = hidden
+	tilesBaseHidden = if tilesHidden == nil then hidden else tilesHidden
 	applyRail()
 end
 

@@ -1,7 +1,7 @@
 --!strict
--- Playtest steps 51-53, 51c and 102 (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md),
--- the premium decor grant (CM2-DECORECON-b, docs/plans/CM2-DECORECON-b.md) and the VIP guest (CM2-VIP,
--- docs/plans/CM2-VIP.md Amendment 2).
+-- Playtest steps 51-53, 51c, 51r, 102 and 102r (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md),
+-- the premium decor grant (CM2-DECORECON-b, docs/plans/CM2-DECORECON-b.md), the receipt race (CM2-RECEIPTCAP)
+-- and the VIP guest (CM2-VIP, docs/plans/CM2-VIP.md Amendment 2).
 -- Installed by RunPlaytest.execute after Steps/Staff. Receipts are simulated through the real
 -- receipt path (StudioTestHook shopReceipt); nothing charges. The owner's product IDs exist for 22
 -- products (ShopConfig CREATED_IDS); only step 51c (4) prompts one of them (a Studio test purchase
@@ -32,7 +32,17 @@
 -- `VipPrompt` and `VipBadge` within 30 s, his `VisitCar_` a "Car", `vipState` promptable, pending 0;
 -- (b) `vipGrant`: `PurchaseGranted`, the same visit becomes Paid and buys within 90 s, cash delta
 -- 10 x salePrice x P, pending 0, no second VIP; (c) the same grant again changes nothing; (d) an
--- unpaid VIP walks out after 92 s, nothing sold, cash unchanged, pending 0)
+-- unpaid VIP walks out after 92 s, nothing sold, cash unchanged, pending 0),
+-- `51r SHOP_RECEIPT_RACE` (CM2-RECEIPTCAP, needs 02a, R: (a) two CashPinecone receipts `PurchaseGranted`,
+-- cash +2400; (b) two StarterPack receipts `PurchaseGranted`, cash +40000, reputation +1500; (c)
+-- `shopSetBoost 21600`, a BoostCashX2 receipt `PurchaseGranted`, CashX2 23390-23400, after `rejoin`
+-- CashX2 >= 23370; (d) `shopSetBoost 57000`, a BoostCashX2 receipt `NotProcessedYet`, CashX2
+-- 56990-57000, not in the save's receipts, pending in `shopLedger`; `shopSetBoost 0`, the same ID
+-- `PurchaseGranted`, CashX2 1790-1800, in the ledger's done list; (e) two BoostRested receipts
+-- `PurchaseGranted`; (f) `shopClearBoosts` leaves CashX2 0),
+-- `102r VIP_RECEIPT_RACE` (CM2-RECEIPTCAP, needs 03, `withNpcCleanup`, `vipReset` at the start and
+-- the end, also on failure: `vipSetPending 20`, `vipGrant` `NotProcessedYet`, pending 20;
+-- `vipSetPending 0`, the same ID `PurchaseGranted`, pending 1; a second ID `PurchaseGranted`, pending 2)
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local EXPIRY_WAIT = ctx.EXPIRY_WAIT
@@ -595,6 +605,114 @@ return function(ctx: any)
 		return string.format("x%d vip=%d art=%s walk=%.1f", P, delta, art, walk)
 	end
 
+	-- Step 51r (CM2-RECEIPTCAP): receipts in a race each grant in full; a Cash Rush receipt over the
+	-- save bound waits and is granted in full once there is room.
+	local function raceStep(): string
+		local function bothGranted(label: string, first: string, second: string)
+			check(
+				first == "PurchaseGranted" and second == "PurchaseGranted",
+				string.format("%s receipts returned %s, %s", label, tostring(first), tostring(second))
+			)
+		end
+		local function boost(): number
+			return snap(R.userId).purchases.boosts.CashX2
+		end
+
+		-- (a) Two cash packs.
+		local before = snap(R.userId)
+		bothGranted(
+			"CashPinecone",
+			receipt(R.userId, "CashPinecone", purchaseId("51r-a1"), 19),
+			receipt(R.userId, "CashPinecone", purchaseId("51r-a2"), 19)
+		)
+		local afterCash = snap(R.userId)
+		check(
+			afterCash.cash == before.cash + 2400,
+			string.format("cash %d -> %d, expected +2400", before.cash, afterCash.cash)
+		)
+
+		-- (b) Two Starter Packs.
+		bothGranted(
+			"StarterPack",
+			receipt(R.userId, "StarterPack", purchaseId("51r-b1"), 49),
+			receipt(R.userId, "StarterPack", purchaseId("51r-b2"), 49)
+		)
+		local afterStarter = snap(R.userId)
+		check(
+			afterStarter.cash == afterCash.cash + 40000,
+			string.format("cash %d -> %d, expected +40000", afterCash.cash, afterStarter.cash)
+		)
+		check(
+			afterStarter.reputation == afterCash.reputation + 1500,
+			string.format("reputation %d -> %d, expected +1500", afterCash.reputation, afterStarter.reputation)
+		)
+
+		-- (c) Cash Rush over the soft cap is granted in full and kept after a rejoin.
+		call("shopSetBoost", { userId = R.userId, seconds = ShopConfig.BoostCapSeconds })
+		local c1 = receipt(R.userId, "BoostCashX2", purchaseId("51r-c1"), 9)
+		check(c1 == "PurchaseGranted", "Cash Rush receipt over the soft cap returned " .. tostring(c1))
+		local over = boost()
+		check(over >= 23390 and over <= 23400, "boosts.CashX2 " .. tostring(over) .. ", expected 23390-23400")
+		rejoin(R.userId)
+		local kept = boost()
+		check(kept >= 23370, "boosts.CashX2 " .. tostring(kept) .. " after the rejoin, expected >= 23370")
+
+		-- (d) Over the save bound the receipt waits, then grants in full once there is room.
+		call("shopSetBoost", { userId = R.userId, seconds = 57000 })
+		local c2Id = purchaseId("51r-c2")
+		local c2 = receipt(R.userId, "BoostCashX2", c2Id, 9)
+		check(c2 == "NotProcessedYet", "Cash Rush receipt over the save bound returned " .. tostring(c2))
+		local waiting = snap(R.userId)
+		local held = waiting.purchases.boosts.CashX2
+		check(held >= 56990 and held <= 57000, "boosts.CashX2 " .. tostring(held) .. ", expected 56990-57000")
+		check(table.find(waiting.purchases.receipts, c2Id) == nil, c2Id .. " is in the save's receipts")
+		check(ledger(R.userId).pending[c2Id] ~= nil, c2Id .. " not pending in the ledger")
+		call("shopSetBoost", { userId = R.userId, seconds = 0 })
+		local retry = receipt(R.userId, "BoostCashX2", c2Id, 9)
+		check(retry == "PurchaseGranted", "Cash Rush retry returned " .. tostring(retry))
+		local granted = boost()
+		check(granted >= 1790 and granted <= 1800, "boosts.CashX2 " .. tostring(granted) .. ", expected 1790-1800")
+		check(inDone(ledger(R.userId), c2Id), c2Id .. " missing from the ledger's done list")
+
+		-- (e) Two Hot Cider Rounds.
+		bothGranted(
+			"BoostRested",
+			receipt(R.userId, "BoostRested", purchaseId("51r-e1"), 5),
+			receipt(R.userId, "BoostRested", purchaseId("51r-e2"), 5)
+		)
+
+		-- (f) Cleanup.
+		call("shopClearBoosts", nil)
+		check(boost() == 0, "Cash Rush time left after shopClearBoosts")
+		return string.format(
+			"cash +2400, starter +40000/+1500, rush %d kept %d, waited %d then %d, rested x2",
+			over,
+			kept,
+			held,
+			granted
+		)
+	end
+
+	-- Step 102r (CM2-RECEIPTCAP): a VIP receipt at PendingCap waits; with room it and a second one count.
+	local function vipRaceStep(): string
+		call("vipSetPending", { userId = R.userId, count = 20 })
+		local id1 = purchaseId("102r-1")
+		local full = call("vipGrant", { userId = R.userId, purchaseId = id1 })
+		check(full == "NotProcessedYet", "VIP receipt at 20 pending returned " .. tostring(full))
+		local held = vipState().pending
+		check(held == 20, "pending " .. tostring(held) .. " after the refused VIP receipt, expected 20")
+		call("vipSetPending", { userId = R.userId, count = 0 })
+		local first = call("vipGrant", { userId = R.userId, purchaseId = id1 })
+		check(first == "PurchaseGranted", "VIP retry returned " .. tostring(first))
+		local one = vipState().pending
+		check(one == 1, "pending " .. tostring(one) .. " after the retry, expected 1")
+		local second = call("vipGrant", { userId = R.userId, purchaseId = purchaseId("102r-2") })
+		check(second == "PurchaseGranted", "second VIP receipt returned " .. tostring(second))
+		local two = vipState().pending
+		check(two == 2, "pending " .. tostring(two) .. " after the second receipt, expected 2")
+		return "waited at 20, then pending 1 and 2"
+	end
+
 	addStep("51", "SHOP_RECEIPT", { "02a" }, receiptStep)
 	addStep("51c", "PREMIUM_DECOR", { "03" }, function(): string
 		local ok, result = pcall(premiumStep)
@@ -607,6 +725,7 @@ return function(ctx: any)
 	end)
 	addStep("52", "SHOP_PERKS", { "03" }, perksStep)
 	addStep("53", "SHOP_GUARD", { "02a" }, guardStep)
+	addStep("51r", "SHOP_RECEIPT_RACE", { "02a" }, raceStep)
 	addStep(
 		"102",
 		"VIP_GUEST",
@@ -626,6 +745,30 @@ return function(ctx: any)
 			local ok, result = pcall(vipStep)
 			local endError = vipReset()
 			pcall(call, "pauseCustomers", true)
+			if not ok then
+				error(result, 0)
+			end
+			check(endError == nil, tostring(endError))
+			return result
+		end)
+	)
+	addStep(
+		"102r",
+		"VIP_RECEIPT_RACE",
+		{ "03" },
+		ctx.withNpcCleanup(function(): string
+			-- vipReset at the start and at the end (also on failure), as step 102.
+			local function vipReset(): string?
+				local called, response = pcall(invoke, "vipReset", { userId = R.userId })
+				if called and type(response) == "table" and response.ok == true then
+					return nil
+				end
+				return "vipReset " .. tostring(if type(response) == "table" then response.errorCode else response)
+			end
+			local startError = vipReset()
+			check(startError == nil, tostring(startError))
+			local ok, result = pcall(vipRaceStep)
+			local endError = vipReset()
 			if not ok then
 				error(result, 0)
 			end

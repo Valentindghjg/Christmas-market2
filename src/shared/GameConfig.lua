@@ -1419,6 +1419,10 @@ GameConfig.Placement = {
 	RotationStep = 45, -- PROVISIONAL
 	Gap = { Default = 0.5, Min = 0, Max = 4, Step = 0.5 }, -- Default OBSERVED ("GAP 0.5"), range PROVISIONAL
 	RowMax = 10, -- PROVISIONAL
+	-- CM2-DECORPLACE: a tap is shorter than TapSeconds and moves less than TapPixels; a confirm
+	-- counts only ArmSeconds after a place mode opened (PROVISIONAL); a set spot holds until the
+	-- mouse moves HoldPixels (Amendment 1, PROVISIONAL).
+	Pointer = { TapSeconds = 0.3, TapPixels = 12, ArmSeconds = 0.3, HoldPixels = 6 },
 	CoordinateLimit = 200, -- protocol sanity bound
 	KeepClear = { -- PROVISIONAL, lot frame {minX, maxX, minZ, maxZ}
 		{ id = "Stand", minX = -24, maxX = 8, minZ = -16, maxZ = 8 }, -- every HQ tier (G3, CM2-G9a)

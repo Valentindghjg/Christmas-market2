@@ -122,3 +122,58 @@ Clicks and mouse moves via `user_mouse_input`; keys via `Players.LocalPlayer.Stu
 - Staying in the mode after a placement (decor still exits after one).
 - Tree ghost models (CM2-PLACEGHOST); hover-over-bar handling for trees (StockingMode keeps today's behaviour).
 - LayoutMode's own select/turn/put-away input; DecorCratePanel layout; DecorBadge (CM2-DECORBADGE).
+
+## Amendment 1 (2026-12-05): a set spot holds until the mouse moves
+Decision: option (a). The desktop ghost follows the mouse only after the mouse moves; a start spot or a scripted spot holds until then (real use, deterministic hooks, LAYOUTCAM `ghost.valid` after 0.3 s).
+1. `GameConfig.Placement.Pointer` adds `HoldPixels = 6` (PROVISIONAL).
+2. `PlacePointer.mouseMoved(heldAt: Vector2, now: Vector2): boolean` → `(now - heldAt).Magnitude >= POINTER.HoldPixels`.
+3. Session field `holdMouse: Vector2?` (the mouse location when a spot was set). Set to `UserInputService:GetMouseLocation()` in `begin` (every session, after the start spot), in `setPointerSpot` and in the hook's `aim` branch (after `aimAt`).
+4. RenderStepped desktop branch (`PreferredInput ~= Touch and not current.overBar`): `local hold = current.holdMouse`; if `hold == nil or PlacePointer.mouseMoved(hold, UserInputService:GetMouseLocation())` → `current.holdMouse = nil`, `aimAt(current, PlaceGhost.mouseRay())`; else leave the spot. Over the bar the hold is kept.
+5. `MouseButton1` InputBegan: `current.holdMouse = nil` before `aimAt` (a real ground click always aims at the cursor). Touch paths unchanged.
+6. `studioState` adds `held = current.holdMouse ~= nil`.
+
+Tests: `PlacePointer_Test` +1 "mouse hold threshold": held (100,100): now (103,100) false, (105.9,100) false, (106,100) true, (100,94) true. run.luau DecorPlaceMode needles add `holdMouse` and `PlacePointer.mouseMoved(`. Expected 1556/1556 (1548 + 8).
+
+Playtest changes:
+- 2: before the moves, `state` right after opening shows `held` true and the spot unchanged for 1 s without a mouse move; after the first move `held` false.
+- 5: after `spot -10 0`, hover Place! without clicking, run `spot -10 0` again, `state` → x -10, z 0, `valid` false, `held` true; then click Place! (no move) → nothing placed, bar open, reason still red. Then click the ground at a red spot (the click re-aims at the cursor) → nothing placed.
+- 7: after `layout pick`, `state` shows the bench's spot and `held` true until the mouse moves.
+
+Reviewer note (`Activated` with `Active = false`): nothing more is needed. A button press passes `confirmAllowed` only after the arm window and with its own press, and `place()` re-reads the lot and re-evaluates before any request, so a red spot sends nothing; the server checks again (`DecorPlacement.check`). Playtest 5 covers it.
+
+## Amendment 2 (2026-12-05): geometric bar test (Studio FAIL step 3)
+Cause: entering a child button fires the frame's `MouseLeave`, `overBar` turns false, the ghost jumps behind the bar, Place! is unreachable. BreakAreaMode (`hovering`) has the same bug and gets the same fix. StockingMode has no hover guard; out of scope (CM2-PLACEGHOST). LAYOUT5 Move uses `DecorPlaceMode.move`: fixed with it.
+
+Decision: rect test each frame, not `GetGuiObjectsAtPosition`. `GetMouseLocation()` is viewport pixels (topbar included); `AbsolutePosition` is GUI space, which for every ScreenGui starts below `GuiService:GetGuiInset()` top-left (safe-area insets already inside `AbsolutePosition`). So point = `GetMouseLocation() - (GuiService:GetGuiInset())`.
+
+1. `PlacePointer.insideRect(point: Vector2, position: Vector2, size: Vector2): boolean`: X in `[pos.X, pos.X+size.X)` and Y in `[pos.Y, pos.Y+size.Y)`.
+2. `PlaceGhost.mouseOverGui(root: GuiObject?): boolean` (adds `GuiService`): false if root nil, unparented or not Visible; true if the point is in root's rect or in any Visible GuiObject descendant's rect (the sibling shadow does not count).
+3. `DecorPlaceMode.lua`: drop field `overBar` (type, init) and both Mouse connections; add `bar: Frame?` (nil), `current.bar = frame` in `buildBar`; desktop condition `not PlaceGhost.mouseOverGui(current.bar)` (Amendment 1 hold logic unchanged inside); `studioState` adds `overBar = PlaceGhost.mouseOverGui(current.bar)` (closed: false); fix the "hovering the bar" comment.
+4. `BreakAreaMode.lua`: same swap for `hovering` (type, init, connections); `bar: Frame?`; `and not PlaceGhost.mouseOverGui(current.bar)`; require PlaceGhost as DecorPlaceMode does if absent.
+
+Tests: `PlacePointer_Test` +1 "point inside rect", pos (100,600) size (400,120): (100,600) T, (499.9,719.9) T, (500,650) F, (300,720) F, (99.9,650) F, (300,599) F; size (0,0) point (100,600) F. run.luau DECORPLACE block: DecorPlaceMode has `PlaceGhost.mouseOverGui(`; DecorPlaceMode lacks `MouseLeave` and `current.overBar =`; BreakAreaMode lacks `MouseLeave` and `current.hovering =`; PlaceGhost has `GetGuiInset()` and `PlacePointer.insideRect(`. Expected 1560/1560 (1559 + 1).
+
+Playtest (re-run 3, 4, 5, 7, 11 and the runner; others keep the d974984 result):
+- 3 (replaces): aim at a green spot, note x/z. Move onto the bar, then Turn, then Place! in small steps; `state` each time → `overBar` true, x/z kept, `valid` and `placeActive` true. `key R` twice → `yaw` 90, Turn → 135, x/z kept. Click Place! → placed at x/z (`lastConfirm` "button"). Inset: 3 px above the bar top → `overBar` false, 3 px below → true.
+- 4: on a fresh crate open. 5: also hover Place! after `spot -10 0` → `overBar` true, spot kept.
+- 7: Move, aim green, move onto Place! → spot kept; click → `Decor.Move` ok there.
+- 11 (new): BreakAreaMode, aim, move onto its Place → outline unmoved (screenshot); click → area at the aim. BLOCKED, not FAIL, if no area can be opened on the test plot.
+
+## Amendment 3 (2026-12-05, planner-high): real-click fixes
+Cause (real clicks @ 54d7cf3): (1) `typeof(input) == "InputObject"` is never true (`typeof` of an InputObject is "Instance"), so every real Place! press ran as "hook" and skipped the press-began guard. (2) Prompt buttons near the ghost take ground clicks (LAYOUT5 A3 D1). (3) Hover aims through the lot plane, so the way down to the bar drags the ghost onto the snow: red, Place! off.
+Decisions: the source test uses `IsA`; DecorPlace holds the prompt switch in every session (crate or Move: same click problem); hover aims only on lot ground (`PlaceGhost.groundParts`), off it the last spot holds; clicks, taps, touch drag and hooks keep the plane (an off-lot click still shows red with the reason).
+
+Steps (`src/client/DecorPlaceMode.lua` only; needs LAYOUT5 A3 steps 1, 2, 4 in the same commit series):
+1. PlaceButton action: `confirm(if typeof(input) == "Instance" and (input :: Instance):IsA("InputObject") then "button" else "hook")`; comment: a real activation passes its InputObject (an Instance).
+2. `UiKit.holdPrompts("DecorPlace", true)` right after `session = current` in `begin`; `UiKit.holdPrompts("DecorPlace", false)` right after `session = nil` in `exit` (all exits pass there). `studioState` adds `promptsOn = UiKit.promptsEnabled()` (open and closed).
+3. `aimAt(current: Session, ray: Ray?, plane: boolean?)` calls `PlaceGhost.lotHit(plot, ray, plane ~= false)`; only the RenderStepped hover call passes `false`. Amendment 1 hold logic unchanged.
+
+Guard check (no code): a real press sets `placePressAt` in the button's `InputBegan`, before `Activated`; `confirmAllowed("button", ...)` then passes after `ArmSeconds`. The crate click began before `startedAt`, so a same-press activation stays ignored (`ignoredConfirms` +1, nothing placed).
+
+Tests: count unchanged (1572 with LAYOUT5 A3). run.luau DECORPLACE block: DecorPlaceMode has `input :: Instance):IsA("InputObject")`, `UiKit.holdPrompts("DecorPlace", true)`, `UiKit.holdPrompts("DecorPlace", false)`, `aimAt(current, PlaceGhost.mouseRay(), false)`; lacks `typeof(input) == "InputObject"`.
+
+Studio (real clicks, 92c expanded, player next to the radio):
+1. Crate Place click, no further click for 1 s: nothing placed, `ignoredConfirms` unchanged or +1, `promptsOn` false, no prompt drawn.
+2. Aim green on the lot, move straight down over snow onto Place!: x/z = the last lot spot, `valid` and `placeActive` true. Click Place! -> placed, `lastConfirm` "button".
+3. Ground click next to the radio -> ghost aims, no RadioUI. Click the snow outside the lot -> red with reason, nothing placed. Cancel -> `promptsOn` true.
+4. Layout Move (LAYOUT5 A3 Studio 3) -> `lastConfirm` "button" on the real Place! click.

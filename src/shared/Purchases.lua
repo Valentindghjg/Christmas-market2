@@ -91,7 +91,7 @@ function Purchases.isValid(state: any): boolean
 		end
 	end
 	local cashX2 = boosts.CashX2
-	if not (isFiniteInteger(cashX2) and cashX2 >= 0 and cashX2 <= ShopConfig.BoostCapSeconds) then
+	if not (isFiniteInteger(cashX2) and cashX2 >= 0 and cashX2 <= ShopConfig.BoostHardCapSeconds) then
 		return false
 	end
 	-- CM2-VIP: paid VIP guests not yet served; optional (nil = 0), no schema bump.
@@ -114,7 +114,7 @@ function Purchases.normalize(state: any)
 	end
 	local boosts = purchases.boosts
 	if type(boosts) == "table" and isFiniteInteger(boosts.CashX2) then
-		boosts.CashX2 = math.clamp(boosts.CashX2, 0, ShopConfig.BoostCapSeconds)
+		boosts.CashX2 = math.clamp(boosts.CashX2, 0, ShopConfig.BoostHardCapSeconds)
 	end
 	if isFiniteInteger(purchases.vipGuests) then
 		purchases.vipGuests = math.clamp(purchases.vipGuests, 0, GameConfig.VipGuest.PendingCap)
@@ -130,21 +130,6 @@ function Purchases.hasReceipt(state: any, purchaseId: string): boolean
 	return false
 end
 
--- CM2-DECORECON-b Amendment 2: why this save cannot take the product now, or nil. "DecorFull"
--- when it grants a premium decor whose crate count is already at the cap, so the receipt stays
--- unprocessed (Roblox retries) instead of being consumed for nothing. Callers check hasReceipt
--- first: an already granted receipt stays granted.
-function Purchases.refusal(state: any, product: ShopConfig.Product): string?
-	local grant: ShopConfig.Grant = product.grant or {}
-	if type(grant.decor) == "string" and DecorShop.isPremium(grant.decor) then
-		local count = state.decorInventory[grant.decor :: string] or 0
-		if count >= GameConfig.Advent.DecorMaxCount then
-			return "DecorFull"
-		end
-	end
-	return nil
-end
-
 export type Applied = {
 	cash: number,
 	reputation: number,
@@ -154,8 +139,34 @@ export type Applied = {
 	decor: number, -- CM2-DECORECON-b: premium decor items added to the crate (0 when none)
 }
 
+-- CM2-RECEIPTCAP / CM2-DECORECON-b Amendment 2: false and an error code when the product's full
+-- grant would break a save bound; nothing is cut and the receipt stays unprocessed. Boost over
+-- BoostHardCapSeconds: "BoostFull"; VIP over PendingCap: "VipFull"; a premium decor whose crate
+-- count is at the cap: "DecorFull". One gate before any write; callers check hasReceipt first,
+-- so an already granted receipt stays granted.
+function Purchases.fits(state: any, product: ShopConfig.Product): (boolean, string?)
+	local grant: ShopConfig.Grant = product.grant or {}
+	if
+		type(grant.boostSeconds) == "number"
+		and state.purchases.boosts.CashX2 + grant.boostSeconds > ShopConfig.BoostHardCapSeconds
+	then
+		return false, "BoostFull"
+	end
+	if type(grant.vipGuest) == "number" and Purchases.vipPending(state) + 1 > GameConfig.VipGuest.PendingCap then
+		return false, "VipFull"
+	end
+	if type(grant.decor) == "string" and DecorShop.isPremium(grant.decor) then
+		local count = state.decorInventory[grant.decor :: string] or 0
+		if count >= GameConfig.Advent.DecorMaxCount then
+			return false, "DecorFull"
+		end
+	end
+	return true, nil
+end
+
 -- Grants one product into the record and records its receipt. Returns the amounts actually
--- applied. Callers check hasReceipt first (CompanyPurchases.grantPurchase).
+-- applied. Callers check hasReceipt and fits first (CompanyPurchases.grantPurchase); apply never
+-- cuts a grant (CM2-RECEIPTCAP).
 function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: string): Applied
 	local purchases = state.purchases
 	table.insert(purchases.receipts, purchaseId)
@@ -174,7 +185,7 @@ function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: st
 	local boostSeconds = 0
 	if type(grant.boostSeconds) == "number" then
 		local before = purchases.boosts.CashX2
-		local after = math.min(before + grant.boostSeconds, ShopConfig.BoostCapSeconds)
+		local after = before + grant.boostSeconds
 		purchases.boosts.CashX2 = after
 		boostSeconds = after - before
 	end
@@ -185,11 +196,11 @@ function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: st
 			state.staffEnergy[role] = GameConfig.Staff.Energy.Max
 		end
 	end
-	-- CM2-VIP: one more paid VIP guest waits to be served (capped).
+	-- CM2-VIP: one more paid VIP guest waits to be served; fits keeps it ≤ PendingCap.
 	local vipGuest = 0
 	if type(grant.vipGuest) == "number" then
 		local before = Purchases.vipPending(state)
-		local after = math.min(before + 1, GameConfig.VipGuest.PendingCap)
+		local after = before + 1
 		purchases.vipGuests = after
 		vipGuest = after - before
 	end
