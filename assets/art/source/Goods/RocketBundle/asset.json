@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Goods/RocketBundle",
+	"displayName": "Rocket Bundle",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1400,
+	"maxMeshParts": 8,
+	"requiredAttachments": [],
+	"upload": {}
+}

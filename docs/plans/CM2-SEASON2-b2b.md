@@ -54,7 +54,7 @@ Keys (8): WoodWarm, SnowWhite, RoofRed, WoolBlue, GoldAccent, MetalDark, LightWa
 ## Acceptance
 As the parents, plus: `_front.png` reads as a sparkler box, rockets in a bucket, fountain cones on a crate, a firework battery on a pallet; `Glow` reads as sparks or stars, not as a lamp.
 
-## Owner upload (PC draft for all of b2; filed after b2b review; next free number at filing, now PC-52)
+## Owner upload (PC draft for all of b2; filed 2026-12-05 as PC-52 in CLAUDE_BACKLOG, that entry wins)
 ### PC-52 Acht Winter-Waren-Modelle 9-16 hochladen (CM2-SEASON2-b2)
 - Status: offen · Art: zugriff
 - Problem: Die Waren 9-16 (Winterjacke bis Feuerwerksbatterie) liegen als Quelle auf `wip/CM2-SEASON2` (`<SHA>`); Uploads machst du (DECISION_LOG 2026-12-03). Ohne sie bleibt der Markt im Winter bei Bäumen (S2). Bis Do 2026-12-17.
@@ -65,3 +65,17 @@ As the parents, plus: `_front.png` reads as a sparkler box, rockets in a bucket,
 - Blockiert: CM2-SEASON2-c (`WinterEnabled`).
 - Danach: Reviewer committet `.rbxm` und `upload`-Blöcke auf dem Zweig (verify 0 pending, 0 failed), Asset-IDs in MODEL_INTEGRATION, push.
 - WIP-Branch: wip/CM2-SEASON2 · Seit: <Datum>, planner
+
+## Amendment 1 (2026-12-05, planner; modeler round on FireworkBattery only)
+Ruling on the b2b flags (previews viewed):
+- **Gap fixes accepted** as recorded (MODEL_INTEGRATION b2b deviations): rocket stick 3.35 @ z 3.525; rocket `band(0,0,0.06,0.06)` + `bow(0,−0.09)`; fountain `band(0,0,3.0,1.64)` + `bow(0,−0.88)`.
+- **(a) Bow:** keep `bow(0,−1.06,1.95)`. FireworkBattery envelope Y widened **2.6 → 2.8** (now 3.4 x 2.8 x 4.8; Y bounds limit ±1.40). The 2.6-stud radius rule is untouched (radius 1.94). In MODEL_INTEGRATION: battery envelope `3.4 x 2.8 x 4.8 (Amendment 1)`; drop the "Open, not fixable" sentence; envelope table in `CM2-SEASON2-b2.md` stays as is (this amendment wins).
+- **(b) Tube mouths:** the 3/4 view reads as a car battery (solid black caps). Fix: gold rim + dark hole. Same 8 MP and keys; no new MeshPart.
+
+| Part | Change (cyl axis Z, as the plan) |
+|---|---|
+| `Trim__GoldAccent` | add rims: cyl r0.24 d0.2 n8 @(x,−0.6,2.6), x −1.2, −0.4, 0.4, 1.2 (z 2.50..2.70); cyl r0.2 d0.2 n8 @(x,y,4.2), x −0.6, 0, 0.6, y −0.05, 0.45 (z 4.10..4.30) |
+| `Tube__MetalDark` | replace the 10 mouths with holes: cyl r0.15 d0.04 n8 @(x,−0.6,2.69) (z 2.67..2.71) and cyl r0.12 d0.04 n8 @(x,y,4.29) (z 4.27..4.31), same x/y lists; fuse box unchanged |
+
+- Expect about 1300 tris / 8 MP (+280); height 4.31. Over 1400: top row y 0.45 off (rims and holes, −168). Holes stay 0.01 above the rim tops (no z-fight); rims embed 0.02 in the box tops.
+- Re-run b1 steps 3-6 for `Goods/FireworkBattery` only (build, export, three previews); 3/4 view must read as firework tubes (gold rings, dark openings), not terminals. Update the MODEL_INTEGRATION battery line (tris, MP, bounds z ..4.31, `Glow` unchanged) and the PROGRESS b2b line (render round 2, Amendment 1).
