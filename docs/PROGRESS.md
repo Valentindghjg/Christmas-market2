@@ -8,6 +8,11 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 
+## 2026-12-05 Batch branch for Studio: wip/CM2-RC10-BATCH (reviewer, merges only; not on `main`)
+- Batch branch for Studio: `origin/main` 46ba537c plus `wip/CM2-ROBUXID` (1386d026, parts A+B) and `wip/CM2-SAVETOLERANT` (c44d170); no feature edits, doc conflicts only (BACKLOG_INDEX, CLAUDE_BACKLOG, DECISION_LOG, PROGRESS) resolved keeping both sides; schema stays 32.
+- `lune run tools/check.luau --fix`: CHECK PASS stylua, selene, rojo, tests 1701/1701 (1689 main + 12 SAVETOLERANT, ROBUXID adds 0); `art.luau verify`: 159 integrated, 0 pending, 0 failed.
+- Studio: not run. Queued before `main`: smoke, 53 (28/0), 51s, 51e, 64, GetProductInfo of the 6 IDs, step 106 SAVE_TOLERANT (see "Studio-Test ausstehend").
+
 ## 2026-12-05 CM2-G9d-b, CM2-32/33b and CM2-RC10-FULLFIX merged to `main` (reviewer, merge chain steps 5+6)
 - Merge of `wip/CM2-32-33b` (2821d221; contains G9d-b schema 31, 32/33b schema 32, FULLFIX) into `main` 3927193d, `--no-ff`; doc conflicts (BACKLOG_INDEX, CLAUDE_BACKLOG) resolved keeping main's SHOPAPPEAL/freeze text; index 57 rows = 57 open `[ ] **` entries
 - `lune run tools/check.luau --fix` on the merge: PASS stylua, selene, rojo, tests 1689/1689 (expected 1689)
