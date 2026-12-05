@@ -70,7 +70,8 @@ function ModalCoordinator.outsideAction(
 	if computerOpen then
 		return "closeComputer"
 	end
-	if held ~= nil and ModalCoordinator.Light[held] then
+	-- CM2-OFFERFIX: the offer popup also closes on an outside tap (its tiles stay hidden, Offer is not Light).
+	if held ~= nil and (ModalCoordinator.Light[held] or held == "Offer") then
 		return "closeModal"
 	end
 	return "none"

@@ -267,6 +267,13 @@ return function(t)
 		expect.equal(action(nil, false, false, 0, false), "none")
 	end)
 
+	t.test("outside tap closes the offer popup (CM2-OFFERFIX)", function()
+		local action = ModalCoordinator.outsideAction
+		expect.equal(action("Offer", false, false, 0, false), "closeModal")
+		expect.equal(action("Offer", false, false, 12, false), "none")
+		expect.equal(ModalCoordinator.tilesShown("Offer"), false)
+	end)
+
 	t.test("prompts follow the holds (A3)", function()
 		expect.equal(ModalCoordinator.promptsEnabled({}), true)
 		expect.equal(ModalCoordinator.promptsEnabled({ Layout = true }), false)
