@@ -36,6 +36,7 @@ local LeaderboardService = require(script.Parent.Services:WaitForChild("Leaderbo
 local MonetizationService = require(script.Parent.Services:WaitForChild("MonetizationService"))
 local OfferService = require(script.Parent.Services:WaitForChild("OfferService")) -- CM2-SHOPAPPEAL-a
 local SessionStatsService = require(script.Parent.Services:WaitForChild("SessionStatsService")) -- CM2-SHOPAPPEAL-b
+local SocialToastService = require(script.Parent.Services:WaitForChild("SocialToastService")) -- CM2-SHOPAPPEAL-c
 local NpcAvatar = require(script.Parent.Services:WaitForChild("NpcAvatar"))
 local PassersbyTemplates = require(script.Parent.Services:WaitForChild("PassersbyTemplates"))
 local OnboardingFunnel = require(script.Parent.Services:WaitForChild("OnboardingFunnel"))
@@ -87,6 +88,13 @@ local offerMoment = remotes:FindFirstChild("OfferMoment") or Instance.new("Remot
 offerMoment.Name = "OfferMoment"
 offerMoment.Parent = remotes
 offerMoment.OnServerEvent:Connect(function() end)
+
+-- CM2-SHOPAPPEAL-c: one-way, server-to-client purchase toasts ({kind, name, productKey}) and the buyer's
+-- celebration ({kind, productKey}); client sends are drained.
+local socialToast = remotes:FindFirstChild("SocialToast") or Instance.new("RemoteEvent")
+socialToast.Name = "SocialToast"
+socialToast.Parent = remotes
+socialToast.OnServerEvent:Connect(function() end)
 
 local function tell(player: Player, key: string, ...: number | string) -- CM2-NET4: string args (money)
 	notify:FireClient(player, { key = key, args = { ... } })
@@ -345,6 +353,33 @@ task.spawn(function()
 	end
 end)
 
+-- CM2-SHOPAPPEAL-c: the server-wide purchase toast after a real grant (rate-limited queue, ticked below).
+local toasts = SocialToastService.new({
+	clock = businessClock,
+	displayName = function(userId: number): string?
+		local player = Players:GetPlayerByUserId(userId)
+		return if player then player.DisplayName else nil
+	end,
+	broadcast = function(payload)
+		socialToast:FireAllClients(payload)
+	end,
+	celebrate = function(userId: number, payload)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			socialToast:FireClient(player, payload)
+		end
+	end,
+})
+task.spawn(function()
+	while true do
+		task.wait(ShopConfig.SocialToast.tickSeconds)
+		local ok, err = pcall(toasts.tick, toasts)
+		if not ok then
+			warn(string.format("[ChristmasMarket2] purchase toast tick failed: %s", tostring(err)))
+		end
+	end
+end)
+
 -- Robux shop (CM2-46a): receipts into the buyer's active save, passes, perks, Robux spent.
 local ledger = PurchaseLedgerService.new()
 local monetization = MonetizationService.new({
@@ -412,6 +447,10 @@ local monetization = MonetizationService.new({
 	end,
 	vipPromptable = function(companyId: string): boolean
 		return vip:promptable(companyId)
+	end,
+	-- CM2-SHOPAPPEAL-c: once per real grant, after it is committed (MonetizationService decides when).
+	onGranted = function(userId: number, product)
+		toasts:announce(userId, product)
 	end,
 	sessionStatsOf = function(companyId: string)
 		return sessionStats:statsOf(companyId)
@@ -1962,6 +2001,7 @@ if RunService:IsStudio() then
 			monetization = monetization,
 			offers = offers, -- CM2-SHOPAPPEAL-a
 			sessionStats = sessionStats, -- CM2-SHOPAPPEAL-b
+			toasts = toasts, -- CM2-SHOPAPPEAL-c
 			vip = vip, -- CM2-VIP
 			dailyRewards = dailyRewards,
 			advent = advent,

@@ -88,6 +88,7 @@ for name, path in pairs({
 	SaveSlotJoin = "src/server/Services/SaveSlotJoin.lua",
 	SaveSlotTeam = "src/server/Services/SaveSlotTeam.lua",
 	SessionStatsService = "src/server/Services/SessionStatsService.lua", -- CM2-SHOPAPPEAL-b
+	SocialToastService = "src/server/Services/SocialToastService.lua", -- CM2-SHOPAPPEAL-c
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StudioTestService = "src/server/Services/StudioTestService.lua",
 	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
@@ -162,6 +163,7 @@ local sourcePaths = {
 	ShopView = "src/shared/ShopView.lua", -- CM2-SHOPVIS
 	ShopValue = "src/shared/ShopValue.lua", -- CM2-SHOPAPPEAL-b
 	SkinPreload = "src/shared/SkinPreload.lua",
+	SocialToast = "src/shared/SocialToast.lua", -- CM2-SHOPAPPEAL-c
 	Staff = "src/shared/Staff.lua",
 	StaffView = "src/shared/StaffView.lua",
 	Stocking = "src/shared/Stocking.lua",

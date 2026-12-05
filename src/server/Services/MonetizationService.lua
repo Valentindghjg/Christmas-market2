@@ -53,7 +53,8 @@ end
 -- productPrice(kind, id), onApplied(userId, companyId, product),
 -- setAttribute(userId, name, value), wait(seconds), clock(), shopConfig?,
 -- vipPromptable(companyId)? (CM2-VIP: true while the company's unpaid VIP guest waits),
--- onRefused(userId, companyId, product, errorCode)? (CM2-RECEIPTCAP: the full grant did not fit; toast).
+-- onRefused(userId, companyId, product, errorCode)? (CM2-RECEIPTCAP: the full grant did not fit; toast),
+-- onGranted(userId, product)? (CM2-SHOPAPPEAL-c: once per real grant, after it is committed; server toast).
 function MonetizationService.new(deps)
 	local self = setmetatable({}, MonetizationService)
 	self._deps = deps
@@ -284,7 +285,19 @@ function MonetizationService:_process(userId: number, purchaseId: string, produc
 	if speciesOf(product) ~= nil then
 		self:refreshPerks(companyId) -- CM2-V2-SPT: the unlock applies to the active save at once
 	end
+	-- CM2-SHOPAPPEAL-c: announce only the real receipt (no Studio hook), never on a replay or retry branch.
+	if options == nil then
+		self:_announce(userId, product)
+	end
 	return GRANTED
+end
+
+-- CM2-SHOPAPPEAL-c: calls the onGranted hook in pcall; a missing dep is silent, it never changes a decision.
+function MonetizationService:_announce(userId: number, product)
+	local ok, err = self:_dep("onGranted", userId, product)
+	if not ok and err ~= "MissingDep:onGranted" then
+		warn(string.format("[ChristmasMarket2] purchase announce hook failed: %s", tostring(err)))
+	end
 end
 
 -- A player joined: cache the ledger, show Robux spent and check the passes.
@@ -357,10 +370,15 @@ function MonetizationService:onPassPurchaseFinished(userId: number, passId: numb
 	end
 	local owned = self._owned[userId] or {}
 	self._owned[userId] = owned
+	local wasOwned = owned[product.key] == true
 	owned[product.key] = true
 	self:_setAttribute(userId, "Shop" .. product.key, true)
 	self:_countOwnedPasses(userId)
 	self:refreshPerks(self:_activeCompanyId(userId))
+	-- CM2-SHOPAPPEAL-c: a pass is announced only when it was not owned before.
+	if not wasOwned then
+		self:_announce(userId, product)
+	end
 end
 
 -- A pass perk applies to a save while at least one of its players on this server owns the

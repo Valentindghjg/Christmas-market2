@@ -628,6 +628,9 @@ return function(t)
 			shopValueCashX2 = true,
 			shopValueWait = true,
 			shopValueTree = true,
+			-- CM2-SHOPAPPEAL-c: the purchase toast and the celebration title.
+			socialToastGot = true,
+			celebrateGot = true,
 		}
 		local HINT_PREFIXES = { "stockingHint", "saveSize" }
 		local HINT_KEYS = {
@@ -771,6 +774,9 @@ return function(t)
 			rarityCommon = true,
 			rarityUncommon = true,
 			rarityRare = true,
+			-- CM2-SHOPAPPEAL-c: the celebration card's buttons.
+			celebratePlace = true,
+			celebrateOrder = true,
 		}
 		local DEFERRED = {}
 		-- Exempt keys (error or legal text only); each needs a reason.
@@ -904,6 +910,22 @@ return function(t)
 			end
 		end
 		expect.equal(Localization.format("en", "offerWhySpecial", "$1,740"), "Sells for about $1,740")
+	end)
+
+	-- CM2-SHOPAPPEAL-c: the purchase toast and celebration keys in both languages with their %s slots.
+	t.test("social keys", function()
+		local slots = { socialToastGot = 2, celebrateGot = 1, celebratePlace = 0, celebrateOrder = 0 }
+		for key, count in pairs(slots) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				local _, found = string.gsub(text, "%%s", "")
+				if found ~= count then
+					error(string.format("%s %s has %d %%s, expected %d: %s", language, key, found, count, text))
+				end
+			end
+		end
+		expect.equal(Localization.format("en", "socialToastGot", "Ava", "Village Express"), "Ava got Village Express!")
 	end)
 
 	-- CM2-43: strings the UI used to build from fragments are single keys now.

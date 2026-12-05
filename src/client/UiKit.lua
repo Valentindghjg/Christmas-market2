@@ -2885,6 +2885,9 @@ end
 local shortfallListeners: { () -> () } = {}
 local shopRequestListeners: { (category: string?) -> () } = {}
 local offerMomentListeners: { (trigger: string) -> () } = {}
+-- CM2-SHOPAPPEAL-c: the purchase celebration's "Place it now" and "Order it now".
+local decorPlaceListeners: { (itemId: string?) -> () } = {}
+local supplierListeners: { () -> () } = {}
 
 local function addListener<T>(list: { T }, listener: T): () -> ()
 	table.insert(list, listener)
@@ -2941,6 +2944,28 @@ end
 
 function UiKit.onOfferMoment(fn: (trigger: string) -> ()): () -> ()
 	return addListener(offerMomentListeners, fn)
+end
+
+-- CM2-SHOPAPPEAL-c: asks the decor crate to place `itemId` (nil: open the crate).
+function UiKit.requestDecorPlace(itemId: string?)
+	for _, listener in ipairs(table.clone(decorPlaceListeners)) do
+		task.spawn(listener, itemId)
+	end
+end
+
+function UiKit.onDecorPlaceRequested(fn: (string?) -> ()): () -> ()
+	return addListener(decorPlaceListeners, fn)
+end
+
+-- CM2-SHOPAPPEAL-c: asks the lot manager to open the Tree Supplier (only while at the computer).
+function UiKit.requestSupplier()
+	for _, listener in ipairs(table.clone(supplierListeners)) do
+		task.spawn(listener)
+	end
+end
+
+function UiKit.onSupplierRequested(fn: () -> ()): () -> ()
+	return addListener(supplierListeners, fn)
 end
 
 -- Layout ------------------------------------------------------------------------------------

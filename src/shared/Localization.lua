@@ -573,6 +573,11 @@ Localization.Strings = {
 		shopValueCashX2 = "+$%s this visit",
 		shopValueWait = "Your orders waited %d min",
 		shopValueTree = "Sells ≈ $%s (%d× Douglas Fir)",
+		-- CM2-SHOPAPPEAL-c: the server-wide purchase toast and the buyer's celebration card.
+		socialToastGot = "%s got %s!",
+		celebrateGot = "You got %s!",
+		celebratePlace = "Place it now",
+		celebrateOrder = "Order it now",
 		shopOwned = "Owned",
 		shopComingSoon = "Coming soon",
 		shopBoostActive = "Active: %s left",
@@ -1452,6 +1457,11 @@ Localization.Strings = {
 		shopValueCashX2 = "+$%s diesen Besuch",
 		shopValueWait = "Bestellungen warteten %d Min.",
 		shopValueTree = "Bringt ≈ $%s (%d× Douglasie)",
+		-- CM2-SHOPAPPEAL-c
+		socialToastGot = "%s hat jetzt %s!",
+		celebrateGot = "Du hast jetzt %s!",
+		celebratePlace = "Jetzt aufstellen",
+		celebrateOrder = "Jetzt bestellen",
 		shopOwned = "Gekauft",
 		shopComingSoon = "Demnächst",
 		shopBoostActive = "Aktiv: noch %s",

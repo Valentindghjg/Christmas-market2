@@ -284,6 +284,26 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 	UiKit.onActivated(closeButton, close)
 	UiKit.onActivated(tile, toggle)
 
+	-- CM2-SHOPAPPEAL-c: "Place it now" on the purchase celebration places the decor when the crate can
+	-- take it, else opens the crate. The server checks Decor.Place again.
+	UiKit.onDecorPlaceRequested(function(itemId: string?)
+		if not tile.Visible then
+			return
+		end
+		local current = crate
+		if itemId ~= nil and current ~= nil and current.placed < current.max then
+			for _, item in ipairs(current.items) do
+				if item.id == itemId and item.count > 0 then
+					place(itemId)
+					return
+				end
+			end
+		end
+		if not panel.Visible then
+			open()
+		end
+	end)
+
 	-- B toggles the crate; never while typing, inside a game-processed input or over another modal.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if processed or input.KeyCode ~= Enum.KeyCode.B or UserInputService:GetFocusedTextBox() ~= nil then

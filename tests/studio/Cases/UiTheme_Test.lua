@@ -3794,4 +3794,71 @@ return function(t)
 			expect.truthy(cell - 2 * badge.inset >= 100)
 		end
 	end)
+
+	-- CM2-SHOPAPPEAL-c: the purchase toast top-centre, on screen, clear of the rail, the sign and the toast row.
+	t.test("social toast row", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local placed = UiTheme.socialToastLayout(m)
+			local label = string.format("%dx%d", size.w, size.h)
+			local frame = placed.frame
+			assert(frame.w > 0 and frame.h > 0, label .. ": empty toast")
+			assert(UiTheme.inside(frame, m.width, m.height), label .. ": toast off screen")
+			local hud = UiTheme.hudLayout(m, 4)
+			assert(not UiTheme.overlaps(frame, hud.rail), label .. ": toast on the rail")
+			assert(not UiTheme.overlaps(frame, hud.sign), label .. ": toast on the sign")
+			assert(not UiTheme.overlaps(frame, UiTheme.hudLayout(m, 0).toast), label .. ": toast on the toast row")
+			assert(UiTheme.inside(placed.icon, frame.w, frame.h), label .. ": icon outside")
+			assert(UiTheme.inside(placed.text, frame.w, frame.h), label .. ": text outside")
+		end
+	end)
+
+	-- CM2-SHOPAPPEAL-c: the buyer's celebration card at the offer popup sizes: clear of the HUD, a 44 px action,
+	-- picture, title, close and action apart.
+	t.test("celebration card", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local label = string.format("%dx%d", size.w, size.h)
+			local placed = assert(UiTheme.celebrationLayout(m), label .. ": no celebration layout")
+			local o = UiTheme.festiveOutset(m)
+			local frame = placed.frame
+			local grown = { x = frame.x - o, y = frame.y - o, w = frame.w + 2 * o, h = frame.h + 2 * o }
+			assert(UiTheme.inside(grown, m.width, m.height), label .. ": card off screen")
+			local hud = UiTheme.hudLayout(m, 4)
+			assert(not UiTheme.overlaps(grown, hud.rail), label .. ": card on the rail")
+			assert(not UiTheme.overlaps(grown, hud.sign), label .. ": card on the sign")
+			assert(not UiTheme.overlaps(grown, UiTheme.hudLayout(m, 0).toast), label .. ": card on the toast row")
+			for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+				assert(not UiTheme.overlaps(grown, card), label .. ": card on a mini card")
+			end
+			assert(placed.action.h >= UiTheme.MinTouch, label .. ": action below 44 px")
+			local pad = UiTheme.PurchaseCelebration.pad
+			local content = { x = 0, y = 0, w = frame.w - 2 * pad, h = frame.h - 2 * pad }
+			local parts = { placed.picture, placed.title, placed.close, placed.action }
+			for index, part in ipairs(parts) do
+				assert(part.w > 0 and part.h > 0, label .. ": empty part " .. index)
+				assert(UiTheme.contains(content, part, 0), label .. ": part outside " .. index)
+				for other = index + 1, #parts do
+					assert(
+						not UiTheme.overlaps(part, parts[other]),
+						label .. ": parts overlap " .. index .. "/" .. other
+					)
+				end
+			end
+		end
+	end)
 end

@@ -182,6 +182,17 @@ ShopConfig.Offer = {
 	triggers = { "Shortfall", "Busy", "Tired", "Starter", "OrderList", "Rotation" },
 	shortfallByHq = { "CashPinecone", "CashSleigh", "CashCabin" },
 }
+-- CM2-SHOPAPPEAL-c: the server-wide purchase toast. categories, gapSeconds and showSeconds from the design
+-- (OWNER DECIDED scope); the rest PROVISIONAL. Starter, Cash, Boosts and VipGuest are excluded by omission.
+ShopConfig.SocialToast = {
+	categories = { "PremiumDecor", "SpecialTrees", "Event", "Passes" },
+	gapSeconds = 20,
+	showSeconds = 4,
+	queueMax = 5,
+	maxAgeSeconds = 120,
+	tickSeconds = 1,
+	nameMaxBytes = 32,
+}
 
 function ShopConfig.byKey(key: unknown): Product?
 	for _, entry in ipairs(ShopConfig.Products) do

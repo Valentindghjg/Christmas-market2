@@ -1514,6 +1514,40 @@ function StudioTestService.install(context)
 		return success(true)
 	end
 
+	-- CM2-SHOPAPPEAL-c: the purchase toast queue. The Studio grant hooks (shopReceipt, vipGrant, shopPasses)
+	-- never announce; socialToastPreview is the only Studio entry, goes through the same queue and gap and
+	-- grants nothing.
+	local toasts = context.toasts
+	function commands.socialToastState()
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		return success(toasts:stateForTest())
+	end
+
+	function commands.socialToastReset()
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		toasts:resetForTest()
+		return success(true)
+	end
+
+	-- {userId, productKey}: announces the product as if granted (display only); returns the announce result.
+	function commands.socialToastPreview(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local product = ShopConfig.byKey(arg.productKey)
+		if product == nil then
+			return failure("BadArgument")
+		end
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		return success(toasts:announce(arg.userId, product))
+	end
+
 	-- One simulated developer-product receipt through the real receipt path.
 	function commands.shopReceipt(arg)
 		if

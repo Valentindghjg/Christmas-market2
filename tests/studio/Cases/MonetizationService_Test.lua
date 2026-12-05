@@ -128,6 +128,7 @@ return function(t)
 			onWait = nil,
 			applied = {},
 			refused = {}, -- CM2-RECEIPTCAP
+			granted = {}, -- CM2-SHOPAPPEAL-c
 			attributes = {},
 			companyStore = fakeStore(),
 			ledgerStore = fakeStore(),
@@ -179,6 +180,9 @@ return function(t)
 			end,
 			onRefused = function(_, _, product, code)
 				table.insert(env.refused, product.key .. ":" .. code)
+			end,
+			onGranted = function(_, product)
+				table.insert(env.granted, product.key)
 			end,
 			setAttribute = function(userId, name, value)
 				env.attributes[userId .. ":" .. name] = value
@@ -1009,5 +1013,98 @@ return function(t)
 		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
 		expect.equal(code("EventTreeCandlelight"), "AlreadyOwned")
 		expect.equal(env.prompts, 1)
+	end)
+
+	-- CM2-SHOPAPPEAL-c: onGranted runs once per real grant, after the ledger finished it.
+	t.test("announce once per receipt", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		local info = receipt("toast-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+		expect.equal(env.granted[1], "DecorToyTrain")
+		-- The Done replay announces nothing.
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+	end)
+
+	t.test("announce after a retry", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		local info = receipt("toast-1", IDS.DecorToyTrain, 99)
+		env.companyStore.failCount = 3
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(#env.granted, 0)
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+		expect.equal(env.granted[1], "DecorToyTrain")
+	end)
+
+	t.test("no announce when refused or by hook", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		-- A full crate refuses the receipt: no announce until it is granted.
+		state.decorInventory.DecorToyTrain = 999
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(#env.granted, 0)
+		state.decorInventory.DecorToyTrain = 998
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+		-- The Studio hook path (options set) never announces.
+		expect.equal(
+			env.monetization:processReceiptByKey(
+				"CashPinecone",
+				{ PlayerId = USER, ProductId = 0, PurchaseId = "hook-1", CurrencySpent = 19 },
+				{ present = true }
+			),
+			"PurchaseGranted"
+		)
+		expect.equal(#env.granted, 1)
+		-- Filtering is the toast service's job: a cash receipt still calls the hook once.
+		expect.equal(env.monetization:processReceipt(receipt("cash-1")), "PurchaseGranted")
+		expect.equal(#env.granted, 2)
+		expect.equal(env.granted[2], "CashPinecone")
+
+		-- The Other/Applied branch (finished in another save) stays silent.
+		local other = setup()
+		play(other, COMPANY_A)
+		local product = other.config.byKey("CashPinecone")
+		expect.equal(
+			other.ledger:bind(
+				USER,
+				{ purchaseId = "r1", productKey = "CashPinecone", saveId = SAVE_A, robux = 29, at = 1 }
+			),
+			"Bound"
+		)
+		expect.truthy(other.companies:grantPurchase(COMPANY_A, "r1", product))
+		expect.truthy(other.companies:unloadCompany(COMPANY_A))
+		play(other, COMPANY_B)
+		expect.equal(other.monetization:processReceipt(receipt("r1")), "PurchaseGranted")
+		expect.equal(#other.granted, 0)
+	end)
+
+	t.test("pass announce once", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.monetization:onPassPurchaseFinished(USER, IDS.PassVip, true)
+		expect.equal(#env.granted, 1)
+		expect.equal(env.granted[1], "PassVip")
+		env.monetization:onPassPurchaseFinished(USER, IDS.PassVip, true)
+		expect.equal(#env.granted, 1)
+		env.monetization:onPassPurchaseFinished(USER, IDS.PassCashX2, false)
+		env.monetization:onPassPurchaseFinished(USER, 9999, true)
+		expect.equal(#env.granted, 1)
+		-- Owned already (join-time check): buying again announces nothing.
+		local owner = setup()
+		play(owner, COMPANY_A)
+		owner.owns[USER .. ":" .. IDS.PassCashX2] = true
+		owner.monetization:refreshPasses(USER)
+		expect.equal(#owner.granted, 0)
+		owner.monetization:onPassPurchaseFinished(USER, IDS.PassCashX2, true)
+		expect.equal(#owner.granted, 0)
 	end)
 end

@@ -943,6 +943,17 @@ UiKit.setStudioAction("openmanager", function(tabName: string)
 	return { ok = manager.isOpen(), tab = tabId, errorCode = if manager.isOpen() then nil else "NotOpened" }
 end)
 
+-- CM2-SHOPAPPEAL-c: "Order it now" on the purchase celebration opens the Tree Supplier, only while the
+-- computer tray is open (the celebration checks that itself before asking).
+UiKit.onSupplierRequested(function()
+	if not UiKit.isComputerOpen() then
+		return
+	end
+	UiKit.closeModals()
+	manager.select(UiTheme.lotManagerTabId(nil) :: string)
+	manager.open()
+end)
+
 task.spawn(function()
 	while gui.Parent do
 		refreshSummary()

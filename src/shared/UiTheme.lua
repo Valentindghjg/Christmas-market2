@@ -2304,6 +2304,60 @@ function UiTheme.getCashBox(m: Metrics): Box?
 	return placed
 end
 
+-- CM2-SHOPAPPEAL-c: the buyer's purchase celebration card, placed like the offer popup (PROVISIONAL).
+UiTheme.PurchaseCelebration = {
+	width = 340,
+	height = 150,
+	compactWidth = 320,
+	compactHeight = 120,
+	pad = 10,
+	picture = 72,
+	compactPicture = 56,
+	burstScale = 1.6,
+	sparkles = 10,
+	confetti = 24,
+	pieceSize = { 10, 18 },
+	seconds = 1.6,
+	showSeconds = 6,
+	hintSeconds = 3,
+	displayOrder = 26,
+	colorNames = { "Red", "Primary", "Valid", "Cream", "Pine" },
+}
+
+export type CelebrationLayout = {
+	frame: Box,
+	picture: Box,
+	burst: Box,
+	title: Box,
+	close: Box,
+	action: Box,
+}
+
+-- CM2-SHOPAPPEAL-c: the celebration card under the toast row, centred: picture left with the burst behind it,
+-- the title, the X top-right and the action button along the bottom. nil where popupFrame finds no room.
+function UiTheme.celebrationLayout(m: Metrics): CelebrationLayout?
+	local spec = UiTheme.PurchaseCelebration
+	local w = if m.compact then spec.compactWidth else spec.width
+	local h = if m.compact then spec.compactHeight else spec.height
+	local pic = if m.compact then spec.compactPicture else spec.picture
+	local frame = popupFrame(m, w, h)
+	if frame == nil then
+		return nil
+	end
+	local cw = w - 2 * spec.pad
+	local ch = h - 2 * spec.pad
+	local burstSize = math.floor(pic * spec.burstScale)
+	local burstAt = math.floor((pic - burstSize) / 2)
+	return {
+		frame = frame,
+		picture = box(0, 0, pic, pic),
+		burst = box(burstAt, burstAt, burstSize, burstSize),
+		title = box(pic + 8, 0, cw - pic - 60, ch - 50),
+		close = box(cw - 44, 0, 44, 44),
+		action = box(pic + 8, ch - 44, cw - pic - 8, 44),
+	}
+end
+
 -- CM2-COMMBOOST: the community pop-up, placed like the offer popup.
 UiTheme.CommunityPopup = {
 	width = 360,
@@ -2388,6 +2442,33 @@ function UiTheme.stormBannerLayout(m: Metrics): { frame: Box, text: Box }
 	return {
 		frame = box(math.floor((m.width - w) / 2), m.margin, w, h),
 		text = box(pad, 4, w - 2 * pad, h - 8),
+	}
+end
+
+-- CM2-SHOPAPPEAL-c: the server-wide purchase toast, in the storm banner's slot top-centre (PROVISIONAL).
+UiTheme.SocialToast = {
+	maxWidth = 340,
+	compactMaxWidth = 260,
+	height = 48,
+	compactHeight = 36,
+	textSize = 18,
+	compactTextSize = 14,
+	pad = 6,
+	displayOrder = 9,
+	waitSeconds = 8,
+}
+
+-- CM2-SHOPAPPEAL-c: the purchase toast top-centre between the tile column and the pill stack: icon left, text right.
+function UiTheme.socialToastLayout(m: Metrics): { frame: Box, icon: Box, text: Box }
+	local config = UiTheme.SocialToast
+	local maxWidth = if m.compact then config.compactMaxWidth else config.maxWidth
+	local h = if m.compact then config.compactHeight else config.height
+	local pad = config.pad
+	local w = math.min(maxWidth, m.width - 2 * hudSide(m))
+	return {
+		frame = box(math.floor((m.width - w) / 2), m.margin, w, h),
+		icon = box(pad, pad, h - 2 * pad, h - 2 * pad),
+		text = box(h, 4, w - h - pad, h - 8),
 	}
 end
 
