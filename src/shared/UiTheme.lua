@@ -61,6 +61,8 @@ export type HudLayout = {
 	hud: Box,
 	sign: Box,
 	pills: { { id: string, box: Box } },
+	cashPlus: Box, -- CM2-SHOPAPPEAL-b: the "+" left of the cash pill, Hud-relative
+	cashPlusHit: Box, -- CM2-SHOPAPPEAL-b: the "+" tap area, Hud-relative, kept on screen
 	rail: Box,
 	railButtons: { Box },
 	railScrolls: boolean,
@@ -358,6 +360,8 @@ export type OfferPopupLayout = {
 	close: Box,
 	notNow: Box, -- CM2-SHOPAPPEAL-a
 	showDescription: boolean,
+	chip: Box, -- CM2-SHOPAPPEAL-b: the decor offer's "+X% customers" chip
+	chipInFrom: boolean, -- the chip takes the From line (true) or the description (false)
 }
 
 -- CM2-COMMBOOST: the community pop-up's boxes (close .. claim relative to the padded frame).
@@ -1940,6 +1944,11 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 			then { id = id, box = box(0, 0, p.width, p.cash) }
 			else { id = id, box = box(0, p.cash + p.gap + (index - 2) * (p.row + p.gap), p.width, p.row) }
 	end
+	-- CM2-SHOPAPPEAL-b: the "+" that opens the shop on Cash, a cash-pill-high square left of it (Hud-relative).
+	local cashPlus = box(-(p.cash + p.gap), 0, p.cash, p.cash)
+	-- Its tap area (hitBox) moved down only as far as needed to keep its top on screen (Amendment 2).
+	local plusHit = UiTheme.hitBox(cashPlus)
+	local cashPlusHit = box(plusHit.x, math.max(plusHit.y, -hud.y), plusHit.w, plusHit.h)
 
 	local squares: { string } = {}
 	for index = 1, math.max(0, math.floor(railButtons)) do
@@ -1973,6 +1982,8 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		hud = hud,
 		sign = hud,
 		pills = pills,
+		cashPlus = cashPlus,
+		cashPlusHit = cashPlusHit,
 		rail = rail,
 		railButtons = column.tiles,
 		railScrolls = false,
@@ -2252,14 +2263,20 @@ function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
 	local description = box(tx, 44, cw - tx, ch - 44 - 44 - 6)
 	-- CM2-SHOPAPPEAL-a: bottom row Not now | price | Buy.
 	local nw = if m.compact then spec.compactNotNowWidth else spec.notNowWidth
+	local from = box(tx, 0, tw, 18)
+	-- CM2-SHOPAPPEAL-b: the decor chip takes the description where it is tall enough, else the From line.
+	local chipInFrom = description.h < 30
+	local chip = if chipInFrom then from else box(tx, 44, cw - tx, 30)
 	return {
 		frame = frame,
 		picture = box(0, 0, pic, pic),
 		close = box(cw - UiTheme.MinTouch, 0, UiTheme.MinTouch, UiTheme.MinTouch),
-		from = box(tx, 0, tw, 18),
+		from = from,
 		name = box(tx, 18, tw, 24),
 		description = description,
 		showDescription = description.h >= 18,
+		chip = chip,
+		chipInFrom = chipInFrom,
 		notNow = box(0, ch - 44, nw, 44),
 		price = box(nw + 8, ch - 44, cw - spec.buyWidth - nw - 16, 44),
 		buy = box(cw - spec.buyWidth, ch - 44, spec.buyWidth, 44),

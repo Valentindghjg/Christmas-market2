@@ -21,6 +21,7 @@ local OfferRotation = require(Shared:WaitForChild("OfferRotation"))
 local SpawnPopups = require(Shared:WaitForChild("SpawnPopups"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
+local DecorBadge = require(script.Parent:WaitForChild("DecorBadge") :: ModuleScript) -- CM2-SHOPAPPEAL-b
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local shopAction = remotes:WaitForChild("ShopAction") :: RemoteFunction
 local offerMoment = remotes:WaitForChild("OfferMoment") :: RemoteEvent
@@ -67,6 +68,14 @@ descriptionLabel.TextWrapped = true
 descriptionLabel.TextYAlignment = Enum.TextYAlignment.Top
 descriptionLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
+-- CM2-SHOPAPPEAL-b: a premium decor offer shows its "+X% customers" chip (DecorBadge) in this box.
+local customersChip = Instance.new("Frame")
+customersChip.Name = "CustomersChip"
+customersChip.BackgroundTransparency = 1
+customersChip.BorderSizePixel = 0
+customersChip.Visible = false
+customersChip.Parent = panel
+
 local priceLabel = UiKit.label(panel, "Price", "", 15)
 priceLabel.TextWrapped = true
 
@@ -106,6 +115,8 @@ local nextAt: number? = nil
 local pending: { trigger: string, untilAt: number }? = nil
 local getCashToken = 0
 local getCashShown = false
+-- CM2-SHOPAPPEAL-b A2: a buy error shows in the From line; on phones it takes that line back from the chip.
+local fromError = false
 
 local function setState(value: string)
 	gui:SetAttribute("OfferState", value)
@@ -172,12 +183,31 @@ local function buildBadge(product: ShopConfig.Product, placed: UiTheme.Box)
 	badge = built
 end
 
+-- CM2-SHOPAPPEAL-b: the decor chip for the shown product (rebuilt, so it follows the chip box); it takes the
+-- description (chipInFrom false) or the From line (true). Other products: hidden, both lines as before.
+local function updateChip(placed: UiTheme.OfferPopupLayout)
+	for _, child in ipairs(customersChip:GetChildren()) do
+		child:Destroy()
+	end
+	local product = shownProduct
+	local built: Frame? = nil
+	if product ~= nil and product.category == "PremiumDecor" and not (fromError and placed.chipInFrom) then
+		built = DecorBadge.attach(customersChip, product.key, { bottomPx = placed.chip.h, height = placed.chip.h })
+	end
+	local shown = built ~= nil
+	customersChip.Visible = shown
+	fromLabel.Visible = not (shown and placed.chipInFrom)
+	descriptionLabel.Visible = placed.showDescription and not (shown and not placed.chipInFrom)
+end
+
 local function applyLayout(placed: UiTheme.OfferPopupLayout)
 	setBox(panel, placed.frame)
 	setBox(fromLabel, placed.from)
 	setBox(nameLabel, placed.name)
 	setBox(descriptionLabel, placed.description)
 	descriptionLabel.Visible = placed.showDescription
+	setBox(customersChip, placed.chip)
+	updateChip(placed)
 	setBox(priceLabel, placed.price)
 	setBox(buyButton, placed.buy)
 	setBox(notNowButton, placed.notNow)
@@ -311,6 +341,8 @@ local function showOffer(
 	shownProduct = product
 	shownTrigger = trigger
 	buildBadge(product, placed.picture)
+	fromError = false
+	updateChip(placed)
 	UiKit.claimModal("Offer", hide)
 	token += 1
 	local mine = token
@@ -412,6 +444,10 @@ UiKit.onActivated(buyButton, function()
 			then ERROR_KEYS[code]
 			else "shopErrorUnavailable"
 		fromLabel.Text = localized(errorKey)
+		fromError = true
+		if layout ~= nil then
+			updateChip(layout)
+		end
 	end
 end)
 

@@ -3705,9 +3705,16 @@ local function showComputerPage(page: string)
 	applyRail()
 end
 
--- CM2-GAMEPAD: the rail, the action tiles and the computer tray (nil until the rail is built).
-function UiKit.hudFrames(): { rail: GuiObject?, tiles: GuiObject?, tray: GuiObject? }
-	return { rail = railFrame, tiles = actionFrame, tray = computerTray }
+-- CM2-SHOPAPPEAL-b: the HUD "+" next to the cash pill (UiController creates it).
+local cashPlusButton: GuiObject? = nil
+function UiKit.setCashPlus(button: GuiObject?)
+	cashPlusButton = button
+end
+
+-- CM2-GAMEPAD: the rail, the action tiles and the computer tray (nil until the rail is built);
+-- CM2-SHOPAPPEAL-b: and the HUD "+" (nil until UiController sets it).
+function UiKit.hudFrames(): { rail: GuiObject?, tiles: GuiObject?, tray: GuiObject?, cashPlus: GuiObject? }
+	return { rail = railFrame, tiles = actionFrame, tray = computerTray, cashPlus = cashPlusButton }
 end
 
 -- CM2-GAMEPAD Amendment 2: the screen rect of the visible action tiles (min corner, max corner); nil when none.

@@ -2597,6 +2597,70 @@ return function(t)
 		expect.equal(UiTheme.getCashBox(UiTheme.metrics(200, 60)), nil)
 	end)
 
+	-- CM2-SHOPAPPEAL-b: the HUD "+" left of the cash pill: a tap area of at least HitMin, on screen, clear of
+	-- the toast row and the rail.
+	t.test("cash plus: tap area on screen, clear of toast and rail", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local p = if m.compact then UiTheme.HudPills.compact else UiTheme.HudPills.regular
+			for _, count in ipairs({ 0, 4, 9 }) do
+				local layout = UiTheme.hudLayout(m, count)
+				local plus = layout.cashPlus
+				expect.equal(plus.w, p.cash)
+				expect.equal(plus.h, p.cash)
+				local hit = absolute(layout.hud, layout.cashPlusHit)
+				expect.equal(layout.cashPlusHit.w, math.max(p.cash, UiTheme.HitMin))
+				expect.equal(layout.cashPlusHit.h, math.max(p.cash, UiTheme.HitMin))
+				local label = string.format("%dx%d rail %d", size.w, size.h, count)
+				local face = absolute(layout.hud, plus)
+				assert(UiTheme.contains(hit, face, 0), label .. ": face outside the tap area")
+				assert(hit.w >= UiTheme.HitMin and hit.h >= UiTheme.HitMin, label .. ": tap area below HitMin")
+				assert(UiTheme.inside(hit, m.width, m.height), label .. ": tap area off screen")
+				assert(not UiTheme.overlaps(hit, layout.toast), label .. ": tap area on the toast row")
+				assert(not UiTheme.overlaps(hit, layout.rail), label .. ": tap area on the rail")
+				assert(not UiTheme.overlaps(face, absolute(layout.hud, layout.pills[1].box)), label .. ": on the pill")
+			end
+		end
+	end)
+
+	-- CM2-SHOPAPPEAL-b: the decor offer's chip sits in the content, clear of the picture, close and bottom row.
+	t.test("offer chip: in content, clear of the other boxes", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local placed = assert(UiTheme.offerPopupLayout(m), "offer popup layout")
+			local pad = UiTheme.OfferPopup.pad
+			local content = { x = 0, y = 0, w = placed.frame.w - 2 * pad, h = placed.frame.h - 2 * pad }
+			local chip = placed.chip
+			expect.truthy(chip.w > 0 and chip.h > 0)
+			expect.truthy(UiTheme.contains(content, chip, 0))
+			for _, other in ipairs({ placed.picture, placed.close, placed.price, placed.buy, placed.notNow }) do
+				expect.falsy(UiTheme.overlaps(chip, other))
+			end
+			expect.equal(placed.chipInFrom, placed.description.h < 30)
+			if placed.chipInFrom then
+				expect.equal(chip, placed.from)
+			else
+				expect.equal(chip.h, 30)
+				expect.falsy(UiTheme.overlaps(chip, placed.name))
+				expect.falsy(UiTheme.overlaps(chip, placed.from))
+			end
+		end
+	end)
+
 	-- CM2-COMMBOOST: the community pop-up on the PC frame and the phone.
 	t.test("community popup fits", function()
 		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do

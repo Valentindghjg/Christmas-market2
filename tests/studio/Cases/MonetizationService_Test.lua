@@ -513,6 +513,34 @@ return function(t)
 		expect.equal(response.data.robuxSpent, 199 + 79)
 		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "StarterPack" }).errorCode, "AlreadyOwned")
 	end)
+	-- CM2-SHOPAPPEAL-b: the catalog carries the active save's session stats read only, nil without the dep.
+	t.test("catalog stats", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		local stats =
+			{ sessionSeconds = 300, windowSeconds = 300, windowCash = 900, sessionCash = 900, waitSeconds = 0 }
+		local asked: string? = nil
+		env.monetization._deps.sessionStatsOf = function(companyId)
+			asked = companyId
+			return stats
+		end
+		local response = shop(env, USER, "Shop.Catalog", {})
+		expect.truthy(response.ok)
+		expect.equal(type(response.data.stats), "table")
+		expect.equal(response.data.stats.windowCash, 900)
+		expect.equal(response.data.stats.sessionSeconds, 300)
+		expect.equal(asked, COMPANY_A)
+		env.monetization._deps.sessionStatsOf = function()
+			return "bad"
+		end
+		expect.equal(shop(env, USER, "Shop.Catalog", {}).data.stats, nil)
+		env.monetization._deps.sessionStatsOf = nil
+		local plain = shop(env, USER, "Shop.Catalog", {})
+		expect.truthy(plain.ok)
+		expect.equal(plain.data.stats, nil)
+		expect.equal(#plain.data.products, 28)
+	end)
+
 	-- CM2-VIP: the VIP guest product (test ID; the shipped ID is the PC-39 one, CM2-VIPID).
 	t.test("the VIP prompt needs a waiting VIP", function()
 		local env = setup()

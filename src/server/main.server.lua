@@ -21,6 +21,7 @@ local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
+local ShopValue = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopValue")) -- CM2-SHOPAPPEAL-b
 local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Storm"))
 local PersistenceService = require(script.Parent.Services:WaitForChild("PersistenceService"))
 local AirSpawn = require(script.Parent.Services:WaitForChild("AirSpawn"))
@@ -34,6 +35,7 @@ local InviteCodeService = require(script.Parent.Services:WaitForChild("InviteCod
 local LeaderboardService = require(script.Parent.Services:WaitForChild("LeaderboardService"))
 local MonetizationService = require(script.Parent.Services:WaitForChild("MonetizationService"))
 local OfferService = require(script.Parent.Services:WaitForChild("OfferService")) -- CM2-SHOPAPPEAL-a
+local SessionStatsService = require(script.Parent.Services:WaitForChild("SessionStatsService")) -- CM2-SHOPAPPEAL-b
 local NpcAvatar = require(script.Parent.Services:WaitForChild("NpcAvatar"))
 local PassersbyTemplates = require(script.Parent.Services:WaitForChild("PassersbyTemplates"))
 local OnboardingFunnel = require(script.Parent.Services:WaitForChild("OnboardingFunnel"))
@@ -325,6 +327,24 @@ local vip = VipGuestService.new({
 -- CM2-SHOPAPPEAL-a: the offer moments and budget (assigned below, once the shop exists).
 local offers: any = nil
 
+-- CM2-SHOPAPPEAL-b: this session's sales numbers per live save for the shop's value lines (read only,
+-- never saved); polled every ShopValue.Config.pollSeconds.
+local sessionStats = SessionStatsService.new({
+	clock = businessClock,
+	liveCompanyIds = function()
+		return companies:liveCompanyIds()
+	end,
+	probe = function(companyId: string)
+		return companies:valueProbe(companyId)
+	end,
+})
+task.spawn(function()
+	while true do
+		task.wait(ShopValue.Config.pollSeconds)
+		sessionStats:poll()
+	end
+end)
+
 -- Robux shop (CM2-46a): receipts into the buyer's active save, passes, perks, Robux spent.
 local ledger = PurchaseLedgerService.new()
 local monetization = MonetizationService.new({
@@ -392,6 +412,9 @@ local monetization = MonetizationService.new({
 	end,
 	vipPromptable = function(companyId: string): boolean
 		return vip:promptable(companyId)
+	end,
+	sessionStatsOf = function(companyId: string)
+		return sessionStats:statsOf(companyId)
 	end,
 	setAttribute = function(userId: number, name: string, value: any)
 		local player = Players:GetPlayerByUserId(userId)
@@ -1938,6 +1961,7 @@ if RunService:IsStudio() then
 			saveSlots = saveSlots,
 			monetization = monetization,
 			offers = offers, -- CM2-SHOPAPPEAL-a
+			sessionStats = sessionStats, -- CM2-SHOPAPPEAL-b
 			vip = vip, -- CM2-VIP
 			dailyRewards = dailyRewards,
 			advent = advent,

@@ -1492,6 +1492,28 @@ function StudioTestService.install(context)
 		return success()
 	end
 
+	-- CM2-SHOPAPPEAL-b: the session stats of the user's active save ({userId}), read only.
+	local sessionStats = context.sessionStats
+	function commands.sessionStats(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		local stats = if companyId ~= nil and sessionStats ~= nil then sessionStats:statsOf(companyId) else nil
+		if stats == nil then
+			return failure("NoActiveSave")
+		end
+		return success(stats)
+	end
+
+	-- CM2-SHOPAPPEAL-b: one session stats poll now (instead of waiting for the next one).
+	function commands.sessionStatsPoll()
+		if sessionStats ~= nil then
+			sessionStats:poll()
+		end
+		return success(true)
+	end
+
 	-- One simulated developer-product receipt through the real receipt path.
 	function commands.shopReceipt(arg)
 		if

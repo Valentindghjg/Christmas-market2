@@ -621,6 +621,13 @@ return function(t)
 			offerWhySpecial = true,
 			offerNotNow = true,
 			offerGetCash = true,
+			-- CM2-SHOPAPPEAL-b: the HUD "+" and the shop cards' value lines.
+			hudCashPlus = true,
+			shopValueMinutes = true,
+			shopValueHours = true,
+			shopValueCashX2 = true,
+			shopValueWait = true,
+			shopValueTree = true,
 		}
 		local HINT_PREFIXES = { "stockingHint", "saveSize" }
 		local HINT_KEYS = {

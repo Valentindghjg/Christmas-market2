@@ -433,7 +433,16 @@ function MonetizationService:_catalog(userId: number)
 			grant = if product.grant ~= nil then table.clone(product.grant) else nil,
 		})
 	end
-	return { ok = true, data = { products = products, robuxSpent = self:robuxSpent(userId) } }
+	-- CM2-SHOPAPPEAL-b: this session's sales numbers of the active save for the value lines (read only).
+	local stats = nil
+	local companyId = self:_activeCompanyId(userId)
+	if companyId ~= nil then
+		local ok, value = self:_dep("sessionStatsOf", companyId)
+		if ok and type(value) == "table" then
+			stats = value
+		end
+	end
+	return { ok = true, data = { products = products, robuxSpent = self:robuxSpent(userId), stats = stats } }
 end
 
 -- CM2-SHOPAPPEAL-a: why `product` cannot be prompted for the user now (the Shop.Prompt checks, same codes,
