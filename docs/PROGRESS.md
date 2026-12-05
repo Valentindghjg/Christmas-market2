@@ -7,6 +7,14 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 
+## 2026-12-05 CM2-RC10-FULLFIX committed on wip/CM2-32-33b (reviewer, tier S; plan `docs/plans/CM2-RC10-FULLFIX.md`; not on `main`)
+- Fixes the 9 full-run failures of 2026-12-05 at c62c559 (111/120): stale step expectations (48 Cashier2/3 roles, 97 schema constant, 61 checkout counter lights, 92b 34 decor ids, 72c/72d new pack prices), order-bound 101/102 (Douglas stock, tree before the unpaid VIP), step 21 is a Rojo resync issue (no code change)
+- Code: the only src change is the HQ layout hint (`LayoutView.hintKey` 4th argument, `LayoutMode` passes `isHq`, key `layoutHintHq` en/de); no save, money or remote change
+- `lune run tools/check.luau --fix`: PASS stylua, selene, rojo, tests 1688/1688 (as planned)
+- Own decisions of the implementer (step 61 logic in `syncStations`, comment placement) are minor details; no re-plan
+- Studio: deferred (batch): clean resync, `runPlaytest {mode="full", only={"21","48","61","72c","72d","92b","97","101","102","104","105"}}` and the HQ hint by hand are in "Studio-Test ausstehend"; needed before the G9d-b + 32/33b main merge
+- Housekeeping: PROGRESS entries over 20 KB moved to `docs/archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md` (99a67a9)
+
 ## 2026-12-05 CM2-SPT-MERGE: V2-SPT, FIRSMALL-B and EVENTROBUX merged to `main` with Robux IDs 0 (reviewer, tier L)
 - Merge 915eadf of `wip/CM2-SPT-EVENT` @ 85e6b33 (already contains `main` 0cd2e50) into `main`, no conflicts. `lune run tools/check.luau --fix` on the merge: PASS stylua, selene, rojo, tests 1651/1651. `git grep` for the 6 unconfirmed product IDs (3740076988 ... 3740077550) in `src` and `tests`: empty, so TreeFrostcrown, TreeHollyberry, the 3 event trees and EventDecorPack have ID 0, `ready` false ("Coming soon"); live sale waits on the owner's direct confirmation (CM2-ROBUXID).
 - Studio at 79e2c75: 51, 51r, 51c, 52 PASS and the manual 51e DecorFull path PASS (NotProcessedYet, toast, retry grants); 51s was intermittent there, then 6b760d4 moved its sale window to the per-lot-tree count.

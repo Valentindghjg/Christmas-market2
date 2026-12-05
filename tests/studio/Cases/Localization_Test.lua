@@ -883,6 +883,7 @@ return function(t)
 	t.test("hq move keys", function()
 		local expected = {
 			layoutHqTitle = { "Headquarters", "Hauptquartier" },
+			layoutHintHq = { "Move or turn. Then Done.", "Verschieben oder drehen. Dann Fertig." },
 			hqMovedToast = { "HQ moved!", "HQ verschoben!" },
 			hqBusy = { "Wait until the checkout is free", "Warte, bis die Kasse frei ist" },
 			hqUnreachable = { "Customers could not reach the checkout", "Kunden kämen nicht zur Kasse" },
@@ -899,6 +900,7 @@ return function(t)
 			"layoutHintClick",
 			"layoutHintTap",
 			"layoutHintSelected",
+			"layoutHintHq",
 			"layoutReasonFixed",
 			"layoutReasonNotYours",
 			"layoutReasonOutside",

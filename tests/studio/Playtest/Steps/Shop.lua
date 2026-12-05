@@ -608,6 +608,7 @@ return function(ctx: any)
 		check(vipAvatarCount() <= 1, "a new VIP avatar appeared after the replayed grant")
 
 		-- (d) An unpaid VIP walks out after WaitSeconds.
+		placeTree()
 		local leaveCash = snap(R.userId).cash
 		local leaveId = call("vipSpawn", { userId = R.userId, paid = false }).visitId
 		-- The 90-s wait starts when he stands at the entrance (VipWaiting), after the drive and walk-in.

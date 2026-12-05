@@ -711,8 +711,8 @@ return function(ctx: any)
 
 	-- Part b (CM2-25-26b) --------------------------------------------------------------------
 
-	-- = Staff.Roles order; CM2-NET3: Netter; CM2-STAFF2: LotWorker2
-	local ROLE_ORDER = { "Cashier", "LotWorker", "LotManager", "Netter", "LotWorker2" }
+	-- = Staff.Roles order; CM2-NET3: Netter; CM2-STAFF2: LotWorker2; CM2-G9d-b: Cashier2/3
+	local ROLE_ORDER = { "Cashier", "LotWorker", "LotManager", "Netter", "LotWorker2", "Cashier2", "Cashier3" }
 	local MOVE_SYNC_SECONDS = 2
 	local MOVE_REST_SECONDS = 20
 

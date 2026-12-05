@@ -177,7 +177,7 @@ local function render(current: Mode)
 	-- CM2-LAYOUT5 R5: the hint names the action and Done; the input kind is read now, not cached.
 	-- CM2-32/33b: the HQ is always there to pick, so the lot never counts as empty (no layoutEmpty).
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	current.reason.Text = current.result or UiKit.localized(LayoutView.hintKey(model ~= nil, false, touch))
+	current.reason.Text = current.result or UiKit.localized(LayoutView.hintKey(model ~= nil, false, touch, isHq))
 	UiKit.setStatusError(current.reason, current.result ~= nil)
 	local buttons = current.buttons
 	buttons.MoveButton.Text = UiKit.localized("layoutMove")

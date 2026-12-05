@@ -859,6 +859,7 @@ Localization.Strings = {
 		layoutReasonBusy = "One moment, please.",
 		-- CM2-32/33b: the HQ in layout mode
 		layoutHqTitle = "Headquarters",
+		layoutHintHq = "Move or turn. Then Done.", -- CM2-RC10-FULLFIX
 		hqMovedToast = "HQ moved!",
 		hqBusy = "Wait until the checkout is free",
 		hqUnreachable = "Customers could not reach the checkout",
@@ -1733,6 +1734,7 @@ Localization.Strings = {
 		layoutReasonBusy = "Einen Moment bitte.",
 		-- CM2-32/33b
 		layoutHqTitle = "Hauptquartier",
+		layoutHintHq = "Verschieben oder drehen. Dann Fertig.", -- CM2-RC10-FULLFIX
 		hqMovedToast = "HQ verschoben!",
 		hqBusy = "Warte, bis die Kasse frei ist",
 		hqUnreachable = "Kunden kämen nicht zur Kasse",
