@@ -12,6 +12,7 @@ export type GateState = {
 	modal: string?,
 	baseLayer: boolean,
 	computerOpen: boolean,
+	modeBar: boolean, -- CM2-SHOPAPPEAL-a: a mode bar (layout, decor place, stocking, break area) shows
 }
 
 -- Why a slot does not show an offer, or "Show". The first reason in this order wins.
@@ -33,6 +34,9 @@ function OfferRotation.gate(s: GateState): string
 	end
 	if s.computerOpen then
 		return "Computer"
+	end
+	if s.modeBar then
+		return "Mode"
 	end
 	return "Show"
 end

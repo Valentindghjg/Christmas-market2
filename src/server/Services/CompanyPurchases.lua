@@ -8,10 +8,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Purchases = require(Shared:WaitForChild("Purchases"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 
 local CompanyPurchases = {}
+
+-- CM2-V2-SPT: the unlock set of a save without unlocked special trees.
+local NO_SPECIALS: { [string]: boolean } = table.freeze({})
 
 local function deepCopy(value)
 	if type(value) ~= "table" then
@@ -30,6 +34,18 @@ function CompanyPurchases.summary(service, companyId: string, state)
 		cashBoostSeconds = state.purchases.boosts.CashX2,
 		perks = table.clone(service:perksOf(companyId)),
 	}
+end
+
+-- CM2-V2-SPT: the save's unlocked special tree species in SpeciesOrder order (runtime, never saved).
+function CompanyPurchases.specialsList(service, companyId: string): { string }
+	local specials = service:specialsOf(companyId)
+	local list = {}
+	for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+		if specials[speciesId] == true then
+			table.insert(list, speciesId)
+		end
+	end
+	return list
 end
 
 -- Detached copy of the record's purchases (Studio playtests).
@@ -53,6 +69,28 @@ function CompanyPurchases.install(CompanyStateService)
 	function CompanyStateService:perksOf(companyId: string)
 		local stored = if self._perks ~= nil then self._perks[companyId] else nil
 		return stored or Purchases.NO_PERKS
+	end
+
+	-- CM2-V2-SPT R2: stores a copy of the special tree species unlocked by a player on the save
+	-- (runtime only, like the perks); only true keys of special species count.
+	function CompanyStateService:setSpecials(companyId: string, specials)
+		if self._specials == nil then
+			self._specials = {}
+		end
+		local copy = {}
+		if type(specials) == "table" then
+			for speciesId, value in pairs(specials) do
+				if value == true and GameConfig.isSpecial(speciesId) then
+					copy[speciesId] = true
+				end
+			end
+		end
+		self._specials[companyId] = copy
+	end
+
+	function CompanyStateService:specialsOf(companyId: string): { [string]: boolean }
+		local stored = if self._specials ~= nil then self._specials[companyId] else nil
+		return stored or NO_SPECIALS
 	end
 
 	-- Evergreen VIP customers pay up to 15 % over their budget; nil without the perk.
@@ -101,11 +139,44 @@ function CompanyPurchases.install(CompanyStateService)
 		return entered == true
 	end
 
+	-- CM2-RECEIPTCAP, Studio test instrument only: sets the save's Cash Rush seconds (dirty, saved
+	-- with the next save). False without a healthy session.
+	function CompanyStateService:setBoostForTest(companyId: string, seconds: number): boolean
+		local session = self._sessions[companyId]
+		if not session or not session.healthy then
+			return false
+		end
+		local entered = self:_withSession(companyId, session, function(state)
+			state.purchases.boosts.CashX2 = seconds
+			session.dirty = true
+			return true
+		end)
+		return entered == true
+	end
+
+	-- CM2-RECEIPTCAP, Studio test instrument only: sets the save's pending VIP guests (dirty, saved
+	-- with the next save). False without a healthy session.
+	function CompanyStateService:setVipPendingForTest(companyId: string, count: number): boolean
+		local session = self._sessions[companyId]
+		if not session or not session.healthy then
+			return false
+		end
+		local entered = self:_withSession(companyId, session, function(state)
+			state.purchases.vipGuests = count
+			session.dirty = true
+			return true
+		end)
+		return entered == true
+	end
+
 	-- Grants one product into the live record exactly once and saves it at once. Returns
 	-- (true, nil, applied) after a successful save. applied is true when this call wrote the
 	-- receipt into the live record, also when the save failed, and false when the record
 	-- already held it (Amendment 1: the effect follows the live record). (false, "SaveFailed",
 	-- applied) when the save failed, (false, code) when the section was not entered.
+	-- (false, "BoostFull" | "VipFull" | "DecorFull", false) when the full grant does not fit the save
+	-- (Purchases.fits, checked after hasReceipt so a granted receipt stays granted); nothing is
+	-- written or saved and the receipt stays unprocessed (CM2-RECEIPTCAP, CM2-DECORECON-b).
 	function CompanyStateService:grantPurchase(
 		companyId: string,
 		purchaseId: string,
@@ -115,9 +186,13 @@ function CompanyPurchases.install(CompanyStateService)
 		if not session then
 			return false, "CompanyUnavailable", nil
 		end
-		local entered, applied = self:_withSession(companyId, session, function(state)
+		local entered, applied, refused = self:_withSession(companyId, session, function(state)
 			if Purchases.hasReceipt(state, purchaseId) then
 				return false
+			end
+			local fits, refuse = Purchases.fits(state, product)
+			if not fits then
+				return false, refuse
 			end
 			local result = Purchases.apply(state, product, purchaseId)
 			if result.cash > 0 then
@@ -129,6 +204,9 @@ function CompanyPurchases.install(CompanyStateService)
 		end)
 		if not entered then
 			return false, applied, nil
+		end
+		if refused ~= nil then
+			return false, refused, false
 		end
 		local saved = self:_save(companyId, session)
 		if not saved then
@@ -155,6 +233,33 @@ function CompanyPurchases.install(CompanyStateService)
 			end
 		end
 		return true, ticked, 0
+	end
+
+	-- CM2-SHOPAPPEAL-b, read only: the save's revenue and the wait (dueAt - createdAt, at least 0)
+	-- of each pending supplier order by requestId, for SessionStatsService. nil without a
+	-- healthy session.
+	function CompanyStateService:valueProbe(companyId: string): { revenue: number, waits: { [string]: number } }?
+		local session = self._sessions[companyId]
+		if not session or not session.healthy then
+			return nil
+		end
+		local state = session.state
+		local waits: { [string]: number } = {}
+		if type(state.pendingOrders) == "table" then
+			for _, order in pairs(state.pendingOrders) do
+				if
+					type(order) == "table"
+					and type(order.requestId) == "string"
+					and type(order.dueAt) == "number"
+					and type(order.createdAt) == "number"
+				then
+					local wait = math.max(0, order.dueAt - order.createdAt)
+					local known = waits[order.requestId]
+					waits[order.requestId] = if known == nil then wait else math.max(known, wait)
+				end
+			end
+		end
+		return { revenue = state.revenue, waits = waits }
 	end
 end
 

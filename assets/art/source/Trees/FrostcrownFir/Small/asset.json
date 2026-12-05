@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/FrostcrownFir/Small",
+	"displayName": "Frostcrown Fir Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "131738623911380",
+		"sourceSha256": "b311aab1c567951354fcb290ed584ea5512aaff28b85d444cc08ff8e54985682",
+		"uploadedAt": "2026-12-05T10:18:55Z"
+	}
+}

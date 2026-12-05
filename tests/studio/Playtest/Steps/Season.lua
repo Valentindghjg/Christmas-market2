@@ -1,10 +1,10 @@
 --!strict
--- Playtest step 106 (smoke `only` and full mode): the market season flip (CM2-SEASON2-a,
+-- Playtest step 109 (smoke `only` and full mode): the market season flip (CM2-SEASON2-a,
 -- docs/plans/CM2-SEASON2-a.md). Installed by RunPlaytest.execute after Steps/WelcomeGift. The
 -- season is forced by the hook's `marketSeason` (Studio only); the server publishes it as the
 -- ReplicatedStorage attribute MarketSeason and rebuilds the lots on a flip.
 -- Step details:
--- `106 SEASON_FLIP` (needs 03): (a) `marketSeason{clear=true}`, one Medium Douglas Fir placed,
+-- `109 SEASON_FLIP` (needs 03): (a) `marketSeason{clear=true}`, one Medium Douglas Fir placed,
 -- `visit` -> cash delta C, row salePrice S_c. (b) `marketSeason{force="Winter"}` -> data.season
 -- Winter, attribute Winter within 5 s; 2 Medium Douglas Firs ordered, received and placed; every
 -- DisplayedTree_* with SpeciesId DouglasFir has TreeArtPath Goods/FirewoodBundle and its
@@ -190,7 +190,7 @@ return function(ctx: any)
 	end
 
 	addStep(
-		"106",
+		"109",
 		"SEASON_FLIP",
 		{ "03" },
 		withNpcCleanup(function(): string

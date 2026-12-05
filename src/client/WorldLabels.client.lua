@@ -13,6 +13,7 @@ local TreeHeight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local MarketGoods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketGoods")) -- CM2-SEASON2-a
 local MarketSeason = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketSeason")) -- CM2-SEASON2-a
+local DecorShop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorShop")) -- CM2-DECORECON-b A3
 local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reviews"))
 local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
@@ -176,7 +177,7 @@ local function localizePrompt(prompt: ProximityPrompt)
 		-- CM2-DECO3: placed decor on a lot.
 		prompt.ActionText = UiKit.localized("decorPickUp")
 		local itemId = prompt:GetAttribute("ItemId")
-		prompt.ObjectText = if type(itemId) == "string" then UiKit.localized("decorName" .. itemId) else ""
+		prompt.ObjectText = if type(itemId) == "string" then UiKit.localized(DecorShop.nameKey(itemId)) else ""
 		return
 	else
 		return
@@ -476,7 +477,15 @@ local function showToast(text: string, isError: boolean?, key: string?)
 	end)
 end
 
-local ERROR_TOAST_KEYS = { handsFull = true, wrongCar = true, outOfReach = true, alreadyCarried = true }
+local ERROR_TOAST_KEYS = {
+	handsFull = true,
+	wrongCar = true,
+	outOfReach = true,
+	alreadyCarried = true,
+	shopReceiptWaitBoost = true,
+	shopReceiptWaitVip = true,
+	shopDecorFullPending = true, -- CM2-DECORECON-b Amendment 2
+} -- CM2-RECEIPTCAP: receipt waits for room
 local notify = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notify") :: RemoteEvent
 notify.OnClientEvent:Connect(function(message)
 	if type(message) ~= "table" or type(message.key) ~= "string" then

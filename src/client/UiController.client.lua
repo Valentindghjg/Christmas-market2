@@ -19,6 +19,7 @@ local GoalPop = require(Shared:WaitForChild("GoalPop"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript) -- CM2-SHOPAPPEAL-b
 local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
 local FirstSaleBurst = require(script.Parent:WaitForChild("FirstSaleBurst") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
@@ -30,6 +31,7 @@ local DecorCratePanel = require(script.Parent:WaitForChild("DecorCratePanel") ::
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
 local LayoutMode = require(script.Parent:WaitForChild("LayoutMode") :: ModuleScript) -- CM2-32/33a
 local EventShopPanel = require(script.Parent:WaitForChild("EventShopPanel") :: ModuleScript)
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 
 local localized = UiKit.localized
 local localizedFormat = UiKit.localizedFormat
@@ -165,6 +167,57 @@ local detailStatus = statusLine(details, "DetailStatus", "")
 local signTap = UiKit.hitArea(hud, "SignTap")
 signTap.ZIndex = UiTheme.Skin.z.icon + 1
 
+-- CM2-SHOPAPPEAL-b: the "+" left of the cash pill opens the Robux shop on the Cash tab. A transparent tap area
+-- (at least HitMin) with a round Face; the owner's art_btn_cash_plus replaces the Face look once ready.
+local cashPlus = UiKit.hitArea(hud, "CashPlus")
+cashPlus.ZIndex = UiTheme.Skin.z.icon + 2
+local cashPlusFace = UiKit.label(cashPlus, "Face", localized("hudCashPlus"), UiTheme.TextSize.Chip)
+cashPlusFace.AnchorPoint = Vector2.zero
+cashPlusFace.BackgroundTransparency = 0
+cashPlusFace.BackgroundColor3 = UiKit.Colors.Valid
+cashPlusFace.BorderSizePixel = 0
+cashPlusFace.TextColor3 = UiKit.Colors.Cream
+cashPlusFace.TextScaled = true
+cashPlusFace.TextXAlignment = Enum.TextXAlignment.Center
+cashPlusFace.Active = false
+cashPlusFace.Interactable = false
+cashPlusFace.ZIndex = cashPlus.ZIndex + 1
+local cashPlusCorner = Instance.new("UICorner")
+cashPlusCorner.CornerRadius = UDim.new(0.5, 0)
+cashPlusCorner.Parent = cashPlusFace
+local function paintCashPlus()
+	local content = UiSkins.content("art_btn_cash_plus")
+	if content == nil then
+		return
+	end
+	local found = cashPlusFace:FindFirstChild("Art")
+	local image: ImageLabel
+	if found ~= nil and found:IsA("ImageLabel") then
+		image = found
+	else
+		image = Instance.new("ImageLabel")
+		image.Name = "Art"
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		image.Active = false
+		image.Interactable = false
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Size = UDim2.fromScale(1, 1)
+		image.ZIndex = cashPlusFace.ZIndex
+		image.Parent = cashPlusFace
+	end
+	image.Image = content
+	image.ImageColor3 = UiKit.Colors.ArtTint
+	cashPlusFace.BackgroundTransparency = 1
+	cashPlusFace.TextTransparency = 1
+end
+paintCashPlus()
+UiSkins.onReady(paintCashPlus, cashPlusFace)
+UiKit.onActivated(cashPlus, function()
+	UiKit.requestShop("Cash")
+end)
+UiKit.setCashPlus(cashPlus)
+
 -- The one goal (CM2-KID2) sits in the toast row; the toast covers it while shown.
 local GOAL_BADGE = 28
 local GOAL_BADGE_INSET = 8
@@ -236,6 +289,7 @@ local decorPanel = DecorShopPanel.new(context) -- CM2-DECO1
 local decorCratePanel = DecorCratePanel.new(context)
 DecorPlaceMode.bindPickUp(context.request, context.refresh)
 LayoutMode.bind(context.request, context.refresh) -- CM2-32/33a
+GamepadNav.start() -- CM2-GAMEPAD
 
 local goalLine: string? = nil
 local hintBar: GuiObject? = nil
@@ -425,7 +479,7 @@ end
 local function updateChrome()
 	local hide = UiTheme.hudHiddenBy(managerOpen, UiKit.baseLayerOpen(), UiKit.heldModal())
 	hud.Visible = not hide and not UiKit.isComputerOpen()
-	UiKit.setRailHidden(hide)
+	UiKit.setRailHidden(hide, UiKit.baseLayerOpen())
 	if hide then
 		setDetailsOpen(false)
 	end
@@ -632,6 +686,13 @@ UiKit.onLayout(gui, function(m)
 	for _, placed in ipairs(layout.pills) do
 		layoutPill(placed.id, placed.box, m)
 	end
+	-- CM2-SHOPAPPEAL-b: the "+" tap area and its cash-pill-high Face.
+	-- The tap area stays on screen; the Face stays level with the cash pill (Amendment 2).
+	local plusHit = layout.cashPlusHit
+	cashPlus.Position = UDim2.fromOffset(plusHit.x, plusHit.y)
+	cashPlus.Size = UDim2.fromOffset(plusHit.w, plusHit.h)
+	cashPlusFace.Position = UDim2.fromOffset(layout.cashPlus.x - plusHit.x, layout.cashPlus.y - plusHit.y)
+	cashPlusFace.Size = UDim2.fromOffset(layout.cashPlus.w, layout.cashPlus.h)
 	local detailsLayout = UiTheme.signDetailsLayout(m)
 	local placements: { [GuiObject]: UiTheme.Box } = {
 		[details] = detailsLayout.frame,
@@ -880,6 +941,17 @@ UiKit.setStudioAction("openmanager", function(tabName: string)
 	manager.select(tabId)
 	manager.open()
 	return { ok = manager.isOpen(), tab = tabId, errorCode = if manager.isOpen() then nil else "NotOpened" }
+end)
+
+-- CM2-SHOPAPPEAL-c: "Order it now" on the purchase celebration opens the Tree Supplier, only while the
+-- computer tray is open (the celebration checks that itself before asking).
+UiKit.onSupplierRequested(function()
+	if not UiKit.isComputerOpen() then
+		return
+	end
+	UiKit.closeModals()
+	manager.select(UiTheme.lotManagerTabId(nil) :: string)
+	manager.open()
 end)
 
 task.spawn(function()

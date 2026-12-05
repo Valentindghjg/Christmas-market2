@@ -3,26 +3,30 @@ local AdventCalendar = require(script.Parent.AdventCalendar)
 local Appeal = require(script.Parent.Appeal) -- CM2-35a
 local CocoaMachine = require(script.Parent.CocoaMachine) -- CM2-COCOA1
 local DayCycle = require(script.Parent.DayCycle)
+local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-G9d-b
 local DecorPlacement = require(script.Parent.DecorPlacement) -- CM2-DECO3
 local EventCalendar = require(script.Parent.EventCalendar)
 local GameConfig = require(script.Parent.GameConfig)
 local GoalLadder = require(script.Parent.GoalLadder)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local Inventory = require(script.Parent.Inventory)
 local Progression = require(script.Parent.Progression)
 local Purchases = require(script.Parent.Purchases)
 local QuestBoard = require(script.Parent.QuestBoard)
+local Rebirth = require(script.Parent.Rebirth) -- CM2-REBIRTH
 local Receiving = require(script.Parent.Receiving)
 local Reviews = require(script.Parent.Reviews)
 local SalesStats = require(script.Parent.SalesStats) -- CM2-35a
 local SaveProfile = require(script.Parent.SaveProfile)
 local SaveSummary = require(script.Parent.SaveSummary)
+local SaveTolerance = require(script.Parent.SaveTolerance) -- CM2-SAVETOLERANT
 local Staff = require(script.Parent.Staff)
 local Stocking = require(script.Parent.Stocking)
 local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 29 -- CM2-35a: appeal, salesStats
+BusinessState.SCHEMA_VERSION = 33 -- CM2-REBIRTH: rebirth
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -202,6 +206,8 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		cocoaMachine = false, -- Schema 28 (CM2-COCOA1): the vending machine is owned
 		appeal = Appeal.new(), -- Schema 29 (CM2-35a): lot appeal 0..100
 		salesStats = SalesStats.new(), -- Schema 29 (CM2-35a): bounded sales stats
+		hqPlacement = HqFrame.default(), -- Schema 32 (CM2-32/33b): the HQ frame
+		rebirth = Rebirth.new(), -- Schema 33 (CM2-REBIRTH): rebirths done and paid cash
 	}
 end
 
@@ -280,11 +286,11 @@ local function boxesOverlap(a: Stocking.Box, b: Stocking.Box): boolean
 	return a.minX < b.maxX and a.maxX > b.minX and a.minZ < b.maxZ and a.maxZ > b.minZ
 end
 
--- Schema 26 (CM2-NET1): every displayed tree whose circle reaches into the KeepClear box
--- "Netting" goes back to its bay, or is refunded at wholesale when no bay or storage is left;
--- a break area on the box moves to the default. Returns the number of trees moved.
-function BusinessState.clearNettingBox(state): number
-	local box = Stocking.keepClearBox("Netting")
+-- Every displayed tree whose circle reaches into the KeepClear box `id` goes back to its bay, or
+-- is refunded at wholesale when no bay or storage is left; a break area on the box moves to the
+-- default. Returns the number of trees moved (CM2-NET1; extracted for CM2-G9d-b).
+local function clearKeepClearBox(state, id: string): number
+	local box = Stocking.keepClearBox(id)
 	local layout = state.layout
 	local placements = if type(layout) == "table" and type(layout.placements) == "table" then layout.placements else {}
 	local ids: { string } = {}
@@ -327,9 +333,87 @@ function BusinessState.clearNettingBox(state): number
 	return #ids
 end
 
+-- Schema 26 (CM2-NET1): clears the KeepClear box "Netting" (clearKeepClearBox).
+function BusinessState.clearNettingBox(state): number
+	return clearKeepClearBox(state, "Netting")
+end
+
+-- CM2-G9d-b Amendment 1 (A2): moves a decor entry to the first free spot, x -38..38 (outer) then
+-- z -25..25 (inner), both ascending in steps of 2; id and yaw stay. False when no spot is free.
+local function moveDecorToFreeSpot(state, entry): boolean
+	local input = Stocking.layoutInput(state)
+	input.decor = DecorPlacement.boxes(state.decorPlacements, entry.id)
+	for x = -38, 38, 2 do
+		for z = -25, 25, 2 do
+			if DecorPlacement.check(input, entry.itemId, x, z, entry.yaw) then
+				entry.x = x
+				entry.z = z
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Schema 31 (CM2-G9d-b): clears the KeepClear boxes "Checkout2" then "Checkout3": trees and the
+-- break area as clearKeepClearBox, then every placed decor whose footprint overlaps the box goes
+-- back into its crate (ids sorted); with a full crate it moves to the first free spot instead
+-- (Amendment 1 A2; no free spot leaves it in place). Returns the trees moved plus the decor
+-- picked up or moved.
+function BusinessState.clearCheckoutBoxes(state): number
+	local total = 0
+	for _, id in ipairs({ "Checkout2", "Checkout3" }) do
+		total += clearKeepClearBox(state, id)
+		local box = Stocking.keepClearBox(id)
+		local hits: { string } = {}
+		if type(state.decorPlacements) == "table" then
+			for _, entry in ipairs(state.decorPlacements) do
+				if type(entry) == "table" and type(entry.id) == "string" then
+					local footprint = if type(entry.x) == "number"
+							and type(entry.z) == "number"
+							and type(entry.yaw) == "number"
+						then DecorFootprint.box(entry.itemId, entry.x, entry.z, entry.yaw)
+						else nil
+					if footprint ~= nil and boxesOverlap(footprint, box) then
+						table.insert(hits, entry.id)
+					end
+				end
+			end
+		end
+		table.sort(hits)
+		for _, placementId in ipairs(hits) do
+			local picked, code = DecorPlacement.pickUp(state, placementId)
+			if picked then
+				total += 1
+			elseif code == "DecorFull" then
+				for _, entry in ipairs(state.decorPlacements) do
+					if entry.id == placementId then
+						if moveDecorToFreeSpot(state, entry) then
+							total += 1
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+	return total
+end
+
 function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	if type(state) ~= "table" then
 		return nil, "InvalidState"
+	end
+	-- CM2-SAVETOLERANT: unknown ids of a newer build move into unknownHeld before the chain steps
+	-- (so clearCheckoutBoxes never meets an unknown decor id). A higher schemaVersion reaches
+	-- neither hold nor restore: it stays "UnsupportedSchema", load errors inside UpdateAsync and
+	-- nothing is written (LoadFailed:MigrationFailed:UnsupportedSchema).
+	if
+		isFiniteInteger(state.schemaVersion)
+		and state.schemaVersion >= SaveTolerance.MIN_SCHEMA
+		and state.schemaVersion < BusinessState.SCHEMA_VERSION
+	then
+		SaveTolerance.hold(state)
 	end
 	if state.schemaVersion ~= 1 then
 		backfillMediumPrices(state)
@@ -500,7 +584,26 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		state.appeal = Appeal.new()
 		state.salesStats = SalesStats.new()
 	end
+	-- Schema 31 (CM2-G9d-b): 30 is skipped (lane R5 reserved it; D4). The KeepClear boxes of
+	-- checkout stations 2 and 3 are cleared.
+	if state.schemaVersion == 29 then
+		state.schemaVersion = 31
+		BusinessState.clearCheckoutBoxes(state)
+	end
+	-- Schema 32 (CM2-32/33b): the HQ stands at today's spot.
+	if state.schemaVersion == 31 then
+		state.schemaVersion = 32
+		state.hqPlacement = HqFrame.default()
+	end
+	-- Schema 33 (CM2-REBIRTH): no rebirth yet, paid cash backfilled (RB4).
+	if state.schemaVersion == 32 then
+		state.schemaVersion = 33
+		state.rebirth = Rebirth.migrated(state)
+	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
+		-- CM2-SAVETOLERANT: put back what this build knows again, then hold what it does not.
+		SaveTolerance.restore(state)
+		SaveTolerance.hold(state)
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
 		end
@@ -523,6 +626,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		GoalLadder.normalize(state)
 		Tutorial.reconcile(state) -- CM2-TUT5: Net/Load without an order resumes at Checkout
 		DecorPlacement.normalize(state) -- CM2-DECO3 R5: invalid placements go back into the crate
+		Rebirth.normalize(state) -- CM2-REBIRTH: a missing record loads as no rebirth
 		return validated(state)
 	end
 	if not isValidLegacyV1(state) then
@@ -567,6 +671,8 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.cocoaMachine = false -- CM2-COCOA1
 	state.appeal = Appeal.new() -- CM2-35a
 	state.salesStats = SalesStats.new() -- CM2-35a
+	state.hqPlacement = HqFrame.default() -- CM2-32/33b
+	state.rebirth = Rebirth.new() -- CM2-REBIRTH
 	GoalLadder.normalize(state)
 	return validated(state)
 end
@@ -1005,7 +1111,16 @@ function BusinessState.validate(state)
 	if not Appeal.isValid(state.appeal) or not SalesStats.isValid(state.salesStats) then -- CM2-35a
 		return false
 	end
+	if not HqFrame.isPlacement(state.hqPlacement) then -- CM2-32/33b
+		return false
+	end
+	if not Rebirth.isValid(state.rebirth) then -- CM2-REBIRTH
+		return false
+	end
 	if not EventCalendar.isPurchases(state.eventPurchases) then
+		return false
+	end
+	if not SaveTolerance.isValid(state.unknownHeld) then -- CM2-SAVETOLERANT
 		return false
 	end
 	for placementId, reservation in pairs(state.reservations) do
@@ -1096,7 +1211,15 @@ end
 -- usual shape, all sharing requestId, createdAt and dueAt. The trees land in their bays by
 -- themselves at dueAt (reconcileDeliveries); costs always come from GameConfig.
 -- deliverySeconds (CM2-46a) replaces GameConfig.DeliverySeconds (0 with Express Sleigh).
-function BusinessState.placeCart(state, requestId: string, lines: unknown, timestamp: number, deliverySeconds: number?)
+-- specials (CM2-V2-SPT): the save's runtime set of unlocked special tree species; nil = none.
+function BusinessState.placeCart(
+	state,
+	requestId: string,
+	lines: unknown,
+	timestamp: number,
+	deliverySeconds: number?,
+	specials: { [string]: boolean }?
+)
 	if not BusinessState.validate(state) then
 		return false, "InvalidState"
 	end
@@ -1111,9 +1234,13 @@ function BusinessState.placeCart(state, requestId: string, lines: unknown, times
 		return false, "InvalidTime"
 	end
 	-- CM2-G9d: species locked at this HQ level are refused before anything changes.
+	-- CM2-V2-SPT: a special species without its unlock is refused the same way.
 	local hq = Progression.hqLevel(state)
 	for _, line in ipairs(cart) do
-		if not GameConfig.speciesUnlocked(line.speciesId, hq) then
+		if GameConfig.isSpecial(line.speciesId) and not (specials ~= nil and specials[line.speciesId] == true) then
+			return false, "SpecialLocked"
+		end
+		if not GameConfig.speciesUnlocked(line.speciesId, hq, specials) then
 			return false, "SpeciesLocked"
 		end
 	end
@@ -1217,7 +1344,8 @@ function BusinessState.placeOrder(
 		requestId,
 		{ { speciesId = species, sizeId = size, quantity = quantity } },
 		timestamp,
-		deliverySeconds
+		deliverySeconds,
+		nil
 	)
 end
 
@@ -1312,7 +1440,9 @@ function BusinessState.summaryOf(state): SaveSummary.Summary?
 	if type(state.reviews) == "table" and type(state.reviews.recent) == "table" then
 		ratingTenths = Reviews.ratingTenths(state)
 	end
-	local summary = { day = state.dayCycle.day, cash = state.cash, ratingTenths = ratingTenths }
+	-- CM2-REBIRTH A4: cash over the card's bound shows the bound; the save stays valid.
+	local summary =
+		{ day = state.dayCycle.day, cash = math.min(state.cash, SaveSummary.MAX_CASH), ratingTenths = ratingTenths }
 	if not SaveSummary.isValid(summary) then
 		return nil
 	end

@@ -2,6 +2,7 @@
 -- Shared validation for untrusted client actions. The server owns all prices and state changes.
 local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-DECO3
 local GameConfig = require(script.Parent.GameConfig)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local MusicSettings = require(script.Parent.MusicSettings) -- CM2-RADIO1
 local SaveProfile = require(script.Parent.SaveProfile)
 local ShopConfig = require(script.Parent.ShopConfig)
@@ -30,7 +31,9 @@ Protocol.Actions = {
 	DecorPlace = "Decor.Place",
 	DecorPickUp = "Decor.PickUp",
 	DecorMove = "Decor.Move", -- CM2-32/33a (companies:handle)
+	HqMove = "Hq.Move", -- CM2-32/33b (companies:handle)
 	CocoaBuy = "Cocoa.Buy", -- CM2-COCOA1 (companies:handle)
+	RebirthConfirm = "Rebirth.Confirm", -- CM2-REBIRTH (companies:handle, owner only)
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
 	OrderRelease = "Order.Release",
@@ -84,7 +87,9 @@ local actionSet = {
 	[Protocol.Actions.DecorPlace] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorPickUp] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
+	[Protocol.Actions.HqMove] = true, -- CM2-32/33b
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
+	[Protocol.Actions.RebirthConfirm] = true, -- CM2-REBIRTH
 	[Protocol.Actions.LotLike] = true,
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
@@ -137,6 +142,9 @@ end
 Protocol.ShopActions = {
 	Catalog = "Shop.Catalog",
 	Prompt = "Shop.Prompt",
+	-- CM2-SHOPAPPEAL-a: OfferService answers these two (main.server routes them).
+	OfferAsk = "Shop.OfferAsk",
+	OfferAnswer = "Shop.OfferAnswer",
 }
 
 local shopActionSet = {}
@@ -439,6 +447,8 @@ function Protocol.validateRequest(request)
 				and request.payload.employeeId ~= "LotManager"
 				and request.payload.employeeId ~= "Netter" -- CM2-NET3
 				and request.payload.employeeId ~= "LotWorker2" -- CM2-STAFF2
+				and request.payload.employeeId ~= "Cashier2" -- CM2-G9d-b
+				and request.payload.employeeId ~= "Cashier3" -- CM2-G9d-b
 			)
 		then
 			return false, "UnknownEmployee"
@@ -640,9 +650,31 @@ function Protocol.validateRequest(request)
 		end
 		return true, nil
 	end
+	if request.action == Protocol.Actions.HqMove then
+		-- CM2-32/33b: exactly { x, z, yaw } on the HQ grid; the spot is checked on the server.
+		if not hasExactKeys(request.payload, { x = true, z = true, yaw = true }) then
+			return false, "UnexpectedField"
+		end
+		if not HqFrame.isPlacement(request.payload) then
+			return false, "InvalidPlacement"
+		end
+		return true, nil
+	end
 	if request.action == Protocol.Actions.CocoaBuy then
 		-- CM2-COCOA1: exactly {}; price, on-sale state and ownership come from the server.
 		if next(request.payload) ~= nil then
+			return false, "UnexpectedField"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.RebirthConfirm then
+		-- CM2-REBIRTH: exactly { rebirths } (the count the client saw); requirement, owner and team
+		-- come from the server. A missing count is InvalidRebirths, an extra key UnexpectedField.
+		local rebirths = request.payload.rebirths
+		if not isFiniteInteger(rebirths) or rebirths < 0 or rebirths > GameConfig.Rebirth.MaxRebirths then
+			return false, "InvalidRebirths"
+		end
+		if not hasExactKeys(request.payload, { rebirths = true }) then
 			return false, "UnexpectedField"
 		end
 		return true, nil
@@ -778,6 +810,8 @@ end
 
 -- Shop requests (CM2-46a) use the same envelope. Shop.Catalog has no payload fields;
 -- Shop.Prompt carries exactly a product key (whether it exists is the server's check).
+-- CM2-SHOPAPPEAL-a: Shop.OfferAsk carries exactly a trigger, Shop.OfferAnswer exactly a trigger and an
+-- answer; the client never names a product.
 function Protocol.validateShopRequest(request)
 	local envelopeOk, envelopeError = validateEnvelope(request, shopActionSet)
 	if not envelopeOk then
@@ -787,6 +821,19 @@ function Protocol.validateShopRequest(request)
 	if request.action == Protocol.ShopActions.Catalog then
 		if not hasOnlyKeys(payload, {}) then
 			return false, "UnexpectedField"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.ShopActions.OfferAsk or request.action == Protocol.ShopActions.OfferAnswer then
+		local answer = request.action == Protocol.ShopActions.OfferAnswer
+		if not hasExactKeys(payload, if answer then { trigger = true, answer = true } else { trigger = true }) then
+			return false, "UnexpectedField"
+		end
+		if type(payload.trigger) ~= "string" or table.find(ShopConfig.Offer.triggers, payload.trigger) == nil then
+			return false, "InvalidTrigger"
+		end
+		if answer and payload.answer ~= "Tapped" and payload.answer ~= "NotNow" then
+			return false, "InvalidAnswer"
 		end
 		return true, nil
 	end

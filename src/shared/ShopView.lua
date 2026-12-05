@@ -44,6 +44,9 @@ ShopView.Layout = {
 	ownedBadge = 28,
 	compactOwnedBadge = 20,
 	ownedBadgeInset = 3,
+	-- CM2-SHOPAPPEAL-b: the value line between the perk and the Buy row.
+	value = 20,
+	compactValue = 16,
 }
 
 local ACTION_HEIGHT = 44
@@ -64,14 +67,43 @@ ShopView.Pictures = {
 	BoostRested = { art = "art_boost_rested", icon = "staffworker" },
 	TreeFrostcrown = { icon = "treespruce", model = "Trees/FrostcrownFir/Large" },
 	TreeHollyberry = { icon = "treespruce", model = "Trees/HollyberrySpruce/Large" },
+	EventTreeCandlelight = { icon = "treespruce", model = "Trees/CandlelightFir/Large" }, -- CM2-EVENTROBUX
+	EventTreeStarlight = { icon = "treespruce", model = "Trees/StarlightSpruce/Large" }, -- CM2-EVENTROBUX
+	EventTreeSnowberry = { icon = "treespruce", model = "Trees/SnowberryPine/Large" }, -- CM2-EVENTROBUX
 } :: { [string]: Picture }
+
+-- CM2-SHOPAPPEAL-b: the products with an owner picture of Batch 17 (docs/art/OWNER_UI_PROMPTS.md), art key
+-- "art_product_<Key>"; icon and model stay as the fallback until the picture is ready.
+ShopView.ProductArt = {
+	"DecorLanternBoardwalk",
+	"DecorFarmTruck",
+	"DecorSnowGlobe",
+	"DecorWorkshopElf",
+	"DecorToyTrain",
+	"DecorSnowMaker",
+	"DecorFatherChristmas",
+	"DecorPhotoCorner",
+	"DecorVillageExpress",
+	"TreeFrostcrown",
+	"TreeHollyberry",
+	"EventTreeCandlelight",
+	"EventTreeStarlight",
+	"EventTreeSnowberry",
+	"EventDecorPack",
+}
+
+local PRODUCT_ART: { [string]: boolean } = {}
+for _, key in ipairs(ShopView.ProductArt) do
+	PRODUCT_ART[key] = true
+end
 
 -- The picture of a product key; the families without an entry fall back to a shared icon. scale is always set.
 function ShopView.picture(key: string): Picture
+	local art = if PRODUCT_ART[key] then "art_product_" .. key else nil
 	local own = ShopView.Pictures[key]
 	if own ~= nil then
 		return {
-			art = own.art,
+			art = art or own.art,
 			icon = own.icon,
 			scale = own.scale or 1,
 			model = own.model,
@@ -83,7 +115,7 @@ function ShopView.picture(key: string): Picture
 	elseif string.sub(key, 1, 5) == "Decor" then
 		icon = "decorshop"
 	end
-	return { icon = icon, scale = 1 }
+	return { art = art, icon = icon, scale = 1 }
 end
 
 -- The shop tabs: every category with a product for sale, in ShopConfig order, then Soon if anything is not for sale.
@@ -247,13 +279,18 @@ function ShopView.columns(width: number, compact: boolean): number
 	return math.clamp(math.floor((width + layout.gap) / (cell + layout.gap)), 1, layout.maxCols)
 end
 
--- Height of a product card: picture, name, perk, the Buy row and the padding.
+-- Height of a product card: picture, name, perk, the value line, the Buy row and the padding.
 function ShopView.cardHeight(compact: boolean): number
 	local layout = ShopView.Layout
 	if compact then
-		return layout.compactPicture + layout.compactName + layout.compactPerk + ACTION_HEIGHT + 2 * layout.pad
+		return layout.compactPicture
+			+ layout.compactName
+			+ layout.compactPerk
+			+ layout.compactValue
+			+ ACTION_HEIGHT
+			+ 2 * layout.pad
 	end
-	return layout.picture + layout.name + layout.perk + ACTION_HEIGHT + 2 * layout.pad
+	return layout.picture + layout.name + layout.perk + layout.value + ACTION_HEIGHT + 2 * layout.pad
 end
 
 return ShopView

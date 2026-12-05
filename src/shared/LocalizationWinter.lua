@@ -138,6 +138,7 @@ LocalizationWinter.en = {
 	supplier = "Winter Supplier",
 	supplierModeBuy = "Buy items",
 	supplierOutOfStock = "Out of this item. Wait for restock.",
+	supplierSpecialLocked = "Buy this item in the Shop first.",
 	supplierSpeciesLocked = "Upgrade your HQ to order this item.",
 	supplierStockingHint = "Items arrive in a bay. Go stock them.",
 	tabSupplier = "Winter Supplier",

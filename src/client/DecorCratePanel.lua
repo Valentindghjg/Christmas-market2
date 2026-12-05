@@ -11,6 +11,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
+local DecorShop = require(Shared:WaitForChild("DecorShop")) -- CM2-DECORECON-b A3: nameKey
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
@@ -41,10 +42,6 @@ local SAND = UiKit.Colors.Sand
 
 local function isCount(value: unknown): boolean
 	return type(value) == "number" and value == value and value >= 0 and value < math.huge
-end
-
-local function nameKey(id: string): string
-	return "decorName" .. id
 end
 
 -- The crate rows of a summary ({ id, count } for known ids) plus placed and max; nil without a crate.
@@ -202,7 +199,7 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 		bodyPadding.PaddingBottom = UDim.new(0, CELL_PAD)
 		bodyPadding.Parent = body
 
-		local name = textLabel(body, "Name", localized(nameKey(id)), UiTheme.TextSize.Body)
+		local name = textLabel(body, "Name", localized(DecorShop.nameKey(id)), UiTheme.TextSize.Body)
 		name.Size = UDim2.new(1, 0, 0, LINE_HEIGHT)
 
 		local count = textLabel(body, "Count", "", UiTheme.TextSize.Small)
@@ -286,6 +283,26 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 
 	UiKit.onActivated(closeButton, close)
 	UiKit.onActivated(tile, toggle)
+
+	-- CM2-SHOPAPPEAL-c: "Place it now" on the purchase celebration places the decor when the crate can
+	-- take it, else opens the crate. The server checks Decor.Place again.
+	UiKit.onDecorPlaceRequested(function(itemId: string?)
+		if not tile.Visible then
+			return
+		end
+		local current = crate
+		if itemId ~= nil and current ~= nil and current.placed < current.max then
+			for _, item in ipairs(current.items) do
+				if item.id == itemId and item.count > 0 then
+					place(itemId)
+					return
+				end
+			end
+		end
+		if not panel.Visible then
+			open()
+		end
+	end)
 
 	-- B toggles the crate; never while typing, inside a game-processed input or over another modal.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)

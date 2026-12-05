@@ -109,6 +109,21 @@ return function(t)
 			BoostCashX2 = 3735805526,
 			BoostRested = 3735805549,
 			VipGuest = 3739643915, -- CM2-VIPID
+			TreeFrostcrown = 3740076988, -- CM2-ROBUXID (owner 2026-12-05)
+			TreeHollyberry = 3740077120,
+			EventTreeCandlelight = 3740077239,
+			EventTreeStarlight = 3740077353,
+			EventTreeSnowberry = 3740077450,
+			EventDecorPack = 3740077550,
+			DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID
+			DecorFarmTruck = 3740064279,
+			DecorSnowGlobe = 3740064413,
+			DecorWorkshopElf = 3740064519,
+			DecorToyTrain = 3740064611,
+			DecorSnowMaker = 3740064789,
+			DecorFatherChristmas = 3740064877,
+			DecorPhotoCorner = 3740064984,
+			DecorVillageExpress = 3740065083,
 		}
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.id, IDS[product.key] or 0)
@@ -125,7 +140,34 @@ return function(t)
 
 	t.test("marks only products with a working effect as ready", function()
 		for index, product in ipairs(ShopConfig.Products) do
-			expect.equal(product.ready, index <= 12 or product.key == "VipGuest")
+			expect.equal(
+				product.ready,
+				index <= 12
+					or product.key == "VipGuest"
+					or product.category == "PremiumDecor"
+					or product.category == "SpecialTrees"
+					or product.category == "Event"
+			)
+		end
+	end)
+
+	-- CM2-DECORECON-b: a premium decor grants its own crate id and is ready exactly with an ID.
+	t.test("premium decor ready follows id", function()
+		local count = 0
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				count += 1
+				local grant = product.grant :: ShopConfig.Grant
+				expect.equal(grant.decor, product.key)
+				expect.equal(product.perPlayer, false)
+				expect.equal(product.ready, product.id > 0)
+			end
+		end
+		expect.equal(count, 9)
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				expect.truthy(product.ready, product.key) -- CM2-DECORECON-ID: all 9 have their PC-44 ID
+			end
 		end
 	end)
 
@@ -151,6 +193,75 @@ return function(t)
 	t.test("keeps the set prices", function()
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.price, PRICES[product.key])
+		end
+	end)
+
+	-- CM2-V2-SPT: each special tree product unlocks one special species per player.
+	t.test("special tree products grant their species", function()
+		local GameConfig =
+			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GameConfig"))
+		local seen: { [string]: number } = {}
+		local products = 0
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "SpecialTrees" then
+				products += 1
+				local grant = product.grant :: ShopConfig.Grant
+				expect.equal(type(grant.species), "string")
+				expect.truthy(GameConfig.isSpecial(grant.species))
+				expect.equal(product.perPlayer, true)
+				expect.equal(product.kind, "Product")
+				expect.equal(product.price, 149)
+				expect.equal(product.ready, product.id > 0)
+				local species = grant.species :: string
+				seen[species] = (seen[species] or 0) + 1
+			elseif product.category == "Event" and product.grant ~= nil and product.grant.species ~= nil then
+				-- CM2-EVENTROBUX: the event trees sell the other special species.
+				local species = product.grant.species :: string
+				seen[species] = (seen[species] or 0) + 1
+			end
+		end
+		expect.equal(products, 2)
+		expect.equal(ShopConfig.byKey("TreeFrostcrown").grant.species, "FrostcrownFir")
+		expect.equal(ShopConfig.byKey("TreeHollyberry").grant.species, "HollyberrySpruce")
+		for speciesId, tree in pairs(GameConfig.Trees) do
+			if (tree :: any).special == true then
+				expect.equal(seen[speciesId], 1)
+			end
+		end
+	end)
+
+	-- CM2-EVENTROBUX E1, E4: the event trees unlock a special; the pack fills the crate.
+	t.test("event products grant their items", function()
+		local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+		local EventConfig = require(Shared:WaitForChild("EventConfig"))
+		local GameConfig = require(Shared:WaitForChild("GameConfig"))
+		local trees = {
+			EventTreeCandlelight = "CandlelightFir",
+			EventTreeStarlight = "StarlightSpruce",
+			EventTreeSnowberry = "SnowberryPine",
+		}
+		for key, speciesId in pairs(trees) do
+			local product = ShopConfig.byKey(key) :: ShopConfig.Product
+			local grant = product.grant :: ShopConfig.Grant
+			expect.equal(product.category, "Event")
+			expect.equal(grant.species, speciesId)
+			expect.truthy(GameConfig.isSpecial(grant.species))
+			expect.equal(product.perPlayer, true)
+			expect.equal(product.price, 199)
+			expect.equal(product.ready, product.id > 0)
+		end
+		local pack = ShopConfig.byKey("EventDecorPack") :: ShopConfig.Product
+		local grant = pack.grant :: ShopConfig.Grant
+		expect.equal(pack.price, 29)
+		expect.equal(pack.perPlayer, false)
+		expect.equal(pack.ready, pack.id > 0)
+		local set = grant.decorSet :: { { id: string, count: number } }
+		expect.equal(#set, 5)
+		local expected = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
+		for index, entry in ipairs(set) do
+			expect.equal(entry.id, expected[index])
+			expect.equal(entry.count, 3)
+			expect.truthy(EventConfig.isDecorItem(entry.id), entry.id)
 		end
 	end)
 end

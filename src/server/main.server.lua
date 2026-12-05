@@ -15,12 +15,14 @@ local TextService = game:GetService("TextService")
 local config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
 local EventConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EventConfig"))
+local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b
 local LeaderboardView = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LeaderboardView"))
 local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme")) -- CM2-NET4: formatMoney
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
+local ShopValue = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopValue")) -- CM2-SHOPAPPEAL-b
 local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Storm"))
 local PersistenceService = require(script.Parent.Services:WaitForChild("PersistenceService"))
 local AirSpawn = require(script.Parent.Services:WaitForChild("AirSpawn"))
@@ -33,6 +35,9 @@ local DailyRewardService = require(script.Parent.Services:WaitForChild("DailyRew
 local InviteCodeService = require(script.Parent.Services:WaitForChild("InviteCodeService"))
 local LeaderboardService = require(script.Parent.Services:WaitForChild("LeaderboardService"))
 local MonetizationService = require(script.Parent.Services:WaitForChild("MonetizationService"))
+local OfferService = require(script.Parent.Services:WaitForChild("OfferService")) -- CM2-SHOPAPPEAL-a
+local SessionStatsService = require(script.Parent.Services:WaitForChild("SessionStatsService")) -- CM2-SHOPAPPEAL-b
+local SocialToastService = require(script.Parent.Services:WaitForChild("SocialToastService")) -- CM2-SHOPAPPEAL-c
 local NpcAvatar = require(script.Parent.Services:WaitForChild("NpcAvatar"))
 local PassersbyTemplates = require(script.Parent.Services:WaitForChild("PassersbyTemplates"))
 local OnboardingFunnel = require(script.Parent.Services:WaitForChild("OnboardingFunnel"))
@@ -78,6 +83,19 @@ notify.Name = "Notify"
 notify.Parent = remotes
 -- Drain and ignore client sends: Notify is server-to-client only (CM2-47 D2).
 notify.OnServerEvent:Connect(function() end)
+
+-- CM2-SHOPAPPEAL-a: one-way, server-to-client offer moments ({trigger}); client sends are drained.
+local offerMoment = remotes:FindFirstChild("OfferMoment") or Instance.new("RemoteEvent")
+offerMoment.Name = "OfferMoment"
+offerMoment.Parent = remotes
+offerMoment.OnServerEvent:Connect(function() end)
+
+-- CM2-SHOPAPPEAL-c: one-way, server-to-client purchase toasts ({kind, name, productKey}) and the buyer's
+-- celebration ({kind, productKey}); client sends are drained.
+local socialToast = remotes:FindFirstChild("SocialToast") or Instance.new("RemoteEvent")
+socialToast.Name = "SocialToast"
+socialToast.Parent = remotes
+socialToast.OnServerEvent:Connect(function() end)
 
 local function tell(player: Player, key: string, ...: number | string) -- CM2-NET4: string args (money)
 	notify:FireClient(player, { key = key, args = { ... } })
@@ -325,6 +343,10 @@ local saveSlots = SaveSlotService.new({
 companies:setSavedHandler(function(companyId, summary, userIds, final)
 	saveSlots:noteSaved(companyId, summary, userIds, final)
 end)
+-- CM2-REBIRTH RB6: a rebirth needs the owner alone on the save on this server.
+companies:setRebirthPresenceHandler(function(companyId: string): number
+	return #saveSlots:playersOn(companyId)
+end)
 
 -- VIP guest (CM2-VIP): offers after the tutorial, paid VIPs from granted receipts. Hidden (no offer)
 -- while the product ID is 0 (PC-39).
@@ -348,6 +370,54 @@ local vip = VipGuestService.new({
 		end
 	end,
 })
+
+-- CM2-SHOPAPPEAL-a: the offer moments and budget (assigned below, once the shop exists).
+local offers: any = nil
+
+-- CM2-SHOPAPPEAL-b: this session's sales numbers per live save for the shop's value lines (read only,
+-- never saved); polled every ShopValue.Config.pollSeconds.
+local sessionStats = SessionStatsService.new({
+	clock = businessClock,
+	liveCompanyIds = function()
+		return companies:liveCompanyIds()
+	end,
+	probe = function(companyId: string)
+		return companies:valueProbe(companyId)
+	end,
+})
+task.spawn(function()
+	while true do
+		task.wait(ShopValue.Config.pollSeconds)
+		sessionStats:poll()
+	end
+end)
+
+-- CM2-SHOPAPPEAL-c: the server-wide purchase toast after a real grant (rate-limited queue, ticked below).
+local toasts = SocialToastService.new({
+	clock = businessClock,
+	displayName = function(userId: number): string?
+		local player = Players:GetPlayerByUserId(userId)
+		return if player then player.DisplayName else nil
+	end,
+	broadcast = function(payload)
+		socialToast:FireAllClients(payload)
+	end,
+	celebrate = function(userId: number, payload)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			socialToast:FireClient(player, payload)
+		end
+	end,
+})
+task.spawn(function()
+	while true do
+		task.wait(ShopConfig.SocialToast.tickSeconds)
+		local ok, err = pcall(toasts.tick, toasts)
+		if not ok then
+			warn(string.format("[ChristmasMarket2] purchase toast tick failed: %s", tostring(err)))
+		end
+	end
+end)
 
 -- Robux shop (CM2-46a): receipts into the buyer's active save, passes, perks, Robux spent.
 local ledger = PurchaseLedgerService.new()
@@ -383,6 +453,10 @@ local monetization = MonetizationService.new({
 		return MarketplaceService:GetProductInfo(id, infoType).PriceInRobux
 	end,
 	onApplied = function(userId: number, companyId: string, product)
+		-- CM2-SHOPAPPEAL-a: no offer right after a purchase.
+		if offers ~= nil then
+			offers:notePurchase(userId)
+		end
 		if type(product.grant) == "table" and product.grant.rested == true then
 			staff:restAll(companyId)
 		end
@@ -391,13 +465,34 @@ local monetization = MonetizationService.new({
 		if vipGuest then
 			vip:wake(companyId)
 		end
+		-- CM2-V2-SPT: a special tree unlock points to the supplier.
+		local specialTree = type(product.grant) == "table" and type(product.grant.species) == "string"
 		local player = Players:GetPlayerByUserId(userId)
 		if player then
-			tell(player, if vipGuest then "vipThanks" else "shopThanks")
+			tell(player, if vipGuest then "vipThanks" elseif specialTree then "shopSpecialThanks" else "shopThanks")
+		end
+	end,
+	-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.
+	onRefused = function(userId: number, _companyId: string, _product, errorCode: string)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(
+				player,
+				if errorCode == "VipFull"
+					then "shopReceiptWaitVip"
+					else if errorCode == "DecorFull" then "shopDecorFullPending" else "shopReceiptWaitBoost"
+			)
 		end
 	end,
 	vipPromptable = function(companyId: string): boolean
 		return vip:promptable(companyId)
+	end,
+	-- CM2-SHOPAPPEAL-c: once per real grant, after it is committed (MonetizationService decides when).
+	onGranted = function(userId: number, product)
+		toasts:announce(userId, product)
+	end,
+	sessionStatsOf = function(companyId: string)
+		return sessionStats:statsOf(companyId)
 	end,
 	setAttribute = function(userId: number, name: string, value: any)
 		local player = Players:GetPlayerByUserId(userId)
@@ -408,6 +503,67 @@ local monetization = MonetizationService.new({
 	wait = task.wait,
 	clock = os.time,
 })
+
+-- CM2-SHOPAPPEAL-a: Robux offers at the moment of need, at most one per budget window; the server notes the
+-- moments and picks the product, the client shows it (OfferPopup). Analytics only in pcall.
+local offerAnalytics = game:GetService("AnalyticsService")
+offers = OfferService.new({
+	clock = businessClock,
+	monetization = monetization,
+	activeCompanyId = function(userId: number): string?
+		return saveSlots:activeCompanyId(userId)
+	end,
+	hqLevelOf = function(companyId: string): number?
+		return companies:hqLevelOf(companyId)
+	end,
+	playersOn = function(companyId: string)
+		return saveSlots:playersOn(companyId)
+	end,
+	liveCompanyIds = function()
+		return companies:liveCompanyIds()
+	end,
+	-- CM2-G9d-b: the checkout queues of every station of the plot count together.
+	queueLength = function(companyId: string): number
+		local plotId = plots:getPlot(companyId)
+		if plotId == nil then
+			return 0
+		end
+		local total = 0
+		for station = 1, #config.Staff.StationCashiers do
+			total += #npc:queue(plotId, station)
+		end
+		return total
+	end,
+	tiredCount = function(companyId: string): number
+		return staff:tiredCount(companyId)
+	end,
+	push = function(userId: number, trigger: string)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			offerMoment:FireClient(player, { trigger = trigger })
+		end
+	end,
+	log = function(userId: number, eventName: string, trigger: string, productKey: string?)
+		local player = Players:GetPlayerByUserId(userId)
+		if not player then
+			return
+		end
+		local fields = {
+			[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = trigger,
+			[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = productKey,
+		}
+		local ok, err = pcall(offerAnalytics.LogCustomEvent, offerAnalytics, player, eventName, 1, fields)
+		if not ok then
+			warn(string.format("[ChristmasMarket2] offer analytics %s failed: %s", eventName, tostring(err)))
+		end
+	end,
+})
+task.spawn(function()
+	while true do
+		task.wait(ShopConfig.Offer.pollSeconds)
+		offers:tick()
+	end
+end)
 
 -- Leaderboards (CM2-G12b): cached OrderedDataStore writes, published top rows, "You" rows.
 local leaderboardFolder = ReplicatedStorage:FindFirstChild("Leaderboards") or Instance.new("Folder")
@@ -662,6 +818,26 @@ companies:setDecorChangedHandler(function(companyId: string, placements)
 	end
 end)
 
+-- CM2-32/33b (H6): Hq.Move waits while a customer of the plot walks to, waits in or stands at a queue.
+companies:setHqMoveGuard(function(companyId: string): boolean
+	local plotId = plots:getPlot(companyId)
+	if plotId == nil then
+		return false
+	end
+	return npc:checkoutBusy(plotId)
+end)
+
+-- CM2-32/33b (H8): the HQ and the counters follow the move; station Cashiers and the Lot Manager re-post.
+companies:setHqMovedHandler(function(companyId: string, hq, hqLevel: number)
+	local plotId = plots:getPlot(companyId)
+	if plotId then
+		WorldService.applyHQVisual(plotId, hqLevel, hq)
+		-- CM2-32/33b Amendment 2 B3: the counter pickup trees follow the moved HQ.
+		resyncNettingOrders(plotId, companyId)
+	end
+	staff:repost(companyId)
+end)
+
 -- CM2-COCOA1: every player of the save sees the cup sale toast.
 companies:setCocoaSoldHandler(function(companyId: string, amount: number)
 	for _, userId in saveSlots:playersOn(companyId) do
@@ -693,7 +869,7 @@ companies:setProgressionChangedHandler(function(companyId: string, progression)
 	end
 	local plotId = plots:getPlot(companyId)
 	if plotId then
-		WorldService.applyHQVisual(plotId, progression.hqLevel)
+		WorldService.applyHQVisual(plotId, progression.hqLevel, companies:npcHqPlacement(companyId)) -- CM2-32/33b
 		WorldService.applyLotExpansionVisual(plotId, progression.lotExpansion)
 		WorldService.applyParkingVisual(plotId, config.Progression.Parking.tiers[progression.parkingTier].spaces)
 		-- CM2-NET4: the machine follows the purchase; a rebuilt machine gets its rack and machine trees back at once.
@@ -732,6 +908,10 @@ companies:setTutorialChangedHandler(function(companyId: string, value: string?)
 		if player then
 			player:SetAttribute("TutorialStep", value)
 			funnel:tutorial(player, value, true)
+		end
+		-- CM2-SHOPAPPEAL-a (R5): the live tutorial completion is the Starter Kit moment.
+		if value == "Done" then
+			offers:moment(userId, "Starter")
 		end
 	end
 end)
@@ -1068,7 +1248,13 @@ end
 -- holds the sold tree at once (or it waits next to the counter when their hands are full).
 local checkoutLast: { [number]: number } = {}
 
-local function checkoutAt(player: Player, plotId: string)
+-- CM2-G9d-b: `station` (default 1) names the checkout counter; anything but an integer 1..3 is
+-- dropped before the interval stamp. The interval stays per player across stations.
+local function checkoutAt(player: Player, plotId: string, station: number?)
+	local at = if station == nil then 1 else station
+	if type(at) ~= "number" or at ~= math.floor(at) or at < 1 or at > 3 then
+		return
+	end
 	if player:GetAttribute("CompanyReady") ~= true then
 		return
 	end
@@ -1087,7 +1273,7 @@ local function checkoutAt(player: Player, plotId: string)
 		return
 	end
 	checkoutLast[player.UserId] = now
-	if not withinReach(player, WorldService.checkoutTarget(plotId)) then
+	if not withinReach(player, WorldService.checkoutTarget(plotId, at)) then
 		tell(player, "outOfReach")
 		return
 	end
@@ -1097,7 +1283,7 @@ local function checkoutAt(player: Player, plotId: string)
 		return
 	end
 	-- The result is not shown here: the HUD and "Thanks so much!" show the sale.
-	local ok, sale = npc:checkout(companyId, plotId, if carry then player.UserId else nil)
+	local ok, sale = npc:checkout(companyId, plotId, at, if carry then player.UserId else nil)
 	if carry and ok and type(sale) == "table" and type(sale.order) == "table" then
 		local orderNumber = sale.order.orderNumber
 		if companies:getCarriedOrderNumber(companyId, player.UserId) == orderNumber then
@@ -1433,7 +1619,7 @@ end
 
 -- Mirrors a loaded company into its plot: stand, lot, parking, displayed trees and orders.
 local function syncPlotWorld(plotId: string, companyId: string, state)
-	WorldService.applyHQVisual(plotId, Progression.hqLevel(state))
+	WorldService.applyHQVisual(plotId, Progression.hqLevel(state), HqFrame.of(state)) -- CM2-32/33b
 	WorldService.applyLotExpansionVisual(plotId, Progression.lotLevel(state))
 	WorldService.applyParkingVisual(plotId, Progression.parkingSpaces(state))
 	WorldService.setNettingElectric(plotId, state.progression.electricNetter == 1) -- CM2-NET4
@@ -1744,6 +1930,7 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	companies:forgetUser(player.UserId)
 	monetization:forgetUser(player.UserId)
+	offers:forgetUser(player.UserId)
 	dailyRewards:forgetUser(player.UserId)
 	advent:forgetUser(player.UserId)
 	communityBoost:forgetUser(player.UserId)
@@ -1785,6 +1972,18 @@ local function likeLot(player: Player, request)
 	return response
 end
 
+-- CM2-SHOPAPPEAL-a: the cash purchases whose InsufficientFunds is an offer moment.
+local SHORTFALL_ACTIONS: { [string]: boolean } = {
+	[Protocol.Actions.SupplierPlaceOrder] = true,
+	[Protocol.Actions.EmployeeHire] = true,
+	[Protocol.Actions.ProgressionBuyLotExpansion] = true,
+	[Protocol.Actions.ProgressionBuyParking] = true,
+	[Protocol.Actions.ProgressionBuyHQ] = true,
+	[Protocol.Actions.ProgressionBuyElectricNetter] = true,
+	[Protocol.Actions.DecorBuy] = true,
+	[Protocol.Actions.EventBuy] = true,
+}
+
 local function handleBusinessAction(player: Player, request)
 	if player:GetAttribute("CompanyReady") ~= true then
 		return { ok = false, errorCode = "CompanyUnavailable" }
@@ -1825,18 +2024,40 @@ local function handleBusinessAction(player: Player, request)
 		return { ok = false, errorCode = "CompanyUnavailable" }
 	end
 	local response = companies:handle(companyId, player.UserId, request)
+	-- CM2-SHOPAPPEAL-a: "not enough cash" for a purchase in cash is the Shortfall moment.
+	if response.errorCode == "InsufficientFunds" and type(action) == "string" and SHORTFALL_ACTIONS[action] then
+		offers:moment(player.UserId, "Shortfall")
+	end
 	if not response.ok then
 		return response
 	end
 	-- handle() succeeded, so request passed validation and is a table. Progression purchases
 	-- update the plot through the progression handler (CM2-G9a).
 	afterOrderAction(player, request.action, response, request.payload)
+	-- CM2-REBIRTH RB9: reload the save (final save, then a fresh load rebuilds the world). On a failed
+	-- reload the rebirth still stands; the world flags already refreshed the plot.
+	if request.action == Protocol.Actions.RebirthConfirm then
+		local saveId = string.match(companyId, "^save:(.+)$")
+		local reloaded = saveId ~= nil and saveSlots:play(player.UserId, saveId, { reload = true }) == true
+		if type(response.data) == "table" then
+			response.data.reloaded = reloaded
+		end
+		if not reloaded then
+			warn(string.format("[ChristmasMarket2] rebirth reload failed for %s", companyId))
+		end
+	end
 	return response
 end
 businessAction.OnServerInvoke = handleBusinessAction
 
--- Untrusted Shop.* requests (CM2-46a).
+-- Untrusted Shop.* requests (CM2-46a); the offer actions go to OfferService (CM2-SHOPAPPEAL-a).
 shopAction.OnServerInvoke = function(player: Player, request)
+	if
+		type(request) == "table"
+		and (request.action == Protocol.ShopActions.OfferAsk or request.action == Protocol.ShopActions.OfferAnswer)
+	then
+		return offers:handle(player.UserId, request)
+	end
 	return monetization:handle(player.UserId, request)
 end
 
@@ -1865,6 +2086,7 @@ end
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
 	monetization:onPassPurchaseFinished(player.UserId, passId, purchased)
 	if purchased then
+		offers:notePurchase(player.UserId) -- CM2-SHOPAPPEAL-a
 		tell(player, "shopPassActive")
 	end
 end)
@@ -1882,6 +2104,9 @@ if RunService:IsStudio() then
 			staff = staff,
 			saveSlots = saveSlots,
 			monetization = monetization,
+			offers = offers, -- CM2-SHOPAPPEAL-a
+			sessionStats = sessionStats, -- CM2-SHOPAPPEAL-b
+			toasts = toasts, -- CM2-SHOPAPPEAL-c
 			vip = vip, -- CM2-VIP
 			dailyRewards = dailyRewards,
 			advent = advent,

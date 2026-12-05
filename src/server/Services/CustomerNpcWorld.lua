@@ -329,9 +329,10 @@ end
 
 -- The counter prompt of the plot shows the tree of the customer at the counter; nil hides
 -- it (CM2-N2). The height is the displayed tree's stable height (TreeHeight).
-function CustomerNpcWorld:showCheckout(plotId: string, info)
+-- CM2-G9d-b: `station` (default 1) names the checkout counter whose prompt shows or hides.
+function CustomerNpcWorld:showCheckout(plotId: string, info, station: number?)
 	if info == nil then
-		WorldService.setCheckoutPrompt(plotId, nil)
+		WorldService.setCheckoutPrompt(plotId, nil, station)
 		return
 	end
 	WorldService.setCheckoutPrompt(plotId, {
@@ -339,7 +340,7 @@ function CustomerNpcWorld:showCheckout(plotId: string, info)
 		sizeId = info.sizeId,
 		heightTenths = TreeHeight.tenthsFor(info.placementId, info.sizeId) or 0,
 		price = info.price,
-	})
+	}, station)
 end
 
 local VIP_PROMPT = "VipPrompt"

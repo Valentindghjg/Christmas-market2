@@ -14,6 +14,7 @@ local AdventCalendar = require(ReplicatedStorage:WaitForChild("Shared"):WaitForC
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
 local DailyRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DailyRewards"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b
 local NpcPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NpcPath"))
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
@@ -260,7 +261,15 @@ function StudioTestService.install(context)
 			if type(plotId) ~= "string" then
 				return failure("NoPlot")
 			end
-			context.checkoutAt(player, plotId)
+			-- CM2-G9d-b: an optional station (integer 1..3) names the counter.
+			local station = arg.station
+			if
+				station ~= nil
+				and (type(station) ~= "number" or station ~= math.floor(station) or station < 1 or station > 3)
+			then
+				return failure("BadArgument")
+			end
+			context.checkoutAt(player, plotId, arg.station or 1)
 		else
 			context.orderCallbacks[arg.kind](player, arg.number)
 		end
@@ -600,6 +609,110 @@ function StudioTestService.install(context)
 			end
 			previous._session = nil
 			return previous
+		end)
+	end
+
+	-- CM2-SAVETOLERANT (Amendment 1): leaves the save (final save, lock released), edits the
+	-- stored record only while it is unlocked, and always plays the save again on the previous
+	-- plot. No flushDirty: the leave saves.
+	local function editAndReplay(player: Player, userId: number, saveId: string, companyId: string, transform)
+		local plotId = player:GetAttribute("PlotId")
+		local left, leaveError = saveSlots:leave(userId)
+		if not left then
+			saveSlots:play(userId, saveId)
+			return failure(tostring(leaveError))
+		end
+		if companies:isAvailable(companyId) then
+			saveSlots:play(userId, saveId)
+			return failure("SaveInUse")
+		end
+		local applied = false
+		local result = updateSaveRecord(saveId, function(previous)
+			applied = false
+			if type(previous) ~= "table" or previous._session ~= nil then
+				return nil
+			end
+			transform(previous)
+			applied = true
+			return previous
+		end)
+		local played, playError =
+			saveSlots:play(userId, saveId, if type(plotId) == "string" then { plotId = plotId } else nil)
+		if not played then
+			return failure(tostring(playError))
+		end
+		if not result.ok then
+			return result
+		end
+		if not applied then
+			return failure("NotApplied")
+		end
+		return success()
+	end
+
+	-- CM2-SAVETOLERANT: {userId, op}. "inject" writes ids this build does not know into the
+	-- active save and plays it again; "read" returns the stored unknownHeld (uncached);
+	-- "clear" removes unknownHeld from the stored record and plays the save again.
+	function commands.saveTolerance(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or (arg.op ~= "inject" and arg.op ~= "read" and arg.op ~= "clear")
+		then
+			return failure("BadArgument")
+		end
+		local player = realPlayer(arg.userId)
+		if not player then
+			return failure("NoPlayer")
+		end
+		local companyId = companyIdFor(player.UserId)
+		local activeSaveId = companyId and string.match(companyId, "^save:(.+)$")
+		if not activeSaveId then
+			return failure("NoActiveSave")
+		end
+		if arg.op == "read" then
+			local store = DataStoreService:GetDataStore(context.persistenceStoreName)
+			local ok, record = pcall(function()
+				local options = Instance.new("DataStoreGetOptions")
+				options.UseCache = false
+				return store:GetAsync(PersistenceService.keyFor("save:" .. activeSaveId), options)
+			end)
+			if not ok then
+				return failure("StoreError:" .. tostring(record))
+			end
+			local held = if type(record) == "table" then record.unknownHeld else nil
+			local crate = if type(record) == "table" then record.decorInventory else nil
+			return success({
+				held = held,
+				crateHas = type(crate) == "table" and crate.StudioFutureDecor ~= nil,
+				json = HttpService:JSONEncode(held),
+			})
+		end
+		if arg.op == "inject" then
+			return editAndReplay(player, arg.userId, activeSaveId, companyId, function(record)
+				record.decorInventory.StudioFutureDecor = 2
+				table.insert(
+					record.decorPlacements,
+					{ id = "studio-future-1", itemId = "StudioFutureDecor", x = 0, z = 0, yaw = 0 }
+				)
+				record.layout.placements["studio-future-tree"] = {
+					speciesId = "StudioFutureFir",
+					sizeId = "Medium",
+					transform = { x = 0, y = 0, z = 0, rotation = 0 },
+				}
+				record.pendingOrders["studio-future-order"] = {
+					speciesId = "StudioFutureFir",
+					sizeId = "Medium",
+					quantity = 1,
+					status = "Pending",
+					dueAt = 0,
+					createdAt = 0,
+				}
+				record.purchases.boosts.StudioFutureBoost = 60
+			end)
+		end
+		return editAndReplay(player, arg.userId, activeSaveId, companyId, function(record)
+			record.unknownHeld = nil
 		end)
 	end
 
@@ -1455,6 +1568,98 @@ function StudioTestService.install(context)
 	-- Robux shop (CM2-46a). Nothing here prompts or charges: receipts are simulated.
 	local monetization = context.monetization
 	local ledger = context.ledger
+	local offers = context.offers -- CM2-SHOPAPPEAL-a
+
+	-- A Shop.* request into the handler the ShopAction remote uses (offer actions: OfferService).
+	local function shopHandle(userId: number, request: any): any
+		if
+			offers ~= nil
+			and type(request) == "table"
+			and (request.action == Protocol.ShopActions.OfferAsk or request.action == Protocol.ShopActions.OfferAnswer)
+		then
+			return offers:handle(userId, request)
+		end
+		return monetization:handle(userId, request)
+	end
+
+	-- CM2-SHOPAPPEAL-a: a copy of the user's offer session ({userId}), {} without one.
+	function commands.offerSession(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		if offers == nil then
+			return failure("NoOffers")
+		end
+		return success(offers:sessionForTest(arg.userId) or {})
+	end
+
+	-- CM2-SHOPAPPEAL-a: gives the user a fresh offer session ({userId}).
+	function commands.offerReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		if offers == nil then
+			return failure("NoOffers")
+		end
+		offers:resetForTest(arg.userId)
+		return success()
+	end
+
+	-- CM2-SHOPAPPEAL-b: the session stats of the user's active save ({userId}), read only.
+	local sessionStats = context.sessionStats
+	function commands.sessionStats(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		local stats = if companyId ~= nil and sessionStats ~= nil then sessionStats:statsOf(companyId) else nil
+		if stats == nil then
+			return failure("NoActiveSave")
+		end
+		return success(stats)
+	end
+
+	-- CM2-SHOPAPPEAL-b: one session stats poll now (instead of waiting for the next one).
+	function commands.sessionStatsPoll()
+		if sessionStats ~= nil then
+			sessionStats:poll()
+		end
+		return success(true)
+	end
+
+	-- CM2-SHOPAPPEAL-c: the purchase toast queue. The Studio grant hooks (shopReceipt, vipGrant, shopPasses)
+	-- never announce; socialToastPreview is the only Studio entry, goes through the same queue and gap and
+	-- grants nothing.
+	local toasts = context.toasts
+	function commands.socialToastState()
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		return success(toasts:stateForTest())
+	end
+
+	function commands.socialToastReset()
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		toasts:resetForTest()
+		return success(true)
+	end
+
+	-- {userId, productKey}: announces the product as if granted (display only); returns the announce result.
+	function commands.socialToastPreview(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local product = ShopConfig.byKey(arg.productKey)
+		if product == nil then
+			return failure("BadArgument")
+		end
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		return success(toasts:announce(arg.userId, product))
+	end
 
 	-- One simulated developer-product receipt through the real receipt path.
 	function commands.shopReceipt(arg)
@@ -1573,6 +1778,21 @@ function StudioTestService.install(context)
 		return success(record)
 	end
 
+	-- CM2-V2-SPT: removes one per-player unlock from the user's ledger ({userId, productKey}), re-reads
+	-- the ledger and refreshes the perks and specials of his save (step 51s cleanup).
+	function commands.shopUnlockReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.productKey) ~= "string" then
+			return failure("BadArgument")
+		end
+		local record, clearError = ledger:clearUnlockForTest(arg.userId, arg.productKey)
+		if record == nil then
+			return failure(tostring(clearError))
+		end
+		monetization:reloadForTest(arg.userId)
+		monetization:refreshPerks(companyIdFor(arg.userId))
+		return success()
+	end
+
 	-- One Shop.* request for the real player, like the ShopAction remote.
 	function commands.shopAction(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
@@ -1582,7 +1802,7 @@ function StudioTestService.install(context)
 		if not player then
 			return failure("NoPlayer")
 		end
-		return monetization:handle(player.UserId, {
+		return shopHandle(player.UserId, {
 			version = Protocol.VERSION,
 			requestId = "studio_" .. HttpService:GenerateGUID(false),
 			action = arg.action,
@@ -1609,7 +1829,7 @@ function StudioTestService.install(context)
 		elseif arg.remote == "Save" then
 			return context.handleSaveAction(player, arg.request)
 		end
-		return monetization:handle(player.UserId, arg.request)
+		return shopHandle(player.UserId, arg.request)
 	end
 
 	function commands.shopPrompts()
@@ -1617,10 +1837,53 @@ function StudioTestService.install(context)
 	end
 
 	-- Ends every live Cash Rush boost and saves at once (Amendment 1, playtest fixture).
+	-- CM2-RECEIPTCAP: ticks the hard bound, so boosts over the soft cap end too.
 	function commands.shopClearBoosts()
-		local _, ticked = companies:tickBoostsAll(ShopConfig.BoostCapSeconds)
+		local _, ticked = companies:tickBoostsAll(ShopConfig.BoostHardCapSeconds)
 		companies:flushDirty(true)
 		return success(ticked)
+	end
+
+	-- CM2-RECEIPTCAP: sets the user's Cash Rush seconds ({userId, seconds}) and saves at once.
+	function commands.shopSetBoost(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or type(arg.seconds) ~= "number"
+			or arg.seconds ~= math.floor(arg.seconds)
+			or arg.seconds < 0
+			or arg.seconds > ShopConfig.BoostHardCapSeconds
+		then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:setBoostForTest(companyId, arg.seconds)
+		companies:flushDirty(true)
+		return success({ seconds = arg.seconds })
+	end
+
+	-- CM2-RECEIPTCAP: sets the user's pending VIP guests ({userId, count}) and saves at once.
+	function commands.vipSetPending(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or type(arg.count) ~= "number"
+			or arg.count ~= math.floor(arg.count)
+			or arg.count < 0
+			or arg.count > GameConfig.VipGuest.PendingCap
+		then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:setVipPendingForTest(companyId, arg.count)
+		companies:flushDirty(true)
+		return success({ pending = arg.count })
 	end
 
 	-- Guided tutorial (CM2-49): sets the save's step ({userId, step}), not skipped.
@@ -1978,6 +2241,31 @@ function StudioTestService.install(context)
 			return failure("BadArgument")
 		end
 		return success(true)
+	end
+
+	-- CM2-32/33b: sets the HQ frame of a user's active save without checks ({userId?, reset = true}
+	-- = the default frame, or {userId?, x, z, yaw}); returns the frame now saved.
+	function commands.hqPlacement(arg)
+		if type(arg) ~= "table" or (arg.userId ~= nil and type(arg.userId) ~= "number") then
+			return failure("BadArgument")
+		end
+		local spot: HqFrame.Placement? = nil
+		if arg.reset == true and arg.x == nil and arg.z == nil and arg.yaw == nil then
+			spot = nil
+		elseif arg.reset == nil and HqFrame.isPlacement({ x = arg.x, z = arg.z, yaw = arg.yaw }) then
+			spot = { x = arg.x, z = arg.z, yaw = arg.yaw }
+		else
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(if arg.userId ~= nil then arg.userId else shadowUserId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		if not companies:setHqPlacementForTest(companyId, spot) then
+			return failure("BadArgument")
+		end
+		local frame = spot or HqFrame.default()
+		return { ok = true, x = frame.x, z = frame.z, yaw = frame.yaw }
 	end
 
 	-- CM2-COCOA1: forces the cocoa roll ({mode = "buy"} roll 0, "skip" roll 1, "auto" random).

@@ -108,7 +108,8 @@ return function(t)
 
 	t.test("every crate id has a footprint", function()
 		local ids = DecorFootprint.ids()
-		expect.equal(#ids, 26) -- CM2-COCOA1: the 25 crate ids plus the machine, last
+		-- CM2-COCOA1: the 25 crate ids plus the machine, last; CM2-DECORECON-b: + 9 premium ids
+		expect.equal(#ids, 35)
 		expect.equal(ids[#ids], "CocoaMachine")
 		local expected: { string } = {}
 		for _, item in ipairs(GameConfig.DecorShop.Items) do
@@ -132,7 +133,11 @@ return function(t)
 			expect.truthy(DecorFootprint.size(id) ~= nil)
 		end
 		for _, id in ipairs(ids) do
-			expect.truthy(table.find(expected, id) ~= nil or id == "CocoaMachine") -- CM2-COCOA1
+			expect.truthy(
+				table.find(expected, id) ~= nil
+					or id == "CocoaMachine" -- CM2-COCOA1
+					or table.find(GameConfig.PremiumDecor.Ids, id) ~= nil -- CM2-DECORECON-b
+			)
 			expect.equal(DecorFootprint.artPath(id), "Decor/" .. id)
 		end
 		for index, item in ipairs(GameConfig.DecorShop.Items) do
@@ -430,5 +435,15 @@ return function(t)
 		local _, areaCode = Staff.checkBreakArea(input, -30, 0)
 		expect.equal(areaCode, "KeepClear")
 		expect.truthy(Stocking.check(input, -30, 6, "Small"))
+	end)
+
+	-- CM2-32/33b: the HQ group's keep-clear boxes follow the HQ frame.
+	t.test("moved boxes", function()
+		local moved: Stocking.LayoutInput = { lotExpansion = 0, trees = {}, hq = { x = -8, z = -12, yaw = 0 } }
+		local _, defaultCode = DecorPlacement.check(emptyInput(0), GIFT, -12, 23, 0)
+		expect.equal(defaultCode, "KeepClear")
+		expect.truthy(DecorPlacement.check(moved, GIFT, -12, 23, 0))
+		local _, code = DecorPlacement.check(moved, GIFT, -12, 10, 0)
+		expect.equal(code, "KeepClear")
 	end)
 end

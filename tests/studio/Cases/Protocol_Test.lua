@@ -592,6 +592,43 @@ return function(t)
 		expect.equal(business, "UnknownAction")
 	end)
 
+	-- CM2-SHOPAPPEAL-a: Shop.OfferAsk carries exactly a trigger, Shop.OfferAnswer a trigger and an answer.
+	t.test("offer actions validate", function()
+		local function shop(action: string, payload)
+			return Protocol.validateShopRequest({
+				version = 1,
+				requestId = "offer_0001",
+				action = action,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.ShopActions.OfferAsk, "Shop.OfferAsk")
+		expect.equal(Protocol.ShopActions.OfferAnswer, "Shop.OfferAnswer")
+		for _, trigger in ipairs({ "Shortfall", "Busy", "Tired", "Starter", "OrderList", "Rotation" }) do
+			expect.truthy(shop("Shop.OfferAsk", { trigger = trigger }))
+			expect.truthy(shop("Shop.OfferAnswer", { trigger = trigger, answer = "Tapped" }))
+			expect.truthy(shop("Shop.OfferAnswer", { trigger = trigger, answer = "NotNow" }))
+		end
+		local _, missing = shop("Shop.OfferAsk", {})
+		expect.equal(missing, "UnexpectedField")
+		local _, product = shop("Shop.OfferAsk", { trigger = "Busy", productKey = "CashMountain" })
+		expect.equal(product, "UnexpectedField")
+		local _, noAnswer = shop("Shop.OfferAnswer", { trigger = "Busy" })
+		expect.equal(noAnswer, "UnexpectedField")
+		local _, extra = shop("Shop.OfferAnswer", { trigger = "Busy", answer = "Tapped", key = "x" })
+		expect.equal(extra, "UnexpectedField")
+		local _, askAnswer = shop("Shop.OfferAsk", { trigger = "Busy", answer = "Tapped" })
+		expect.equal(askAnswer, "UnexpectedField")
+		local _, badTrigger = shop("Shop.OfferAsk", { trigger = "Grant" })
+		expect.equal(badTrigger, "InvalidTrigger")
+		local _, numberTrigger = shop("Shop.OfferAsk", { trigger = 1 })
+		expect.equal(numberTrigger, "InvalidTrigger")
+		local _, badAnswer = shop("Shop.OfferAnswer", { trigger = "Busy", answer = "Buy" })
+		expect.equal(badAnswer, "InvalidAnswer")
+		local _, answerTrigger = shop("Shop.OfferAnswer", { trigger = "Grant", answer = "Tapped" })
+		expect.equal(answerTrigger, "InvalidTrigger")
+	end)
+
 	-- CM2-45: Event.Buy carries exactly an event ID and an item key; the price is the server's.
 	t.test("validates Event.Buy payloads", function()
 		local function buy(payload)
@@ -787,6 +824,31 @@ return function(t)
 		end
 	end)
 
+	-- CM2-32/33b: Hq.Move {x, z, yaw} on the HQ grid.
+	t.test("Hq.Move", function()
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "hq_request",
+				action = Protocol.Actions.HqMove,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.Actions.HqMove, "Hq.Move")
+		expect.truthy(check({ x = -8, z = -12, yaw = 270 }))
+		local codes = {
+			{ { x = -8, z = -12, yaw = 0, extra = 1 }, "UnexpectedField" },
+			{ { x = -8, z = -12 }, "UnexpectedField" },
+			{ { x = -8, z = -12, yaw = 45 }, "InvalidPlacement" },
+			{ { x = 0.5, z = -12, yaw = 0 }, "InvalidPlacement" },
+		}
+		for _, case in ipairs(codes) do
+			local ok, code = check(case[1])
+			expect.falsy(ok)
+			expect.equal(code, case[2])
+		end
+	end)
+
 	-- CM2-NET3: Employee.Hire accepts the Netter; the payload stays exactly { employeeId }.
 	t.test("Employee.Hire accepts the Netter", function()
 		local function check(payload)
@@ -799,6 +861,11 @@ return function(t)
 		end
 		expect.truthy(check({ employeeId = "Netter" }))
 		expect.truthy(check({ employeeId = "LotWorker2" })) -- CM2-STAFF2
+		expect.truthy(check({ employeeId = "Cashier2" })) -- CM2-G9d-b
+		expect.truthy(check({ employeeId = "Cashier3" })) -- CM2-G9d-b
+		local fourthOk, fourth = check({ employeeId = "Cashier4" })
+		expect.falsy(fourthOk)
+		expect.equal(fourth, "UnknownEmployee")
 		local lowerOk, lower = check({ employeeId = "netter" })
 		expect.falsy(lowerOk)
 		expect.equal(lower, "UnknownEmployee")
@@ -822,5 +889,31 @@ return function(t)
 		local extraOk, extra = check({ x = 1 })
 		expect.falsy(extraOk)
 		expect.equal(extra, "UnexpectedField")
+	end)
+
+	-- CM2-REBIRTH: Rebirth.Confirm takes exactly { rebirths } with an integer 0..MaxRebirths.
+	t.test("Rebirth.Confirm payload", function()
+		expect.equal(Protocol.Actions.RebirthConfirm, "Rebirth.Confirm")
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "rebirth_0001",
+				action = Protocol.Actions.RebirthConfirm,
+				payload = payload,
+			})
+		end
+		expect.truthy(check({ rebirths = 0 }))
+		expect.truthy(check({ rebirths = 10 }))
+		local extraOk, extra = check({ rebirths = 0, cash = 1 })
+		expect.falsy(extraOk)
+		expect.equal(extra, "UnexpectedField")
+		for _, bad in ipairs({ -1, 1.5, 11, "1", 0 / 0, math.huge }) do
+			local ok, code = check({ rebirths = bad })
+			expect.falsy(ok)
+			expect.equal(code, "InvalidRebirths")
+		end
+		local missingOk, missing = check({})
+		expect.falsy(missingOk)
+		expect.equal(missing, "InvalidRebirths")
 	end)
 end

@@ -47,6 +47,8 @@ local TEST_FIELDS = {
 	hqLevel = { min = 1, max = Config.HQ.maxLevel },
 	lotManager = { min = 0, max = 1 },
 	electricNetter = { min = 0, max = 1 }, -- CM2-NET4
+	-- CM2-REBIRTH A6: Studio hook only (StudioTestService setProgression); no Protocol action reaches it.
+	rebirths = { min = 0, max = GameConfig.Rebirth.MaxRebirths },
 }
 
 local function isInteger(value: unknown): boolean
@@ -94,7 +96,7 @@ function CompanyProgression.install(CompanyStateService)
 	end
 
 	-- Studio test instrument only (StudioTestService setProgression): sets cash, reputation, the
-	-- ladder fields and the Lot Manager without a purchase. A bad field changes nothing.
+	-- ladder fields, the Lot Manager and the rebirth count without a purchase. A bad field changes nothing.
 	function CompanyStateService:setProgressionForTest(companyId: string, fields): boolean
 		if not validTestFields(fields) then
 			return false
@@ -109,6 +111,8 @@ function CompanyProgression.install(CompanyStateService)
 					state[key] = value
 				elseif key == "lotManager" then
 					state.staff.LotManager = value
+				elseif key == "rebirths" then -- CM2-REBIRTH
+					state.rebirth.count = value
 				else
 					state.progression[key] = value
 				end

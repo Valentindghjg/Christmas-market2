@@ -57,6 +57,9 @@ type Card = {
 
 local SupplierTab = {}
 
+-- CM2-SHOPAPPEAL-a (R3): the OrderList offer moment is noted once per client session.
+local orderListNoted = false
+
 local SIZE_KEYS = { Small = "sizeSmall", Medium = "sizeMedium", Large = "sizeLarge" }
 local DISABLED_TRANSPARENCY = 0.45
 local CART_PREVIEW_LINES = 5
@@ -95,6 +98,7 @@ local ERROR_KEYS = {
 	DuplicateLine = "orderUnavailable",
 	TooManyOpenOrders = "orderUnavailable",
 	SpeciesLocked = "supplierSpeciesLocked", -- CM2-G9d
+	SpecialLocked = "supplierSpecialLocked", -- CM2-V2-SPT
 }
 
 function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandle
@@ -582,7 +586,8 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		local progression = summaryPart("progression")
 		local hq = if type(progression) == "table" then progression.hq else nil
 		local level = if type(hq) == "table" and type(hq.level) == "number" then hq.level else 1
-		local unlocked = GameConfig.unlockedSpecies(level)
+		-- CM2-V2-SPT: special trees only while the save holds their unlock (the server re-checks it).
+		local unlocked = GameConfig.unlockedSpecies(level, GameConfig.specialSet(summaryPart("specials")))
 		local shownCards: { Card } = {}
 		for _, card in ipairs(cards) do
 			local visible = if buy then table.find(unlocked, card.speciesId) ~= nil else cardHasSellable(card)
@@ -839,6 +844,11 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 				setInfoOpen(false)
 			else
 				list.CanvasPosition = Vector2.zero
+				-- CM2-SHOPAPPEAL-a: the buy view opening is the OrderList moment (once per client session).
+				if mode == "Buy" and not orderListNoted then
+					orderListNoted = true
+					UiKit.noteOfferMoment("OrderList")
+				end
 			end
 		end,
 	}

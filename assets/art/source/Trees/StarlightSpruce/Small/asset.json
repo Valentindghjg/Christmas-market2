@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/StarlightSpruce/Small",
+	"displayName": "Starlight Spruce Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "137806301302019",
+		"sourceSha256": "16a106b1437686307acaa2627a86ae7f656b365c4b1e1d91742fc8d3d30b74d3",
+		"uploadedAt": "2026-12-05T13:50:33Z"
+	}
+}

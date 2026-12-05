@@ -368,9 +368,15 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"RowFill",
 				"Npc",
 				"Checkout",
+				"Stations", -- CM2-G9d-b
+				"HqMove", -- CM2-32/33b
+				"SaveTolerant", -- CM2-SAVETOLERANT
 				"Reviews",
 				"Staff",
 				"Shop",
+				"Offers", -- CM2-SHOPAPPEAL-a (step 110)
+				"ShopValue", -- CM2-SHOPAPPEAL-b (step 111)
+				"SocialToast", -- CM2-SHOPAPPEAL-c (step 112)
 				"Tutorial",
 				"Funnel",
 				"Onboarding",
@@ -399,6 +405,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Season", -- CM2-SEASON2-a
 				"Goals",
 				"Exploit",
+				"Rebirth", -- CM2-REBIRTH
 			}
 		do
 			installer("Steps", name)(ctx)

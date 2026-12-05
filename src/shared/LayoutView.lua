@@ -15,6 +15,14 @@ LayoutView.CONFIG = {
 	Margin = 1.06,
 	MinHeight = 30,
 	MaxHeight = 400,
+	-- CM2-LAYOUT5 R6 (PROVISIONAL): at most GlowMax pulsing glows; one pulse per GlowPeriod seconds
+	-- between the fill transparencies GlowFillMin and GlowFillMax; outline transparency and colour.
+	GlowMax = 24,
+	GlowPeriod = 1.2,
+	GlowFillMin = 0.2,
+	GlowFillMax = 0.75,
+	GlowOutline = 0,
+	GlowColor = { 255, 214, 102 },
 }
 
 export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
@@ -104,6 +112,50 @@ function LayoutView.step(state: State, event: Event): (State, { string })
 		return state, {}
 	end
 	return transition.state, table.clone(transition.actions)
+end
+
+-- CM2-LAYOUT5 R5: the bar's hint key; an empty lot wins, then a selection, then the input kind.
+-- CM2-RC10-FULLFIX: a selected HQ (`hq`) gets its own hint (it cannot be put away).
+function LayoutView.hintKey(selected: boolean, empty: boolean, touch: boolean, hq: boolean?): string
+	if empty then
+		return "layoutEmpty"
+	elseif selected and hq == true then
+		return "layoutHintHq"
+	elseif selected then
+		return "layoutHintSelected"
+	elseif touch then
+		return "layoutHintTap"
+	end
+	return "layoutHintClick"
+end
+
+-- CM2-LAYOUT5: widths of the three action buttons (unit) and of the 1.5 times wider Done button in a
+-- bar row of `inner` pixels with `gap` between the buttons; unit is capped at maxUnit.
+function LayoutView.barButtons(inner: number, gap: number, maxUnit: number): (number, number)
+	local unit = math.max(0, math.min(maxUnit, math.floor((inner - 3 * gap) / 4.5)))
+	local done = math.floor(1.5 * unit)
+	return unit, done
+end
+
+export type PickKind = "Own" | "Fixed" | "Other" | "Ground" | "Outside" | "Busy"
+
+local PICK_REASONS: { [string]: string } = {
+	Fixed = "layoutReasonFixed",
+	Other = "layoutReasonNotYours",
+	Ground = "layoutReasonGround",
+	Outside = "layoutReasonOutside",
+	Busy = "layoutReasonBusy",
+}
+
+-- CM2-LAYOUT5 R4: the reason key for a tap that selected nothing; nil for an own decoration.
+function LayoutView.pickReason(kind: PickKind): string?
+	return PICK_REASONS[kind]
+end
+
+-- CM2-LAYOUT5 R6: the glow fill transparency t seconds after the mode opened (a sine pulse).
+function LayoutView.glowFill(t: number): number
+	return CONFIG.GlowFillMax
+		- (CONFIG.GlowFillMax - CONFIG.GlowFillMin) * (0.5 + 0.5 * math.sin(2 * math.pi * t / CONFIG.GlowPeriod))
 end
 
 return LayoutView

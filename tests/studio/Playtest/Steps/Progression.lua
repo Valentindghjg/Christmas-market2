@@ -48,6 +48,7 @@ return function(ctx: any)
 
 	local Progression = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")) :: any
 	local LotArt = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LotArt")) :: any
+	local BusinessState = require(ctx.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState")) :: any
 	local Config = GameConfig.Progression
 	local Placement = GameConfig.Placement
 
@@ -526,7 +527,10 @@ return function(ctx: any)
 			return call("setAppeal", { userId = R.userId, lot = lot })
 		end
 		local first = snap(R.userId)
-		check(first.schemaVersion == 29, "schemaVersion " .. tostring(first.schemaVersion) .. ", expected 29")
+		check(
+			first.schemaVersion == BusinessState.SCHEMA_VERSION,
+			"schemaVersion " .. tostring(first.schemaVersion) .. ", expected " .. tostring(BusinessState.SCHEMA_VERSION)
+		)
 		check(type(first.appeal.lot) == "number", "appeal.lot is not a number")
 		check(type(first.salesStats.days) == "table", "salesStats.days is not a table")
 		-- CM2-97FIX: the day runs on real time (1080 s); start at the morning so no rollover splits soldToday.

@@ -69,20 +69,69 @@ Prompt (copy as one block):
 For the agents (English)
 - Cutting and wiring: CM2-DECORBADGE-ART in `docs/CLAUDE_BACKLOG.md` (`cut_raw.py` SOURCES row 1×1 `names = ["decor_badge"]`, `LAYOUTS["decor_badge"] = ("slice", (600, 200), (100, 60, 500, 140))`); art key `art_decor_badge`; no code change, `UiTheme.decorBadgeSkin` picks it once ready. Raw sheet stays an untracked owner file; upload is owner-only (PC-46, then the chat sends the upload command).
 
-## Batches 15-17: Winter market (planner-high 2026-12-05, CM2-SEASON2-D; PC-47)
-Kurz für dich (Deutsch): im selben Icon-Chat die drei Prompts unten **nacheinander** als je einen Block schicken; jedes Blatt als PNG mit transparentem Hintergrund in `assets\ui\raw\` legen (der Agent benennt sie in `icon_sheet_15.png`, `_16`, `_17` um); prüfen: kein Text, keine Zahlen, keine Buchstaben, acht Bilder in Tabellen-Reihenfolge mit Abstand; sonst "Redo only item N, keep everything else identical". Bis Di 2026-12-15. Ohne Bilder zeigt das Spiel einfache Symbole.
+## Batches 15-17: CM2-SHOPAPPEAL and the 15 new Robux products (owner 2026-12-05 ~16:00, base chat)
+Owner, verbatim: „Bevor aber für die neuen Sachen, die jetzt hinzukommen, Claude wieder eigene UI erstellt, mache ich Fotos für ChatGPT. Ist egal, ob es 30 Fotos sein müssen. Gib mir nur die Prompts.“
+Kurz für dich (Deutsch): Alles im alten Icon-Chat machen. Jedes Bild als PNG mit transparentem Hintergrund in `assets\ui\raw\` speichern, unter dem Dateinamen aus der Tabelle. Prüfen: kein Text, keine Zahlen; sonst „Redo, keep everything else identical“. Danach im Chat: „Batch 15-17 liegen in assets/ui/raw“. Abgabe für RC10 bis **So 2026-12-06 10:00**; was später kommt, geht ins erste Update.
+
+### Batch 15: shop-appeal pieces (one sheet, 3×2, 1536×1024, cells 512×512) → `icon_sheet_15.png`
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `btn_cash_plus` | round glossy green button, thin gold rim, chunky cream plus symbol | the "+" next to the HUD cash (SHOPAPPEAL-b) |
+| 2 | `offer_cash` | open red velvet coin purse overflowing with gold coins, sparkle | the "Need more cash?" offer and the "Get cash" button (SHOPAPPEAL-a) |
+| 3 | `chip_clock` | small gold stopwatch with a holly sprig | the "≈ N min of sales" line (b) |
+| 4 | `chip_trend` | stack of gold coins with a chunky green up arrow | the "+$X today" line (b) |
+| 5 | `chip_multiplier` | a big sparkling golden fir next to a small plain green fir | the "Y× a Douglas Fir" line (b) |
+| 6 | `toast_star` | a gold star medal with a red ribbon and confetti | the icon of the server-wide purchase toast (c) |
+
+### Batch 16: toast plate and celebration effects (one sheet, 2×2, 1024×1024, cells 512×512) → `icon_sheet_16.png`
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `toast_plate` | wide festive banner plate, cream middle, gold frame, holly at both ends, plain middle (9-slice) | the background of the purchase toast (c) |
+| 2 | `fx_sparkle` | a single four-point white-gold star sparkle with soft glow | particle texture of the celebration (c) |
+| 3 | `fx_confetti` | one curly ribbon of red and gold confetti | particle texture of the celebration (c) |
+| 4 | `fx_burst` | a soft round burst of golden light rays, transparent centre | behind the product picture in the celebration (c) |
+
+### Batch 17: product pictures, one image each (1024×1024) → `product_<Key>.png`
+Each one uses the attached render of our own 3D model as the design reference, so the picture matches the game.
+| # | File | Reference render to attach |
+|---|---|---|
+| 1 | `product_DecorLanternBoardwalk.png` | `assets\art\previews\Decor\DecorLanternBoardwalk.png` |
+| 2 | `product_DecorFarmTruck.png` | `assets\art\previews\Decor\DecorFarmTruck.png` |
+| 3 | `product_DecorSnowGlobe.png` | `assets\art\previews\Decor\DecorSnowGlobe.png` |
+| 4 | `product_DecorWorkshopElf.png` | `assets\art\previews\Decor\DecorWorkshopElf.png` |
+| 5 | `product_DecorToyTrain.png` | `assets\art\previews\Decor\DecorToyTrain.png` |
+| 6 | `product_DecorSnowMaker.png` | `assets\art\previews\Decor\DecorSnowMaker.png` |
+| 7 | `product_DecorFatherChristmas.png` | `assets\art\previews\Decor\DecorFatherChristmas.png` |
+| 8 | `product_DecorPhotoCorner.png` | `assets\art\previews\Decor\DecorPhotoCorner.png` |
+| 9 | `product_DecorVillageExpress.png` | `assets\art\previews\Decor\DecorVillageExpress.png` |
+| 10 | `product_TreeFrostcrown.png` | `assets\art\previews\Trees\FrostcrownFir\Large.png` |
+| 11 | `product_TreeHollyberry.png` | `assets\art\previews\Trees\HollyberrySpruce\Large.png` |
+| 12 | `product_EventTreeCandlelight.png` | `wt-evm\assets\art\previews\Trees\CandlelightFir\Large.png` (branch wip/CM2-EVENTROBUX-m) |
+| 13 | `product_EventTreeStarlight.png` | `wt-evm\assets\art\previews\Trees\StarlightSpruce\Large.png` |
+| 14 | `product_EventTreeSnowberry.png` | `wt-evm\assets\art\previews\Trees\SnowberryPine\Large.png` |
+| 15 | `product_EventDecorPack.png` | none (no model): a wooden gift crate with Advent candle decorations peeking out |
+
+For the agents (English)
+- Cutting: `tools/ui` pipeline. Batch 15 is a 3×2 icon sheet and Batch 16 a 2×2 sheet; cut both with `cut_raw.py` as for Batch 13. `toast_plate` is a 9-slice like `btn_owned`. Batch 17 files are single pictures, resized to 512×512.
+- Art keys: `art_<file name>`. The `product_<Key>` pictures replace the missing card pictures of those 15 products in the shop, the offer pop-up and the toast.
+- Raw files stay untracked owner files. Upload is owner-only: a PC entry with the upload command.
+- These pictures may also become the product images in the Creator Hub, which makes the Roblox purchase dialog show them. That is an owner step in the Hub.
+- **No Claude-drawn art for SHOPAPPEAL** (owner): code builds the layouts with these art keys. Until the art is uploaded, every new piece falls back to today's UiKit look (tinted icon or plain plate), never a new self-drawn picture.
+
+## Batches 18-20: Winter market (planner-high 2026-12-05, CM2-SEASON2-D; PC-47; renumbered from 15-17 at the SEASON2 chain merge, because SHOPAPPEAL took 15-17)
+Kurz für dich (Deutsch): im selben Icon-Chat die drei Prompts unten **nacheinander** als je einen Block schicken; jedes Blatt als PNG mit transparentem Hintergrund in `assets\ui\raw\` legen (der Agent benennt sie in `icon_sheet_18.png`, `_19`, `_20` um); prüfen: kein Text, keine Zahlen, keine Buchstaben, acht Bilder in Tabellen-Reihenfolge mit Abstand; sonst "Redo only item N, keep everything else identical". Bis Di 2026-12-15. Ohne Bilder zeigt das Spiel einfache Symbole.
 
 Each sheet: **4×2 grid**, 1536×1024 (eight cells of 384×512), cut into 8 files of 1024×1024, transparent background, no text. Style: the same cosy chunky icon style as Batches 1-13, but winter / New Year instead of Christmas (no Christmas trees, no Santa). Design and keys: `docs/plans/CM2-SEASON2.md` ("The 16 goods", "Winter decor", "UI pictures").
 
-Batch 15 (`icon_sheet_15.png`, files `good_<snake_id>.png`): 1 firewood_bundle, 2 wool_scarf, 3 snow_shovel, 4 wooden_sled, 5 knit_mittens, 6 snow_boots, 7 ice_skates, 8 snowshoes.
+Batch 18 (`icon_sheet_18.png`, files `good_<snake_id>.png`): 1 firewood_bundle, 2 wool_scarf, 3 snow_shovel, 4 wooden_sled, 5 knit_mittens, 6 snow_boots, 7 ice_skates, 8 snowshoes.
 > Next, one sheet image, 1536×1024, a 4×2 grid of eight separate icons in exactly this order, row by row, left to right, each centred in its cell with clear empty space between cells, same style, transparent background, no text, no letters, no numbers:
 > 1. A bundle of split firewood logs tied with rope, a little snow on top. 2. Two cosy striped wool scarves, red and cream, loosely folded. 3. A red snow shovel with a wooden handle stuck in a small snow pile. 4. A classic wooden sled with red runners. 5. A pair of knitted mittens with a snowflake pattern. 6. A pair of warm brown snow boots with fur cuffs. 7. A pair of white ice skates with laces tied together. 8. A pair of crossed wooden snowshoes with leather straps.
 
-Batch 16 (`icon_sheet_16.png`): 1 winter_jacket, 2 toboggan, 3 ski_set, 4 snowboard, 5 sparkler_box, 6 rocket_bundle, 7 firework_fountain, 8 firework_battery.
+Batch 19 (`icon_sheet_19.png`): 1 winter_jacket, 2 toboggan, 3 ski_set, 4 snowboard, 5 sparkler_box, 6 rocket_bundle, 7 firework_fountain, 8 firework_battery.
 > Next, one sheet image, 1536×1024, a 4×2 grid of eight separate icons in exactly this order, row by row, left to right, each centred in its cell with clear empty space between cells, same style, transparent background, no text, no letters, no numbers:
 > 1. A puffy padded winter jacket in deep blue with a fur hood. 2. A long curved wooden toboggan with a rope handle. 3. A pair of crossed skis with two ski poles. 4. A colourful snowboard standing upright. 5. An open box of golden sparklers with two of them lit and sparkling. 6. A small bucket holding three colourful firework rockets on sticks. 7. A cone-shaped firework fountain spraying gold and silver sparks. 8. A big square firework battery of many tubes with colourful bursts rising from it.
 
-Batch 17 (`icon_sheet_17.png`): 1 `event_newyear`, 2 `event_icefestival`, 3 `event_snowgames`, 4 `decor_winter_snow_lantern`, 5 `decor_winter_ice_sculpture`, 6 `decor_winter_countdown_clock`, 7 `decor_winter_snow_castle`, 8 `season_winter`.
+Batch 20 (`icon_sheet_20.png`): 1 `event_newyear`, 2 `event_icefestival`, 3 `event_snowgames`, 4 `decor_winter_snow_lantern`, 5 `decor_winter_ice_sculpture`, 6 `decor_winter_countdown_clock`, 7 `decor_winter_snow_castle`, 8 `season_winter`.
 > Next, one sheet image, 1536×1024, a 4×2 grid of eight separate icons in exactly this order, row by row, left to right, each centred in its cell with clear empty space between cells, same style, transparent background, no text, no letters, no numbers:
 > 1. Colourful fireworks bursting over a tiny snowy village roof line at night. 2. A glossy blue ice crystal crown with small icicles and cold sparkles. 3. A wooden sled race flag and a small snowball pile with a gold medal. 4. A snow lantern: a cone of stacked snowballs glowing warmly from a candle inside. 5. An elegant swan carved from clear blue ice on a snowy base. 6. A tall old town clock with the hands near midnight, gold rim, a little snow and confetti. 7. A small snow castle with towers and a little blue flag. 8. A big white snowflake with a small golden firework burst behind it.
 

@@ -69,7 +69,8 @@ return function(t)
 		expect.equal(MarketSeason.current(), "Christmas")
 	end)
 
-	test("schema stays 29", function()
-		expect.equal(BusinessState.SCHEMA_VERSION, 29)
+	-- SEASON2 adds no schema (S4); 33 is CM2-REBIRTH's, the chain head SEASON2 merges onto.
+	test("schema stays 33", function()
+		expect.equal(BusinessState.SCHEMA_VERSION, 33)
 	end)
 end

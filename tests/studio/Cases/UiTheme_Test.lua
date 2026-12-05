@@ -1308,17 +1308,39 @@ return function(t)
 		expect.equal(plaqueTop, 194)
 		expect.equal(plaqueTop, 672 - (menu.panel.y + menu.panel.h))
 		expect.equal(672 - (menu.panel.y + menu.panel.h), 194)
+		-- CM2-LAYOUT5 A3 D3: light panels end above the action tile row.
 		local quests = UiTheme.dialogLayout(m, UiTheme.Dialogs.Quests).frame
-		expectBox(quests, 522, 58, 520, 577)
-		expect.equal(quests.y - 22, 36)
-		expect.equal(672 - (quests.y + quests.h), 37)
+		expectBox(quests, 522, 34, 520, 544)
+		expect.equal(quests.y - 22, 12)
+		expect.equal(672 - (quests.y + quests.h), 94)
 		local advent = UiTheme.dialogLayout(m, UiTheme.Dialogs.Advent).frame
-		expectBox(advent, 462, 67, 640, 560)
-		expect.equal(advent.y - 22, 45)
-		expect.equal(672 - (advent.y + advent.h), 45)
+		expectBox(advent, 462, 34, 640, 544)
+		expect.equal(advent.y - 22, 12)
+		expect.equal(672 - (advent.y + advent.h), 94)
 		local hud = UiTheme.hudLayout(m, 0)
 		expectBox(hud.manager, 12, 12, 1540, 648)
 		expect.equal(hud.hud.y + 58, 20)
+	end)
+
+	t.test("light dialogs clear the tiles (A3)", function()
+		local screens = {
+			UiTheme.metrics(1564, 672, { rise = 58, left = 200, right = 1564 }),
+			UiTheme.metrics(1564, 730),
+			UiTheme.metrics(1366, 768),
+		}
+		local checked = 0
+		for _, m in ipairs(screens) do
+			local limit = UiTheme.actionRowTop(m) - UiTheme.festiveOutset(m) - 4
+			for _, spec in pairs(UiTheme.Dialogs) do
+				if spec.keepTiles then
+					checked += 1
+					local frame = UiTheme.dialogLayout(m, spec).frame
+					expect.truthy(frame.y + frame.h <= limit)
+					expect.truthy(frame.y >= m.margin + 22)
+				end
+			end
+		end
+		expect.equal(checked, 3 * 8)
 	end)
 
 	-- CM2-WBCARD: the Welcome back card is 520 x 260 on desktop, capped at 200 on phones; Quests unchanged.
@@ -2201,7 +2223,7 @@ return function(t)
 			expect.truthy(UiTheme.ArtIcons[UiTheme.StaffIcons[role]], role)
 			staffCount += 1
 		end
-		expect.equal(staffCount, 5) -- CM2-NET3, CM2-STAFF2
+		expect.equal(staffCount, 7) -- CM2-NET3, CM2-STAFF2, CM2-G9d-b
 		for key in pairs(UiTheme.StaffIcons) do
 			expect.truthy(table.find(GameConfig.Staff.Roles, key), key)
 		end
@@ -2526,6 +2548,117 @@ return function(t)
 			tabletToast.y + tabletToast.h + 8 + UiTheme.festiveOutset(tablet)
 		)
 		expect.equal(UiTheme.offerPopupLayout(UiTheme.metrics(400, 200)), nil)
+	end)
+
+	-- CM2-SHOPAPPEAL-a: the offer's bottom row (Not now | price | Buy) and the Get cash button.
+	t.test("offer bottom row and Get cash", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local placed = assert(UiTheme.offerPopupLayout(m), "offer popup layout")
+			local pad = UiTheme.OfferPopup.pad
+			local content = { x = 0, y = 0, w = placed.frame.w - 2 * pad, h = placed.frame.h - 2 * pad }
+			local row = { placed.notNow, placed.price, placed.buy }
+			for index, item in ipairs(row) do
+				expect.truthy(UiTheme.contains(content, item, 0))
+				expect.truthy(item.h >= UiTheme.MinTouch)
+				expect.truthy(item.w > 0)
+				for other = index + 1, #row do
+					expect.falsy(UiTheme.overlaps(item, row[other]))
+				end
+				expect.falsy(UiTheme.overlaps(item, placed.close))
+				expect.falsy(UiTheme.overlaps(item, placed.name))
+			end
+			expect.equal(
+				placed.notNow.w,
+				if m.compact then UiTheme.OfferPopup.compactNotNowWidth else UiTheme.OfferPopup.notNowWidth
+			)
+			local box = UiTheme.getCashBox(m)
+			expect.truthy(box ~= nil)
+			local cash = assert(box, "get cash box")
+			expect.equal(cash.w, 140)
+			expect.equal(cash.h, 44)
+			expect.truthy(UiTheme.inside(cash, m.width, m.height))
+			local toast = UiTheme.hudLayout(m, 0).toast
+			expect.equal(cash.y, toast.y + toast.h + 4)
+			local hud = UiTheme.hudLayout(m, 4)
+			expect.falsy(UiTheme.overlaps(cash, hud.rail))
+			expect.falsy(UiTheme.overlaps(cash, hud.sign))
+			for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+				expect.falsy(UiTheme.overlaps(cash, card))
+			end
+		end
+		expect.equal(UiTheme.getCashBox(UiTheme.metrics(200, 60)), nil)
+	end)
+
+	-- CM2-SHOPAPPEAL-b: the HUD "+" left of the cash pill: a tap area of at least HitMin, on screen, clear of
+	-- the toast row and the rail.
+	t.test("cash plus: tap area on screen, clear of toast and rail", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local p = if m.compact then UiTheme.HudPills.compact else UiTheme.HudPills.regular
+			for _, count in ipairs({ 0, 4, 9 }) do
+				local layout = UiTheme.hudLayout(m, count)
+				local plus = layout.cashPlus
+				expect.equal(plus.w, p.cash)
+				expect.equal(plus.h, p.cash)
+				local hit = absolute(layout.hud, layout.cashPlusHit)
+				expect.equal(layout.cashPlusHit.w, math.max(p.cash, UiTheme.HitMin))
+				expect.equal(layout.cashPlusHit.h, math.max(p.cash, UiTheme.HitMin))
+				local label = string.format("%dx%d rail %d", size.w, size.h, count)
+				local face = absolute(layout.hud, plus)
+				assert(UiTheme.contains(hit, face, 0), label .. ": face outside the tap area")
+				assert(hit.w >= UiTheme.HitMin and hit.h >= UiTheme.HitMin, label .. ": tap area below HitMin")
+				assert(UiTheme.inside(hit, m.width, m.height), label .. ": tap area off screen")
+				assert(not UiTheme.overlaps(hit, layout.toast), label .. ": tap area on the toast row")
+				assert(not UiTheme.overlaps(hit, layout.rail), label .. ": tap area on the rail")
+				assert(not UiTheme.overlaps(face, absolute(layout.hud, layout.pills[1].box)), label .. ": on the pill")
+			end
+		end
+	end)
+
+	-- CM2-SHOPAPPEAL-b: the decor offer's chip sits in the content, clear of the picture, close and bottom row.
+	t.test("offer chip: in content, clear of the other boxes", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local placed = assert(UiTheme.offerPopupLayout(m), "offer popup layout")
+			local pad = UiTheme.OfferPopup.pad
+			local content = { x = 0, y = 0, w = placed.frame.w - 2 * pad, h = placed.frame.h - 2 * pad }
+			local chip = placed.chip
+			expect.truthy(chip.w > 0 and chip.h > 0)
+			expect.truthy(UiTheme.contains(content, chip, 0))
+			for _, other in ipairs({ placed.picture, placed.close, placed.price, placed.buy, placed.notNow }) do
+				expect.falsy(UiTheme.overlaps(chip, other))
+			end
+			expect.equal(placed.chipInFrom, placed.description.h < 30)
+			if placed.chipInFrom then
+				expect.equal(chip, placed.from)
+			else
+				expect.equal(chip.h, 30)
+				expect.falsy(UiTheme.overlaps(chip, placed.name))
+				expect.falsy(UiTheme.overlaps(chip, placed.from))
+			end
+		end
 	end)
 
 	-- CM2-COMMBOOST: the community pop-up on the PC frame and the phone.
@@ -3028,23 +3161,37 @@ return function(t)
 		end
 		for _, case in ipairs(centreCases()) do
 			local m = UiTheme.metrics(case.w, case.h, case.topbar)
-			local windows: { { name: string, b: UiTheme.Box } } = {
+			local windows: { { name: string, b: UiTheme.Box, spec: UiTheme.DialogSpec?, frame: UiTheme.Box? } } = {
 				{ name = "manager", b = UiTheme.hudLayout(m, 0).manager },
 			}
 			for id, spec in pairs(UiTheme.Dialogs) do
 				local frame = UiTheme.dialogLayout(m, spec).frame
 				local over = if not m.compact and spec.plaque then UiTheme.Festive.plaqueOverhang else 0
-				table.insert(
-					windows,
-					{ name = id, b = { x = frame.x, y = frame.y - over, w = frame.w, h = frame.h + over } }
-				)
+				table.insert(windows, {
+					name = id,
+					b = { x = frame.x, y = frame.y - over, w = frame.w, h = frame.h + over },
+					spec = spec,
+					frame = frame,
+				})
 			end
+			-- CM2-LAYOUT5 A3 D3: a light panel moved up to end above the action tiles is not centred.
+			local limit = UiTheme.actionRowTop(m) - UiTheme.festiveOutset(m) - 4
 			for _, window in ipairs(windows) do
 				local b = window.b
 				local left, right = b.x, m.width - b.x - b.w
 				local top, bottom = b.y, m.height - b.y - b.h
 				local what = case.label .. " " .. window.name
-				expect.truthy(math.abs(top - bottom) <= 8, what .. " vertical")
+				local spec, frame = window.spec, window.frame
+				if spec == nil or frame == nil or math.abs(top - bottom) <= 8 then
+					expect.truthy(math.abs(top - bottom) <= 8, what .. " vertical")
+				else
+					local minTop = m.margin + (if spec.plaque then UiTheme.Festive.plaqueOverhang else 0)
+					local moved = spec.keepTiles == true
+						and bottom > top
+						and (frame.y + frame.h == limit or frame.y == minTop)
+						and (m.compact or frame.y + frame.h <= limit)
+					expect.truthy(moved, what .. " moved (A3)")
+				end
 				expect.truthy(math.abs(left - right) <= 8, what .. " horizontal")
 				expect.truthy(math.min(left, right, top, bottom) >= m.margin, what .. " margin")
 			end
@@ -3384,14 +3531,31 @@ return function(t)
 	t.test("Advent door grid inside the board (CM2-ADVART)", function()
 		local B = UiTheme.AdventBoard
 		local sizes = {
-			{ name = "1565x730", m = UiTheme.metrics(1565, 730), cols = 6, cell = { 81, 69 } },
+			{
+				name = "1565x730",
+				m = UiTheme.metrics(1565, 730),
+				cols = 6,
+				cell = { 81, 69 },
+				board = { 0, 4, 616, 404 },
+				grid = { 39, 64, 538, 313 },
+			},
+			-- CM2-LAYOUT5 A3 D3: the Advent panel ends above the action tiles here (frame 560 -> 544).
 			{
 				name = "1564x672",
 				m = UiTheme.metrics(1564, 672, { rise = 58, left = 200, right = 1564 }),
 				cols = 6,
-				cell = { 81, 69 },
+				cell = { 79, 67 },
+				board = { 6, 0, 603, 395 },
+				grid = { 44, 59, 527, 305 },
 			},
-			{ name = "1024x710", m = UiTheme.metrics(1024, 710), cols = 6, cell = { 81, 69 } },
+			{
+				name = "1024x710",
+				m = UiTheme.metrics(1024, 710),
+				cols = 6,
+				cell = { 81, 69 },
+				board = { 0, 4, 616, 404 },
+				grid = { 39, 64, 538, 313 },
+			},
 			{ name = "844x390", m = UiTheme.metrics(844, 390), cols = 4, cell = { 55, 44 } },
 			{ name = "667x317", m = UiTheme.metrics(667, 317), cols = 3, cell = { 54, 44 } },
 		}
@@ -3418,10 +3582,9 @@ return function(t)
 			expect.equal(L.cellH, size.cell[2], size.name)
 			if not size.m.compact then
 				expect.truthy(L.canvasHeight <= ch, size.name)
-				expect.equal(L.board.w, 616, size.name)
-				expect.equal(L.board.h, 404, size.name)
-				expectBox(L.board, 0, 4, 616, 404)
-				expectBox(g, 39, 64, 538, 313)
+				expect.truthy(L.cellW >= 72 and L.cellH >= 60, size.name)
+				expectBox(L.board, table.unpack(size.board))
+				expectBox(g, table.unpack(size.grid))
 			end
 		end
 	end)
@@ -3629,6 +3792,73 @@ return function(t)
 			local top = picture - badge.bottomGap - badge.height - badge.glowPad
 			expect.truthy(top > 24 + 4)
 			expect.truthy(cell - 2 * badge.inset >= 100)
+		end
+	end)
+
+	-- CM2-SHOPAPPEAL-c: the purchase toast top-centre, on screen, clear of the rail, the sign and the toast row.
+	t.test("social toast row", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local placed = UiTheme.socialToastLayout(m)
+			local label = string.format("%dx%d", size.w, size.h)
+			local frame = placed.frame
+			assert(frame.w > 0 and frame.h > 0, label .. ": empty toast")
+			assert(UiTheme.inside(frame, m.width, m.height), label .. ": toast off screen")
+			local hud = UiTheme.hudLayout(m, 4)
+			assert(not UiTheme.overlaps(frame, hud.rail), label .. ": toast on the rail")
+			assert(not UiTheme.overlaps(frame, hud.sign), label .. ": toast on the sign")
+			assert(not UiTheme.overlaps(frame, UiTheme.hudLayout(m, 0).toast), label .. ": toast on the toast row")
+			assert(UiTheme.inside(placed.icon, frame.w, frame.h), label .. ": icon outside")
+			assert(UiTheme.inside(placed.text, frame.w, frame.h), label .. ": text outside")
+		end
+	end)
+
+	-- CM2-SHOPAPPEAL-c: the buyer's celebration card at the offer popup sizes: clear of the HUD, a 44 px action,
+	-- picture, title, close and action apart.
+	t.test("celebration card", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local label = string.format("%dx%d", size.w, size.h)
+			local placed = assert(UiTheme.celebrationLayout(m), label .. ": no celebration layout")
+			local o = UiTheme.festiveOutset(m)
+			local frame = placed.frame
+			local grown = { x = frame.x - o, y = frame.y - o, w = frame.w + 2 * o, h = frame.h + 2 * o }
+			assert(UiTheme.inside(grown, m.width, m.height), label .. ": card off screen")
+			local hud = UiTheme.hudLayout(m, 4)
+			assert(not UiTheme.overlaps(grown, hud.rail), label .. ": card on the rail")
+			assert(not UiTheme.overlaps(grown, hud.sign), label .. ": card on the sign")
+			assert(not UiTheme.overlaps(grown, UiTheme.hudLayout(m, 0).toast), label .. ": card on the toast row")
+			for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+				assert(not UiTheme.overlaps(grown, card), label .. ": card on a mini card")
+			end
+			assert(placed.action.h >= UiTheme.MinTouch, label .. ": action below 44 px")
+			local pad = UiTheme.PurchaseCelebration.pad
+			local content = { x = 0, y = 0, w = frame.w - 2 * pad, h = frame.h - 2 * pad }
+			local parts = { placed.picture, placed.title, placed.close, placed.action }
+			for index, part in ipairs(parts) do
+				assert(part.w > 0 and part.h > 0, label .. ": empty part " .. index)
+				assert(UiTheme.contains(content, part, 0), label .. ": part outside " .. index)
+				for other = index + 1, #parts do
+					assert(
+						not UiTheme.overlaps(part, parts[other]),
+						label .. ": parts overlap " .. index .. "/" .. other
+					)
+				end
+			end
 		end
 	end)
 end

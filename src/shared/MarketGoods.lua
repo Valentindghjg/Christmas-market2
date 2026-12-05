@@ -139,6 +139,31 @@ function MarketGoods.icon(speciesId: unknown, season: unknown?): string
 	return icon or "tree"
 end
 
+-- CM2-PLACEGHOST for the season: a tree uses TreeArt.ghostTemplate; a good its Goods/<GoodId>
+-- template when it has 1 to TreeArt.GHOST_MAX_PARTS parts, else nil (the caller shows the
+-- cylinder). The good's ghost keeps the template's native size.
+function MarketGoods.ghostTemplate(
+	root: any,
+	find: (any, string) -> (any, string?),
+	speciesId: unknown,
+	sizeId: unknown,
+	partCount: (any) -> number
+): any?
+	local id = MarketGoods.goodId(speciesId)
+	if id == nil then
+		return TreeArt.ghostTemplate(root, find, speciesId, sizeId, partCount)
+	end
+	local template = find(root, GOODS_PREFIX .. id)
+	if template == nil then
+		return nil
+	end
+	local n = partCount(template)
+	if n < 1 or n > TreeArt.GHOST_MAX_PARTS then
+		return nil
+	end
+	return template
+end
+
 -- The first Goods/<GoodId> path in SpeciesOrder order that `find` does not return; nil when all exist.
 function MarketGoods.firstMissing(root: any, find: (any, string) -> (any, string?)): string?
 	for _, speciesId in GameConfig.SpeciesOrder do

@@ -46,7 +46,10 @@ return function(t)
 	local function allGoodPaths(): { string }
 		local paths = {}
 		for _, speciesId in GameConfig.SpeciesOrder do
-			table.insert(paths, "Goods/" .. MarketGoods.Goods[speciesId].id)
+			local good = MarketGoods.Goods[speciesId]
+			if good ~= nil then -- Robux special trees are not slots (S3)
+				table.insert(paths, "Goods/" .. good.id)
+			end
 		end
 		return paths
 	end
@@ -72,9 +75,16 @@ return function(t)
 	end
 
 	test("every slot has a distinct good", function()
+		-- The slots are the SpeciesOrder entries without the Robux special trees (S3, CM2-V2-SPT).
 		local slots = {}
+		local slotCount = 0
 		for _, speciesId in GameConfig.SpeciesOrder do
-			slots[speciesId] = true
+			if not GameConfig.isSpecial(speciesId) then
+				slots[speciesId] = true
+				slotCount += 1
+			else
+				expect.equal(MarketGoods.Goods[speciesId], nil)
+			end
 		end
 		local count = 0
 		local ids = {}
@@ -86,7 +96,7 @@ return function(t)
 			expect.truthy(ArtLibrary.isValidPath("Goods/" .. good.id))
 			expect.equal(good.snake, snake(good.id))
 		end
-		expect.equal(count, #GameConfig.SpeciesOrder)
+		expect.equal(count, slotCount)
 		expect.equal(count, 16)
 		expect.equal(MarketGoods.Goods.FireworkBattery, nil)
 		expect.equal(MarketGoods.Goods.DouglasFir.snake, "firewood_bundle")
@@ -211,5 +221,24 @@ return function(t)
 		expect.equal(MarketGoods.isGoodPath(nil), false)
 		expect.equal(MarketGoods.isGoodPath(5), false)
 		expect.equal(MarketGoods.isGoodModel(nil), false)
+	end)
+
+	-- CM2-PLACEGHOST at the chain merge: the stocking ghost follows the season.
+	test("ghostTemplate picks the good in Winter and the tree in Christmas", function()
+		local find = findWith({ "Goods/FirewoodBundle", "Trees/DouglasFir/Medium" })
+		local function parts(n: number)
+			return function(_template: any): number
+				return n
+			end
+		end
+		MarketSeason.setCurrent("Winter")
+		local good = MarketGoods.ghostTemplate(nil, find, "DouglasFir", "Medium", parts(8))
+		expect.equal(good and good.Name, "Goods/FirewoodBundle")
+		expect.equal(MarketGoods.ghostTemplate(nil, find, "DouglasFir", "Medium", parts(0)), nil)
+		expect.equal(MarketGoods.ghostTemplate(nil, find, "DouglasFir", "Medium", parts(17)), nil)
+		expect.equal(MarketGoods.ghostTemplate(nil, find, "FrasierFir", "Medium", parts(8)), nil)
+		MarketSeason.setCurrent("Christmas")
+		local tree = MarketGoods.ghostTemplate(nil, find, "DouglasFir", "Medium", parts(8))
+		expect.equal(tree and tree.Name, "Trees/DouglasFir/Medium")
 	end)
 end

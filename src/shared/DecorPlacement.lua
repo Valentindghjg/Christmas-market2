@@ -7,6 +7,7 @@ local ArtLibrary = require(script.Parent.ArtLibrary)
 local CocoaMachine = require(script.Parent.CocoaMachine) -- CM2-COCOA1
 local DecorFootprint = require(script.Parent.DecorFootprint)
 local GameConfig = require(script.Parent.GameConfig)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local LotArt = require(script.Parent.LotArt)
 local Stocking = require(script.Parent.Stocking)
 
@@ -142,7 +143,7 @@ function DecorPlacement.check(
 	then
 		return false, "OutsideLot"
 	end
-	for _, keepClear in ipairs(placement.KeepClear) do
+	for _, keepClear in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b: the group in the HQ frame
 		if overlaps(box, keepClear) then
 			return false, "KeepClear"
 		end
@@ -319,7 +320,8 @@ function DecorPlacement.normalize(state): number
 		end
 	end
 	local layout = Stocking.layoutInput(state)
-	local input: Stocking.LayoutInput = { lotExpansion = layout.lotExpansion, trees = {}, breakArea = layout.breakArea }
+	local input: Stocking.LayoutInput =
+		{ lotExpansion = layout.lotExpansion, trees = {}, breakArea = layout.breakArea, hq = layout.hq }
 	local seen: { [string]: boolean } = {}
 	local kept = state.decorPlacements
 	local returned = 0

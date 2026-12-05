@@ -16,6 +16,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
 local Staff = require(Shared:WaitForChild("Staff"))
 
@@ -110,9 +111,16 @@ local function outputRackApproach(): Point
 	return { x = Config.OutputRackApproach.x, z = Config.OutputRackApproach.z }
 end
 
-local function postOf(role: string): Point
-	if role == "Cashier" then
-		return NpcPath.staffPoint()
+-- CM2-G9d-b: the checkout station a role serves (index in Staff.StationCashiers), or nil.
+local function stationOf(role: string): number?
+	return table.find(Config.StationCashiers, role)
+end
+
+-- CM2-32/33b: the station posts stand in the HQ frame `hq` (nil = the default frame).
+local function postOf(role: string, hq: HqFrame.Placement?): Point
+	local station = stationOf(role)
+	if station ~= nil then
+		return NpcPath.staffPoint(station, hq)
 	end
 	-- CM2-NET3: the Netter waits at the machine.
 	if role == "Netter" then
@@ -125,9 +133,10 @@ local function postOf(role: string): Point
 	return { x = Config.LotWorkerPost.x, z = Config.LotWorkerPost.z }
 end
 
-local function postFacing(role: string): Point
-	if role == "Cashier" then
-		return NpcPath.queueSlot(1)
+local function postFacing(role: string, hq: HqFrame.Placement?): Point
+	local station = stationOf(role)
+	if station ~= nil then
+		return NpcPath.queueSlot(1, station, hq)
 	end
 	-- CM2-NET3
 	if role == "Netter" then
@@ -209,6 +218,20 @@ function StaffNpcService:_ordered()
 	return list
 end
 
+-- CM2-32/33b: the HQ frame of the record's save (nil for load tests = the default frame).
+function StaffNpcService:_hqOf(record): HqFrame.Placement?
+	if record.loadTest then
+		return nil
+	end
+	return self._companies:npcHqPlacement(record.companyId)
+end
+
+-- CM2-32/33b (H9): a lot-frame point of the Lot Manager job config in the record's HQ frame.
+function StaffNpcService:_framed(record, p: Point): Point
+	local x, z = HqFrame.point(self:_hqOf(record), p.x, p.z)
+	return { x = x, z = z }
+end
+
 -- Movement (same algorithm as CustomerNpcService) ---------------------------------------------
 
 -- Routes from the avatar's position (or its last goal) to `to` and issues the first MoveTo.
@@ -216,7 +239,9 @@ end
 function StaffNpcService:_startRoute(record, to: Point, now: number)
 	self:_call("setAnchored", record.id, false)
 	local from = self:_position(record) or record.goal
-	record.waypoints = NpcPath.route(from, to, record.level)
+	-- CM2-G9d-b Amendment 1 (A3): routes avoid only the built checkout counters (1 for load tests).
+	local stations = if record.loadTest then 1 else self._companies:npcCheckoutStations(record.companyId)
+	record.waypoints = NpcPath.route(from, to, record.level, stations, self:_hqOf(record))
 	record.waypointIndex = 1
 	record.legStartedAt = now
 	record.lastPos = nil
@@ -337,7 +362,14 @@ function StaffNpcService:_computerStand(record)
 	if desk == nil or face == nil then
 		return nil
 	end
-	local door = validPoint(raw.door) or { x = desk.x, z = Job.DoorFallbackZ }
+	local door = validPoint(raw.door)
+	if door == nil then
+		-- CM2-32/33b (H9): the fallback door follows the HQ frame.
+		local hq = self:_hqOf(record)
+		local dx = HqFrame.inverse(hq, desk.x, desk.z)
+		local x, z = HqFrame.point(hq, dx, Job.DoorFallbackZ)
+		door = { x = x, z = z }
+	end
 	return { door = door, desk = desk, face = face }
 end
 
@@ -349,11 +381,11 @@ function StaffNpcService:_toPost(record, now: number)
 			self:_walk(record, "WalkingToPost", record.hq.door, now)
 			record.hqExit = { x = record.goal.x, z = record.goal.z }
 		else
-			self:_walk(record, "WalkingToPost", Job.FallbackPost, now)
+			self:_walk(record, "WalkingToPost", self:_framed(record, Job.FallbackPost), now)
 		end
 		return
 	end
-	self:_walk(record, "WalkingToPost", postOf(record.role), now)
+	self:_walk(record, "WalkingToPost", postOf(record.role, self:_hqOf(record)), now)
 end
 
 -- CM2-G9c: the Lot Manager stands at the computer; the first order attempt follows shortly.
@@ -426,7 +458,9 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 			netSince = nil :: number?,
 		}
 		-- CM2-NET4: a tree on the output rack is taken there
-		local pickup = if order.rackOut == true then outputRackApproach() else Staff.orderApproach(order.parkingSpace)
+		local pickup = if order.rackOut == true
+			then outputRackApproach()
+			else Staff.orderApproach(order.parkingSpace, self:_hqOf(record))
 		self:_walk(record, "WalkingToPickup", pickup, now)
 		return true
 	end
@@ -461,7 +495,7 @@ function StaffNpcService:_nextNetJob(record, now: number): boolean
 		claimed = false,
 		netSince = nil :: number?,
 	}
-	self:_walk(record, "WalkingToPickup", Staff.orderApproach(order.parkingSpace), now)
+	self:_walk(record, "WalkingToPickup", Staff.orderApproach(order.parkingSpace, self:_hqOf(record)), now)
 	return true
 end
 
@@ -489,12 +523,18 @@ function STEP.WalkingToPost(self, record, now: number)
 			if record.hq ~= nil then
 				self:_walkDirect(record, "EnteringHQ", record.hq.desk, now)
 			else
-				self:_atComputer(record, Job.FallbackPost, Job.FallbackFacing, now)
+				self:_atComputer(
+					record,
+					self:_framed(record, Job.FallbackPost),
+					self:_framed(record, Job.FallbackFacing),
+					now
+				)
 			end
 			return
 		end
-		local state = if record.role == "Cashier" then "OnDuty" else "Idle"
-		self:_stand(record, state, postOf(record.role), postFacing(record.role), now)
+		local state = if stationOf(record.role) ~= nil then "OnDuty" else "Idle"
+		local hq = self:_hqOf(record)
+		self:_stand(record, state, postOf(record.role, hq), postFacing(record.role, hq), now)
 	end
 end
 
@@ -578,7 +618,7 @@ function STEP.Netting(self, record, now: number)
 		self:_call("holdTree", record.id, job.sizeId, job.speciesId, true)
 		if record.role == "Netter" then
 			-- CM2-NET3: the Netter puts the netted tree back on its pickup spot.
-			self:_walk(record, "CarryingToPickup", Staff.orderApproach(job.space), now)
+			self:_walk(record, "CarryingToPickup", Staff.orderApproach(job.space, self:_hqOf(record)), now)
 		else
 			self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
 		end
@@ -635,7 +675,7 @@ function STEP.WalkingToBay(self, record, now: number)
 	end
 	local spot = record.job.spot
 	self:_call("holdTree", record.id, spot.sizeId, spot.speciesId)
-	local approach = NpcPath.approach(spot, record.level) or { x = spot.x, z = spot.z }
+	local approach = NpcPath.approach(spot, record.level, self:_hqOf(record)) or { x = spot.x, z = spot.z }
 	self:_walk(record, "CarryingToSpot", approach, now)
 end
 
@@ -696,7 +736,9 @@ function STEP.LoadLoop(self, record, now: number)
 	end
 	if self:_legDone(record, now) then
 		record.loadLeg = if record.loadLeg == 1 then 2 else 1
-		local target = if record.loadLeg == 1 then postOf(record.role) else Staff.restPoint(record.area, record.role)
+		local target = if record.loadLeg == 1
+			then postOf(record.role, self:_hqOf(record))
+			else Staff.restPoint(record.area, record.role)
 		self:_startRoute(record, target, now)
 	end
 end
@@ -922,10 +964,39 @@ function StaffNpcService:tick()
 	end
 end
 
--- A live Cashier stands at the counter (CustomerNpcService serves the queue then).
-function StaffNpcService:cashierReady(companyId: string): boolean
-	local record = self._records[companyId .. "|Cashier"]
+-- A live Cashier stands at the counter of checkout station `station` (default 1, CM2-G9d-b)
+-- (CustomerNpcService serves that station's queue then).
+function StaffNpcService:cashierReady(companyId: string, station: number?): boolean
+	local role = Config.StationCashiers[station or 1]
+	if role == nil then
+		return false
+	end
+	local record = self._records[companyId .. "|" .. role]
 	return record ~= nil and record.state == "OnDuty"
+end
+
+-- CM2-32/33b (H8): after an HQ move the station Cashiers on duty or on the way and the Lot Manager
+-- on its way to or at the HQ computer walk to their posts in the new frame; other legs finish.
+-- Returns the number of records sent.
+local REPOST_STATION = { OnDuty = true, WalkingToPost = true }
+local REPOST_MANAGER = { WalkingToPost = true, EnteringHQ = true, AtComputer = true, LeavingHQ = true }
+
+function StaffNpcService:repost(companyId: string): number
+	local now = self._now()
+	local count = 0
+	for _, record in ipairs(self:_ordered()) do
+		if not record.loadTest and record.companyId == companyId then
+			local station = stationOf(record.role) ~= nil
+			if
+				(station and REPOST_STATION[record.state])
+				or (record.role == "LotManager" and REPOST_MANAGER[record.state])
+			then
+				self:_toPost(record, now)
+				count += 1
+			end
+		end
+	end
+	return count
 end
 
 -- Hot Cider Round (CM2-46a): every live staff record of the company is fully rested at once.
@@ -962,6 +1033,17 @@ function StaffNpcService:count(): number
 	local count = 0
 	for _ in pairs(self._records) do
 		count += 1
+	end
+	return count
+end
+
+-- CM2-SHOPAPPEAL-a: the company's live staff records (load-test records excluded) that are tired.
+function StaffNpcService:tiredCount(companyId: string): number
+	local count = 0
+	for _, record in pairs(self._records) do
+		if not record.loadTest and record.companyId == companyId and Staff.isTired(record.energy) then
+			count += 1
+		end
 	end
 	return count
 end
