@@ -220,7 +220,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 
 	local items: { any } = {} -- the last summary.decorShop.items from the server
 	local cocoa: any? = nil -- CM2-COCOA1: the last summary.cocoa from the server
-	local crate: { [string]: any } = {} -- CM2-DECORECON-b: the last summary.decorInventory
+	local crate: { [string]: number } = {} -- CM2-DECORECON-b: id -> count from the last summary.decorCrate
 	local shopAction: RemoteFunction? = nil -- CM2-DECORECON-b: found on the first premium buy
 	local cash = 0
 	local inFlight = false
@@ -460,8 +460,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 	local function render(summary: any?)
 		items = itemsOf(summary)
 		cocoa = cocoaOf(summary) -- CM2-COCOA1
-		local inventory = if type(summary) == "table" then summary.decorInventory else nil
-		crate = if type(inventory) == "table" then inventory else {} -- CM2-DECORECON-b
+		crate = DecorShop.crateCounts(if type(summary) == "table" then summary.decorCrate else nil) -- CM2-DECORECON-b A3
 		cash = if type(summary) == "table" and isNumber(summary.cash) then summary.cash else 0
 		update()
 		if panel.Visible then

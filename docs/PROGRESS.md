@@ -5,6 +5,12 @@ Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [arc
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, verbatim): [archive/PROGRESS_2026-12-05_to_2026-12-05_A3REVIEW.md](archive/PROGRESS_2026-12-05_to_2026-12-05_A3REVIEW.md) (reviewer, size rule 20 KB).
 
+## 2026-12-05 CM2-DECORECON-b Amendment 3 fixes the Studio FAILs (reviewer, `wip/CM2-DECORECON-b`; tier L, post-ad, not on `main`)
+- A3 fixes the two Studio FAILs at 58a5bc2: the decor shop "Own" count read the missing `summary.decorInventory` (now `DecorShop.crateCounts(summary.decorCrate)`), and four client sites built a raw `decorName<id>` key for premium ids (now `DecorShop.nameKey`: crate panel, place bar, layout mode, world prompt).
+- Review: diff matches the amendment (no server change, schema 29); AdventPanel/AdventReveal unchanged on purpose (advent ids only).
+- `lune run tools/check.luau --fix`: CHECK PASS stylua ok, selene ok, tests 1613/1613 (baseline 1611 + 2 new DecorShop tests; the plan's 1580 was counted before the main merge), rojo ok.
+- Studio: not run; the A3 re-test (plan "Studio re-test": crate panel name, shop "Own: 999", place bar/prompt/layout title, DecorToyTrain, manual Buy-cancel) is pending.
+
 ## 2026-12-05 CM2-DECORECON-b: origin/main (09b950f) merged into `wip/CM2-DECORECON-b`, owner confirmation recorded (reviewer, wip branch; not on `main`)
 - Owner confirmation for the 9 products, directly in the dispatcher chat (verbatim): "Die 9 Deko-Produkte sind ok, einbauen." (DECISION_LOG 2026-12-05).
 - Conflicts: docs (index, backlog, PROGRESS) and the receipt path. Receipt gates unified: `Purchases.fits` also returns "DecorFull" (the separate `Purchases.refusal` is gone); `grantPurchase` has one refusal path; `onRefused(userId, companyId, product, errorCode)` toasts `shopReceiptWaitBoost`, `shopReceiptWaitVip` or `shopDecorFullPending` (also in WorldLabels `ERROR_TOAST_KEYS`); Shop step 53 stays 22 live / 6 ComingSoon.

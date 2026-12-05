@@ -11,6 +11,7 @@ local TextService = game:GetService("TextService")
 local LabelDeclutter = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LabelDeclutter"))
 local TreeHeight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeHeight"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local DecorShop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorShop")) -- CM2-DECORECON-b A3
 local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reviews"))
 local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
@@ -161,7 +162,7 @@ local function localizePrompt(prompt: ProximityPrompt)
 		-- CM2-DECO3: placed decor on a lot.
 		prompt.ActionText = UiKit.localized("decorPickUp")
 		local itemId = prompt:GetAttribute("ItemId")
-		prompt.ObjectText = if type(itemId) == "string" then UiKit.localized("decorName" .. itemId) else ""
+		prompt.ObjectText = if type(itemId) == "string" then UiKit.localized(DecorShop.nameKey(itemId)) else ""
 		return
 	else
 		return

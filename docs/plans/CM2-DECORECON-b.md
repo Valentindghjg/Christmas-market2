@@ -144,3 +144,37 @@ Tests (MonetizationService_Test; setup: `refused = {}`, dep `onRefused` inserts 
 Expected headless count: 1578/1578. Studio unchanged (headless-only edge).
 
 A2 text ruling (2026-12-05): `shopDecorFullPending` is an error toast (`ERROR_TOAST_KEYS`), so Localization_Test CM2-KID3 limit is the default 8 words; do not add it to `TOAST_KEYS` (5) or `ALLOW`. en `"Crate full! Make space, item comes on rejoin."` (8), de `"Kiste voll! Mach Platz, Artikel kommt nächstes Mal."` (8). No test-list change.
+
+## Amendment 3 (2026-12-05)
+Studio FAILs at 58a5bc2; causes confirmed in code.
+
+| # | Cause | Ruling |
+|---|---|---|
+| F1 | `DecorShopPanel.render` reads `summary.decorInventory`; the client summary only has `decorCrate (`{ items = {{id, count}} }`)` | Panel reads `decorCrate` via a shared parser |
+| F2 | `DecorShop.nameKey` already returns `shopName<id>` for premium ids, but 4 client sites build `"decorName" .. id` | Use `DecorShop.nameKey` everywhere; no new keys |
+
+| File | Change |
+|---|---|
+| `src/shared/DecorShop.lua` | Add `DecorShop.crateCounts(crate: unknown): { [string]: number }`: reads `crate.items`; keeps `id -> count` when `id` is a string and `count` a finite number `>= 0`. No new require. |
+| `src/client/DecorShopPanel.lua` `render` | `crate = DecorShop.crateCounts(if type(summary) == "table" then summary.decorCrate else nil)`; drop the `inventory` local; fix the l.223 comment. |
+| `src/client/DecorCratePanel.lua` | Remove local `nameKey`; l.205 uses `DecorShop.nameKey(id)`; add the require. |
+| `src/client/DecorPlaceMode.lua` l.388 | `DecorShop.nameKey(current.itemId)`; add the require. |
+| `src/client/LayoutMode.lua` l.143 | `DecorShop.nameKey(itemId)`; add the require. |
+| `src/client/WorldLabels.client.lua` l.164 | `DecorShop.nameKey(itemId)`; add the require. |
+
+`AdventPanel`/`AdventReveal` stay (advent ids only). No server change, schema 29.
+
+Tests (`tests/studio/Cases/DecorShop_Test.lua`, 2 new; also `require` DecorPlacement there):
+- "premium names localize": for each of the 9 ids and `en`, `de`: `text = Localization.get(lang, DecorShop.nameKey(id))`; `text ~= DecorShop.nameKey(id)`, `text ~= ""`. Plus `nameKey("AdventWreath") == "decorNameAdventWreath"`, `nameKey("CocoaMachine") == "decorNameCocoaMachine"`.
+- "crate counts come from decorCrate": `state = BusinessState.new("personal:42", 42)`; `state.decorInventory.DecorSnowGlobe = 999`; `state.decorInventory.MarketGiftPile = 2`; `counts = DecorShop.crateCounts(DecorPlacement.crateView(state, function() return true end))` → SnowGlobe 999, GiftPile 2; `next(DecorShop.crateCounts(nil)) == nil`; `next(DecorShop.crateCounts({ items = {{ id = 5, count = 1 }, { id = "X", count = -1 }, { id = "Y", count = 0 / 0 }} })) == nil`.
+
+Expected headless count: 1580/1580.
+
+51c(4) ruling: accept as is. The step checks the server prompt (`shopPrompts` +1); no grant without a receipt; a pause would break the unattended runner. Manual step 5 covers the dialog.
+
+Studio re-test (smoke run plus; `decorCrate` DecorSnowGlobe 999):
+1. Decor crate panel: the cell reads "Giant Snow Globe".
+2. Decor shop: the Snow Globe Robux cell shows "Own: 999"; a premium id with crate 0 shows "".
+3. Place from the crate: place-bar title "Giant Snow Globe"; after placing, the pick-up prompt object text "Giant Snow Globe"; layout mode with it selected shows the same title.
+4. Same checks for one more id (DecorToyTrain → "Toy Train Loop").
+5. Manual: Buy on a ready premium cell with crate < 999 → Roblox dialog appears → Cancel → crate and `owned` unchanged, no toast.
