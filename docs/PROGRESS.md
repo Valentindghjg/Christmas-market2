@@ -34,3 +34,9 @@ Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and
 - Review: no defect, no plan change; own decisions accepted (minor details). Risk noted: step 106 part 4 compares `JSONEncode` strings, key order could give a false FAIL; fallback deep compare.
 - Studio: not run (deferred, queued: smoke + step 106 after the main merge of G9d-b/32-33b and after bringing `main` and 32/33b into the branch).
 - Backlog: entry 27c2 and index row 12 (wip), rows renumbered; queue entry added.
+
+## 2026-12-05 CM2-SAVETOLERANT Amendment 2: deep compare and merge of 32/33b (reviewer, `wip/CM2-SAVETOLERANT`; plan `docs/plans/CM2-SAVETOLERANT.md`; not merged to main)
+- Step 106 part 4 (7a82f14): local `deepSame` (type check, union of keys, first differing path) replaces the json string compare; reviewed against the amendment, no defect; Studio-only, headless count unchanged.
+- Merge (f43c238): `origin/wip/CM2-32-33b` c62c559 (G9d-b 40270ad, `main` cddb98c) merged; conflicts only in BACKLOG_INDEX, CLAUDE_BACKLOG, DECISION_LOG, PROGRESS (both sides kept; the two backlog entries of the task joined in 38d, 51 rows = 51 open entries); no code conflict. The older PROGRESS entries moved to `docs/archive/PROGRESS_2026-12-04_to_2026-12-05_SAVETOL-A2.md` (bc68c03).
+- Check at the merged head: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1700/1700 (1688 + 12, as planned).
+- Studio: deferred (batch); queued: smoke + step `106 SAVE_TOLERANT` on this merged head (code at f43c238).
