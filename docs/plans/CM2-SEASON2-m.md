@@ -65,17 +65,16 @@ None (no `.rbxm` before the upload); the look check on a lot runs in -c step 107
 - Per model: `CM2_KIT_OK` within budget; export contract green (bounds in the envelope, `Collider_Body`, one Neon group exactly where the sub-plan puts `LightWarm`, none on the sculpture); checklist 1-7 PASS with renders; `_front.png` reads as the named object.
 - Per sub-plan: `art.luau verify` 0 failed (pending = not yet uploaded, BLOCKED by the PC entry); check PASS.
 
-## Owner upload (PC entry draft; the planner files it in `docs/CLAUDE_BACKLOG.md` when m2 is reviewed; next free number at filing, now PC-53)
-### PC-53 Vier Winter-Deko-Modelle hochladen (CM2-SEASON2-m)
-- Status: offen (erst nach dem RC10-Publish; Upload bis Do 2026-12-17) · Art: zugriff
-- Problem: Die 4 Winter-Dekos (Schneelaterne, Eisschwan, Neujahrsuhr, Schneeburg) liegen als Quelle auf `wip/CM2-SEASON2` (`<SHA m1>`, `<SHA m2>`); den Upload führen die Agenten nicht aus (DECISION_LOG 2026-12-03, wie PC-51/52). Ohne Upload bleibt der Winter-Deko-Shop ab 2026-12-26 aus.
-- Deine Schritte: 1. PowerShell öffnen (gern direkt nach PC-52). 2. Ausführen:
-  `cd "C:\Users\valen\OneDrive\Dokumente\ChatGPT\Christmas Market"; git worktree add .claude\worktrees\season2 wip/CM2-SEASON2; cd .claude\worktrees\season2; foreach ($d in "SnowLantern","IceSculpture","CountdownClock","SnowCastle") { lune run tools/art/art.luau build "Decor/Winter$d" }`
-  Zweig schon anderswo ausgecheckt (z. B. von PC-51): dorthin `cd`, `git pull`, nur die `foreach`-Schleife. 3. Im Chat: „PC-53 hochgeladen“ (bei Fehler die letzte Meldung dazu).
-- Prüfen: 4 Dateien `assets/art/rbxm/Decor/Winter*.rbxm`; jede der 4 `asset.json` hat `upload.modelAssetId` und `"version": 2`.
-- Blockiert: CM2-SEASON2-c (`WinterEnabled`, Studio-Schritt 107)
-- Danach: CM2-SEASON2-m: Reviewer führt `art.luau verify` aus (0 pending, 0 failed), committet `.rbxm` und `upload`-Blöcke auf dem Zweig, Asset-IDs in MODEL_INTEGRATION, push.
-- WIP-Branch: wip/CM2-SEASON2 · Seit: <Datum>, planner
+## Owner upload
+Filed 2026-12-05 as **PC-53** in `docs/CLAUDE_BACKLOG.md` "Für den Owner am PC" on `wip/CM2-SEASON2` (m1 `e50ab93`, m2 the next commit); BACKLOG_INDEX row 24 status `pc`.
+
+## Amendment 1 (planner, 2026-12-05): render-review rulings, no rebuild
+| Flag | Ruling |
+|---|---|
+| m1 swan `_front.png`: feathers (0.12 thick, β 25) read as thin edge-on strips | Accept. Raised wings are edge-on from the front by design; the 3/4 view (the placement view) shows the fan. A larger β pushes the wing tips toward the ±2 envelope edge; not worth a rebuild. |
+| m2 clock: raised drifts read as round snowballs | Accept. Snowballs at the foot fit the winter look (the lantern has the same); a flat drift needs new geometry. |
+| m2 castle: keep spire top (z 9.4) reaches only the star's lower notch | Accept. Spire and star touch, so nothing floats (island read-back 0 floating parts). |
+No later fix task is filed.
 
 ## Out of scope
 `src/` (-c), shop pictures (PC-47), animation, sound, particles, light objects, uploads, Studio.

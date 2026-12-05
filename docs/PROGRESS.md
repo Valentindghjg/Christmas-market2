@@ -2,9 +2,15 @@
 
 Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_<first date>_to_<last date>[_<task ID>].md`, from 2026-11-19. Find an ID with `grep -rn <ID> docs/archive/`; read them only when a task needs that history.
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
-
 Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM run 19, CM2-50 and older of that window): [archive/PROGRESS_2026-12-04_to_2026-12-05_RC10-window.md](archive/PROGRESS_2026-12-04_to_2026-12-05_RC10-window.md).
 
+## 2026-12-05 CM2-SEASON2-m2 Winter decor New Year Clock and Snow Castle built (modeler, wip/CM2-SEASON2; tier MODEL, quality A, post-ad, not committed)
+- New: `assets/art/source/Decor/{WinterCountdownClock,WinterSnowCastle}/{build.py,asset.json,model.blend}`, 4 previews in `assets/art/previews/Decor/`; MODEL_INTEGRATION "Decor art (CM2-SEASON2-m)" m2 lines, Neon and deviations. ArtPalette and kit untouched.
+- `CM2_KIT_OK`: WinterCountdownClock 1472 tris / 9 MP (budget 2400 / 10), WinterSnowCastle 2622 / 9 (3200 / 10); no reductions needed. Bounds inside the envelopes (4 x 4 x 12, 8 x 8 x 10), one `COL_Body` each, no attachments; one static Neon object each, `Face__LightWarm` (clock dials) and `Glow__LightWarm` (castle windows); island read-back 0 floating parts (65 and 81 islands).
+- Render rounds: clock 2 (snow drifts raised to rest on the ground and gift ribbons to z 0..0.47: the plan values reached 0.35 and 0.01 below it), castle 1. README checklist 1-7 PASS on both `preview_34.png`; `_front.png` reads as a street clock at five to twelve and as a snow castle with gate, lit windows and flags; the castle 3/4 view is at least as rich as `previews/Decor/MarketChristmasPyramid.png`.
+- `rojo build release.project.json` + `art.luau verify release.rbxlx`: 137 integrated, 20 pending (goods 1-16 and the four winter decor, BLOCKED until the PC upload), 0 failed; `lune run tools/check.luau`: CHECK PASS, tests 1591/1591 (unchanged). Studio: not run (plan: none before the upload).
+
+- Review (reviewer): `lune run tools/check.luau` CHECK PASS, tests 1591/1591; provenance, K.ball detail, no K.wheel, Neon only on the two named glow parts, no .rbxm or build output in the diff, PC-53 and index row 24 consistent; Amendment 1 accepts the three look notes. Studio: not run.
 ## 2026-12-05 CM2-SEASON2-m1 Winter decor Snow Lantern and Ice Swan Sculpture built (modeler, wip/CM2-SEASON2; tier MODEL, quality A, post-ad, not committed)
 - New: `assets/art/source/Decor/{WinterSnowLantern,WinterIceSculpture}/{build.py,asset.json,model.blend}`, 4 previews in `assets/art/previews/Decor/`; MODEL_INTEGRATION section "Decor art (CM2-SEASON2-m)" (m1 lines). ArtPalette and kit untouched.
 - `CM2_KIT_OK`: WinterSnowLantern 1268 tris / 5 MP (budget 1600 / 10), WinterIceSculpture 1120 / 6 (1600 / 10); no reductions needed. Bounds inside the envelopes (4 x 4 x 4, 4 x 4 x 7), one `COL_Body` each, no attachments; one Neon object `Glow__LightWarm` on the lantern only.
