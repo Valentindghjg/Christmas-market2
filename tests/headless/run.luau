@@ -140,6 +140,7 @@ local sourcePaths = {
 	OrderStatus = "src/shared/OrderStatus.lua",
 	ParkingArt = "src/shared/ParkingArt.lua",
 	Passersby = "src/shared/Passersby.lua", -- CM2-PEDS
+	PlacePointer = "src/shared/PlacePointer.lua", -- CM2-DECORPLACE
 	PricingView = "src/shared/PricingView.lua",
 	QuestBoard = "src/shared/QuestBoard.lua",
 	Progression = "src/shared/Progression.lua",
@@ -393,13 +394,94 @@ do
 		end
 		has("src/client/LayoutMode.lua", { "LayoutCamera.enter(", "LayoutCamera.exit(", "setBottomInset(" })
 		has("src/client/LayoutCamera.lua", { "GetControls()", "CameraType.Scriptable", "LayoutView.step(" })
-		has("src/client/DecorPlaceMode.lua", { "ScreenPointToRay(" })
+		has("src/client/PlaceGhost.lua", { "ScreenPointToRay(" }) -- CM2-DECORPLACE: the ray moved here
 	end)
 	if ok then
 		print("[PASS] client > layout camera (CM2-LAYOUTCAM)")
 	else
 		failures += 1
 		warn("[FAIL] client > layout camera (CM2-LAYOUTCAM) | " .. tostring(err))
+	end
+end
+-- CM2-DECORPLACE: decor aims, snaps and confirms like trees through PlaceGhost and PlacePointer.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
+			end
+		end
+		has("src/client/DecorPlaceMode.lua", {
+			"PlaceGhost.lotHit(",
+			"PlacePointer.confirmAllowed(",
+			"Enum.UserInputType.MouseButton1",
+			"PlaceButton.Active =",
+			'setStudioAction("decorplace"',
+			"PlaceGhost.modelGhost(",
+			"holdMouse",
+			"PlacePointer.mouseMoved(",
+			"PlaceGhost.mouseOverGui(", -- Amendment 2
+		})
+		-- Amendment 2: the bar test is geometric, not MouseEnter/MouseLeave.
+		local function lacks(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(not string.find(source, needle, 1, true), path .. " still has " .. needle)
+			end
+		end
+		lacks("src/client/DecorPlaceMode.lua", { "MouseLeave", "current.overBar =" })
+		lacks("src/client/BreakAreaMode.lua", { "MouseLeave", "current.hovering =" })
+		has("src/client/PlaceGhost.lua", { "GetGuiInset()", "PlacePointer.insideRect(" })
+		has("src/client/StockingMode.client.lua", { "PlaceGhost.lotHit(", "PlacePointer.isTap(" })
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		assert(
+			not string.find(stocking, "local function raycastLot", 1, true),
+			"StockingMode still has local function raycastLot"
+		)
+	end)
+	if ok then
+		print("[PASS] client > decor placement like trees (CM2-DECORPLACE)")
+	else
+		failures += 1
+		warn("[FAIL] client > decor placement like trees (CM2-DECORPLACE) | " .. tostring(err))
+	end
+end
+-- CM2-PLACEGHOST: the stocking ghost is a pooled, tinted clone of the tree being placed; the
+-- PlaceGhost signatures from CM2-DECORPLACE stay as they were.
+total += 1
+do
+	local ok, err = pcall(function()
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		for _, needle in ipairs({
+			"TreeArt.ghostTemplate(",
+			"PlaceGhost.modelGhost(",
+			"PlaceGhost.stripEffects(",
+			"PlaceGhost.tint(",
+			"PlaceGhost.pose(",
+			'setStudioAction("stockghost"',
+			"maybeAutoClose(current) -- CM2-PLACEBAR-CLOSE",
+		}) do
+			assert(string.find(stocking, needle, 1, true), "StockingMode misses " .. needle)
+		end
+		assert(not string.find(stocking, "local function showGhost", 1, true), "StockingMode still has showGhost")
+		local ghost = fs.readFile("src/client/PlaceGhost.lua")
+		for _, signature in ipairs({
+			"function PlaceGhost.groundY(plot: Model): number",
+			"function PlaceGhost.lotHit(plot: Model, ray: Ray, plane: boolean): Vector3?",
+			"function PlaceGhost.mouseRay(): Ray?",
+			"function PlaceGhost.screenRay(x: number, y: number): Ray?",
+			"function PlaceGhost.modelGhost(template: Model, parent: Instance, name: string, transparency: number?): Model",
+		}) do
+			assert(string.find(ghost, signature, 1, true), "PlaceGhost changed " .. signature)
+		end
+	end)
+	if ok then
+		print("[PASS] client > tree-shaped placement ghost (CM2-PLACEGHOST)")
+	else
+		failures += 1
+		warn("[FAIL] client > tree-shaped placement ghost (CM2-PLACEGHOST) | " .. tostring(err))
 	end
 end
 -- CM2-LAYOUTFIX: layout mode opens by the tile only (no L or Q key), the action row stays
