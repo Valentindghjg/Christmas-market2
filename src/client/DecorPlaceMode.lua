@@ -235,6 +235,7 @@ local function exit(reason: string)
 	end
 	trace("exit " .. reason)
 	session = nil
+	UiKit.holdPrompts("DecorPlace", false)
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
@@ -333,18 +334,27 @@ local function follow(current: Session)
 end
 
 -- CM2-DECORPLACE: puts the ghost on the snapped lot point the camera ray hits (the lot ground,
--- else its plane); a changed spot clears the last request result.
-local function aimAt(current: Session, ray: Ray?)
+-- else its plane); a changed spot clears the last request result. DECORPLACE A3: `plane` false (the
+-- mouse hover only) aims on the lot ground alone, off it the last spot holds. BARPATH: a hover on
+-- a red spot keeps a held green spot (PlacePointer.hoverMoves); a click or tap still moves there.
+local function aimAt(current: Session, ray: Ray?, plane: boolean?)
 	if ray == nil then
 		return
 	end
 	local plot = current.plot
-	local hit = PlaceGhost.lotHit(plot, ray, true)
+	local hit = PlaceGhost.lotHit(plot, ray, plane ~= false)
 	if hit == nil then
 		return
 	end
 	local x, z = PlacePointer.lotSpot(plotCenter(plot), plotFacing(plot), hit, CONFIG.Grid)
 	if x ~= current.x or z ~= current.z then
+		if plane == false then
+			local spotValid, spotCode = DecorPlacement.check(current.input, current.itemId, x, z, current.yaw)
+			if not PlacePointer.hoverMoves(current.valid, spotValid) then
+				return
+			end
+			current.valid, current.code = spotValid, spotCode
+		end
 		current.x = x
 		current.z = z
 		current.result = nil
@@ -494,9 +504,10 @@ local function buildBar(current: Session)
 		TurnButton = function()
 			turn(current)
 		end,
-		-- CM2-DECORPLACE: a real activation passes its InputObject; the Studio press hook passes none.
+		-- CM2-DECORPLACE: a real activation passes its InputObject (an Instance: typeof says "Instance",
+		-- DECORPLACE A3); the Studio press hook passes none.
 		PlaceButton = function(input: any?)
-			confirm(if typeof(input) == "InputObject" then "button" else "hook")
+			confirm(if typeof(input) == "Instance" and (input :: Instance):IsA("InputObject") then "button" else "hook")
 		end,
 		CancelButton = function()
 			exit("cancel")
@@ -632,6 +643,7 @@ local function begin(
 		holdMouse = nil,
 	}
 	session = current
+	UiKit.holdPrompts("DecorPlace", true)
 	if moving then
 		fadeOriginal(plot, moving.placementId, MOVING_FADE)
 	end
@@ -733,7 +745,7 @@ local function begin(
 			local hold = current.holdMouse
 			if hold == nil or PlacePointer.mouseMoved(hold, UserInputService:GetMouseLocation()) then
 				current.holdMouse = nil
-				aimAt(current, PlaceGhost.mouseRay())
+				aimAt(current, PlaceGhost.mouseRay(), false)
 			end
 		end
 		if os.clock() - current.lastPreviewAt >= CONFIG.PreviewSeconds then
@@ -821,6 +833,7 @@ local function studioState(): { [string]: any }
 			overBar = false,
 			lastConfirm = lastConfirm,
 			ignored = ignoredConfirms,
+			promptsOn = UiKit.promptsEnabled(),
 		}
 	end
 	local placeButton = current.buttons.PlaceButton
@@ -841,6 +854,7 @@ local function studioState(): { [string]: any }
 		overBar = PlaceGhost.mouseOverGui(current.bar),
 		lastConfirm = lastConfirm,
 		ignored = ignoredConfirms,
+		promptsOn = UiKit.promptsEnabled(),
 	}
 end
 

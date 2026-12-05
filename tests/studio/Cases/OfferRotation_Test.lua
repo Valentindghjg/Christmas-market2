@@ -72,6 +72,16 @@ return function(t)
 			"BoostRested",
 			"TreeFrostcrown",
 			"TreeHollyberry",
+			-- CM2-DECORECON-ID: the 9 premium decor with their PC-44 IDs.
+			"DecorLanternBoardwalk",
+			"DecorFarmTruck",
+			"DecorSnowGlobe",
+			"DecorWorkshopElf",
+			"DecorToyTrain",
+			"DecorSnowMaker",
+			"DecorFatherChristmas",
+			"DecorPhotoCorner",
+			"DecorVillageExpress",
 		}
 		local found = OfferRotation.candidates(ShopConfig.Products, catalog)
 		expect.equal(table.concat(found, ","), table.concat(expected, ","))
@@ -92,7 +102,7 @@ return function(t)
 			table.insert(withFake, product)
 		end
 		table.insert(catalog, { key = "FakeZeroId", state = "Buy" })
-		expect.equal(#OfferRotation.candidates(withFake, catalog), 14)
+		expect.equal(#OfferRotation.candidates(withFake, catalog), #expected)
 
 		-- Owned and Coming soon are not buyable.
 		local partial: { any } = {

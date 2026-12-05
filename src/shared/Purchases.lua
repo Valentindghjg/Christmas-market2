@@ -4,6 +4,7 @@
 -- receipts: the purchase IDs this save received, oldest first, written in the same record as
 -- their grant, so a replayed receipt never grants twice. owned: count per product key.
 -- boosts.CashX2: seconds of the Cash Rush boost left (counts down only while loaded).
+local DecorShop = require(script.Parent.DecorShop) -- CM2-DECORECON-b; requires only ArtLibrary, GameConfig
 local GameConfig = require(script.Parent.GameConfig)
 local ShopConfig = require(script.Parent.ShopConfig)
 
@@ -129,10 +130,20 @@ function Purchases.hasReceipt(state: any, purchaseId: string): boolean
 	return false
 end
 
-export type Applied = { cash: number, reputation: number, boostSeconds: number, rested: boolean, vipGuest: number }
+export type Applied = {
+	cash: number,
+	reputation: number,
+	boostSeconds: number,
+	rested: boolean,
+	vipGuest: number,
+	decor: number, -- CM2-DECORECON-b: premium decor items added to the crate (0 when none)
+}
 
--- CM2-RECEIPTCAP: false and an error code when the product's full grant would break a save
--- bound; nothing is cut. Boost over BoostHardCapSeconds: "BoostFull"; VIP over PendingCap: "VipFull".
+-- CM2-RECEIPTCAP / CM2-DECORECON-b Amendment 2: false and an error code when the product's full
+-- grant would break a save bound; nothing is cut and the receipt stays unprocessed. Boost over
+-- BoostHardCapSeconds: "BoostFull"; VIP over PendingCap: "VipFull"; a premium decor whose crate
+-- count is at the cap: "DecorFull". One gate before any write; callers check hasReceipt first,
+-- so an already granted receipt stays granted.
 function Purchases.fits(state: any, product: ShopConfig.Product): (boolean, string?)
 	local grant: ShopConfig.Grant = product.grant or {}
 	if
@@ -143,6 +154,12 @@ function Purchases.fits(state: any, product: ShopConfig.Product): (boolean, stri
 	end
 	if type(grant.vipGuest) == "number" and Purchases.vipPending(state) + 1 > GameConfig.VipGuest.PendingCap then
 		return false, "VipFull"
+	end
+	if type(grant.decor) == "string" and DecorShop.isPremium(grant.decor) then
+		local count = state.decorInventory[grant.decor :: string] or 0
+		if count >= GameConfig.Advent.DecorMaxCount then
+			return false, "DecorFull"
+		end
 	end
 	return true, nil
 end
@@ -187,7 +204,23 @@ function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: st
 		purchases.vipGuests = after
 		vipGuest = after - before
 	end
-	return { cash = cash, reputation = reputation, boostSeconds = boostSeconds, rested = rested, vipGuest = vipGuest }
+	-- CM2-DECORECON-b: one premium decor into the save's decor crate (capped like every crate item).
+	local decor = 0
+	if type(grant.decor) == "string" and DecorShop.isPremium(grant.decor) then
+		local id = grant.decor :: string
+		local before = state.decorInventory[id] or 0
+		local after = math.min(before + 1, GameConfig.Advent.DecorMaxCount)
+		state.decorInventory[id] = after
+		decor = after - before
+	end
+	return {
+		cash = cash,
+		reputation = reputation,
+		boostSeconds = boostSeconds,
+		rested = rested,
+		vipGuest = vipGuest,
+		decor = decor,
+	}
 end
 
 -- CM2-VIP: the paid VIP guests this save still owes the player.

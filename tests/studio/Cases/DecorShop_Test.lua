@@ -129,6 +129,23 @@ return function(t)
 		expect.truthy(ok, err)
 	end)
 
+	-- CM2-DECORECON-b: the Robux decor ids are crate ids, never cash shop items.
+	t.test("premium ids", function()
+		local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
+		expect.equal(#GameConfig.PremiumDecor.Ids, 9)
+		for _, id in ipairs(GameConfig.PremiumDecor.Ids) do
+			expect.truthy(DecorShop.isPremium(id), id)
+			expect.falsy(DecorShop.isItem(id), id)
+			expect.truthy(DecorFootprint.size(id), id)
+		end
+		for _, id in ipairs(IDS) do
+			expect.falsy(DecorShop.isPremium(id), id)
+		end
+		expect.falsy(DecorShop.isPremium("Nope"))
+		expect.falsy(DecorShop.isPremium(5))
+		expect.equal(DecorShop.nameKey("DecorToyTrain"), "shopNameDecorToyTrain")
+	end)
+
 	t.test("crate takes shop ids, old save unchanged", function()
 		local crate = {}
 		for _, id in ipairs(IDS) do

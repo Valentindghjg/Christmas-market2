@@ -8,6 +8,8 @@
 -- receipt ID into the save record and saves it; the ledger then records the purchase as done.
 -- Only after all three succeed is the receipt PurchaseGranted. Every failure returns
 -- NotProcessedYet, and a retry finds the receipt in the save, so nothing is granted twice.
+-- A premium decor receipt whose crate is full (DecorFull, CM2-DECORECON-b Amendment 2) is also
+-- NotProcessedYet: nothing is written, the ledger entry stays pending and Roblox retries.
 -- The purchase effect (staff rest, thanks notice) follows the live record: it runs once per
 -- live grant, also when the save after the grant failed (Amendment 1).
 -- A receipt whose full value does not fit the save (Purchases.fits) stays NotProcessedYet;
@@ -15,6 +17,7 @@
 -- Engineering creates or publishes nothing on Roblox: with every ID 0 nothing is prompted.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
@@ -262,7 +265,7 @@ function MonetizationService:_process(userId: number, purchaseId: string, produc
 		end
 	end
 	if not granted then
-		if grantError == "BoostFull" or grantError == "VipFull" then
+		if grantError == "BoostFull" or grantError == "VipFull" or grantError == "DecorFull" then
 			local ok, err = self:_dep("onRefused", userId, companyId, product, grantError)
 			if not ok then
 				warn(string.format("[ChristmasMarket2] purchase refusal hook failed: %s", tostring(err)))
@@ -468,6 +471,13 @@ function MonetizationService:_prompt(userId: number, productKey: string)
 			local current = self._companies:boostSeconds(companyId) or 0
 			if current + grant.boostSeconds > config.BoostCapSeconds then
 				return { ok = false, errorCode = "BoostFull" }
+			end
+		end
+		-- CM2-DECORECON-b: no prompt while the crate cannot take one more (unknown count: refused).
+		if grant ~= nil and type(grant.decor) == "string" then
+			local count = self._companies:decorCrateCount(companyId, grant.decor) or GameConfig.Advent.DecorMaxCount
+			if count >= GameConfig.Advent.DecorMaxCount then
+				return { ok = false, errorCode = "DecorFull" }
 			end
 		end
 	end

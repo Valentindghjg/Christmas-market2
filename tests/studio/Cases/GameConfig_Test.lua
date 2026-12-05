@@ -548,7 +548,7 @@ return function(t)
 		expect.equal(config.YawStep, 45)
 		expect.equal(config.Grid, 0.5)
 		expect.equal(config.EdgeTolerance, 0.01)
-		expect.equal(#config.Footprints, 16)
+		expect.equal(#config.Footprints, 25) -- CM2-DECORECON-b: 16 + 9 premium decor
 		for _, entry in ipairs(config.Footprints) do
 			expect.truthy(entry.sizeX > 0 and entry.sizeZ > 0 and entry.height > 0)
 		end

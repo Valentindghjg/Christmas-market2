@@ -50,6 +50,11 @@ function ModalCoordinator.actionTilesVisible(baseHidden: boolean, held: string?,
 	return not baseHidden and ModalCoordinator.tilesShown(held) and not computerOpen
 end
 
+-- CM2-LAYOUT5 A3 D1: the world's ProximityPrompts show only while no mode holds them (a key per holder).
+function ModalCoordinator.promptsEnabled(holds: { [string]: boolean }): boolean
+	return next(holds) == nil
+end
+
 -- CM2-LAYOUT5 R2: what an ended press does. `processed`: it began on an Active GUI; `movedPixels`: the
 -- distance from its start; `tutorialActive`: a tutorial step is running.
 function ModalCoordinator.outsideAction(
@@ -65,7 +70,8 @@ function ModalCoordinator.outsideAction(
 	if computerOpen then
 		return "closeComputer"
 	end
-	if held ~= nil and ModalCoordinator.Light[held] then
+	-- CM2-OFFERFIX: the offer popup also closes on an outside tap (its tiles stay hidden, Offer is not Light).
+	if held ~= nil and (ModalCoordinator.Light[held] or held == "Offer") then
 		return "closeModal"
 	end
 	return "none"

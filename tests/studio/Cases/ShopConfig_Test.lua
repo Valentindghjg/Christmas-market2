@@ -111,6 +111,15 @@ return function(t)
 			VipGuest = 3739643915, -- CM2-VIPID
 			TreeFrostcrown = 3740076988, -- CM2-V2-SPT-ID
 			TreeHollyberry = 3740077120, -- CM2-V2-SPT-ID
+			DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID
+			DecorFarmTruck = 3740064279,
+			DecorSnowGlobe = 3740064413,
+			DecorWorkshopElf = 3740064519,
+			DecorToyTrain = 3740064611,
+			DecorSnowMaker = 3740064789,
+			DecorFatherChristmas = 3740064877,
+			DecorPhotoCorner = 3740064984,
+			DecorVillageExpress = 3740065083,
 		}
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.id, IDS[product.key] or 0)
@@ -127,7 +136,27 @@ return function(t)
 
 	t.test("marks only products with a working effect as ready", function()
 		for index, product in ipairs(ShopConfig.Products) do
-			expect.equal(product.ready, index <= 14 or product.key == "VipGuest") -- 13, 14: special trees (CM2-V2-SPT-ID)
+			expect.equal(product.ready, index <= 14 or product.key == "VipGuest" or product.category == "PremiumDecor") -- 13, 14: special trees (CM2-V2-SPT-ID)
+		end
+	end)
+
+	-- CM2-DECORECON-b: a premium decor grants its own crate id and is ready exactly with an ID.
+	t.test("premium decor ready follows id", function()
+		local count = 0
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				count += 1
+				local grant = product.grant :: ShopConfig.Grant
+				expect.equal(grant.decor, product.key)
+				expect.equal(product.perPlayer, false)
+				expect.equal(product.ready, product.id > 0)
+			end
+		end
+		expect.equal(count, 9)
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				expect.truthy(product.ready, product.key) -- CM2-DECORECON-ID: all 9 have their PC-44 ID
+			end
 		end
 	end)
 

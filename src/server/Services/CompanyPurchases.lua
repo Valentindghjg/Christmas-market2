@@ -174,8 +174,9 @@ function CompanyPurchases.install(CompanyStateService)
 	-- receipt into the live record, also when the save failed, and false when the record
 	-- already held it (Amendment 1: the effect follows the live record). (false, "SaveFailed",
 	-- applied) when the save failed, (false, code) when the section was not entered.
-	-- (false, "BoostFull" | "VipFull", false) when the full grant does not fit the save; nothing is
-	-- written (CM2-RECEIPTCAP).
+	-- (false, "BoostFull" | "VipFull" | "DecorFull", false) when the full grant does not fit the save
+	-- (Purchases.fits, checked after hasReceipt so a granted receipt stays granted); nothing is
+	-- written or saved and the receipt stays unprocessed (CM2-RECEIPTCAP, CM2-DECORECON-b).
 	function CompanyStateService:grantPurchase(
 		companyId: string,
 		purchaseId: string,

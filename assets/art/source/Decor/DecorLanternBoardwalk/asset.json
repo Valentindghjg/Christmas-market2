@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorLanternBoardwalk",
+	"displayName": "Lantern Boardwalk",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 3200,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "101815628341060",
+		"sourceSha256": "5e535e41cce347504621d76a1d1c526206286e2d2caac6041b33506a872f6df1",
+		"uploadedAt": "2026-12-05T10:16:41Z"
+	}
+}

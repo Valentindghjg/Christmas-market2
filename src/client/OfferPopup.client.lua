@@ -32,6 +32,7 @@ local ERROR_KEYS: { [string]: string } = {
 	AlreadyOwned = "shopErrorOwned",
 	NoActiveSave = "shopErrorNoSave",
 	BoostFull = "shopErrorBoostFull",
+	DecorFull = "decorErrorFull", -- CM2-DECORECON-b
 	RateLimited = "shopErrorBusy",
 }
 
@@ -46,7 +47,7 @@ panel.BorderSizePixel = 0
 panel.Active = true
 panel.Visible = false
 panel.Parent = gui
-UiKit.window(panel)
+UiKit.window(panel, { garland = false }) -- CM2-OFFERFIX: no garland over the "From the shop" row
 UiKit.padding(panel, UiTheme.OfferPopup.pad)
 
 local fromLabel = UiKit.label(panel, "From", localized("offerFrom"), UiTheme.TextSize.Small)

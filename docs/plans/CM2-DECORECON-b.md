@@ -10,7 +10,7 @@ The 9 Robux decorations already listed in the Robux shop become real: buying one
 - Owner wish 2026-12-04 ~18:30 (DECISION_LOG "CM2-DECORECON"); `docs/plans/CM2-DECORECON-a.md` (ladder, `DecorAppeal`, `DecorBadge`).
 - Backlog CM2-V2-PDC (archive `BACKLOG_DONE_2026-11-29.md` l.141): replaced by this task; "animated" is dropped (static models with glow only, see Out of scope).
 - PRODUCT_SPEC monetization: the owner creates every paid product himself (PC-44); agents never create or enable one.
-- `docs/plans/CM2-DECORECON-m.md` does not exist yet: the 9 models are the MODEL task CM2-DECORECON-m (planned by `planner` when picked); this task starts only after its models are on the branch.
+- `docs/plans/CM2-DECORECON-m.md` (with sub-plans -m1, -m2, -m3): the 9 models; this task starts only after all nine are on the branch.
 
 ## Implementer tier
 Tier: L. Reason: developer-product receipt grant into the save's crate (purchases, inventory), a new prompt refusal and a crate validation change.
@@ -102,3 +102,45 @@ Studio now (purchases and inventory). Smoke run plus new step `51c PREMIUM_DECOR
 
 ## Out of scope
 The 9 models (CM2-DECORECON-m); animations (V2-PDC "animated" dropped; glow parts only, per -m); product creation (PC-44); entering IDs (CM2-DECORECON-ID, tier S); Robux price changes; Offer pop-up rules (a ready premium decor may appear there like any ready product, unchanged code).
+
+## Amendment 1 (2026-12-05)
+Rulings on the implementer's open points.
+
+| # | Ruling |
+|---|---|
+| 1 | Confirmed. DecorPlacement_Test footprint ids 26 → 35 (premium ids accepted in "every crate id"), GameConfig_Test and UiAssets_Test footprints 16 → 25 are in scope; only the fixed counts change. |
+| 2 | Confirmed. Step 51c (3) forces `decorGate {open = true}` only when `Decor/DecorToyTrain` is missing (as step 96) and always runs `decorGate {clear = true}` in the cleanup `pcall`, with `decorClear`. |
+| 3 | No new key: reuse the existing `decorErrorFull` ("Crate is full" / "Kiste ist voll"). Add `DecorFull = "decorErrorFull",` to `ERROR_KEYS` in `src/client/ShopPanel.client.lua` and `src/client/OfferPopup.client.lua` (after `BoostFull`). No Localization change. |
+| 4 | Switch the product: in Purchases_Test "stores products without an effect as owned only" use `ShopConfig.byKey("EventDecorPack")` (grant `{}`), receipt id `"pack-1"`, assert `state.purchases.owned.EventDecorPack == 1`, and add `expect.equal(applied.decor, 0)`. Name unchanged. |
+| 5a | `decorCrateCount` returns nil when unavailable: confirmed (step 5; the prompt treats nil as full). |
+| 5b | MonetizationService requires GameConfig for `DecorMaxCount`: confirmed. |
+| 5c | Robux tag layout details (helper, text size Small): confirmed as minor, within step 7's colours, inset and height. |
+| 5d | Corrected: a successful premium prompt sets the status to `localized("shopPromptOpen")` with `UiKit.setStatusError(status, false)`, as in ShopPanel. |
+| 5e | ShopAction looked up lazily on the first premium buy: confirmed. |
+| 5f | "DecorFull and ComingSoon" using the real CompanyStateService: confirmed, provided the test stays headless and sets the crate through the service's state (no DataStore). |
+| 5g | Step 51c copying step 96's free-spot search: confirmed (a local copy in `Steps/Shop.lua` is fine). |
+
+Expected headless count after these changes: 1576/1576 (no test added or removed).
+
+## Amendment 2 (2026-12-05)
+Finding: a premium decor receipt at a full crate (999) is consumed with `decor` 0 (lost Robux). Ruling (a) NotProcessedYet. Not (c): `isDecorInventory` rejects >999 (LoadFailed) and pickup clamps to 999. Not (b): schema field. (a) reuses the idempotent retry path: receipt unwritten, ledger stays `pending` (same-save re-bind writes nothing), Roblox retries; no loop in our code. Schema 29.
+
+| File | Change |
+|---|---|
+| `Purchases.lua` | `Purchases.refusal(state: any, product: ShopConfig.Product): string?` → `"DecorFull"` when `grant.decor` is premium and its crate count >= `Advent.DecorMaxCount`, else nil. `apply`'s `math.min` stays. |
+| `CompanyPurchases.lua` `grantPurchase` | In the section after the `hasReceipt` check (granted stays granted): `local refusal = Purchases.refusal(state, product); if refusal ~= nil then return refusal end` (no revision, not dirty). After `_withSession`: `if entered and applied == "DecorFull" then return false, "DecorFull", false end` before `_save`. Doc comment. |
+| `MonetizationService.lua` `_process` | In `if not granted`, first: `if grantError == "DecorFull"` → `self:_dep("onRefused", userId, product.key, "DecorFull")`, warn `refusal notice failed` on error; return `NOT_PROCESSED` as today. Header: DecorFull also NotProcessedYet. |
+| `main.server.lua` | dep `onRefused(userId, productKey, errorCode)`: present player and `DecorFull` → `tell(player, "shopDecorFullPending")`. |
+| `Localization.lua` | `shopDecorFullPending` en/de: see "A2 text ruling" below. |
+| `WorldLabels.client.lua` | `ERROR_TOAST_KEYS.shopDecorFullPending = true` |
+
+Prompt check `DecorFull` stays. A save with room gets it via the existing Other/peek-Free move.
+
+Tests (MonetizationService_Test; setup: `refused = {}`, dep `onRefused` inserts `key .. ":" .. code`; both set `byKey("DecorToyTrain").ready = true`, crate 999, receipt `{USER, IDS.DecorToyTrain, "deco-1", 99}`):
+- "a full crate keeps a premium decor receipt unprocessed": `NotProcessedYet`; crate 999; `owned.DecorToyTrain` nil; `#applied` 0; `companyStore.writes` unchanged; `pending["deco-1"].saveId == SAVE_A`; `#done` 0; `robuxSpent` 0; `refused == {"DecorToyTrain:DecorFull"}`.
+- "a refused premium decor receipt grants once after space is made": refused as above; crate 998 → `PurchaseGranted`, crate 999, `owned` 1, `#applied` 1; replay at full crate → `PurchaseGranted`, crate 999, `owned` 1, `#applied` 1, `robuxSpent` 99, `#done` 1, stored crate 999, `#refused` 1.
+- Purchases_Test "premium decor grant": `refusal` nil at 1, `"DecorFull"` at 999, nil for the stray grant.
+
+Expected headless count: 1578/1578. Studio unchanged (headless-only edge).
+
+A2 text ruling (2026-12-05): `shopDecorFullPending` is an error toast (`ERROR_TOAST_KEYS`), so Localization_Test CM2-KID3 limit is the default 8 words; do not add it to `TOAST_KEYS` (5) or `ALLOW`. en `"Crate full! Make space, item comes on rejoin."` (8), de `"Kiste voll! Mach Platz, Artikel kommt nächstes Mal."` (8). No test-list change.

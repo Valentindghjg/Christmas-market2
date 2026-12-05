@@ -47,6 +47,13 @@ function PlacePointer.insideRect(point: Vector2, position: Vector2, size: Vector
 		and point.Y < position.Y + size.Y
 end
 
+-- CM2-DECORPLACE-BARPATH: whether a mouse hover moves the ghost from its spot (`heldValid`) to
+-- the hovered spot (`spotValid`): a red hover never replaces a held green spot (the path to the
+-- Place! button crosses the red keep-clear strip); a click or tap still moves to any spot.
+function PlacePointer.hoverMoves(heldValid: boolean, spotValid: boolean): boolean
+	return spotValid or not heldValid
+end
+
 -- True once the mode has been open for ArmSeconds.
 function PlacePointer.armed(startedAt: number, now: number): boolean
 	return now - startedAt >= POINTER.ArmSeconds

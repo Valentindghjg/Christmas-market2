@@ -6,6 +6,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
@@ -3385,6 +3386,19 @@ local outsidePresses: { [any]: OutsidePress } = {}
 
 function UiKit.outsideCloseCount(): number
 	return outsideCloses
+end
+
+-- CM2-LAYOUT5 A3 D1: modes that hold the world's ProximityPrompts off (prompt buttons near the lot took their
+-- clicks). The service flag has no other writer; each holder sets its key on entry and clears it on exit.
+local promptHolds: { [string]: boolean } = {}
+
+function UiKit.holdPrompts(key: string, held: boolean)
+	promptHolds[key] = if held then true else nil
+	ProximityPromptService.Enabled = ModalCoordinator.promptsEnabled(promptHolds)
+end
+
+function UiKit.promptsEnabled(): boolean
+	return ModalCoordinator.promptsEnabled(promptHolds)
 end
 
 local function updateKeyCaps(compact: boolean)

@@ -468,6 +468,7 @@ local ERROR_TOAST_KEYS = {
 	alreadyCarried = true,
 	shopReceiptWaitBoost = true,
 	shopReceiptWaitVip = true,
+	shopDecorFullPending = true, -- CM2-DECORECON-b Amendment 2
 } -- CM2-RECEIPTCAP: receipt waits for room
 local notify = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notify") :: RemoteEvent
 notify.OnClientEvent:Connect(function(message)

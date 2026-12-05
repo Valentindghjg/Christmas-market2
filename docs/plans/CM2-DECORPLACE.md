@@ -158,3 +158,22 @@ Playtest (re-run 3, 4, 5, 7, 11 and the runner; others keep the d974984 result):
 - 4: on a fresh crate open. 5: also hover Place! after `spot -10 0` → `overBar` true, spot kept.
 - 7: Move, aim green, move onto Place! → spot kept; click → `Decor.Move` ok there.
 - 11 (new): BreakAreaMode, aim, move onto its Place → outline unmoved (screenshot); click → area at the aim. BLOCKED, not FAIL, if no area can be opened on the test plot.
+
+## Amendment 3 (2026-12-05, planner-high): real-click fixes
+Cause (real clicks @ 54d7cf3): (1) `typeof(input) == "InputObject"` is never true (`typeof` of an InputObject is "Instance"), so every real Place! press ran as "hook" and skipped the press-began guard. (2) Prompt buttons near the ghost take ground clicks (LAYOUT5 A3 D1). (3) Hover aims through the lot plane, so the way down to the bar drags the ghost onto the snow: red, Place! off.
+Decisions: the source test uses `IsA`; DecorPlace holds the prompt switch in every session (crate or Move: same click problem); hover aims only on lot ground (`PlaceGhost.groundParts`), off it the last spot holds; clicks, taps, touch drag and hooks keep the plane (an off-lot click still shows red with the reason).
+
+Steps (`src/client/DecorPlaceMode.lua` only; needs LAYOUT5 A3 steps 1, 2, 4 in the same commit series):
+1. PlaceButton action: `confirm(if typeof(input) == "Instance" and (input :: Instance):IsA("InputObject") then "button" else "hook")`; comment: a real activation passes its InputObject (an Instance).
+2. `UiKit.holdPrompts("DecorPlace", true)` right after `session = current` in `begin`; `UiKit.holdPrompts("DecorPlace", false)` right after `session = nil` in `exit` (all exits pass there). `studioState` adds `promptsOn = UiKit.promptsEnabled()` (open and closed).
+3. `aimAt(current: Session, ray: Ray?, plane: boolean?)` calls `PlaceGhost.lotHit(plot, ray, plane ~= false)`; only the RenderStepped hover call passes `false`. Amendment 1 hold logic unchanged.
+
+Guard check (no code): a real press sets `placePressAt` in the button's `InputBegan`, before `Activated`; `confirmAllowed("button", ...)` then passes after `ArmSeconds`. The crate click began before `startedAt`, so a same-press activation stays ignored (`ignoredConfirms` +1, nothing placed).
+
+Tests: count unchanged (1572 with LAYOUT5 A3). run.luau DECORPLACE block: DecorPlaceMode has `input :: Instance):IsA("InputObject")`, `UiKit.holdPrompts("DecorPlace", true)`, `UiKit.holdPrompts("DecorPlace", false)`, `aimAt(current, PlaceGhost.mouseRay(), false)`; lacks `typeof(input) == "InputObject"`.
+
+Studio (real clicks, 92c expanded, player next to the radio):
+1. Crate Place click, no further click for 1 s: nothing placed, `ignoredConfirms` unchanged or +1, `promptsOn` false, no prompt drawn.
+2. Aim green on the lot, move straight down over snow onto Place!: x/z = the last lot spot, `valid` and `placeActive` true. Click Place! -> placed, `lastConfirm` "button".
+3. Ground click next to the radio -> ghost aims, no RadioUI. Click the snow outside the lot -> red with reason, nothing placed. Cancel -> `promptsOn` true.
+4. Layout Move (LAYOUT5 A3 Studio 3) -> `lastConfirm` "button" on the real Place! click.
