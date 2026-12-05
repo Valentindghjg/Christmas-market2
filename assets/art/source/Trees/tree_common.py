@@ -1,5 +1,5 @@
-"""Shared builder for the CM2-12 trees (16 sale species x 3 sizes, 2 special trees; CM2-G9d adds the HQ 2 four,
-CM2-G9d-c adds HQ 3/4).
+"""Shared builder for the CM2-12 trees (16 sale species x 3 sizes, 2 special trees x 3 sizes (CM2-FIRSMALL-B);
+CM2-G9d adds the HQ 2 four, CM2-G9d-c adds HQ 3/4; CM2-EVENTROBUX-m adds 3 event specials x 3 sizes).
 
 Each Trees/<Species>/<Size>/build.py calls build("<Species>", "<Size>") through K.run.
 Geometry: stacked star-rimmed cones (star_cone) with a dark inner core, a snow band on
@@ -19,7 +19,7 @@ SIZES = {
     "Medium": {"H": 8.0, "R": 2.5},
     "Large": {"H": 10.0, "R": 3.1},
 }
-SPECIAL_SIZE = {"H": 10.4, "R": 3.3}
+SPECIAL_SIZES = {"Small": {"H": 6.24, "R": 2.02}, "Medium": {"H": 8.32, "R": 2.66}, "Large": {"H": 10.4, "R": 3.3}}  # CM2-FIRSMALL-B: sale ratio x 1.04 / 1.065
 
 # Species table (plan CM2-12). r: factor x class R, or "abs" for an absolute radius.
 # tiers: per size. t: visible trunk / H. taper: radius loss bottom -> top tier.
@@ -149,17 +149,36 @@ SPECIES = {
     },
     "FrostcrownFir": {
         "needle": "NeedleLushSilver", "core": "NeedleLushSilverShade", "r": "abs",
-        "tiers": {"Large": 10}, "special": True,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10}, "special": True,
         "t": 0.10, "taper": 0.75, "hf": 0.34, "p": 9, "inner": 0.78,
         "droop": 0.10, "snow": 0.24,  # plan 0.60; VIBE5 B3 rounds 2-3 (drooping points read white-dominant)
         "leader": 0.10, "trunk_top": None, "accent": "frost+topper", "seed": 505,
     },
     "HollyberrySpruce": {
         "needle": "NeedleLushHolly", "core": "NeedleLushHollyShade", "r": "abs",
-        "tiers": {"Large": 10}, "special": True,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10}, "special": True,
         "t": 0.08, "taper": 0.82, "hf": 0.34, "p": 11, "inner": 0.86,
         "droop": 0.0, "snow": 0.32,  # plan 0.40; VIBE5 B3 round 2 (bands read striped, berries lost)
         "leader": 0.10, "trunk_top": None, "accent": "berries", "seed": 606,
+    },
+    # CM2-EVENTROBUX-m: three event specials (plan docs/plans/CM2-EVENTROBUX-m.md)
+    "CandlelightFir": {  # deep green, cream candles with warm flames
+        "needle": "NeedleLushCandle", "core": "NeedleLushCandleShade", "r": "abs",
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10}, "special": True,
+        "t": 0.10, "taper": 0.80, "hf": 0.34, "p": 9, "inner": 0.80,
+        "droop": 0.04, "snow": 0.22, "leader": 0.10, "trunk_top": None, "accent": "candles", "seed": 1919,
+    },
+    "StarlightSpruce": {  # slim teal, gold stars, sparkles, star topper
+        "needle": "NeedleLushStar", "core": "NeedleLushStarShade", "r": "abs",
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10}, "special": True,
+        "t": 0.08, "taper": 0.86, "hf": 0.32, "p": 10, "inner": 0.84,
+        "droop": -0.04, "snow": 0.28, "leader": 0.10, "trunk_top": None, "accent": "stars+topper", "seed": 2020,
+    },
+    "SnowberryPine": {  # broad, soft, heavy snow, white berries under the tips
+        "needle": "NeedleLushSnowberry", "core": "NeedleLushSnowberryShade", "r": "abs",
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10}, "special": True,
+        "t": 0.10, "taper": 0.70, "hf": 0.36, "p": 7, "inner": 0.72, "profile": 1.3,
+        "droop": 0.10, "snow": 0.50, "leader": 0.06, "trunk_top": None, "accent": "pearls", "seed": 2121,
     },
 }
 
@@ -179,6 +198,15 @@ CONE_TIERS = 4  # accent "cones": on tiers n-5 .. n-2 (CM2-G9d-c)
 CONES_PER_TIER = 2
 CONE_RADIUS = 0.9  # plan 0.6; G9d-c review (cones sat under the next tier, only violet slivers showed)
 LEAN_STEP = 0.8  # a tier's lean-side rim never passes the tier below (CM2-G9d-c)
+# CM2-EVENTROBUX-m accents (candles, stars, pearls)
+ACCENT_COUNTS = (3, 3, 3, 2, 2, 2, 1)  # candles / stars per tier, bottom tier first (tiers 1-7); plan (2, 2, 2, 2, 1, 1, 1), review round 3 (too few read from the front)
+CANDLE_R, CANDLE_H, CANDLE_INSET = 0.09, 0.44, 0.30  # plan 0.07 / 0.32; review round 2 (candles too thin to read)
+FLAME_R, FLAME_H = 0.075, 0.22  # plan 0.055 / 0.16; review round 2
+STAR_SIZE, STAR_THICK, STAR_INSET = 0.52, 0.14, 0.28  # plan 0.36 / 0.10; review round 2 (stars lost at range)
+STAR_LIFT = 0.22  # star centre above the ridge, x STAR_SIZE (plan 0.5: the lower points floated above the tier)
+SPARKLE_R, SPARKLE_INSET = 0.09, 0.22  # plan R 0.07; review round 2
+PEARL_INSET = 0.12
+PEARL_LIFT = -1.2 * BERRY_R  # hang under the point tips, below the snow
 
 
 def star_cone(part, key, R, r_top, depth, loc, twist, p, inner, droop, cap_bottom=True, rot=(0, 0, 0),
@@ -244,34 +272,68 @@ def _ridge_point(tier, radius, angle, lift):
     return (tier["x"] + radius * math.cos(angle), radius * math.sin(angle), z)
 
 
-def _topper(centre):
-    """Faceted 5-point gold star, upright, facing -Y, with a short gold stem."""
-    outer, inner_r = TOPPER_SIZE / 2, TOPPER_SIZE / 2 * 0.45
+def _star(part, centre, size, thick, yaw=0.0):
+    """Faceted 5-point gold star, upright; yaw 0 faces -Y, yaw turns it about Z (CM2-EVENTROBUX-m)."""
+    outer, inner_r = size / 2, size / 2 * 0.45
     cx, cy, cz = centre
+    cs, sn = math.cos(yaw), math.sin(yaw)
+
+    def at(dx, dy, dz):
+        return (cx + dx * cs - dy * sn, cy + dx * sn + dy * cs, cz + dz)
+
     verts = []
     for k in range(10):
         a = math.pi / 2 + k * math.pi / 5
         r = outer if k % 2 == 0 else inner_r
-        verts.append((cx + r * math.cos(a), cy, cz + r * math.sin(a)))
-    verts.append((cx, cy - TOPPER_THICK / 2, cz))  # front apex
-    verts.append((cx, cy + TOPPER_THICK / 2, cz))  # back apex
+        verts.append(at(r * math.cos(a), 0.0, r * math.sin(a)))
+    verts.append(at(0.0, -thick / 2, 0.0))  # front apex
+    verts.append(at(0.0, thick / 2, 0.0))  # back apex
     faces = []
     for k in range(10):
         faces.append((k, (k + 1) % 10, 10))
         faces.append(((k + 1) % 10, k, 11))
-    K._check("Topper", "GoldAccent")
-    obj = K._mesh_object("Topper__GoldAccent", verts, faces)
+    K._check(part, "GoldAccent")
+    obj = K._mesh_object("%s__GoldAccent" % part, verts, faces)
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(obj.data)
     bm.free()
-    K._finish_shape(obj, "Topper", "GoldAccent", (0, 0, 0), (0, 0, 0), 0)
+    K._finish_shape(obj, part, "GoldAccent", (0, 0, 0), (0, 0, 0), 0)
+
+
+def _topper(centre):
+    """Faceted 5-point gold star, upright, facing -Y, with a short gold stem."""
+    _star("Topper", centre, TOPPER_SIZE, TOPPER_THICK)
+
+
+def _clusters(tiers, p, counts):
+    """(tier index, point angle) per accent, bottom tier first; golden-angle spread over the points."""
+    golden = math.pi * (3 - math.sqrt(5))
+    k = 0
+    for i, count in enumerate(counts):
+        tier = tiers[i]
+        for _ in range(count):
+            point = int(round(k * golden / (2 * math.pi / p) + i * 3)) % p
+            yield i, tier["twist"] + point * 2 * math.pi / p
+            k += 1
+
+
+def _berry_clusters(tiers, p, counts, part, key, inset, lift):
+    """Three-ball clusters along the tangent of a star point's ridge."""
+    for i, angle in _clusters(tiers, p, counts):
+        tier = tiers[i]
+        cx, cy, cz = _ridge_point(tier, tier["R"] - inset, angle, lift)
+        tx, ty = -math.sin(angle), math.cos(angle)  # tangent
+        for m in range(3):
+            a = m * 2 * math.pi / 3 + 0.5
+            off_t, off_z = 0.15 * math.cos(a), 0.13 * math.sin(a)
+            K.ball(part, key, BERRY_R, (cx + tx * off_t, cy + ty * off_t, cz + off_z), detail=0)
 
 
 def build(species, size):
     sp = SPECIES[species]
-    cls = SPECIAL_SIZE if sp.get("special") else SIZES[size]
+    cls = SPECIAL_SIZES[size] if sp.get("special") else SIZES[size]
     H = cls["H"]
     R = cls["R"] if sp["r"] == "abs" else cls["R"] * sp["r"]
     n = sp["tiers"][size]
@@ -335,22 +397,23 @@ def build(species, size):
                    verts=6)
         _topper(centre)
     if "berries" in accent:
-        golden = math.pi * (3 - math.sqrt(5))
-        k = 0
-        for i, count in enumerate(BERRY_CLUSTERS):
-            tier = tiers[i]
-            for _ in range(count):
-                point = int(round(k * golden / (2 * math.pi / p) + i * 3)) % p
-                angle = tier["twist"] + point * 2 * math.pi / p
-                rc = tier["R"] - 0.32
-                cx, cy, cz = _ridge_point(tier, rc, angle, BERRY_R * 0.7)
-                tx, ty = -math.sin(angle), math.cos(angle)  # tangent
-                for m in range(3):
-                    a = m * 2 * math.pi / 3 + 0.5
-                    off_t, off_z = 0.15 * math.cos(a), 0.13 * math.sin(a)
-                    K.ball("Berries", "RoofRed", BERRY_R,
-                           (cx + tx * off_t, cy + ty * off_t, cz + off_z), detail=0)
-                k += 1
+        _berry_clusters(tiers, p, BERRY_CLUSTERS, "Berries", "RoofRed", 0.32, BERRY_R * 0.7)
+    if "pearls" in accent:  # CM2-EVENTROBUX-m: white berry clusters under the point tips
+        _berry_clusters(tiers, p, sp.get("accent_counts", BERRY_CLUSTERS), "Pearls", "SnowberryWhite", PEARL_INSET,
+                        PEARL_LIFT)
+    if "candles" in accent:  # CM2-EVENTROBUX-m: cream candles upright on the tier tips, warm flame tips
+        for i, angle in _clusters(tiers, p, sp.get("accent_counts", ACCENT_COUNTS)):
+            bx, by, bz = _ridge_point(tiers[i], tiers[i]["R"] - CANDLE_INSET, angle, 0)
+            K.cylinder("Candles", "FabricCream", CANDLE_R, CANDLE_H, (bx, by, bz + CANDLE_H / 2), verts=6)
+            K.cone("Flames", "LightWarm", FLAME_R, 0.0, FLAME_H, (bx, by, bz + CANDLE_H + FLAME_H / 2), verts=4)
+    if "stars" in accent:  # CM2-EVENTROBUX-m: small gold stars facing out, warm sparkle dots
+        for i, angle in _clusters(tiers, p, sp.get("accent_counts", ACCENT_COUNTS)):
+            centre = _ridge_point(tiers[i], tiers[i]["R"] - STAR_INSET, angle, STAR_LIFT * STAR_SIZE)
+            _star("Stars", centre, STAR_SIZE, STAR_THICK, angle + math.pi / 2)
+        for i in range(n - 2):
+            angle = tiers[i]["twist"] + ((5 * i + p // 2) % p) * 2 * math.pi / p
+            K.ball("Sparkles", "LightWarm", SPARKLE_R,
+                   _ridge_point(tiers[i], tiers[i]["R"] - SPARKLE_INSET, angle, SPARKLE_R), detail=0)
 
     if "cones" in accent:
         for i in range(n - 1 - CONE_TIERS, n - 1):
