@@ -39,3 +39,10 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 - Check: tests=1577/1577 as reported for the run (docs only, no code changed); open tasks 54 = index rows 54.
 - Sizes: backlog 80,691 to 77,931 bytes. Studio: not run (docs only).
 
+
+## 2026-12-05 CM2-DECORECON-m, -b and -ID merged to main (reviewer, main; merge chain step 1; owner confirmed the 9 products in the dispatcher chat: "Die 9 Deko-Produkte sind ok, einbauen.")
+- Merge (no fast-forward, no conflicts): `wip/CM2-DECORECON-b` @ 89e1fbc (models, code, A2 full-crate refusal, A3 UI fixes, the 9 IDs in `CREATED_IDS`); schema unchanged.
+- Check after the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1613/1613.
+- Studio PASS at 58a5bc2: receipt path (grant once, replay no-op, full crate NotProcessedYet with toast, retry grants once), `GetProductInfo` of the 9, placing with the uploaded meshes, runner 20/20. A3 re-test PASS at 89e1fbc: smoke 13/13, crate names "Giant Snow Globe" x999 / "Toy Train Loop" x1 with no raw keys in 137 labels, shop "Own: 999"/"Own: 1", place bar, pick-up text and layout header localized, no [ChristmasMarket2] errors.
+- Studio SKIPPED: step 5 (manual purchase dialog cancel, needs a real click), moved to the RC10 live check (8) together with the owner's live test purchase (PC-44).
+- Backlog: DECORECON-m, -b, -ID ticked, PC-44 done, queue entries removed; index rows 5-7 removed, rows renumbered (52 rows), KITBALL `ready`.
