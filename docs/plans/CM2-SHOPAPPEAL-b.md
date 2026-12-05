@@ -148,3 +148,28 @@ Built on the a+b+c head (`wip/CM2-SHOPAPPEAL-c`). Studio, phone 666x374 (gui 666
 19. Headless: expected **1752** tests, 0 failures; selene/stylua clean.
 
 **Studio re-test** (a+b+c head, phone 666x374 + desktop): smoke; tap the visible "+" → Shop on Cash (Face inside CashPlus, CashPlus 44x44); offer close shows only the red X (no `KitText` TextFits=false); Starter card value "6x the value" TextFits; decor offer + fast double Buy → "Please wait and try again." fits in From; layout bar open → `OfferState` "Modal"; -c step 112 and its two-client real-click C1-C5. Unreachable items → "Studio-Test ausstehend".
+
+## Amendment 4 (2026-12-05)
+Studio at 45afbe02 (desktop 602x721 and phone 666x374, both compact): on the 4 PremiumDecor cards the 30 px "+10% customers" badge sits at the bottom of the 44 px picture and hides most of it. The celebration close and the toast are -c's: see -c Amendment 2 (same implementer run).
+
+**R4, badge in the perk row.** `perkText` returns `""` for PremiumDecor, so the perk row is free on these cards. The badge moves there. Card heights stay 212/146, and the picture is untouched.
+
+| | Change |
+|---|---|
+| `ShopView.lua` | new `ShopView.decorBadgeRow(compact: boolean, maxHeight: number): (number, number)` returns `bottomPx, height`, with `perk = compactPerk or perk`, `height = math.min(maxHeight, perk)`, `bottomPx = picture + name + perk - (perk - height) // 2` (compact values when compact). Desktop gives 135, 30 (top 105, below the name 84..104); compact gives 74, 14 (top 60 = 44 + 16). |
+| `ShopPanel.client.lua` `buildCard` | PremiumDecor: `local bottomPx, height = ShopView.decorBadgeRow(compact, UiTheme.DecorBadge.height)` and `DecorBadge.attach(card, product.key, { bottomPx = bottomPx, height = height })`. Comment: `-- CM2-SHOPAPPEAL-b A4: in the empty perk row, clear of the picture`. `buildHero` is unchanged (no report there). |
+| `DecorBadge.lua` | header comment: "on shop cards it sits in the perk row (SHOPAPPEAL-b A4)". No code change. |
+
+**Steps**
+20. R4 in `ShopView.lua` and `ShopPanel.client.lua`, plus the comment in `DecorBadge.lua`.
+21. -c Amendment 2 (UiKit close glyph, celebration close, toast test).
+22. Add `ShopView_Test` test "decor badge in the perk row" (new). For compact false and true: `bottom, h = ShopView.decorBadgeRow(c, 30)`, `top = bottom - h`. Assert `top >= picture + name` and `bottom <= picture + name + perk` (layout values of that mode). Expect `(135, 30)` for false and `(74, 14)` for true. `cardHeight` stays 212/146 (existing asserts).
+23. Headless: expect **1755** tests (1754 + 1), 0 failures. `lune run tools/check.luau` green (selene and stylua).
+
+**Studio re-test** (a+b+c head, desktop 602x721 + phone 666x374)
+- Smoke run.
+- Shop Decor tab, 4 PremiumDecor cards: the `art_product_<Key>` image is fully visible. `CustomersBadge` is below the Name and does not overlap the `Picture` frame (AbsolutePosition.Y ≥ Picture bottom). Its label TextFits, and it ends above the value row and Buy.
+- Purchase celebration (`socialToastPreview` DecorVillageExpress): `Close` shows only the red X. `KitText` TextTransparency is 1, or Text is not visible. Desktop and phone.
+- Phone: toast check per -c A2 R2.
+- The Amendment 3 items not yet passed, plus -c step 112.
+- Unreachable items go to "Studio-Test ausstehend".

@@ -69,3 +69,9 @@ Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entr
 - `SocialToast.placeChoice` returns Place only with an itemId, a crate with room and an item with count > 0; the listener refreshes the summary at most once (`refreshed` true can never return Refresh, and `context.refresh` does not fire the listener), then places or opens the crate; the server still checks Decor.Place. A missing item never places. Catalog case is not a bug (the modal closes the tray, hint shows).
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1754/1754 (1753 + "place choice").
 - Studio: deferred (batch), queued: C2 x5 real clicks right after a grant plus the Catalog case within 2 s, on this head with the pending a+b+c and SHOPART15 items. Not run.
+
+## 2026-12-05 CM2-SHOPAPPEAL-b Amendment 4 and CM2-SHOPAPPEAL-c Amendment 2 committed on wip/CM2-SHOPAPPEAL-c (reviewer, tier M look fixes, Studio pending; not on main)
+- Fixes the Studio findings at 45afbe02: the 4 PremiumDecor pictures hidden by the "+10% customers" badge (badge now in the empty perk row via `ShopView.decorBadgeRow`, card heights unchanged); the stray "x" next to the red X on the celebration close (`UiKit.glyphClose`, glyph rule extracted to `applyGlyphOnly`, `cornerClose` phone branch behaves as before).
+- Phone toast over "Free bay": ruled a 3D world label, no layout change; `UiTheme_Test` "social toast row" now uses real sizes plus top bar and asserts the toast never covers the "+".
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755 (1754 + "decor badge in the perk row").
+- Studio: deferred (batch), queued with the a+b+c run: product pictures visible with the badge below the name, celebration close only the red X, phone toast clear of `Hud` and `CashPlus`. Not run.

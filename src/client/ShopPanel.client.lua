@@ -719,8 +719,10 @@ local function buildCard(
 		addShine(card)
 	end
 	if product.category == "PremiumDecor" then
-		-- CM2-DECORECON-b: "+X% customers"; CM2-SHOPAPPEAL-b: at the bottom of the picture
-		DecorBadge.attach(card, product.key, { bottomPx = pictureHeight - UiTheme.DecorBadge.bottomGap })
+		-- CM2-DECORECON-b: "+X% customers"
+		-- CM2-SHOPAPPEAL-b A4: in the empty perk row, clear of the picture
+		local bottomPx, height = ShopView.decorBadgeRow(compact, UiTheme.DecorBadge.height)
+		DecorBadge.attach(card, product.key, { bottomPx = bottomPx, height = height })
 	end
 	card.Parent = parent
 end

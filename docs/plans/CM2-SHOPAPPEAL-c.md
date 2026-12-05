@@ -149,3 +149,22 @@ Studio re-test (one run; also the pending a+b+c re-test):
 - Catalog: `openmanager Catalog`, preview TreeFrostcrown, real click on "Order it now". Within 2 s, `socialtoast` gives `celebrateShown` true with action nil, the hint text shows, and Catalog stays.
 - Phone 666x374: the "+", the three texts, the new art; no overlaps.
 - Cross-client: still BLOCKED, stays queued.
+
+## Amendment 2 (2026-12-05) — celebration close glyph, toast vs "Free bay" (Studio at 45afbe02)
+**R1, close X.** `PurchaseCelebration` never calls `UiKit.cornerClose` (the card is not a window), so it shows the text "X" next to the icon. Fix:
+- `UiKit.lua`: move the -b A3 glyph rule into `local function applyGlyphOnly(button: TextButton, text: string)`. It sets `glyphOnly = text == UiKit.localized("closeGlyph") and iconContent("close") ~= nil`, sets `IconCenter` true or nil, then calls `layoutIcon(button)` and `setTextShown(button, not glyphOnly)`. `cornerClose`'s compact branch calls `applyGlyphOnly(button, originalText)`, with no other change.
+- New `function UiKit.glyphClose(button: TextButton)`. Its `apply` returns if `button.Parent == nil`, else calls `applyGlyphOnly(button, button.Text)`. Run it once through `task.defer(apply)` and again from `UiSkins.onReady(apply, button)`. Comment: "-- a close-kind button outside a window: the ready close icon alone, centred; the glyph until then (SHOPAPPEAL-b A4)."
+- `PurchaseCelebration.lua`: call `UiKit.glyphClose(closeButton)` after `UiKit.setIcon(closeButton, "close", "left")`.
+- No other caller: every other close-kind button already goes through `cornerClose`.
+
+**R2, toast.** Ruling: no layout change. "Free bay" is not a HUD pill. It is the world BillboardGui from `WorldLabels.client.lua` (`bayFree`), and any ScreenGui draws over it. The toast moves with the camera, shows for 4 s and is non-interactive. On paper (phone 666x295, rise 58) the toast spans x 203..463, while the pill stack starts at x 530 and the "+" at x 501. Guard this with real inputs:
+- In UiTheme_Test "social toast row", add `{ w = 666, h = 295, topbar = { rise = 58, left = 200, right = 666 } }` and `{ w = 1564, h = 672, topbar = { rise = 58, left = 200, right = 1564 } }`, and call `UiTheme.metrics(size.w, size.h, size.topbar)`.
+- Add an assert against the "+": `local l0 = UiTheme.hudLayout(m, 4)`. `plus = { x = l0.hud.x + l0.cashPlusHit.x, y = l0.hud.y + l0.cashPlusHit.y, w = l0.cashPlusHit.w, h = l0.cashPlusHit.h }`, then `assert(not UiTheme.overlaps(frame, plus), label .. ": toast on the +")`.
+- This edits an existing test, so the count is unchanged.
+
+**Tests:** 0 new tests. The total stays as in -b A4 (**1755**).
+
+**Studio** (in the -b A4 re-test):
+- Desktop and phone: the celebration close shows only the red X.
+- Phone 666x374: with the toast showing, take a screenshot and read AbsolutePosition and AbsoluteSize. The `Toast` frame does not overlap `Hud` or `CashPlus`.
+- If the covered element is a ScreenGui after all, record it as FAIL with its path, and the planner amends.

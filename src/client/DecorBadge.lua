@@ -2,7 +2,8 @@
 -- The "+X% customers" badge on a decor card (CM2-DECORECON-a, docs/plans/CM2-DECORECON-a.md).
 -- Display only: the share comes from the shared config (DecorAppeal.customerPercent); the server
 -- keeps prices and the real appeal. Sits at the bottom of the picture, below the Limited pill
--- (Amendment 1), inside the cell, so the layout never shifts.
+-- (Amendment 1), inside the cell, so the layout never shifts; on shop cards it sits in the perk row
+-- (SHOPAPPEAL-b A4).
 -- CM2-DECORBADGE (docs/plans/CM2-DECORBADGE.md): a glowing, gently pulsing gold pill with bold
 -- outlined text; the plate shows the owner's picture once `art_decor_badge` is ready.
 local GuiService = game:GetService("GuiService")

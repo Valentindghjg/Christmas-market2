@@ -80,6 +80,7 @@ actionButton.Visible = false
 local closeButton = UiKit.button(card, "Close", localized("closeGlyph"), UiKit.Colors.Sand)
 UiKit.setButtonKind(closeButton, "close")
 UiKit.setIcon(closeButton, "close", "left")
+UiKit.glyphClose(closeButton) -- CM2-SHOPAPPEAL-c Amendment 2: the red X alone, no "X" text beside it
 
 local layout: UiTheme.CelebrationLayout? = nil
 local shownProduct: ShopConfig.Product? = nil

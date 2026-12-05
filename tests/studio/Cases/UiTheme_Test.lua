@@ -3809,15 +3809,19 @@ return function(t)
 
 	-- CM2-SHOPAPPEAL-c: the purchase toast top-centre, on screen, clear of the rail, the sign and the toast row.
 	t.test("social toast row", function()
-		local sizes = {}
+		type Size = { w: number, h: number, topbar: { rise: number, left: number, right: number }? }
+		local sizes: { Size } = {}
 		for _, size in ipairs(MATRIX) do
 			table.insert(sizes, { w = size.w, h = size.h })
 		end
 		for _, size in ipairs(PHONES) do
 			table.insert(sizes, { w = size[1], h = size[2] })
 		end
+		-- CM2-SHOPAPPEAL-c Amendment 2: the real Studio inputs (phone 666x374 = gui 666x295 under a 58 px top bar; desktop).
+		table.insert(sizes, { w = 666, h = 295, topbar = { rise = 58, left = 200, right = 666 } })
+		table.insert(sizes, { w = 1564, h = 672, topbar = { rise = 58, left = 200, right = 1564 } })
 		for _, size in ipairs(sizes) do
-			local m = UiTheme.metrics(size.w, size.h)
+			local m = UiTheme.metrics(size.w, size.h, size.topbar)
 			local placed = UiTheme.socialToastLayout(m)
 			local label = string.format("%dx%d", size.w, size.h)
 			local frame = placed.frame
@@ -3827,6 +3831,15 @@ return function(t)
 			assert(not UiTheme.overlaps(frame, hud.rail), label .. ": toast on the rail")
 			assert(not UiTheme.overlaps(frame, hud.sign), label .. ": toast on the sign")
 			assert(not UiTheme.overlaps(frame, UiTheme.hudLayout(m, 0).toast), label .. ": toast on the toast row")
+			-- CM2-SHOPAPPEAL-c Amendment 2: the toast never covers the HUD "+" tap area.
+			local l0 = UiTheme.hudLayout(m, 4)
+			local plus = {
+				x = l0.hud.x + l0.cashPlusHit.x,
+				y = l0.hud.y + l0.cashPlusHit.y,
+				w = l0.cashPlusHit.w,
+				h = l0.cashPlusHit.h,
+			}
+			assert(not UiTheme.overlaps(frame, plus), label .. ": toast on the +")
 			assert(UiTheme.inside(placed.icon, frame.w, frame.h), label .. ": icon outside")
 			assert(UiTheme.inside(placed.text, frame.w, frame.h), label .. ": text outside")
 		end
