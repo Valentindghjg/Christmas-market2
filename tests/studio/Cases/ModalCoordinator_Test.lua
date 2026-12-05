@@ -236,6 +236,24 @@ return function(t)
 		expect.equal(modals.held(), "Layout")
 	end)
 
+	t.test("light panels keep the tiles through the HUD hide (CM2-LAYOUT5 A2)", function()
+		local UiTheme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UiTheme"))
+		local visible = ModalCoordinator.actionTilesVisible
+		local checked = 0
+		for id in pairs(ModalCoordinator.Light) do
+			if UiTheme.Dialogs[id] ~= nil then
+				checked += 1
+				expect.equal(UiTheme.hudHiddenBy(false, false, id), true)
+				expect.equal(visible(false, id, false), true)
+			end
+		end
+		expect.truthy(checked > 0)
+		expect.equal(visible(false, "LotManager", false), true)
+		expect.equal(visible(true, nil, false), false)
+		expect.equal(visible(false, "Finder", false), false)
+		expect.equal(visible(false, nil, true), false)
+	end)
+
 	t.test("outside tap action (CM2-LAYOUT5)", function()
 		local action = ModalCoordinator.outsideAction
 		expect.equal(action("Quests", false, false, 0, false), "closeModal")

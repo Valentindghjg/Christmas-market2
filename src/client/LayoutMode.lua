@@ -235,13 +235,12 @@ local function setSelection(current: Mode, placementId: string?)
 	render(current)
 end
 
--- What a tap hit (CM2-LAYOUT5 R4): an own decoration (with its id), a fixed thing on the own lot, the
--- own lot's ground, another player's lot, or nothing on any lot.
-local function classify(current: Mode, result: RaycastResult?): (LayoutView.PickKind, string?)
-	if result == nil then
+-- What a tap hit (CM2-LAYOUT5 R4, A2): an own decoration (with its id), a fixed thing on the own lot, the
+-- own lot's ground, another player's lot, or nothing on any lot. `part`: the hit part (nil: nothing).
+local function classify(current: Mode, part: Instance?): (LayoutView.PickKind, string?)
+	if part == nil then
 		return "Outside", nil
 	end
-	local part = result.Instance
 	local plot = current.plot
 	local folder = plot:FindFirstChild("Decor")
 	if folder ~= nil and part:IsDescendantOf(folder) then
@@ -268,15 +267,35 @@ local function classify(current: Mode, result: RaycastResult?): (LayoutView.Pick
 	return "Outside", nil
 end
 
+-- CM2-LAYOUT5 A2: shows what a tap hit: an own decoration is selected, anything else names the reason.
+local function showKind(current: Mode, kind: LayoutView.PickKind, id: string?)
+	current.lastKind = kind
+	if kind == "Own" then
+		setSelection(current, id)
+		return
+	end
+	setSelection(current, nil)
+	current.result = UiKit.localized(LayoutView.pickReason(kind) :: string)
+	render(current)
+end
+
+-- CM2-LAYOUT5 R4: while a request is in flight a tap only names the wait; returns whether it did.
+local function showBusy(current: Mode): boolean
+	if not current.inFlight then
+		return false
+	end
+	current.lastKind = "Busy"
+	current.result = UiKit.localized(LayoutView.pickReason("Busy") :: string)
+	render(current)
+	return true
+end
+
 -- CM2-LAYOUT5 R4: a tap along `ray` selects an own decoration or names why nothing was selected.
 local function tapAt(current: Mode, ray: Ray?)
 	if ray == nil then
 		return
 	end
-	if current.inFlight then
-		current.lastKind = "Busy"
-		current.result = UiKit.localized(LayoutView.pickReason("Busy") :: string)
-		render(current)
+	if showBusy(current) then
 		return
 	end
 	local exclude: { Instance } = {}
@@ -290,15 +309,7 @@ local function tapAt(current: Mode, ray: Ray?)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = exclude
 	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * PICK_DISTANCE, params)
-	local kind, id = classify(current, result)
-	current.lastKind = kind
-	if kind == "Own" then
-		setSelection(current, id)
-		return
-	end
-	setSelection(current, nil)
-	current.result = UiKit.localized(LayoutView.pickReason(kind) :: string)
-	render(current)
+	showKind(current, classify(current, result and result.Instance))
 end
 
 -- Close ----------------------------------------------------------------------------------------
@@ -607,6 +618,43 @@ end
 
 -- Bind -----------------------------------------------------------------------------------------
 
+-- Studio hook targets: the plot the hooks use (the open layout's, else the own lot).
+local function hookPlot(): Model?
+	local current = mode
+	return if current then current.plot else plotModel(player:GetAttribute("PlotId"))
+end
+
+-- Studio hook target `fixed`: a part of the first fixed model on the lot (by name), or nil.
+local function fixedPart(plot: Model): BasePart?
+	local models: { Model } = {}
+	for _, child in plot:GetChildren() do
+		if child:IsA("Model") and child.Name ~= "Decor" then
+			table.insert(models, child)
+		end
+	end
+	table.sort(models, function(a, b)
+		return a.Name < b.Name
+	end)
+	return if models[1] then models[1]:FindFirstChildWhichIsA("BasePart", true) else nil
+end
+
+-- Studio hook target `other`: the PrimaryPart of the nearest other lot, or nil.
+local function otherPart(plot: Model): BasePart?
+	local primary = plot.PrimaryPart :: BasePart
+	local best: BasePart? = nil
+	local bestDistance = math.huge
+	for _, other in (plot.Parent :: Instance):GetChildren() do
+		if other ~= plot and other:IsA("Model") and other.PrimaryPart ~= nil then
+			local part = other.PrimaryPart :: BasePart
+			local distance = (part.Position - primary.Position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = part, distance
+			end
+		end
+	end
+	return best
+end
+
 -- Studio hook targets (CM2-LAYOUT5 step 9): the world point of a placementId, `lot` (top centre of the
 -- own lot), `fixed` (a fixed thing on the own lot), `other` (the nearest other lot) or `sky`; else nil.
 local function targetPoint(target: string): Vector3?
@@ -614,8 +662,7 @@ local function targetPoint(target: string): Vector3?
 	if target == "sky" then
 		return if camera then camera.CFrame.Position + Vector3.new(0, 500, 0) else nil
 	end
-	local current = mode
-	local plot = if current then current.plot else plotModel(player:GetAttribute("PlotId"))
+	local plot = hookPlot()
 	if plot == nil then
 		return nil
 	end
@@ -623,30 +670,11 @@ local function targetPoint(target: string): Vector3?
 	if target == "lot" then
 		return primary.Position + Vector3.new(0, primary.Size.Y / 2, 0)
 	elseif target == "fixed" then
-		local models: { Model } = {}
-		for _, child in plot:GetChildren() do
-			if child:IsA("Model") and child.Name ~= "Decor" then
-				table.insert(models, child)
-			end
-		end
-		table.sort(models, function(a, b)
-			return a.Name < b.Name
-		end)
-		local part = if models[1] then models[1]:FindFirstChildWhichIsA("BasePart", true) else nil
+		local part = fixedPart(plot)
 		return if part then part.Position else nil
 	elseif target == "other" then
-		local best: Vector3? = nil
-		local bestDistance = math.huge
-		for _, other in (plot.Parent :: Instance):GetChildren() do
-			if other ~= plot and other:IsA("Model") and other.PrimaryPart ~= nil then
-				local position = (other.PrimaryPart :: BasePart).Position
-				local distance = (position - primary.Position).Magnitude
-				if distance < bestDistance then
-					best, bestDistance = position, distance
-				end
-			end
-		end
-		return best
+		local part = otherPart(plot)
+		return if part then part.Position else nil
 	end
 	local model = findModel(plot, target)
 	if model == nil then
@@ -654,6 +682,30 @@ local function targetPoint(target: string): Vector3?
 	end
 	local box = model:GetBoundingBox()
 	return box.Position
+end
+
+-- Studio hook `hit <t>` (CM2-LAYOUT5 A2): the part a target stands for, with no ray: a placementId's first
+-- part, `lot` (the PrimaryPart), `fixed`, `other` or `sky` (nil part). `found` is false for an unknown target.
+local function targetPart(target: string): (boolean, Instance?)
+	if target == "sky" then
+		return true, nil
+	end
+	local plot = hookPlot()
+	if plot == nil then
+		return false, nil
+	end
+	local part: BasePart? = nil
+	if target == "lot" then
+		part = plot.PrimaryPart
+	elseif target == "fixed" then
+		part = fixedPart(plot)
+	elseif target == "other" then
+		part = otherPart(plot)
+	else
+		local model = findModel(plot, target)
+		part = if model then model:FindFirstChildWhichIsA("BasePart", true) else nil
+	end
+	return part ~= nil, part
 end
 
 -- Studio probe (CM2-LAYOUT5): whether the status line shows its red error badge.
@@ -727,7 +779,8 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 
 	-- Studio only (CM2-32/33a Amendment 1): `settle` closes other windows, `toggle` stands in for
 	-- a tile click, `select <id>` and `pick <id>` select a placement, `where <t>` and `tapat <t>`
-	-- (CM2-LAYOUT5) locate or tap a target; every success returns the layout state.
+	-- (CM2-LAYOUT5) locate or tap a target, `hit <t>` (A2) classifies a target with no ray; every success
+	-- returns the layout state.
 	UiKit.setStudioAction("layout", function(arg: string)
 		local at: { x: number, y: number, onScreen: boolean }? = nil
 		if arg == "settle" then
@@ -764,8 +817,24 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 				if current == nil then
 					return { ok = false, errorCode = "NotOpen" }
 				end
+				-- CM2-LAYOUT5 A2: the ray needs the entered overhead camera.
+				if LayoutCamera.state() ~= "Overhead" then
+					return { ok = false, errorCode = "CameraNotReady" }
+				end
 				local origin = camera.CFrame.Position
 				tapAt(current, Ray.new(origin, point - origin))
+			end
+		elseif string.sub(arg, 1, 4) == "hit " then
+			local current = mode
+			if current == nil then
+				return { ok = false, errorCode = "NotOpen" }
+			end
+			local found, part = targetPart(string.sub(arg, 5))
+			if not found then
+				return { ok = false, errorCode = "BadTarget" }
+			end
+			if not showBusy(current) then
+				showKind(current, classify(current, part))
 			end
 		elseif string.sub(arg, 1, 6) == "ghost " then
 			local gx, gz = string.match(arg, "^ghost (%-?[%d%.]+) (%-?[%d%.]+)$")

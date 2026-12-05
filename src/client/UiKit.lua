@@ -3025,6 +3025,8 @@ local railFrame: ScrollingFrame? = nil
 local railMetrics: UiTheme.Metrics? = nil
 local railButtons: { TextButton } = {}
 local railHidden = false
+-- CM2-LAYOUT5 A2: the action tiles hide only for the base layer, not for the HUD hide behind dialogs.
+local tilesBaseHidden = false
 -- CM2-UIHALF: the tap area (>= HitMin square, over the tile) of each rail and action tile, and the folders that hold them.
 local tapAreas: { [GuiButton]: TextButton } = {}
 local railTapFolder: Folder? = nil
@@ -3369,7 +3371,7 @@ local actionFrame: Frame? = nil
 
 -- CM2-LAYOUT5 R1: the row stays visible under light panels (ModalCoordinator.Light); a panel still draws over it.
 local function actionTilesShown(): boolean
-	return not railHidden and ModalCoordinator.tilesShown(UiKit.heldModal()) and not computerOpen
+	return ModalCoordinator.actionTilesVisible(tilesBaseHidden, UiKit.heldModal(), computerOpen)
 end
 
 function UiKit.actionTilesShown(): boolean
@@ -3854,9 +3856,11 @@ function UiKit.pressRail(name: string)
 	end
 end
 
--- Hides the whole rail without touching the buttons' own Visible state.
-function UiKit.setRailHidden(hidden: boolean)
+-- Hides the whole rail without touching the buttons' own Visible state. `tilesHidden` (CM2-LAYOUT5 A2): whether
+-- the action tiles hide too; nil means the same as `hidden`.
+function UiKit.setRailHidden(hidden: boolean, tilesHidden: boolean?)
 	railHidden = hidden
+	tilesBaseHidden = if tilesHidden == nil then hidden else tilesHidden
 	applyRail()
 end
 

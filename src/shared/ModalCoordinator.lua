@@ -44,6 +44,12 @@ function ModalCoordinator.tilesShown(held: string?): boolean
 	return held == nil or ModalCoordinator.Light[held] == true
 end
 
+-- CM2-LAYOUT5 A2: whether the action tiles show. `baseHidden`: a base layer (save picker) hides them; the
+-- HUD hide behind dialogs does not (light panels keep the tiles); `computerOpen`: the tray covers them.
+function ModalCoordinator.actionTilesVisible(baseHidden: boolean, held: string?, computerOpen: boolean): boolean
+	return not baseHidden and ModalCoordinator.tilesShown(held) and not computerOpen
+end
+
 -- CM2-LAYOUT5 R2: what an ended press does. `processed`: it began on an Active GUI; `movedPixels`: the
 -- distance from its start; `tutorialActive`: a tutorial step is running.
 function ModalCoordinator.outsideAction(

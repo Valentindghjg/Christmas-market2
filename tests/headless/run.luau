@@ -480,7 +480,7 @@ do
 				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
 			end
 		end
-		has("src/client/UiKit.lua", { "ModalCoordinator.tilesShown(", "ModalCoordinator.outsideAction(", "MenuIsOpen" })
+		has("src/client/UiKit.lua", { "ModalCoordinator.outsideAction(", "MenuIsOpen" })
 		has("src/client/LayoutMode.lua", { "LayoutView.hintKey(", "LayoutView.barButtons(", "outsideCloses" })
 		-- Phase 2: select first with reasons, the glow, the shared pointer helpers.
 		has("src/client/LayoutMode.lua", {
@@ -493,6 +493,19 @@ do
 			not string.find(fs.readFile("src/client/LayoutMode.lua"), "local TAP_SECONDS", 1, true),
 			"LayoutMode still has local TAP_SECONDS"
 		)
+		-- Amendment 2: the tiles follow only the base layer, R1 and the tray; `hit` and the camera guard.
+		has("src/client/UiController.client.lua", { "UiKit.setRailHidden(hide, UiKit.baseLayerOpen())" })
+		has("src/client/UiKit.lua", { "ModalCoordinator.actionTilesVisible(tilesBaseHidden" })
+		assert(
+			not string.find(
+				fs.readFile("src/client/UiKit.lua"),
+				"not railHidden and ModalCoordinator.tilesShown",
+				1,
+				true
+			),
+			"UiKit still hides the tiles with the rail"
+		)
+		has("src/client/LayoutMode.lua", { '"CameraNotReady"', '"hit "' })
 	end)
 	if ok then
 		print("[PASS] client > layout for five-year-olds (CM2-LAYOUT5)")

@@ -140,3 +140,19 @@ Implementer changes:
 - Tests: none added or changed; `ALLOW` and the word classes untouched. Count stays base + 6 (phase 1), + 8 (phase 2); expected check 1564/1564 PASS in the worktree.
 - `docs/TEST_PLAN.md`: no hint text there; unchanged.
 - Studio: step 3 expects `reason` "Click a decoration to move it, then Done."; step 6 expects "Move, turn or put away. Then Done." (both already edited above); step 7 Ground reason per the table.
+
+## Amendment 2 (2026-12-05, planner-high): tiles under light panels, reason hook
+Cause (Studio batch2 FAIL 1a): `updateChrome` (UiController) calls `UiKit.setRailHidden(UiTheme.hudHiddenBy(…))`, true for every `UiTheme.Dialogs` id (Quests, Shop, Decor, Team, …) and for `managerOpen`; `actionTilesShown()` starts with `not railHidden`, so R1 never applied. No other path hides the tiles. Reason FAIL: `tapat` casts from the camera, not entered (no frames); fixed models (HQ) cover the lot centre, map ground blocks the other lot. `classify` is camera-free.
+Decision: rail and pills still hide behind dialogs (A5); the tiles follow only base layer, R1 and the tray. A `hit` hook classifies a target part with no ray; `tapat` needs the entered camera.
+
+Implementer changes:
+1. `ModalCoordinator`: `actionTilesVisible(baseHidden: boolean, held: string?, computerOpen: boolean): boolean` -> `not baseHidden and tilesShown(held) and not computerOpen`.
+2. `UiKit`: `local tilesBaseHidden = false`; `setRailHidden(hidden: boolean, tilesHidden: boolean?)` sets `railHidden = hidden`, `tilesBaseHidden = if tilesHidden == nil then hidden else tilesHidden`. `actionTilesShown()` -> `ModalCoordinator.actionTilesVisible(tilesBaseHidden, UiKit.heldModal(), computerOpen)`. PlotPicker unchanged.
+3. `UiController.updateChrome`: `UiKit.setRailHidden(hide, UiKit.baseLayerOpen())`.
+4. `LayoutMode`: `classify(current, part: Instance?)`, tapAt passes `result and result.Instance`. Move tapAt's tail (lastKind, Own select, else reason and render) into `showKind(current, kind, id)`. Hook `hit <t>`: needs `mode` (else NotOpen); part: placementId -> model's first BasePart, `lot` -> PrimaryPart, `fixed` -> the BasePart `targetPoint` uses, `other` -> nearest other PrimaryPart, `sky` -> nil; unknown -> BadTarget; Busy check as tapAt; `showKind(current, classify(current, part))`. `tapat` returns `{ok = false, errorCode = "CameraNotReady"}` unless `LayoutCamera.state() == "Overhead"`.
+
+Tests (+1, 1568 -> 1569):
+- `ModalCoordinator_Test` "light panels keep the tiles through the HUD hide (CM2-LAYOUT5 A2)" (requires UiTheme): for each Light id with a `UiTheme.Dialogs` entry, `hudHiddenBy(false, false, id)` true and `actionTilesVisible(false, id, false)` true; `actionTilesVisible(false, "LotManager", false)` true; `(true, nil, false)`, `(false, "Finder", false)`, `(false, nil, true)` false.
+- run.luau LAYOUT5 block adds: UiController has `UiKit.setRailHidden(hide, UiKit.baseLayerOpen())`; UiKit has `ModalCoordinator.actionTilesVisible(tilesBaseHidden`, lacks `not railHidden and ModalCoordinator.tilesShown`; LayoutMode has `"CameraNotReady"`, `"hit "`.
+
+Studio (replaces): step 1 unchanged (`tilesShown` true, ActionTiles visible under Quests, Shop, LotManager); the LayoutTile press is not `Hidden`; rail hidden as before. Step 5: `glow` = models in own `Decor` (92c: 2, A and machine). Step 7: `hit fixed/lot/other/sky/<A>` -> Fixed/Ground/Other/Outside/Own, reasons per table, `reasonError` true except Own; `tapat` only if `camera` "Overhead", else CameraNotReady = BLOCKED. Step 2 without a mouse: BLOCKED to the RC10 phone check.
