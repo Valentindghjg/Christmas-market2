@@ -124,7 +124,7 @@ closeButton.Position = UDim2.fromScale(0, 1)
 closeButton.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
 UiKit.setButtonKind(closeButton, "close")
 UiKit.setIcon(closeButton, "close", "left")
-UiKit.cornerClose(closeButton)
+UiKit.cornerClose(closeButton, true)
 
 UiKit.bindDialog(gui, { frame = panel, list = productList, footer = footer }, UiTheme.Dialogs.Shop)
 
@@ -761,7 +761,8 @@ local function buildHero(parent: Frame, order: number, entry: any, product: Shop
 		GOLD_TEXT
 	)
 	contents.Position = UDim2.fromOffset(left, nameHeight)
-	contents.Size = UDim2.new(1, -left, 0, if compact then 14 else 18)
+	-- CM2-POLISH (b): on phones the contents line runs under the ribbon (top-right), so it keeps clear of it.
+	contents.Size = UDim2.new(1, -left - (if compact and badge ~= nil then 96 else 0), 0, if compact then 14 else 18)
 
 	local multiple = ShopView.starterMultiple(ShopConfig.Products)
 	if multiple ~= nil then

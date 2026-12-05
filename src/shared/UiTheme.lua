@@ -1185,7 +1185,7 @@ UiTheme.Dialogs = {
 		keepTiles = true,
 		listTop = 92,
 		footerHeight = 0,
-		compactFooterHeight = 52,
+		compactFooterHeight = 0,
 		minList = 100,
 		maxWidth = 560,
 		maxHeight = 600,
@@ -3125,9 +3125,17 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 	local rightHeader: Box? = nil
 	local leftWidth = iw
 	if m.compact then
-		leftWidth = math.max(0, math.min(math.floor((iw - 12) * 0.55), iw - 12 - COMPACT_FOOTER_MIN))
-		if hasFooter then
-			local footerHeight = spec.compactFooterHeight or spec.footerHeight
+		local footerHeight = spec.compactFooterHeight or spec.footerHeight
+		if hasFooter and footerHeight == 0 then
+			-- CM2-POLISH (a): no footer column on phones either (the Shop): the desktop shape, full-width list.
+			leftWidth = iw
+			list = box(0, spec.listTop, iw, ih - spec.listTop)
+			footer = box(0, ih, iw, 0)
+			rightHeader = nil
+		else
+			leftWidth = math.max(0, math.min(math.floor((iw - 12) * 0.55), iw - 12 - COMPACT_FOOTER_MIN))
+		end
+		if hasFooter and footerHeight > 0 then
 			list = box(0, spec.listTop, leftWidth, ih - spec.listTop)
 			footer = box(leftWidth + 12, ih - footerHeight, iw - 12 - leftWidth, footerHeight)
 			if spec.compactHeaderInFooter then

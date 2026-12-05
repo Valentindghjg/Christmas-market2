@@ -49,3 +49,13 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1823/1823 (1820 SEASON2-c + 3 from REBIRTH 1788 vs 1785; main's SHOPAPPEAL tests were already in fbaf3f14); `ui_assets.luau check` ok (152 pieces).
 - Studio: not run on this head (deferred, the chain's final gate): 109 alone, smoke, full run incl. 106/107/108, then the SEASON2-c forced-Winter phone check and the ghost check.
 - PROGRESS was 28 KB after the merge: 18 older entries moved to the archive (8a4c4a1b).
+## 2026-12-05 CM2-POLISH Part 1 committed on wip/CM2-POLISH (reviewer, tier M, Studio pending; not on main, merges after REBIRTH and SEASON2)
+- c3f4af0e from main bc7421c9: (a) phone Shop list full width (`Dialogs.Shop.compactFooterHeight` 0, `dialogLayout` 0-footer phone rule, `UiKit.cornerClose(button, true)` red X corner close on phones); (b) Starter contents line keeps 96 px clear of the ribbon on phones; (c) the "Decor" tile label (de "Deko"), GAME_DESIGN l.96.
+- Reviewed: only the Shop matches the new rule (the other dialogs have a footer height > 0 or no footer); `decorateTile` is used only for the tile.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1757/1757 (1755 + 2 new, 1 edited).
+- Studio: deferred (batch), queued: playtest steps 1-4 and then the Part 2 D1-D10 playthrough. Not run.
+
+## 2026-12-05 Merge wip/CM2-POLISH c8551e0c into wip/CM2-RC10-FINAL (CM2-POLISH; reviewer, merge only, no feature edits)
+- `wip/CM2-RC10-FINAL` = `wip/CM2-SEASON2` e37fda2c (main bc7421c9 + REBIRTH Amendment 2, schema 33, + FULLFIX2 + SEASON2-a/-c) + POLISH Part 1. Only doc conflicts (BACKLOG_INDEX, PROGRESS), kept both sides; UiTheme.lua, Localization.lua and their tests merged automatically.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1825/1825 (1823 + 2 from POLISH); `ui_assets.luau check` ok (152 pieces).
+- Studio: not run. This branch is the single Studio target for REBIRTH + SEASON2 + POLISH, in this order: (1) smoke (cleanup of leftovers); (2) full run (release gate, schema 33); (3) 109 alone, then 108; (4) repeat `only 51c 105 112`; (5) POLISH phone checks + Part 2 playthrough D1-D10; (6) SEASON2 manual forced-Winter phone check.
