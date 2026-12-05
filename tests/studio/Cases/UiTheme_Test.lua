@@ -3611,4 +3611,24 @@ return function(t)
 			end
 		end
 	end)
+
+	-- CM2-DECORBADGE: the plate shows the owner's picture once ready, else the gold button skin.
+	t.test("decor badge skin pick", function()
+		expect.equal(UiTheme.decorBadgeSkin(true), "art_decor_badge")
+		expect.equal(UiTheme.decorBadgeSkin(false), "btn_primary")
+		expect.equal(UiTheme.ArtSkins.btn_primary, "art_btn_gold")
+	end)
+
+	-- CM2-DECORBADGE: the badge with its glow stays below the Limited pill (24 px + 4 px gap) and
+	-- keeps at least 100 px of width on desktop and compact cells.
+	t.test("decor badge fits under the Limited pill", function()
+		local grid = UiTheme.DecorShopGrid
+		local badge = UiTheme.DecorBadge
+		for _, cell in ipairs({ grid.cell, grid.compactCell }) do
+			local picture = (cell + 64) * grid.pictureShare
+			local top = picture - badge.bottomGap - badge.height - badge.glowPad
+			expect.truthy(top > 24 + 4)
+			expect.truthy(cell - 2 * badge.inset >= 100)
+		end
+	end)
 end

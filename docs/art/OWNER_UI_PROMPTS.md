@@ -1,6 +1,6 @@
 # UI-Bilder: Prompts für ChatGPT (Owner, ab 2026-12-03)
 
-Planner 2026-12-03 (DECISION_LOG "2026-12-03 — owner: "Owned" picture, larger supplier rows"); PC-36 in `docs/CLAUDE_BACKLOG.md`; Task CM2-OWNEDART. Weitere UI-Bilderwünsche kommen hier als Batch 13, 14 … dazu (gleiches Format). Batch 13 (Events): Owner 2026-12-04.
+Planner 2026-12-03 (DECISION_LOG "2026-12-03 — owner: "Owned" picture, larger supplier rows"); PC-36 in `docs/CLAUDE_BACKLOG.md`; Task CM2-OWNEDART. Weitere UI-Bilderwünsche kommen hier als Batch 13, 14 … dazu (gleiches Format). Batch 13 (Events): Owner 2026-12-04. Batch 14 (Deko-Abzeichen): Owner 2026-12-05, PC-46.
 
 ## Kurz für dich (Deutsch)
 1. Den alten Icon-Chat (Batch 1-11) nehmen, dann passt der Stil von selbst. Sonst zuerst den **Stil-Prompt** aus `docs/art/OWNER_ADVENT_DECOR_PROMPTS.md` schicken und auf "ready" warten.
@@ -53,6 +53,21 @@ For the agents (English)
 - Cutting: `tools/ui` pipeline (`cut_raw.py`, ART_NAMES), rename the owner's file to `icon_sheet_13.png` first; names as in the table, art keys `art_<file name>`. Raw sheet stays an untracked owner file; upload is owner-only (PC entry with the command, like PC-37).
 - Wiring needs a follow-up task (proposed id CM2-EVENTART; the backlog planner adds it and the PC entry): `UiTheme.ArtIcons` entries for the four event emblems (header icon chosen by the running event id Advent1..4, row picture by item key), a picture slot in the community pop-up and the VIP toast badge; until the art is ready every screen keeps today's look (tinted icon or no picture). The event header may map `event` to `art_tile_event` (Batch 5) in the meantime.
 - Not in this batch (art exists): the snowstorm banner warning and active phase (`art_icon_storm`), Advent doors and Limited tag (Batches 5 and 8), event decor (Batches 9-11), the daily reward button (`art_tile_gamepass`). There is no bus feature in the code.
+
+## Batch 14: "+X% customers" badge (owner 2026-12-05 ~01:35, PC-46, optional)
+Kurz für dich (Deutsch): im selben Icon-Chat den Prompt unten als **einen** Block schicken; als PNG mit transparentem Hintergrund in `assets\ui\raw\` legen, Name egal (der Agent benennt es in `icon_sheet_14.png` um); prüfen: **kein Text, keine Zahl, kein %-Zeichen, kein Personen-Symbol**, die Mitte der Pille leer; sonst "Redo, keep everything else identical". Dann im Chat: "PC-46: Batch 14 liegt in assets/ui/raw". Bis dahin zeigt das Spiel die goldene Code-Pille (CM2-DECORBADGE). Abgabe für das Release: bis **So 2026-12-06 10:00**, sonst mit dem ersten Update.
+
+Sheet `icon_sheet_14.png`, **1×1** (1536×1024), one piece, cut into `decor_badge.png` (9-slice, 600×200 like `btn_owned`), transparent background, no text.
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `decor_badge.png` | a wide glossy gold pill plate, three times as wide as tall, thin deep-red rim, chunky darker-gold lip at the bottom, a small holly sprig on the left end, a tiny white sparkle on the right end, the middle plain and empty | the plate under "+X% customers" on decor shop and crate cells; the game draws the people icon and the number over it (stretched as a 9-slice, so the middle must stay plain and the ends small) |
+
+Prompt (copy as one block):
+> Next, one image, 1536×1024, a single game UI piece centred with at least 150 pixels of empty space on every side, same style as the earlier sheets, transparent background, no text, no letters, no numbers, no percent sign, no person or people symbol:
+> A wide rounded pill-shaped badge plate, exactly three times as wide as tall, seen straight from the front, warm glossy Christmas gold with a soft highlight along the top, a thin deep-red rim and a chunky darker-gold lip at the bottom edge; a small holly sprig with two red berries tucked on the left end and one tiny white sparkle on the right end, both kept small and close to the ends; the middle of the plate is completely plain and empty, with a faint warm glow around the whole plate.
+
+For the agents (English)
+- Cutting and wiring: CM2-DECORBADGE-ART in `docs/CLAUDE_BACKLOG.md` (`cut_raw.py` SOURCES row 1×1 `names = ["decor_badge"]`, `LAYOUTS["decor_badge"] = ("slice", (600, 200), (100, 60, 500, 140))`); art key `art_decor_badge`; no code change, `UiTheme.decorBadgeSkin` picks it once ready. Raw sheet stays an untracked owner file; upload is owner-only (PC-46, then the chat sends the upload command).
 
 ## Batches 15-17: Winter market (planner-high 2026-12-05, CM2-SEASON2-D; PC-47)
 Kurz für dich (Deutsch): im selben Icon-Chat die drei Prompts unten **nacheinander** als je einen Block schicken; jedes Blatt als PNG mit transparentem Hintergrund in `assets\ui\raw\` legen (der Agent benennt sie in `icon_sheet_15.png`, `_16`, `_17` um); prüfen: kein Text, keine Zahlen, keine Buchstaben, acht Bilder in Tabellen-Reihenfolge mit Abstand; sonst "Redo only item N, keep everything else identical". Bis Di 2026-12-15. Ohne Bilder zeigt das Spiel einfache Symbole.

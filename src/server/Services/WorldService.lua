@@ -1495,6 +1495,8 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 		elseif not pickup then
 			-- One pickup spot per parking space, so two waiting orders never overlap. The row
 			-- lies east of the sales stand (x 23..36) and clear of the checkout counter.
+			-- CM2-CHECKOUTCARRY: with Customers.CheckoutCarry on, the tree waits on its counter spot
+			-- (NpcPath.counterSpot, inside KeepClear Checkout) instead of the row.
 			local pickupOk, pickupErr = pcall(function()
 				local column = math.clamp(order.parkingSpace, 1, 4) - 1
 				local base = Vector3.new(
@@ -1502,6 +1504,10 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 					lotTop(plot),
 					center.Z + (if center.Z < 0 then 13 else -13)
 				)
+				if GameConfig.Customers.CheckoutCarry then
+					local spot = NpcPath.counterSpot(order.parkingSpace)
+					base = lotPosition(plot, spot.x, spot.z, lotTop(plot))
+				end
 				-- CM2-NET4: a tree on the output rack stands on its slot
 				local rackSlot = if slot ~= nil then NettingWorld.slotPosition(plot, "Output", slot) else nil
 				if rackSlot ~= nil then

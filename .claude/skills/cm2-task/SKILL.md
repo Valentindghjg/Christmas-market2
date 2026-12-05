@@ -1,6 +1,6 @@
 ---
 name: cm2-task
-description: Runs one Christmas Market 2 task (code, bug fix or 3D model) through the fixed model pipeline - planner by tier (none for S, Opus 5.5 medium for M and MODEL, Opus 5.5 medium for L), implementer tier (Sonnet 5.5 medium, Sonnet 5.5 high or Opus 5.5 medium) or modeler (Opus 5.5 high), playtester (Haiku 5.5), reviewer (Sonnet 5.5 high, commits). Use for every task that changes code, tests, models or the map in this repository, including each ticket of the continuous-execution loop.
+description: Runs one Christmas Market 2 task (code, bug fix or 3D model) through the fixed model pipeline - planner by tier (none for S, Opus 5.5 medium for M and MODEL, Opus 5.5 medium for L), implementer tier (Sonnet 5.5 medium, Sonnet 5.5 high or Opus 5.5 medium) or modeler (Opus 5.5 high), playtester (Opus 5.5 medium), reviewer (Sonnet 5.5 high, commits). Use for every task that changes code, tests, models or the map in this repository, including each ticket of the continuous-execution loop.
 model: claude-sonnet-5-5
 effort: high
 argument-hint: <backlog task ID or short task description>
@@ -24,7 +24,7 @@ Every step runs in its own agent. The agent file fixes the model and effort, so 
 | Implement, tier M | `implementer-high` | Opus 5.5, high (temporary, owner 2026-12-04; normally Sonnet 5.5, high) |
 | Implement, tier L | `implementer-opus` | Opus 5.5, high (temporary, owner 2026-12-04; normally Opus 5.5, medium) |
 | 3D model or map, tier MODEL | `modeler` | Opus 5.5, high (owner 2026-12-01) |
-| Playtest | `playtester` | Haiku 5.5 |
+| Playtest | `playtester` | Opus 5.5, medium (owner 2026-12-05; before: Haiku 5.5) |
 | Review and commit | `reviewer` | Sonnet 5.5, high |
 
 ## Rules for the main session

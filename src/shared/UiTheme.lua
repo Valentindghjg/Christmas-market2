@@ -1260,6 +1260,9 @@ UiTheme.TutorialBar = {
 	arrowSize = 44,
 	highlightPad = 4,
 	worldArrowStuds = 6,
+	worldArrowSize = 72, -- CM2-TUT5, PROVISIONAL: the big world pointer
+	worldArrowBobStuds = 1, -- CM2-TUT5, PROVISIONAL
+	worldArrowBobSeconds = 0.8, -- CM2-TUT5, PROVISIONAL
 	refreshSeconds = 0.25,
 	doneSeconds = 5,
 	confirmSeconds = 3,
@@ -1306,8 +1309,31 @@ function UiTheme.decorShopColumns(width: number, compact: boolean): number
 	return math.clamp(math.floor((width + grid.gap) / (cell + grid.gap)), 1, grid.maxCols)
 end
 
+-- CM2-DECORBADGE: the glowing gold "+X% customers" pill on decor cells (PROVISIONAL look values,
+-- px and seconds). artKey is the owner's picture (CM2-DECORBADGE-ART), frameSkin the gold fallback.
+UiTheme.DecorBadge = { -- CM2-DECORBADGE
+	height = 30,
+	inset = 6,
+	bottomGap = 4,
+	glowPad = 4,
+	glowTransparency = 0.55,
+	pulseScale = 1.05,
+	pulseTime = 1.2,
+	maxText = 18,
+	minText = 10,
+	outline = 2,
+	textStroke = 1.5,
+	artKey = "art_decor_badge",
+	frameSkin = "btn_primary",
+}
+
+-- The skin for the badge plate: the owner's picture once it is ready, else the gold button skin.
+function UiTheme.decorBadgeSkin(artReady: boolean): string
+	return if artReady then UiTheme.DecorBadge.artKey else UiTheme.DecorBadge.frameSkin
+end
+
 UiTheme.TutorialTrail = { -- CM2-ONB3B, PROVISIONAL
-	width = 1.2,
+	width = 1.6, -- CM2-TUT5, PROVISIONAL (was 1.2)
 	lift = 0.3,
 	transparency = 0.35,
 	lightEmission = 1,
