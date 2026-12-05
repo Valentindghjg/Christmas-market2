@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MarketGoods = require(Shared:WaitForChild("MarketGoods")) -- CM2-SEASON2-a
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -112,7 +113,7 @@ local function count(bay: BasePart, sizeId: string): number
 end
 
 local function speciesName(speciesId: unknown): string
-	return GameConfig.speciesShortName(speciesId) -- CM2-G9d D10
+	return MarketGoods.shortName(speciesId) -- CM2-G9d D10, CM2-SEASON2-a
 end
 
 local function errorText(code: unknown): string
@@ -614,7 +615,7 @@ local function buildBar(current: Session)
 	frame.Parent = gui
 	UiKit.window(frame)
 	local header = UiKit.label(frame, "Header", "", UiTheme.TextSize.Body)
-	UiKit.headerBand(header, UiTheme.SpeciesIcons[current.speciesId] or "tree", "left")
+	UiKit.headerBand(header, MarketGoods.icon(current.speciesId), "left")
 	local reason = UiKit.label(frame, "Reason", "", UiTheme.TextSize.Small)
 	reason.TextColor3 = UiKit.Colors.Muted
 	reason.TextWrapped = true

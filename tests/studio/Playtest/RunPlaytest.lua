@@ -396,6 +396,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Cocoa", -- CM2-COCOA1
 				"Sightseers", -- CM2-35c
 				"WelcomeGift",
+				"Season", -- CM2-SEASON2-a
 				"Goals",
 				"Exploit",
 			}

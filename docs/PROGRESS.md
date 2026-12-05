@@ -3,6 +3,12 @@
 Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_<first date>_to_<last date>[_<task ID>].md`, from 2026-11-19. Find an ID with `grep -rn <ID> docs/archive/`; read them only when a task needs that history.
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 
+## 2026-12-05 CM2-SEASON2-a committed on wip/CM2-SEASON2 (reviewer; tier L, post-ad, not merged)
+- Plan steps 1-9 done: `MarketSeason`, `MarketGoods`, `LocalizationWinter` (new), call-site swaps, season publisher in `main.server` (os.time, force only through the Studio hook `marketSeason`), step 106 SEASON_FLIP registered.
+- `lune run tools/check.luau`: CHECK PASS (stylua, selene, rojo ok), headless tests 1591/1591 (plan: 1570 + 21).
+- Review: `WinterEnabled = false`, Windows[2] = 1798243200, schema stays 29, no remote or saved field, `Protocol.lua` untouched; with the season Christmas every swapped call site returns today's values (WorldService, StockingMode, NetLook guards, labels, icons, PricingView, LotStatsView).
+- Studio: not run (deferred to the batch after the merge; queued in "Studio-Test ausstehend", step 106).
+
 ## 2026-12-05 CM2-PLACEBAR-CLOSE and CM2-STORMPLUS committed, CM2-DECORBADGE Studio batch PASS (reviewer, main; all tier S)
 - Commits on `main`: CM2-PLACEBAR-CLOSE 7e40d70 (client bar auto-close plus `Stocking.shouldAutoClose`), CM2-STORMPLUS in the next commit (storm values and `stormSnowRate`: q 1-3 light, 0 and 4-6 mid 160, 7+ 300). `lune run tools/check.luau`: PASS, tests 1551/1551 with both, and PLACEBAR-CLOSE alone.
 - Studio (place 92354134900807, playtester, both changes synced): `SUMMARY mode=smoke steps=19 pass=19 fail=0 result=PASS` (smoke + 36/86/91/92/100).

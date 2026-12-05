@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Inventory = require(Shared:WaitForChild("Inventory"))
+local MarketGoods = require(Shared:WaitForChild("MarketGoods")) -- CM2-SEASON2-a
 local OrderStatus = require(Shared:WaitForChild("OrderStatus"))
 local SupplierCart = require(Shared:WaitForChild("SupplierCart"))
 local UiKit = require(script.Parent.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -61,8 +62,7 @@ local DISABLED_TRANSPARENCY = 0.45
 local CART_PREVIEW_LINES = 5
 
 local function speciesName(speciesId: string): string
-	local tree = GameConfig.Trees[speciesId]
-	return if tree then tree.displayName else speciesId
+	return MarketGoods.name(speciesId)
 end
 
 local function sizeName(sizeId: string): string
@@ -438,8 +438,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		if row.picture ~= nil then
 			row.picture:Destroy()
 		end
-		local picture =
-			UiKit.iconBadge(row.frame, UiTheme.SpeciesIcons[row.speciesId] or "tree", px, "PineTint", "Pine")
+		local picture = UiKit.iconBadge(row.frame, MarketGoods.icon(row.speciesId), px, "PineTint", "Pine")
 		picture.Name = "Picture"
 		row.picture = picture
 		row.pictureSize = px

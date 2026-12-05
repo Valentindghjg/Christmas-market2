@@ -1454,4 +1454,13 @@ function GameConfig.hqFxOn(qualityLevel: number, distance: number): boolean
 	return true
 end
 
+-- CM2-SEASON2-a (docs/plans/CM2-SEASON2.md S1, S2, S5): market season by server time.
+GameConfig.MarketSeason = {
+	Default = "Christmas",
+	RefreshSeconds = 5,
+	WinterEnabled = false, -- SEASON2-c sets true once all 16 Goods models are uploaded (S2)
+	Windows = { { id = "Christmas", startsAt = 0 }, { id = "Winter", startsAt = 1798243200 } }, -- 2026-12-26 00:00 UTC
+	GoodsScale = { Small = 0.8, Medium = 1.0, Large = 1.25 },
+}
+
 return GameConfig

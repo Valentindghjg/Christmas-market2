@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ArtLibrary = require(script.Parent.ArtLibrary)
 local LotArt = require(script.Parent.LotArt)
+local MarketGoods = require(script.Parent.MarketGoods) -- CM2-SEASON2-a
 
 local NetLook = {}
 
@@ -72,9 +73,27 @@ local function settleNet(root: Instance, primary: BasePart?)
 	end
 end
 
+-- CM2-SEASON2-a: a good is wrapped instead of netted; shows its WrapOverlay parts.
+local function showWrap(model: Model)
+	local overlay = model:FindFirstChild("WrapOverlay", true)
+	if overlay == nil then
+		return
+	end
+	for _, descendant in overlay:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local shown = descendant:GetAttribute("WrapTransparency")
+			descendant.Transparency = if type(shown) == "number" then shown else 0
+		end
+	end
+end
+
 -- Squeezes a tree to NET_SQUEEZE width around its trunk axis (each BasePart's Size X/Z and its offset);
 -- idempotent. CM2-NET4: extracted from applyNetLook; rack and machine trees use it without a net.
 function NetLook.squeeze(model: Model)
+	if MarketGoods.isGoodModel(model) then
+		model:SetAttribute("NetSqueezed", true)
+		return
+	end
 	if model:GetAttribute("NetSqueezed") == true then
 		return
 	end
@@ -138,6 +157,13 @@ end
 -- Marks a tree netted or not; a netted tree is squeezed to NET_SQUEEZE width and gets the TreeNet art
 -- (or the NetOverlay primitive). Idempotent; a netted look is never undone.
 function NetLook.applyNetLook(model: Model, netted: boolean)
+	if MarketGoods.isGoodModel(model) then
+		model:SetAttribute("Netted", netted)
+		if netted then
+			showWrap(model)
+		end
+		return
+	end
 	model:SetAttribute("Netted", netted)
 	if not netted or model:GetAttribute("NetSqueezed") == true then
 		return
@@ -158,6 +184,10 @@ end
 -- CM2-NETANIM: puts the net on a tree that is already squeezed (the electric machine's MachineTree at
 -- mid-cycle) without squeezing it or marking it `Netted`; does nothing when a net is already there.
 function NetLook.addNet(model: Model)
+	if MarketGoods.isGoodModel(model) then
+		showWrap(model)
+		return
+	end
 	if model:FindFirstChild("TreeNet") ~= nil or model:FindFirstChild("NetOverlay") ~= nil then
 		return
 	end

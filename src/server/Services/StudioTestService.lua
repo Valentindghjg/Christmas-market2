@@ -1910,6 +1910,22 @@ function StudioTestService.install(context)
 		return success(true)
 	end
 
+	-- CM2-SEASON2-a: forces the market season ({force = "Christmas" | "Winter"}) or returns it to the
+	-- calendar ({clear = true}). Studio only; the release build has no override.
+	function commands.marketSeason(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local force = nil
+		if arg.clear ~= true then
+			if arg.force ~= "Christmas" and arg.force ~= "Winter" then
+				return failure("BadArgument")
+			end
+			force = arg.force
+		end
+		return success({ season = context.setMarketSeasonForce(force) })
+	end
+
 	-- Forgets the event purchases of a user's active save ({userId}); the decor stays.
 	function commands.eventReset(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" then

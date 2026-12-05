@@ -11,6 +11,8 @@ local TextService = game:GetService("TextService")
 local LabelDeclutter = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LabelDeclutter"))
 local TreeHeight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeHeight"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local MarketGoods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketGoods")) -- CM2-SEASON2-a
+local MarketSeason = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketSeason")) -- CM2-SEASON2-a
 local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reviews"))
 local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
@@ -26,8 +28,7 @@ local function number(instance: Instance, attribute: string): number
 end
 
 local function speciesName(speciesId: unknown): string
-	local tree = type(speciesId) == "string" and GameConfig.Trees[speciesId]
-	return if tree then tree.displayName else tostring(speciesId)
+	return MarketGoods.name(speciesId)
 end
 
 local function countdownText(seconds: number): string
@@ -51,6 +52,13 @@ local function localizeLabel(label: TextLabel)
 		end
 	elseif kind == "DisplayTree" and label:GetAttribute("Reserved") == true then
 		label.Text = UiKit.localized("treeReserved")
+	elseif kind == "DisplayTree" and MarketSeason.current() == "Winter" then
+		label.Text = UiKit.localizedFormat(
+			"goodLabel",
+			speciesName(label:GetAttribute("SpeciesId")),
+			UiKit.localized("size" .. tostring(label:GetAttribute("SizeId"))),
+			number(label, "Price")
+		)
 	elseif kind == "DisplayTree" then
 		label.Text = UiKit.localizedFormat(
 			"treeLabel",
@@ -115,7 +123,14 @@ local function localizePrompt(prompt: ProximityPrompt)
 		-- CM2-N2: the counter prompt shows the tree of the customer at the counter.
 		prompt.ActionText = UiKit.localized("promptCheckout")
 		local speciesId = prompt:GetAttribute("SpeciesId")
-		if type(speciesId) == "string" then
+		if type(speciesId) == "string" and MarketSeason.current() == "Winter" then
+			prompt.ObjectText = UiKit.localizedFormat(
+				"goodLabel",
+				speciesName(speciesId),
+				UiKit.localized("size" .. tostring(prompt:GetAttribute("SizeId"))),
+				number(prompt, "Price")
+			)
+		elseif type(speciesId) == "string" then
 			prompt.ObjectText = UiKit.localizedFormat(
 				"treeLabel",
 				speciesName(speciesId),
@@ -503,4 +518,18 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt,
 	else
 		showToast(UiKit.localized(LIKE_ERROR_KEYS[response.errorCode] or "likeUnavailable"), true)
 	end
+end)
+
+-- CM2-SEASON2-a: a season flip re-renders the world labels and prompts in place. Deferred, so the
+-- MarketSeason cache has taken the new value first.
+ReplicatedStorage:GetAttributeChangedSignal("MarketSeason"):Connect(function()
+	task.defer(function()
+		for _, descendant in workspace:GetDescendants() do
+			if descendant:IsA("TextLabel") and descendant:GetAttribute("LabelKind") ~= nil then
+				localizeLabel(descendant)
+			elseif descendant:IsA("ProximityPrompt") and descendant:GetAttribute("PromptKind") ~= nil then
+				localizePrompt(descendant)
+			end
+		end
+	end)
 end)

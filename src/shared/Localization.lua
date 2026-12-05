@@ -1777,4 +1777,30 @@ function Localization.format(language: string, key: string, ...: any): string
 	return if ok then text else template
 end
 
+-- CM2-SEASON2-a (docs/plans/CM2-SEASON2.md S6-S8): the Winter keys, and the en Winter texts while
+-- the market season is Winter. Never yields (MarketSeason.current reads a cached value).
+local LocalizationWinter = require(script.Parent.LocalizationWinter)
+local MarketSeason = require(script.Parent.MarketSeason)
+for language, keys in LocalizationWinter.NewKeys do
+	local strings = Localization.Strings[language]
+	if strings ~= nil then
+		for key, text in keys do
+			if strings[key] == nil then
+				strings[key] = text
+			end
+		end
+	end
+end
+local baseGet = Localization.get
+function Localization.get(language: string, key: string): string
+	if
+		MarketSeason.current() == "Winter"
+		and (language == "en" or Localization.Strings[language] == nil)
+		and LocalizationWinter.en[key] ~= nil
+	then
+		return LocalizationWinter.en[key]
+	end
+	return baseGet(language, key)
+end
+
 return Localization

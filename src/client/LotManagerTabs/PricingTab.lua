@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MarketGoods = require(Shared:WaitForChild("MarketGoods")) -- CM2-SEASON2-a
 local PricingView = require(Shared:WaitForChild("PricingView"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -115,7 +116,7 @@ function PricingTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 	end
 
 	local function send(speciesId: string)
-		local displayName = GameConfig.Trees[speciesId].displayName
+		local displayName = MarketGoods.name(speciesId)
 		while true do
 			inFlight[speciesId] = true
 			local sent = pending[speciesId]
@@ -155,7 +156,7 @@ function PricingTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 
 	-- One card per species: row 1 picture, sentiment and stepper; row 2 wholesale and margin; row 3 the sizes.
 	for _, speciesId in ipairs(SPECIES_ORDER) do
-		local parts = TabLayout.card(list, "Price_" .. speciesId, GameConfig.Trees[speciesId].displayName, "")
+		local parts = TabLayout.card(list, "Price_" .. speciesId, MarketGoods.name(speciesId), "")
 		parts.frame.Visible = false
 		local row1 = transparentRow(parts.frame, "Row1")
 		local row2 = transparentRow(parts.frame, "Row2")
@@ -253,7 +254,7 @@ function PricingTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 			card.picture:Destroy()
 		end
 		local row1 = card.rows[1]
-		local picture = UiKit.iconBadge(row1, UiTheme.SpeciesIcons[card.speciesId] or "tree", px, "PineTint", "Pine")
+		local picture = UiKit.iconBadge(row1, MarketGoods.icon(card.speciesId), px, "PineTint", "Pine")
 		picture.Name = "Picture"
 		card.picture = picture
 		card.pictureSize = px

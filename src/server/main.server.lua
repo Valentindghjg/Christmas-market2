@@ -112,6 +112,40 @@ local funnel = OnboardingFunnel.new({
 NpcAvatar.registerCollisionGroups()
 -- Static template figures of the client-side passers-by (CM2-PEDS): built once, no logic.
 PassersbyTemplates.build()
+-- CM2-SEASON2-a (docs/plans/CM2-SEASON2.md S1, S2): the market season by server time (os.time, never
+-- the business clock), published as the ReplicatedStorage attribute MarketSeason. Winter waits
+-- until WinterEnabled and every Goods model is there; the force is the Studio hook's.
+local ArtLibrary = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArtLibrary"))
+local MarketGoods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketGoods"))
+local MarketSeason = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketSeason"))
+local marketSeasonForce: string? = nil
+local marketSeasonFlipped: (() -> ())? = nil
+local marketSeasonWarned = false
+local function publishMarketSeason(): string
+	local missing = MarketGoods.firstMissing(ArtLibrary.root(ReplicatedStorage), ArtLibrary.find)
+	local ready = config.MarketSeason.WinterEnabled == true and missing == nil
+	if not ready and not marketSeasonWarned and MarketSeason.scheduled(os.time()) == "Winter" then
+		marketSeasonWarned = true
+		warn("[SEASON] WinterNotReady " .. (missing or "WinterEnabled"))
+	end
+	local season = MarketSeason.active(os.time(), ready, marketSeasonForce)
+	local changed = ReplicatedStorage:GetAttribute("MarketSeason") ~= season
+	MarketSeason.setCurrent(season)
+	ReplicatedStorage:SetAttribute("MarketSeason", season)
+	local flipped = marketSeasonFlipped
+	if changed and flipped ~= nil then
+		local ok, err = pcall(flipped)
+		if not ok then
+			warn("[SEASON] flip refresh failed " .. tostring(err))
+		end
+	end
+	return season
+end
+publishMarketSeason()
+local function setMarketSeasonForce(force: string?): string
+	marketSeasonForce = force
+	return publishMarketSeason()
+end
 WorldService.build()
 -- Customer and ambient cars on the village road (CM2-TRAFFIC); no-op while Traffic.Enabled is false.
 WorldService.startTraffic()
@@ -1293,6 +1327,26 @@ every(EventConfig.RefreshSeconds, "event", function()
 	publishEvent()
 	return true, 0, 0
 end)
+-- CM2-SEASON2-a: a season flip rebuilds every active lot's displays and bays; the map sign follows
+-- at the next server start.
+marketSeasonFlipped = function()
+	local seen: { [string]: boolean } = {}
+	for _, userId in saveSlots:activeUserIds() do
+		local companyId = saveSlots:activeCompanyId(userId)
+		if companyId ~= nil and not seen[companyId] then
+			seen[companyId] = true
+			companies:refreshPlacements(companyId)
+			local plotId = plots:getPlot(companyId)
+			if plotId ~= nil then
+				WorldService.syncReceiving(plotId, companies:getReceivingView(companyId))
+			end
+		end
+	end
+end
+every(config.MarketSeason.RefreshSeconds, "market season", function()
+	publishMarketSeason()
+	return true, 0, 0
+end)
 -- The save's day runs only while it is loaded (CM2-G12a); the measured wait is the step.
 task.spawn(function()
 	while true do
@@ -1834,6 +1888,7 @@ if RunService:IsStudio() then
 			welcomeGift = welcomeGift,
 			communityBoost = communityBoost,
 			publishEvent = publishEvent,
+			setMarketSeasonForce = setMarketSeasonForce, -- CM2-SEASON2-a
 			ledger = ledger,
 			leaderboards = leaderboards,
 			funnel = funnel,
