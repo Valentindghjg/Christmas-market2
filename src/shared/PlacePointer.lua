@@ -38,6 +38,15 @@ function PlacePointer.mouseMoved(heldAt: Vector2, now: Vector2): boolean
 	return (now - heldAt).Magnitude >= POINTER.HoldPixels
 end
 
+-- Amendment 2: true when `point` lies in the rect at `position` with `size`; the left and top
+-- edges count as inside, the right and bottom edges as outside.
+function PlacePointer.insideRect(point: Vector2, position: Vector2, size: Vector2): boolean
+	return point.X >= position.X
+		and point.X < position.X + size.X
+		and point.Y >= position.Y
+		and point.Y < position.Y + size.Y
+end
+
 -- True once the mode has been open for ArmSeconds.
 function PlacePointer.armed(startedAt: number, now: number): boolean
 	return now - startedAt >= POINTER.ArmSeconds

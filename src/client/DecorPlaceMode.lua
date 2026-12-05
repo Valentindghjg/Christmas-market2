@@ -105,7 +105,7 @@ type Session = {
 	dragInput: InputObject?, -- CM2-LAYOUTCAM: the finger that began off the GUI, while held
 	startedAt: number, -- CM2-DECORPLACE: os.clock() when the mode opened (arm window)
 	placePressAt: number?, -- CM2-DECORPLACE: when the last press on Place! began
-	overBar: boolean, -- CM2-DECORPLACE: the mouse is over the bar (the ghost stays)
+	bar: Frame?, -- CM2-DECORPLACE Amendment 2: the bar frame; the mouse over it keeps the ghost
 	holdMouse: Vector2?, -- CM2-DECORPLACE Amendment 1: the mouse location when a spot was set
 }
 
@@ -488,6 +488,7 @@ local function buildBar(current: Session)
 	reason.TextColor3 = UiKit.Colors.Muted
 	current.header = header
 	current.reason = reason
+	current.bar = frame
 	local order = { "TurnButton", "PlaceButton", "CancelButton" }
 	local actions: { [string]: (input: any?) -> () } = {
 		TurnButton = function()
@@ -507,7 +508,8 @@ local function buildBar(current: Session)
 		UiKit.onActivated(button, actions[id])
 		current.buttons[id] = button
 	end
-	-- CM2-DECORPLACE: Place! confirms only a press that began on it; hovering the bar keeps the ghost.
+	-- CM2-DECORPLACE: Place! confirms only a press that began on it. Amendment 2: the mouse over the
+	-- bar (a rect test in RenderStepped) keeps the ghost.
 	table.insert(
 		current.connections,
 		current.buttons.PlaceButton.InputBegan:Connect(function(input)
@@ -515,18 +517,6 @@ local function buildBar(current: Session)
 			if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
 				current.placePressAt = os.clock()
 			end
-		end)
-	)
-	table.insert(
-		current.connections,
-		frame.MouseEnter:Connect(function()
-			current.overBar = true
-		end)
-	)
-	table.insert(
-		current.connections,
-		frame.MouseLeave:Connect(function()
-			current.overBar = false
 		end)
 	)
 	UiKit.setIcon(current.buttons.TurnButton, UiTheme.StockingIcons.Rotate, "left")
@@ -638,7 +628,7 @@ local function begin(
 		dragInput = nil,
 		startedAt = os.clock(),
 		placePressAt = nil,
-		overBar = false,
+		bar = nil,
 		holdMouse = nil,
 	}
 	session = current
@@ -736,7 +726,9 @@ local function begin(
 		end
 		if current.dragInput and current.aim then
 			followPointer(current)
-		elseif UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and not current.overBar then
+		elseif
+			UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and not PlaceGhost.mouseOverGui(current.bar)
+		then
 			-- Amendment 1: a set spot holds until the mouse moves; over the bar the hold is kept.
 			local hold = current.holdMouse
 			if hold == nil or PlacePointer.mouseMoved(hold, UserInputService:GetMouseLocation()) then
@@ -826,6 +818,7 @@ local function studioState(): { [string]: any }
 			placeDisabled = false,
 			ghostModel = false,
 			held = false,
+			overBar = false,
 			lastConfirm = lastConfirm,
 			ignored = ignoredConfirms,
 		}
@@ -845,6 +838,7 @@ local function studioState(): { [string]: any }
 		placeDisabled = placeButton:GetAttribute("KitDisabled") == true,
 		ghostModel = current.art ~= nil,
 		held = current.holdMouse ~= nil,
+		overBar = PlaceGhost.mouseOverGui(current.bar),
 		lastConfirm = lastConfirm,
 		ignored = ignoredConfirms,
 	}

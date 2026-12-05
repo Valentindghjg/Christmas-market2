@@ -140,3 +140,21 @@ Playtest changes:
 - 7: after `layout pick`, `state` shows the bench's spot and `held` true until the mouse moves.
 
 Reviewer note (`Activated` with `Active = false`): nothing more is needed. A button press passes `confirmAllowed` only after the arm window and with its own press, and `place()` re-reads the lot and re-evaluates before any request, so a red spot sends nothing; the server checks again (`DecorPlacement.check`). Playtest 5 covers it.
+
+## Amendment 2 (2026-12-05): geometric bar test (Studio FAIL step 3)
+Cause: entering a child button fires the frame's `MouseLeave`, `overBar` turns false, the ghost jumps behind the bar, Place! is unreachable. BreakAreaMode (`hovering`) has the same bug and gets the same fix. StockingMode has no hover guard; out of scope (CM2-PLACEGHOST). LAYOUT5 Move uses `DecorPlaceMode.move`: fixed with it.
+
+Decision: rect test each frame, not `GetGuiObjectsAtPosition`. `GetMouseLocation()` is viewport pixels (topbar included); `AbsolutePosition` is GUI space, which for every ScreenGui starts below `GuiService:GetGuiInset()` top-left (safe-area insets already inside `AbsolutePosition`). So point = `GetMouseLocation() - (GuiService:GetGuiInset())`.
+
+1. `PlacePointer.insideRect(point: Vector2, position: Vector2, size: Vector2): boolean`: X in `[pos.X, pos.X+size.X)` and Y in `[pos.Y, pos.Y+size.Y)`.
+2. `PlaceGhost.mouseOverGui(root: GuiObject?): boolean` (adds `GuiService`): false if root nil, unparented or not Visible; true if the point is in root's rect or in any Visible GuiObject descendant's rect (the sibling shadow does not count).
+3. `DecorPlaceMode.lua`: drop field `overBar` (type, init) and both Mouse connections; add `bar: Frame?` (nil), `current.bar = frame` in `buildBar`; desktop condition `not PlaceGhost.mouseOverGui(current.bar)` (Amendment 1 hold logic unchanged inside); `studioState` adds `overBar = PlaceGhost.mouseOverGui(current.bar)` (closed: false); fix the "hovering the bar" comment.
+4. `BreakAreaMode.lua`: same swap for `hovering` (type, init, connections); `bar: Frame?`; `and not PlaceGhost.mouseOverGui(current.bar)`; require PlaceGhost as DecorPlaceMode does if absent.
+
+Tests: `PlacePointer_Test` +1 "point inside rect", pos (100,600) size (400,120): (100,600) T, (499.9,719.9) T, (500,650) F, (300,720) F, (99.9,650) F, (300,599) F; size (0,0) point (100,600) F. run.luau DECORPLACE block: DecorPlaceMode has `PlaceGhost.mouseOverGui(`; DecorPlaceMode lacks `MouseLeave` and `current.overBar =`; BreakAreaMode lacks `MouseLeave` and `current.hovering =`; PlaceGhost has `GetGuiInset()` and `PlacePointer.insideRect(`. Expected 1560/1560 (1559 + 1).
+
+Playtest (re-run 3, 4, 5, 7, 11 and the runner; others keep the d974984 result):
+- 3 (replaces): aim at a green spot, note x/z. Move onto the bar, then Turn, then Place! in small steps; `state` each time → `overBar` true, x/z kept, `valid` and `placeActive` true. `key R` twice → `yaw` 90, Turn → 135, x/z kept. Click Place! → placed at x/z (`lastConfirm` "button"). Inset: 3 px above the bar top → `overBar` false, 3 px below → true.
+- 4: on a fresh crate open. 5: also hover Place! after `spot -10 0` → `overBar` true, spot kept.
+- 7: Move, aim green, move onto Place! → spot kept; click → `Decor.Move` ok there.
+- 11 (new): BreakAreaMode, aim, move onto its Place → outline unmoved (screenshot); click → area at the aim. BLOCKED, not FAIL, if no area can be opened on the test plot.
