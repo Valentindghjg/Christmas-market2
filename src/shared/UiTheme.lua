@@ -1260,6 +1260,9 @@ UiTheme.TutorialBar = {
 	arrowSize = 44,
 	highlightPad = 4,
 	worldArrowStuds = 6,
+	worldArrowSize = 72, -- CM2-TUT5, PROVISIONAL: the big world pointer
+	worldArrowBobStuds = 1, -- CM2-TUT5, PROVISIONAL
+	worldArrowBobSeconds = 0.8, -- CM2-TUT5, PROVISIONAL
 	refreshSeconds = 0.25,
 	doneSeconds = 5,
 	confirmSeconds = 3,
@@ -1330,7 +1333,7 @@ function UiTheme.decorBadgeSkin(artReady: boolean): string
 end
 
 UiTheme.TutorialTrail = { -- CM2-ONB3B, PROVISIONAL
-	width = 1.2,
+	width = 1.6, -- CM2-TUT5, PROVISIONAL (was 1.2)
 	lift = 0.3,
 	transparency = 0.35,
 	lightEmission = 1,

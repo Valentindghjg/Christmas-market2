@@ -487,11 +487,12 @@ function SaveSlotService:_play(userId: number, saveId: string, options): (boolea
 	self._pendingLoads[companyId] = (self._pendingLoads[companyId] or 0) + 1
 	local ownerUserId = SaveProfile.ownerUserIdOf(saveId) :: number
 	local loadName = if entry.role == "Owner" then entry.name else nil
-	-- CM2-49: only a fresh record of the first save a player owns starts the guided tutorial.
+	-- CM2-TUT5 R1: every fresh record of a save the player owns starts the guided tutorial
+	-- (the tutorialOffered flag stays for funnel eligibility only).
 	local loadOptions = {
 		saveSize = entry.size,
 		requireExisting = entry.role == "Member",
-		tutorial = entry.role == "Owner" and profile.tutorialOffered ~= true,
+		tutorial = entry.role == "Owner",
 	}
 	local plotId = nil
 	local state, loadError = nil, nil

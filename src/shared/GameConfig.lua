@@ -30,6 +30,10 @@ GameConfig.Onboarding = {
 	StarterTrees = { speciesId = "DouglasFir", sizeId = "Medium", count = 3 }, -- PROVISIONAL (CM2-ONB3)
 	FirstCustomerWaitSeconds = 240, -- PROVISIONAL: the waiting first customer gives up after this
 }
+-- Guided tutorial (CM2-TUT5).
+GameConfig.Tutorial = {
+	CustomerBrowseStops = 1, -- PROVISIONAL: browse stops while the save is on the "Checkout" step
+}
 -- Persistence cadence. Mutations only mark a session dirty; a flush writes dirty
 -- sessions at most once per SaveFlushSeconds, and every session is re-saved at
 -- least once per AutosaveSeconds to renew its lock. If no save has succeeded for

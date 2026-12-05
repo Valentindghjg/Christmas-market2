@@ -434,6 +434,15 @@ local function lowerId(a: string, b: string): boolean
 	return a < b
 end
 
+-- CM2-TUT5: how many trees a customer browses (pure). While the save is on the tutorial's
+-- "Checkout" step the tutorial customer stops GameConfig.Tutorial.CustomerBrowseStops times.
+function CustomerNpcService.browseStopCount(seq: number, tutorial: boolean): number
+	if tutorial then
+		return GameConfig.Tutorial.CustomerBrowseStops
+	end
+	return Npc.BrowseStopsMin + (seq % (Npc.BrowseStopsMax - Npc.BrowseStopsMin + 1))
+end
+
 -- The stops of a browse (pure): up to `count` trees with a browse spot, greedily nearest from
 -- `start`; a chosen tree (when in `trees`) is the last stop and the others are picked by the
 -- least detour toward it. Ties go to the lower placementId; no tree twice.
@@ -649,7 +658,9 @@ function ENTRY.Browsing(self, visit, now: number)
 		if type(trees) ~= "table" then
 			trees = {}
 		end
-		local count = Npc.BrowseStopsMin + (visit.seq % (Npc.BrowseStopsMax - Npc.BrowseStopsMin + 1))
+		local tutorial = self._companies.tutorialAttribute ~= nil
+			and self._companies:tutorialAttribute(visit.companyId) == "Checkout"
+		local count = CustomerNpcService.browseStopCount(visit.seq, tutorial)
 		visit.browseStops = CustomerNpcService.browseRoute(
 			self:_position(visit) or visit.goal,
 			trees,
