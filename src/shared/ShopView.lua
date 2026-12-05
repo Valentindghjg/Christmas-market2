@@ -64,6 +64,9 @@ ShopView.Pictures = {
 	BoostRested = { art = "art_boost_rested", icon = "staffworker" },
 	TreeFrostcrown = { icon = "treespruce", model = "Trees/FrostcrownFir/Large" },
 	TreeHollyberry = { icon = "treespruce", model = "Trees/HollyberrySpruce/Large" },
+	EventTreeCandlelight = { icon = "treespruce", model = "Trees/CandlelightFir/Large" }, -- CM2-EVENTROBUX
+	EventTreeStarlight = { icon = "treespruce", model = "Trees/StarlightSpruce/Large" }, -- CM2-EVENTROBUX
+	EventTreeSnowberry = { icon = "treespruce", model = "Trees/SnowberryPine/Large" }, -- CM2-EVENTROBUX
 } :: { [string]: Picture }
 
 -- The picture of a product key; the families without an entry fall back to a shared icon. scale is always set.

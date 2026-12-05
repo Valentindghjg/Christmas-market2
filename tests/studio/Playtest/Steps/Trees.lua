@@ -2,9 +2,10 @@
 -- Playtest step 64 (full mode): tree art in the world (CM2-12W, docs/archive/plans/CM2-12W.md).
 -- Installed by RunPlaytest.execute after Steps/Leaderboards. Builds display trees, pickup trees
 -- with their cars, roof trees, carried and walking-customer trees for 48 sale trees and the 2
--- specials (Large) (CM2-RC5FIX, CM2-G9d, CM2-G9d-c: the sixteen species in three sizes plus
--- FrostcrownFir and HollyberrySpruce Large, 50 each) on a free plot, and checks art mode, size, ground contact and
--- label height; then the primitive fallback and the forest.
+-- specials in all three sizes (CM2-RC5FIX, CM2-G9d, CM2-G9d-c: the sixteen species in three sizes;
+-- CM2-V2-SPT: FrostcrownFir and HollyberrySpruce Small, Medium and Large, FIRSMALL-B models; 54 each)
+-- on a free plot, and checks art mode, size, ground contact and label height; then the primitive
+-- fallback and the forest.
 return function(ctx: any)
 	local R = ctx.R
 	local S = ctx.S
@@ -61,17 +62,18 @@ return function(ctx: any)
 				})
 			end
 		end
-		-- CM2-RC5FIX: the specials in size Large only (index 25, 26; species 9, 10).
-		local largeIndex = table.find(TreeArt.SIZES, "Large") :: number
+		-- CM2-V2-SPT: the specials in all three sizes (6 combos after the 48; species 17, 18).
 		for k, speciesId in SPECIALS do
-			table.insert(combos, {
-				index = #combos + 1,
-				species = #SPECIES + k,
-				size = largeIndex,
-				speciesId = speciesId,
-				sizeId = "Large",
-				path = TreeArt.path(speciesId, "Large"),
-			})
+			for sizeIndex, sizeId in TreeArt.SIZES do
+				table.insert(combos, {
+					index = #combos + 1,
+					species = #SPECIES + k,
+					size = sizeIndex,
+					speciesId = speciesId,
+					sizeId = sizeId,
+					path = TreeArt.path(speciesId, sizeId),
+				})
+			end
 		end
 
 		-- Template heights.
@@ -207,8 +209,10 @@ return function(ctx: any)
 			for _, combo in combos do
 				local transform
 				if combo.species > #SPECIES then
+					-- CM2-V2-SPT: one row between the two blocks, 10 studs apart (x -30..20).
 					local k = combo.species - #SPECIES
-					transform = { x = -30 + 20 * (k - 1), z = 4, rotation = 0 }
+					local slot = 3 * (k - 1) + (combo.size - 1)
+					transform = { x = -30 + 10 * slot, z = 4, rotation = 0 }
 				else
 					-- CM2-G9d: 8 species at 10-stud spacing stay inside the 80-stud lot (x -35..35).
 					-- CM2-G9d-c: 8 species per block, the next block 32 studs further in z.

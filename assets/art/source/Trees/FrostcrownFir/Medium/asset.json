@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/FrostcrownFir/Medium",
+	"displayName": "Frostcrown Fir Medium",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "100305465728785",
+		"sourceSha256": "912cf3c78d6326eb9d641b3616f12c6630215e84988ec875b05bcb5f58f36501",
+		"uploadedAt": "2026-12-05T10:19:05Z"
+	}
+}

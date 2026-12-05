@@ -1,5 +1,5 @@
-"""Shared builder for the CM2-12 trees (16 sale species x 3 sizes, 2 special trees; CM2-G9d adds the HQ 2 four,
-CM2-G9d-c adds HQ 3/4).
+"""Shared builder for the CM2-12 trees (16 sale species x 3 sizes, 2 special trees x 3 sizes (CM2-FIRSMALL-B);
+CM2-G9d adds the HQ 2 four, CM2-G9d-c adds HQ 3/4).
 
 Each Trees/<Species>/<Size>/build.py calls build("<Species>", "<Size>") through K.run.
 Geometry: stacked star-rimmed cones (star_cone) with a dark inner core, a snow band on
@@ -19,7 +19,7 @@ SIZES = {
     "Medium": {"H": 8.0, "R": 2.5},
     "Large": {"H": 10.0, "R": 3.1},
 }
-SPECIAL_SIZE = {"H": 10.4, "R": 3.3}
+SPECIAL_SIZES = {"Small": {"H": 6.24, "R": 2.02}, "Medium": {"H": 8.32, "R": 2.66}, "Large": {"H": 10.4, "R": 3.3}}  # CM2-FIRSMALL-B: sale ratio x 1.04 / 1.065
 
 # Species table (plan CM2-12). r: factor x class R, or "abs" for an absolute radius.
 # tiers: per size. t: visible trunk / H. taper: radius loss bottom -> top tier.
@@ -149,14 +149,14 @@ SPECIES = {
     },
     "FrostcrownFir": {
         "needle": "NeedleLushSilver", "core": "NeedleLushSilverShade", "r": "abs",
-        "tiers": {"Large": 10}, "special": True,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10}, "special": True,
         "t": 0.10, "taper": 0.75, "hf": 0.34, "p": 9, "inner": 0.78,
         "droop": 0.10, "snow": 0.24,  # plan 0.60; VIBE5 B3 rounds 2-3 (drooping points read white-dominant)
         "leader": 0.10, "trunk_top": None, "accent": "frost+topper", "seed": 505,
     },
     "HollyberrySpruce": {
         "needle": "NeedleLushHolly", "core": "NeedleLushHollyShade", "r": "abs",
-        "tiers": {"Large": 10}, "special": True,
+        "tiers": {"Small": 8, "Medium": 9, "Large": 10}, "special": True,
         "t": 0.08, "taper": 0.82, "hf": 0.34, "p": 11, "inner": 0.86,
         "droop": 0.0, "snow": 0.32,  # plan 0.40; VIBE5 B3 round 2 (bands read striped, berries lost)
         "leader": 0.10, "trunk_top": None, "accent": "berries", "seed": 606,
@@ -271,7 +271,7 @@ def _topper(centre):
 
 def build(species, size):
     sp = SPECIES[species]
-    cls = SPECIAL_SIZE if sp.get("special") else SIZES[size]
+    cls = SPECIAL_SIZES[size] if sp.get("special") else SIZES[size]
     H = cls["H"]
     R = cls["R"] if sp["r"] == "abs" else cls["R"] * sp["r"]
     n = sp["tiers"][size]

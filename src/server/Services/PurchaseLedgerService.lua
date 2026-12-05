@@ -322,4 +322,20 @@ function PurchaseLedgerService:countPasses(userId: number, prices: { [string]: n
 	return record, nil
 end
 
+-- CM2-V2-SPT, Studio test instrument only: removes one per-player unlock (written only when it was
+-- set). Returns like finish.
+function PurchaseLedgerService:clearUnlockForTest(userId: number, productKey: string): (any, string?)
+	local ok, record = self:_update(userId, function(current)
+		if current.unlocks[productKey] == nil then
+			return false
+		end
+		current.unlocks[productKey] = nil
+		return true
+	end)
+	if not ok then
+		return nil, record
+	end
+	return record, nil
+end
+
 return PurchaseLedgerService

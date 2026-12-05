@@ -174,7 +174,7 @@ return function(t)
 		for _ in pairs(wholesale) do
 			count += 1
 		end
-		expect.equal(count, 48)
+		expect.equal(count, 63) -- CM2-V2-SPT: was 48, 18 species; CM2-EVENTROBUX: 21 species
 		expect.equal(wholesale["DouglasFir:Medium"], 28)
 		expect.equal(wholesale["BalsamFir:Medium"], 45)
 		expect.equal(wholesale["FrasierFir:Large"], 46)
