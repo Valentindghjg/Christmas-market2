@@ -508,6 +508,51 @@ do
 		warn("[FAIL] client > layout by tile only, press carry (CM2-LAYOUTFIX) | " .. tostring(err))
 	end
 end
+-- CM2-LAYOUT5: light panels keep the action tiles, an outside tap closes them, and the layout bar
+-- names the action and Done with a big Done button.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
+			end
+		end
+		has("src/client/UiKit.lua", { "ModalCoordinator.outsideAction(", "MenuIsOpen" })
+		has("src/client/LayoutMode.lua", { "LayoutView.hintKey(", "LayoutView.barButtons(", "outsideCloses" })
+		-- Phase 2: select first with reasons, the glow, the shared pointer helpers.
+		has("src/client/LayoutMode.lua", {
+			"LayoutView.pickReason(",
+			'"LayoutGlow"',
+			"PlaceGhost.mouseRay(",
+			"PlacePointer.isTap(",
+		})
+		assert(
+			not string.find(fs.readFile("src/client/LayoutMode.lua"), "local TAP_SECONDS", 1, true),
+			"LayoutMode still has local TAP_SECONDS"
+		)
+		-- Amendment 2: the tiles follow only the base layer, R1 and the tray; `hit` and the camera guard.
+		has("src/client/UiController.client.lua", { "UiKit.setRailHidden(hide, UiKit.baseLayerOpen())" })
+		has("src/client/UiKit.lua", { "ModalCoordinator.actionTilesVisible(tilesBaseHidden" })
+		assert(
+			not string.find(
+				fs.readFile("src/client/UiKit.lua"),
+				"not railHidden and ModalCoordinator.tilesShown",
+				1,
+				true
+			),
+			"UiKit still hides the tiles with the rail"
+		)
+		has("src/client/LayoutMode.lua", { '"CameraNotReady"', '"hit "' })
+	end)
+	if ok then
+		print("[PASS] client > layout for five-year-olds (CM2-LAYOUT5)")
+	else
+		failures += 1
+		warn("[FAIL] client > layout for five-year-olds (CM2-LAYOUT5) | " .. tostring(err))
+	end
+end
 -- CM2-RC8FIX1: the lot computer spot rotates with its HQ (soak 03b HQ2_MIRROR).
 total += 1
 do

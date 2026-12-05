@@ -59,13 +59,13 @@ Change: `src/shared/ModalCoordinator.lua`, `src/client/UiKit.lua`, `src/shared/L
 
 | Key | en | de |
 |---|---|---|
-| layoutHintClick | Click a glowing thing to move it. Done to finish. | Klicke etwas Leuchtendes an. Fertig zum Beenden. |
-| layoutHintTap | Tap a glowing thing to move it. Done to finish. | Tippe etwas Leuchtendes an. Fertig zum Beenden. |
-| layoutHintSelected | Move it, turn it or put it away. Done to finish. | Verschieben, drehen oder wegräumen. Fertig zum Beenden. |
+| layoutHintClick | Click a decoration to move it, then Done. | Klicke auf eine Deko zum Verschieben, dann Fertig. |
+| layoutHintTap | Tap a decoration to move it, then Done. | Tippe auf eine Deko zum Verschieben, dann Fertig. |
+| layoutHintSelected | Move, turn or put away. Then Done. | Verschieben, drehen oder wegräumen. Dann Fertig. |
 | layoutReasonFixed | That one can't move. | Das kann nicht bewegt werden. |
 | layoutReasonNotYours | That belongs to another player. | Das gehört einem anderen Spieler. |
 | layoutReasonOutside | Only things on your lot can move. | Nur Sachen auf deinem Grundstück gehen. |
-| layoutReasonGround | Nothing to move there. Pick a glowing thing. | Da ist nichts. Nimm etwas Leuchtendes. |
+| layoutReasonGround | Nothing there. Pick a decoration. | Da ist nichts. Nimm eine Deko. |
 | layoutReasonBusy | One moment, please. | Einen Moment bitte. |
 
 `layoutPick` stays (tested).
@@ -108,10 +108,10 @@ Count: base (DECORPLACE or `main`) + 6 after phase 1, + 8 after phase 2. A "Layo
 Real clicks: `user_mouse_input` at GUI coordinates (no inset); state: `StudioUiHook:Invoke("layout", …)`; no keys. Setup: 92c hold (`ServerStorage.PlaytestHoldLayout`), `layout settle`; 1564x730; screenshot per step.
 1. (a) Click QuestsButton -> `modal` "Quests", `tilesShown` true, tile visible. Click LayoutTile at (centre x, bottom − 10) -> `tileClicks` +1, `open` true, `modal` "Layout", QuestPanel hidden. Done. Same with Decor shop and LotManager.
 2. (b) Quests: click its list -> stays; click the world at (width − 150, height / 2) -> closed, `outsideCloses` +1, `lastPress.processed` false. Shop: click a tab -> stays; world click -> closed, no purchase dialog, no `Shop.Prompt` in the server log. Quests: world drag 120 px -> stays; click ShopButton -> Shop open, `outsideCloses` unchanged.
-3. (c)(e) Click LayoutTile -> within 0.5 s `reason` "Click a glowing thing to move it. Done to finish.", `reasonFits` true, `reasonError` false; `doneWidth` >= 1.4 × `moveWidth`, Done green with "Done"; click Done -> `open` false.
+3. (c)(e) Click LayoutTile -> within 0.5 s `reason` "Click a decoration to move it, then Done.", `reasonFits` true, `reasonError` false; `doneWidth` >= 1.4 × `moveWidth`, Done green with "Done"; click Done -> `open` false.
 4. Runner smoke + 51, 91, 92c, 100 PASS.
 5. (d) Open layout -> `glow` 3 (A, B, machine), screenshot shows the pulse; select A -> `glow` 2; Done -> no `LayoutGlow` under the camera.
-6. (g) `layout where <A>`, click `at` -> `selected` A, `modal` "Layout", `ghost` false, reason "Move it, turn it or put it away. Done to finish."; click MoveButton -> `modal` DecorPlace; click a green spot (DECORPLACE flow) -> A moved, layout back with A selected.
+6. (g) `layout where <A>`, click `at` -> `selected` A, `modal` "Layout", `ghost` false, reason "Move, turn or put away. Then Done."; click MoveButton -> `modal` DecorPlace; click a green spot (DECORPLACE flow) -> A moved, layout back with A selected.
 7. (f) `where fixed` and `where lot`, click each -> `pickKind` Fixed / Ground, reasons as in the table, `reasonError` true, `selected` false; `tapat other` -> Other, `tapat sky` -> Outside.
 8. 10 tile open/close cycles -> one `LayoutModeUI`, no `LayoutGlow`; LAYOUTFIX click list PASS (press-drag item: R4).
 RC10 live check (8), owner's phone 844x390: steps 1-3, 5-7 by touch; glow frame time.
@@ -122,3 +122,37 @@ RC10 live check (8), owner's phone 844x390: steps 1-3, 5-7 by touch; glow frame 
 
 ## Out of scope
 Gamepad; panel layout or centring; a layout tutorial step (CM2-TUT5); tree ghosts (CM2-PLACEGHOST).
+
+## Amendment 1 (2026-12-05, planner-high): hints within the kid-simple limit
+Cause: check 1563/1564 FAIL, `Localization_Test` "keeps panel texts within the kid-simple limits (CM2-KID3)": keys without a word class allow 8 words; three en hints had 10, 10 and 11.
+Decision: (b) shorten. Not (a): `ALLOW` is for error or legal text only. Not (c): no new class; 8 is the policy. The hints name the visible things and the button labels instead of the glow, so phase 1 reads right without phase 2; "decoration"/"Deko" as in `layoutPick`, Fixed things are not decorations. `layoutReasonGround` drops "glowing" too, so phase 2 uses one word for the same things.
+
+| Key | en (words, chars) | de (words) |
+|---|---|---|
+| layoutHintClick | Click a decoration to move it, then Done. (8, 41) | Klicke auf eine Deko zum Verschieben, dann Fertig. (8) |
+| layoutHintTap | Tap a decoration to move it, then Done. (8, 39) | Tippe auf eine Deko zum Verschieben, dann Fertig. (8) |
+| layoutHintSelected | Move, turn or put away. Then Done. (7, 34) | Verschieben, drehen oder wegräumen. Dann Fertig. (6) |
+| layoutReasonGround | Nothing there. Pick a decoration. (5, 33) | Da ist nichts. Nimm eine Deko. (6) |
+
+Other four reason keys unchanged (all ≤ 6 words). Words counted as the test's `words()`.
+Implementer changes:
+- `src/shared/Localization.lua`: the 4 en and 4 de values above, byte-exact; no other key.
+- Tests: none added or changed; `ALLOW` and the word classes untouched. Count stays base + 6 (phase 1), + 8 (phase 2); expected check 1564/1564 PASS in the worktree.
+- `docs/TEST_PLAN.md`: no hint text there; unchanged.
+- Studio: step 3 expects `reason` "Click a decoration to move it, then Done."; step 6 expects "Move, turn or put away. Then Done." (both already edited above); step 7 Ground reason per the table.
+
+## Amendment 2 (2026-12-05, planner-high): tiles under light panels, reason hook
+Cause (Studio batch2 FAIL 1a): `updateChrome` (UiController) calls `UiKit.setRailHidden(UiTheme.hudHiddenBy(…))`, true for every `UiTheme.Dialogs` id (Quests, Shop, Decor, Team, …) and for `managerOpen`; `actionTilesShown()` starts with `not railHidden`, so R1 never applied. No other path hides the tiles. Reason FAIL: `tapat` casts from the camera, not entered (no frames); fixed models (HQ) cover the lot centre, map ground blocks the other lot. `classify` is camera-free.
+Decision: rail and pills still hide behind dialogs (A5); the tiles follow only base layer, R1 and the tray. A `hit` hook classifies a target part with no ray; `tapat` needs the entered camera.
+
+Implementer changes:
+1. `ModalCoordinator`: `actionTilesVisible(baseHidden: boolean, held: string?, computerOpen: boolean): boolean` -> `not baseHidden and tilesShown(held) and not computerOpen`.
+2. `UiKit`: `local tilesBaseHidden = false`; `setRailHidden(hidden: boolean, tilesHidden: boolean?)` sets `railHidden = hidden`, `tilesBaseHidden = if tilesHidden == nil then hidden else tilesHidden`. `actionTilesShown()` -> `ModalCoordinator.actionTilesVisible(tilesBaseHidden, UiKit.heldModal(), computerOpen)`. PlotPicker unchanged.
+3. `UiController.updateChrome`: `UiKit.setRailHidden(hide, UiKit.baseLayerOpen())`.
+4. `LayoutMode`: `classify(current, part: Instance?)`, tapAt passes `result and result.Instance`. Move tapAt's tail (lastKind, Own select, else reason and render) into `showKind(current, kind, id)`. Hook `hit <t>`: needs `mode` (else NotOpen); part: placementId -> model's first BasePart, `lot` -> PrimaryPart, `fixed` -> the BasePart `targetPoint` uses, `other` -> nearest other PrimaryPart, `sky` -> nil; unknown -> BadTarget; Busy check as tapAt; `showKind(current, classify(current, part))`. `tapat` returns `{ok = false, errorCode = "CameraNotReady"}` unless `LayoutCamera.state() == "Overhead"`.
+
+Tests (+1, 1568 -> 1569):
+- `ModalCoordinator_Test` "light panels keep the tiles through the HUD hide (CM2-LAYOUT5 A2)" (requires UiTheme): for each Light id with a `UiTheme.Dialogs` entry, `hudHiddenBy(false, false, id)` true and `actionTilesVisible(false, id, false)` true; `actionTilesVisible(false, "LotManager", false)` true; `(true, nil, false)`, `(false, "Finder", false)`, `(false, nil, true)` false.
+- run.luau LAYOUT5 block adds: UiController has `UiKit.setRailHidden(hide, UiKit.baseLayerOpen())`; UiKit has `ModalCoordinator.actionTilesVisible(tilesBaseHidden`, lacks `not railHidden and ModalCoordinator.tilesShown`; LayoutMode has `"CameraNotReady"`, `"hit "`.
+
+Studio (replaces): step 1 unchanged (`tilesShown` true, ActionTiles visible under Quests, Shop, LotManager); the LayoutTile press is not `Hidden`; rail hidden as before. Step 5: `glow` = models in own `Decor` (92c: 2, A and machine). Step 7: `hit fixed/lot/other/sky/<A>` -> Fixed/Ground/Other/Outside/Own, reasons per table, `reasonError` true except Own; `tapat` only if `camera` "Overhead", else CameraNotReady = BLOCKED. Step 2 without a mouse: BLOCKED to the RC10 phone check.
