@@ -121,6 +121,6 @@ Tier M. Ruling: a light-panel selection does not block Tiles/TilesHint; hint on 
 ### Studio re-test (smoke run + only these, 1564x730)
 1. GP2b: `force on`; `openmanager Supplier`, 1 s → `tiles` → ok, `area` "tiles"; `back` → `held` nil.
 2. Quests: `force on`, open Quests → TilesHint visible, RailHint hidden.
-3. Hint position, no modal: TilesHint left = first tile left ±1 (712), bottom = tiles top − 4 ±1 (586); RailHint unchanged (bottom 180).
+3. Hint position, no modal: TilesHint left = first visible tile left ±1 (750 on a gamepad: DecorateTile; 712 is LayoutTile, hidden on a gamepad, so the earlier expectation 712 was wrong), bottom = tiles top − 4 ±1 (586); RailHint unchanged (left 18, bottom 180).
 4. LayoutTile: company ready, `force on` → `LayoutTile.Visible` false; `force off` → true.
 Owner live-check, not blockers: 1920x1080 readings; real pad R2/L1/B; D-pad down at the Lot Manager's bottom edge jumps to the tiles, mid-panel it only moves.

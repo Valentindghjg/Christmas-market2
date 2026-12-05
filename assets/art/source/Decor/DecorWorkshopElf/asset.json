@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorWorkshopElf",
+	"displayName": "Workshop Elf",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2800,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "111570625415026",
+		"sourceSha256": "15b546999b8838d6ce32ee02b80021cc0c011ca2da973f861fafec60a9261c22",
+		"uploadedAt": "2026-12-05T10:17:20Z"
+	}
+}

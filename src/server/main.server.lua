@@ -366,7 +366,12 @@ local monetization = MonetizationService.new({
 	onRefused = function(userId: number, _companyId: string, _product, errorCode: string)
 		local player = Players:GetPlayerByUserId(userId)
 		if player then
-			tell(player, if errorCode == "VipFull" then "shopReceiptWaitVip" else "shopReceiptWaitBoost")
+			tell(
+				player,
+				if errorCode == "VipFull"
+					then "shopReceiptWaitVip"
+					else if errorCode == "DecorFull" then "shopDecorFullPending" else "shopReceiptWaitBoost"
+			)
 		end
 	end,
 	vipPromptable = function(companyId: string): boolean

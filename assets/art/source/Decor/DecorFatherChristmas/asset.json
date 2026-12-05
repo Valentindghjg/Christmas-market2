@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorFatherChristmas",
+	"displayName": "Father Christmas",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 3000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "130616826652099",
+		"sourceSha256": "0cbe8031d1ce9878fdfa6b9afb17f35af34f3b311712b63fe6283b7745eec264",
+		"uploadedAt": "2026-12-05T10:17:55Z"
+	}
+}

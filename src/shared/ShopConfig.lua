@@ -14,6 +14,7 @@ export type Grant = {
 	boostSeconds: number?,
 	rested: boolean?,
 	vipGuest: number?, -- CM2-VIP: one paid VIP guest
+	decor: string?, -- CM2-DECORECON-b: one premium decor id into the save's decor crate
 }
 
 export type Product = {
@@ -88,15 +89,15 @@ ShopConfig.Products = {
 	product("EventTreeStarlight", "Event", 199, false, true, {}),
 	product("EventTreeSnowberry", "Event", 199, false, true, {}),
 	product("EventDecorPack", "Event", 29, false, false, {}),
-	product("DecorLanternBoardwalk", "PremiumDecor", 49, false, false, {}),
-	product("DecorFarmTruck", "PremiumDecor", 75, false, false, {}),
-	product("DecorSnowGlobe", "PremiumDecor", 79, false, false, {}),
-	product("DecorWorkshopElf", "PremiumDecor", 79, false, false, {}),
-	product("DecorToyTrain", "PremiumDecor", 99, false, false, {}),
-	product("DecorSnowMaker", "PremiumDecor", 99, false, false, {}),
-	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, {}),
-	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, {}),
-	product("DecorVillageExpress", "PremiumDecor", 149, false, false, {}),
+	product("DecorLanternBoardwalk", "PremiumDecor", 49, false, false, { decor = "DecorLanternBoardwalk" }),
+	product("DecorFarmTruck", "PremiumDecor", 75, false, false, { decor = "DecorFarmTruck" }),
+	product("DecorSnowGlobe", "PremiumDecor", 79, false, false, { decor = "DecorSnowGlobe" }),
+	product("DecorWorkshopElf", "PremiumDecor", 79, false, false, { decor = "DecorWorkshopElf" }),
+	product("DecorToyTrain", "PremiumDecor", 99, false, false, { decor = "DecorToyTrain" }),
+	product("DecorSnowMaker", "PremiumDecor", 99, false, false, { decor = "DecorSnowMaker" }),
+	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, { decor = "DecorFatherChristmas" }),
+	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, { decor = "DecorPhotoCorner" }),
+	product("DecorVillageExpress", "PremiumDecor", 149, false, false, { decor = "DecorVillageExpress" }),
 	-- CM2-VIP: bought at the VIP's prompt only; category VipGuest is in no shop tab. ID from PC-39 (CM2-VIPID).
 	product("VipGuest", "VipGuest", 5, true, false, { vipGuest = 1 }),
 }
@@ -116,9 +117,22 @@ local CREATED_IDS: { [string]: number } = {
 	BoostCashX2 = 3735805526,
 	BoostRested = 3735805549,
 	VipGuest = 3739643915, -- CM2-VIPID (PC-39)
+	DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID (PC-44)
+	DecorFarmTruck = 3740064279,
+	DecorSnowGlobe = 3740064413,
+	DecorWorkshopElf = 3740064519,
+	DecorToyTrain = 3740064611,
+	DecorSnowMaker = 3740064789,
+	DecorFatherChristmas = 3740064877,
+	DecorPhotoCorner = 3740064984,
+	DecorVillageExpress = 3740065083,
 }
 for _, entry in ipairs(ShopConfig.Products) do
 	entry.id = CREATED_IDS[entry.key] or 0
+	-- CM2-DECORECON-b: premium decor is ready exactly when its ID exists (no ID = "Coming soon").
+	if entry.category == "PremiumDecor" then
+		entry.ready = entry.id > 0
+	end
 end
 
 -- Caps and timings (PROVISIONAL unless marked).

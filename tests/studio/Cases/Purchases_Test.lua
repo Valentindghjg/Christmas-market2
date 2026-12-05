@@ -138,12 +138,13 @@ return function(t)
 	t.test("stores products without an effect as owned only", function()
 		local state = fresh()
 		local cash, reputation = state.cash, state.reputation
-		local applied = Purchases.apply(state, ShopConfig.byKey("DecorSnowGlobe") :: any, "decor-1")
+		local applied = Purchases.apply(state, ShopConfig.byKey("EventDecorPack") :: any, "pack-1")
 		expect.equal(applied.cash, 0)
 		expect.equal(applied.reputation, 0)
+		expect.equal(applied.decor, 0)
 		expect.equal(state.cash, cash)
 		expect.equal(state.reputation, reputation)
-		expect.equal(state.purchases.owned.DecorSnowGlobe, 1)
+		expect.equal(state.purchases.owned.EventDecorPack, 1)
 		expect.truthy(BusinessState.validate(state))
 	end)
 
@@ -205,6 +206,34 @@ return function(t)
 		low.purchases.vipGuests = -3
 		Purchases.normalize(low)
 		expect.equal(low.purchases.vipGuests, 0)
+	end)
+
+	-- CM2-DECORECON-b: a premium decor receipt puts one item into the save's decor crate.
+	t.test("premium decor grant", function()
+		local state = fresh()
+		local cash = state.cash
+		local product = ShopConfig.byKey("DecorToyTrain") :: ShopConfig.Product
+		local applied = Purchases.apply(state, product, "decor-train-1")
+		expect.equal(state.decorInventory.DecorToyTrain, 1)
+		expect.equal(applied.decor, 1)
+		expect.equal(Purchases.fits(state, product), true)
+		expect.equal(state.cash, cash)
+		expect.truthy(Purchases.hasReceipt(state, "decor-train-1"))
+		expect.truthy(BusinessState.validate(state))
+		state.decorInventory.DecorToyTrain = GameConfig.Advent.DecorMaxCount
+		local fitsFull, fullCode = Purchases.fits(state, product)
+		expect.equal(fitsFull, false)
+		expect.equal(fullCode, "DecorFull")
+		local full = Purchases.apply(state, product, "decor-train-2")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(full.decor, 0)
+		local plain = fresh()
+		local stray: ShopConfig.Product = table.clone(product)
+		stray.grant = { decor = "MarketGiftPile" }
+		expect.equal(Purchases.fits(plain, stray), true)
+		local none = Purchases.apply(plain, stray, "decor-stray-1")
+		expect.equal(plain.decorInventory.MarketGiftPile, nil)
+		expect.equal(none.decor, 0)
 	end)
 
 	t.test("consumeVip uses one pending", function()

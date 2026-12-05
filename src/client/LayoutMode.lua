@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
+local DecorShop = require(Shared:WaitForChild("DecorShop")) -- CM2-DECORECON-b A3: nameKey
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local LayoutView = require(Shared:WaitForChild("LayoutView"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -141,7 +142,7 @@ local function render(current: Mode)
 	local model = if current.selected then findModel(current.plot, current.selected) else nil
 	local itemId = if model then model:GetAttribute("ItemId") else nil
 	current.header.Text = if type(itemId) == "string"
-		then UiKit.localized("decorName" .. itemId)
+		then UiKit.localized(DecorShop.nameKey(itemId))
 		else UiKit.localized("layoutTitle")
 	local folder = current.plot:FindFirstChild("Decor")
 	local empty = folder == nil or #folder:GetChildren() == 0

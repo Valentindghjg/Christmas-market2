@@ -168,4 +168,35 @@ return function(t)
 		expect.equal(DecorAppeal.customerPercent("NoSuchDecor"), 0)
 		expect.equal(DecorAppeal.customerPercent(nil), 0)
 	end)
+
+	-- CM2-DECORECON-b: the Robux decor ladder (points = % customers), rising with the Robux price.
+	t.test("premium ladder", function()
+		local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+		local POINTS = {
+			DecorLanternBoardwalk = 10,
+			DecorFarmTruck = 12,
+			DecorSnowGlobe = 13,
+			DecorWorkshopElf = 13,
+			DecorToyTrain = 16,
+			DecorSnowMaker = 16,
+			DecorFatherChristmas = 16,
+			DecorPhotoCorner = 20,
+			DecorVillageExpress = 25,
+		}
+		local ids = GameConfig.PremiumDecor.Ids
+		for _, id in ipairs(ids) do
+			expect.equal(DecorAppeal.itemPoints(id), POINTS[id], id)
+		end
+		for index = 2, #ids do
+			local before = ShopConfig.byKey(ids[index - 1]) :: ShopConfig.Product
+			local product = ShopConfig.byKey(ids[index]) :: ShopConfig.Product
+			local pointsBefore, points = DecorAppeal.itemPoints(before.key), DecorAppeal.itemPoints(product.key)
+			if product.price == before.price then
+				expect.equal(points, pointsBefore, product.key)
+			else
+				expect.truthy(product.price > before.price and points > pointsBefore, product.key)
+			end
+		end
+		expect.equal(DecorAppeal.customerPercent("DecorVillageExpress"), 25)
+	end)
 end
