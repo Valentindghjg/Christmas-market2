@@ -44,3 +44,36 @@ Keys (9): StoneGray, SnowWhite, RoofRed, MetalDark, FabricCream, GoldAccent, Lig
 
 ## Acceptance
 As the parent, plus: `_front.png` reads as an elf with hammer and bench, a Father Christmas with staff lantern and sack, a snow cannon with a plume.
+
+## Amendment 2 (2026-12-05, binding over the sections above)
+Ball rule and estimates: parent Amendment 2. "+" adds a part, "→" changes one, "−" deletes one. EX 0.7, EY 0.1. A tilt that looks reversed in the render: flip its sign (deviation).
+
+**1. DecorWorkshopElf** (10 MP, ~1680):
+- detail=2: head, pompom, hands. detail=1: nose, eyes, toy wheels.
+- → eyes `Trim__MetalDark` ball r0.07@(EX±0.15,-0.30,3.6) (seated: centre 0.44 from the head centre).
+- + cheeks `Toy__RoofRed` ball r0.07@(EX±0.25,-0.27,3.42); + mouth `Trim__MetalDark` box (0.18,0.05,0.05)@(EX,-0.31,3.3).
+- + toe tips `Trim__MetalDark` cone 0.13→0.03 d0.3 n6 r(90,0,0)@(EX±0.22,-0.38,0.42); + toe bells `Trim__GoldAccent` ball r0.06@(EX±0.22,-0.53,0.42).
+- + tunic hem `Skin__FabricCream` cyl r0.78 d0.12 n8 r(0,0,22.5)@(EX,EY,1.64); + buttons `Trim__GoldAccent` ball r0.06@(EX,-0.45,2.45) and (EX,-0.38,2.75).
+- → fir `K.fir(2.2, 0.55, (1.35,1.15,0.3), tiers=4, trunk_key="WoodWarmShade")` (back right: visible beside the elf in the 3/4 view).
+
+**2. DecorFatherChristmas** (10 MP, ~1800):
+- detail=2: shoulders, face, pompom, mittens, sack, beard balls. detail=1: nose, eyes.
+- → robe cone, hem and belt get r(0,0,18) (a flat face to the front, not an edge). → belt r1.08 d0.28; → buckle box (0.4,0.1,0.34)@(0,-1.06,3.2) (in front of the stripe).
+- → front stripe box (0.4,0.08,3.68)@(0,-0.956,2.76) r(-7.74,0,0) (z 0.92..4.6: starts on the hem top, back 0.03 inside the robe face, top runs under the shoulders).
+- − beard cone, − moustache box. + beard `Snow__SnowWhite`: side lobes ball r0.36@(±0.3,-0.32,5.85); centre ball r0.4@(0,-0.62,5.45); tip cone 0.05→0.28 d0.45 n8 r(-20,0,0)@(0,-0.95,5.05) (point forward and down).
+- + moustache `Snow__SnowWhite` box (0.32,0.18,0.12) b0.03 r(0,s·15,0)@(s·0.16,-0.64,6.0), s = ±1 (outer ends droop; front y -0.73, in front of the lobes).
+- → eyes @(±0.2,-0.48,6.35); → brows box (0.22,0.08,0.07)@(±0.2,-0.40,6.45) (seated).
+- + boots `Trim__MetalDark` box (0.45,0.6,0.28) b0.05@(±0.35,-1.2,0.76) (toes out of the hem).
+- + sack neck `Mitt__RoofGreen` cone 0.22→0.34 d0.3 n8@(-1.15,-0.6,2.3); + gift ribbons `Trim__GoldAccent` box (0.42,0.08,0.42) and (0.08,0.42,0.42) r(0,0,20)@(-1.1,-0.6,2.35).
+
+**3. DecorSnowMaker** (9 MP, ~1820; all z ≥ 0):
+- − the 3 snow-pile balls, − the 3 plume balls.
+- + `K.snow_cap((2.8,2.8,0.1),(0,0.3,0.3))`; + pile `K.snow_cap((1.8,1.0,0.25),(0,-0.6,0.4))`; + drifts `Snow__SnowWhite` ball detail=2 r0.4@(-0.45,-0.65,0.62), r0.35@(0.5,-0.55,0.6), r0.3@(0.05,-0.9,0.62).
+- + foot drifts `Snow__SnowWhite` ball r0.22 detail=2 at each of the 3 feet (x,y,0.45).
+- + nozzle `Trim__MetalDark` cone 0.6→0.4 d0.3 n10 rot BARREL@(0,-1.033,6.928) (on the barrel front, tip (0,-1.169,6.992)).
+- + plume `Snow__SnowWhite` balls detail=2: r0.28@(0,-1.42,7.08), r0.25@(0.12,-1.68,6.92), r0.2@(-0.1,-1.72,6.62), r0.15@(0.05,-1.75,6.32) (touching chain from the tip, front ≥ -1.93).
+- + grille spokes `Trim__GoldAccent` box (1.3,0.08,0.12) and (0.08,1.3,0.12) rot BARREL@(0,1.222,5.876); + lamp housings `Trim__MetalDark` box (0.36,0.1,0.36)@(±0.55,0.12,5.75).
+- Fir stays `tiers=4`; + `K.fir(1.4, 0.4, (-1.2,-0.9,0.3), tiers=3)` (front left).
+- No named reduction applies to any of the three.
+
+**Checklist targets:** 2 (detail) by the detail=2 heads; 3 (silhouette) by the seated eyes and brows, moustache in front, lobed beard, seated stripe; envelope by the SnowMaker pile. Recopy previews, rerun Step 6, then MODEL_INTEGRATION and PROGRESS (deviations: "Amendment 2").

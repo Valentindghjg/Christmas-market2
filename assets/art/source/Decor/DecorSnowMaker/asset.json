@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorSnowMaker",
+	"displayName": "Snow Maker",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 2600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {}
+}

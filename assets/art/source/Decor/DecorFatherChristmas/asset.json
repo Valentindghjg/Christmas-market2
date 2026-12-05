@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorFatherChristmas",
+	"displayName": "Father Christmas",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 3000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {}
+}

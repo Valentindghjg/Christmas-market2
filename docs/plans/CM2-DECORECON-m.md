@@ -106,3 +106,26 @@ None (no `.rbxm` before the upload). Look check on a lot in -b's step 51c after 
 1. FarmTruck `bed()`: keep the red gift and its ribbons; add a stacked gift on it: `K.box("Trim","GoldAccent",(0.6,0.6,0.8),(-1.2,4.75,2.84),bevel=0.03)` (bottom 2.44, 0.01 into the red gift; top 3.24, 0.29 above the bed walls) and its ribbon `K.box("Paint","CarPaint",(0.62,0.12,0.82),(-1.2,4.75,2.84))`. No new key (9 MP); about +40 tris.
 2. ToyTrain gift wagon: the second gift `box("Trim","GoldAccent",(0.7,0.7,0.6),(0.45,0.9,2.55),…)` becomes key `Wagon`/`RoofGreen` (same size, place, bevel). Zero triangle change (3576 stays); the gold rim then separates two coloured gifts.
 Checklist 1-7 must still PASS on the new renders; previews recopied.
+
+## Amendment 2 (2026-12-05, planner ruling after the m2 stop)
+**Cause:** `K.ball` calls the icosphere with `subdivisions=max(1, detail)`, so detail 0 and 1 both give 20 triangles; the kit docstring and the cm2-modeling skill say 80. The kit stays unchanged (other rebuilds must not move); follow-up `CM2-KITBALL` (backlog, post-ad) fixes the docs only.
+
+**Ball rule (m2, m3; replaces "`K.ball` detail 1 unless d0" in the contract):** every `K.ball` call names `detail` explicitly.
+| detail | Triangles | Use |
+|---|---|---|
+| 2 | 80 | single round parts r ≥ 0.15: heads, bodies, hands, mittens, pompoms, sacks, finials, knots, snowman, snow drifts, plume |
+| 1 | 20 | eyes, noses, cheeks, buttons, wheels, lights, garland balls, every ball r < 0.15; plan "d0" means detail=1 |
+
+**m1 unaffected:** built and committed (f77fbcf) with kit-default balls; the measured counts in Amendment 1 stand; no rebuild.
+
+**Triangle estimates, corrected:**
+| Model | Was | Now |
+|---|---|---|
+| DecorWorkshopElf | 1600-2600 | ~1680 (geometry: m2 Amendment 2) |
+| DecorFatherChristmas | 1800-2800 | ~1800 (same) |
+| DecorSnowMaker | 1500-2400 | ~1820 (same) |
+| DecorLanternBoardwalk | 2200-3000 | 2950-3300; over 3200 → its named reductions |
+| DecorSnowGlobe | 1600-2600 | 1650-1900; below 1500 → no reduction, shell `u_segments` 12 → 16 and `v_segments` 8 → 10 |
+| DecorPhotoCorner | 2600-3600 | 2000-2400 |
+
+**Floor:** a model still below 1500 after the amended geometry → stop and report; never improvise geometry. Render rounds count anew from this amendment (≤ 3 per model).

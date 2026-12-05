@@ -320,6 +320,7 @@ Binding (a PC entry's "Danach" pointing here means this list). hasseln step 1 ch
 
 - [ ] **CM2-BREAKART2 Fourth break-area seat** · MODEL · Depends: PC-41 (after the RC10 publish). Full entry: `docs/BACKLOG_LATER.md`.
 - [ ] **CM2-FIRSMALL-B Small and Medium models for the two special trees** · MODEL · Depends: CM2-FIRSMALL, V2-SPT (L2 only), PC-42. Full entry: `docs/BACKLOG_LATER.md`.
+- [ ] **CM2-KITBALL `K.ball` docs match the kit** (planner 2026-12-05, CM2-DECORECON-m Amendment 2: `detail` 0 and 1 both give 20 triangles, the docs say 80) · S · Depends: CM2-DECORECON-m merged (post-ad). Change only text, never behaviour: the `ball` docstring in `tools/art/kit/cm2_kit.py` and the `K.ball` row in `.claude/skills/cm2-modeling/SKILL.md` say "detail 0 and 1 = 20 triangles, 2 = 80, 3 = 320". Accept: rebuilding DecorToyTrain and DecorWorkshopElf prints the committed `CM2_KIT_OK triangles=` values; `lune run tools/check.luau` PASS.
 
 **Launch item 0d: vibe pass** (owner 2026-11-28 evening): done (VIBE1, VIBE2, VIBE2B–2D, VIBE3, VIBE3W, VIBE5, RAILSKIN, UISKIN, RC5FIX, HANG41, UIPOLISH, RC5, RC6; archive `docs/archive/BACKLOG_DONE_2026-11-29.md`), except:
 - [ ] **CM2-VIBE4 Full UI redesign** · plans · Depends: UIP. Full entry: `docs/BACKLOG_LATER.md`.

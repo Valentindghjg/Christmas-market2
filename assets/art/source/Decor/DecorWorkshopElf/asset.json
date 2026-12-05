@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorWorkshopElf",
+	"displayName": "Workshop Elf",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 2800,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {}
+}
