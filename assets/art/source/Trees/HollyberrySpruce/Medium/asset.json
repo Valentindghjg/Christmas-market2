@@ -3,13 +3,13 @@
 	"artPath": "Trees/HollyberrySpruce/Medium",
 	"displayName": "Hollyberry Spruce Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1600,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": null,
-		"sourceSha256": null,
-		"uploadedAt": null
+		"modelAssetId": "95287043361188",
+		"sourceSha256": "ffe57049e8eab14f476d67917702f518abec7def6d003cca6dd28aebe2e576ac",
+		"uploadedAt": "2026-12-05T10:19:36Z"
 	}
 }

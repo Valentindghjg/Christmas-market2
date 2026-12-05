@@ -32,7 +32,7 @@ Updated: 2026-12-04 (reviewer: CM2-FIRSMALL-B source committed on wip/CM2-FIRSMA
 | 25 | CM2-LOC13 | S | later | launch, B5.5 | — | 37b Remaining auto-translation languages |
 | 26 | CM2-NPCSNAP | L | later | CM2-RC4 | — | 37d Customer snaps at the queue corner |
 | 27 | CM2-V2-SPT | L | later | CM2-SUP, G9d-a | — | 38 Robux special trees orderable |
-| 28 | CM2-FIRSMALL-B | MODEL | wip: source on wip/CM2-FIRSMALL-B, not merged; L1 upload after the freeze, L2 merge with V2-SPT | CM2-FIRSMALL, V2-SPT | — | Small and Medium models for FrostcrownFir and HollyberrySpruce (4 models, owner upload; after the ad) |
+| 28 | CM2-FIRSMALL-B | MODEL | wip: source and uploaded models (PC-42 done 2026-12-05) on wip/CM2-FIRSMALL-B, not merged; L1 done, L2 merge with V2-SPT | CM2-FIRSMALL, V2-SPT | — | Small and Medium models for FrostcrownFir and HollyberrySpruce (4 models, uploaded; merge after the ad with V2-SPT) |
 | 29 | CM2-32/33c | L | later | 32/33a | — | 27d Decorate inventory search, clear all, stock zones with filters and priority (rest of old CM2-32/33) |
 | 30 | CM2-V2-PDC | L | later | CM2-32/33a | — | 39 Premium decor works (+ MODEL) |
 | 31 | CM2-V2-QSKIP | M | later | CM2-G11 | — | 45 Skip a quest for 5 Robux |

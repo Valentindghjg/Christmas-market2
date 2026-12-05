@@ -117,3 +117,9 @@ Archived 2026-12-04 (entry CM2-BUSART and CM2-VIPCARART step 8 after the owner u
 - Checks: `art.luau verify` 137 integrated, 4 pending, 0 failed (modeler); `tools/check.luau` PASS, tests=1519/1519 (reviewer, branch from aad3814); modeler self-review PASS.
 - Studio: not needed (model source only); upload L1 pending after the freeze.
 - Task not ticked: open L1 (owner upload of 4 models after the freeze, then verify 141 integrated), L2 (merge with CM2-V2-SPT, step 64 still PASS).
+
+## 2026-12-05 CM2-FIRSMALL-B L1 done, PC-42 uploaded by the owner (reviewer, branch `wip/CM2-FIRSMALL-B`, not merged)
+- Upload: 4 models, version 2, `.rbxm` plus `upload` blocks committed (FrostcrownFir Small 131738623911380, Medium 100305465728785; HollyberrySpruce Small 88239438910010, Medium 95287043361188); IDs recorded in `docs/MODEL_INTEGRATION.md`.
+- Checks: `art.luau verify release.rbxlx` 141 integrated, 0 pending, 0 failed; `tools/check.luau` PASS, tests=1519/1519.
+- Studio: not run (no Studio; the models only matter once V2-SPT puts the specials on sale).
+- Open: L2 (merge with CM2-V2-SPT, step 64 PASS). Backlog and index updated on this branch; the `main` PC-42 entry is removed at the merge. PROGRESS archive step (over 20 KB) left to the merge to avoid a conflict with `main`.
