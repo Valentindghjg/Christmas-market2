@@ -74,6 +74,34 @@ function NpcPath.staffPoint(): Point
 	return point((counter.minX + counter.maxX) / 2, config().Path.StaffDepth)
 end
 
+-- CM2-CHECKOUTCARRY: index into the counter pickup tables (clamped 1..4, non-finite -> 1).
+local function counterIndex(space: number): number
+	if not finite(space) then
+		return 1
+	end
+	return math.clamp(math.floor(space), 1, 4)
+end
+
+-- The spot next to the counter where the uncarried tree of parking space `space` waits.
+function NpcPath.counterSpot(space: number): Point
+	local spot = GameConfig.Customers.CounterPickup.Spots[counterIndex(space)]
+	return point(spot.x, spot.z)
+end
+
+-- Where staff stand to pick up the tree on counter spot `space`.
+function NpcPath.counterApproach(space: number): Point
+	local spot = GameConfig.Customers.CounterPickup.Approach[counterIndex(space)]
+	return point(spot.x, spot.z)
+end
+
+-- Horizontal distance from `p` to the counter body box (0 inside).
+function NpcPath.counterGap(p: Point): number
+	local counter = config().Path.Counter
+	local dx = math.max(counter.minX - p.x, 0, p.x - counter.maxX)
+	local dz = math.max(counter.minZ - p.z, 0, p.z - counter.maxZ)
+	return math.sqrt(dx * dx + dz * dz)
+end
+
 local function inflate(box, id: string, clearance: number): Box
 	return {
 		id = id,

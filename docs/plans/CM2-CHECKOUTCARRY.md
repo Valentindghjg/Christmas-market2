@@ -138,3 +138,25 @@ Studio now (order state, core loop). Start through `runPlaytest`. Key input does
 
 ## Out of scope
 Counter-spot art or sign; the KeepClear `Pickup` box (stays for switch off); a client "drop tree" action; TUT5's step model (Amendment E).
+
+## Amendment 1 (2026-12-05, planner-high)
+Cause: two headless FAILs after steps 1-9 and 11 (check 1555/1557). Both are plan gaps, not code bugs.
+
+**A1-1 `checkoutAtCounter` too long.** The English text has 9 words; the default panel limit is 8 (Localization_Test "keeps panel texts within the kid-simple limits (CM2-KID3)"). Shorten the text; no ALLOW entry (kid-simple text is the owner's goal).
+| Key | en (new) | de (unchanged) |
+|---|---|---|
+| `checkoutAtCounter` | Hands full! Tree waits at the counter | Hände voll! Der Baum wartet neben der Kasse |
+Change `src/shared/Localization.lua` line ~39 only. The comment in `main.server.lua` ~l. 1034 stays.
+
+**A1-2 Part E retired.** CM2-TUT5 (`docs/plans/CM2-TUT5.md`, rows `tutorialNet`/`tutorialNetHold`/`tutorialLoad`, ≤ 5 words) owns the carry hints, and its plan says it covers acceptance (e). So: no `tutorialCarryNet`/`tutorialCarryCar` keys, no `Tutorial.carryHint`, no `Tutorial_Test` case, no change to `Tutorial.lua`/`Tutorial.client.lua`. Step 10 and its Tests row are void; no Amendment E follows. Acceptance (e) reads: "covered by CM2-TUT5".
+
+**A1-3 `StaffNpcService_Test.lua` joins the plan** (Files table: Change, "Lot Worker test follows the switch"). The test "the Lot Worker loads the oldest order exactly once" (~l. 355) assumed the pickup row; staff now go to `Staff.orderApproach`.
+1. Lift its body into a local function above it: `local function loadsOldestOnce(carryOn: boolean)`. First lines: `local original = GameConfig.Customers.CheckoutCarry`, `GameConfig.Customers.CheckoutCarry = carryOn`, `local ok, err = pcall(function() … body … end)`, restore `original`, `if not ok then error(err, 0) end`.
+2. In the body: `local approach = Staff.orderApproach(2)`; then `expect.equal` on `approach.x`/`approach.z` against `NpcPath.counterApproach(2)` when `carryOn`, else against `Staff.pickupApproach(2)`.
+3. `local firstStop = NpcPath.route(approach, NpcPath.door(2), 0)[1] or approach` (an empty route means the avatar stands on the approach). Everything else in the body stays as is.
+4. Two tests in place of the old one: "the Lot Worker loads the oldest order exactly once" → `loadsOldestOnce(true)`; "the Lot Worker loads the oldest order exactly once (switch off)" → `loadsOldestOnce(false)`.
+If the switch-on variant still fails after this on anything but the approach (e.g. the walk-check or load count), stop and report: that is a service bug, not a test gap.
+
+**Counts.** Headless total 1557 → 1558 (one new switch-off test); expected `lune run tools/check.luau` PASS with 1558/1558. Acceptance line becomes: "headless count = baseline + 8 (7 planned without Part E, plus the switch-off variant)".
+
+**Docs.** DECISION_LOG gains "A1: checkoutAtCounter shortened (en); Part E retired to CM2-TUT5" under the CHECKOUTCARRY rulings. Playtests unchanged.

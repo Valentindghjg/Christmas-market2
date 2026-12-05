@@ -155,6 +155,18 @@ return function(ctx: any)
 		end
 
 		local function servePlayerOrders()
+			-- CM2-CHECKOUTCARRY: first the tree the checkout put in R's hands (any parity).
+			for _, order in snap(R.userId).customerOrders do
+				if order.carriedBy == R.userId then
+					local number = order.orderNumber
+					net(number)
+					local car = orderPart(R.plotId, "CustomerCar_" .. number)
+					if car then
+						teleport(car)
+					end
+					prompt("load", number)
+				end
+			end
 			local snapshot = snap(R.userId)
 			for _, order in snapshot.customerOrders do
 				if order.orderNumber % 2 == 0 and not order.carried then
