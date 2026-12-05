@@ -135,7 +135,8 @@ function LotStatsView.catalog(summary: any, format: Format): Grid
 	local progression = summary.progression
 	local hq = if type(progression) == "table" then progression.hq else nil
 	local level = if type(hq) == "table" and type(hq.level) == "number" then hq.level else 1
-	for _, speciesId in ipairs(GameConfig.unlockedSpecies(level)) do
+	-- CM2-V2-SPT: plus the special trees the save holds the unlock for.
+	for _, speciesId in ipairs(GameConfig.unlockedSpecies(level, GameConfig.specialSet(summary.specials))) do
 		local tree = GameConfig.Trees[speciesId]
 		if tree ~= nil then
 			table.insert(grid.cells, {

@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary")) -- CM2-PLACEGHOST
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local GamepadFocus = require(Shared:WaitForChild("GamepadFocus")) -- CM2-GAMEPAD
 local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
 local Stocking = require(Shared:WaitForChild("Stocking"))
@@ -23,6 +24,7 @@ local TreeArt = require(Shared:WaitForChild("TreeArt")) -- CM2-PLACEGHOST
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-DECORPLACE
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 
 local player = Players.LocalPlayer :: Player
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessAction") :: RemoteFunction
@@ -88,6 +90,11 @@ type Session = {
 }
 
 local session: Session? = nil
+local unbindPad: (() -> ())? = nil -- CM2-GAMEPAD
+
+local function padKey(name: string): Enum.KeyCode
+	return (Enum.KeyCode :: any)[name]
+end
 local sessionCounter = 0
 
 local function plotModel(plotId: unknown): Model?
@@ -277,6 +284,10 @@ local function exit()
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
+	if unbindPad then
+		unbindPad()
+		unbindPad = nil
+	end
 	UiKit.releaseModal(MODAL_ID)
 	for _, pool in current.treePool do -- CM2-PLACEGHOST: hidden ghosts sit outside the folder
 		for _, art in pool do
@@ -378,6 +389,9 @@ local function hint(current: Session): string
 	end
 	if current.rowOn then
 		return UiKit.localizedFormat("stockingRowHint", math.min(count(current.bay, current.sizeId), PLACEMENT.RowMax))
+	end
+	if GamepadNav.isGamepad() then
+		return UiKit.localizedFormat("stockingHintGamepad", GamepadNav.keyText(Enum.KeyCode.ButtonR2))
 	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 		return UiKit.localized("stockingHintTouch")
@@ -673,6 +687,8 @@ local function buildBar(current: Session)
 	local gui = current.gui
 	local frame = Instance.new("Frame")
 	frame.Name = "StockingBar"
+	frame:SetAttribute("GamepadFocus", false) -- CM2-GAMEPAD: the bar is reached with the D-pad up shortcut
+	frame:SetAttribute("GamepadBar", true)
 	frame.BackgroundColor3 = UiKit.Colors.Panel
 	frame.BackgroundTransparency = 0.05
 	frame.Parent = gui
@@ -922,6 +938,28 @@ local function start(prompt: ProximityPrompt)
 	UiKit.claimModal(MODAL_ID, exit)
 	buildBar(current)
 	refreshTrees(current)
+	local keys = GamepadFocus.ModeKeys.Stocking
+	unbindPad = GamepadNav.bindMode("Stocking", {
+		[padKey(keys.Place)] = place,
+		[padKey(keys.Rotate)] = function()
+			rotate(current)
+		end,
+		[padKey(keys.NextSize)] = function()
+			nextSize(current)
+		end,
+		[padKey(keys.Row)] = function()
+			toggleRow(current)
+		end,
+		[padKey(keys.Store)] = function()
+			toggleStore(current)
+		end,
+		[padKey(keys.GapDown)] = function()
+			changeGap(current, -1)
+		end,
+		[padKey(keys.GapUp)] = function()
+			changeGap(current, 1)
+		end,
+	}, true)
 
 	local function track(connection: RBXScriptConnection)
 		table.insert(current.connections, connection)
@@ -1013,15 +1051,23 @@ local function start(prompt: ProximityPrompt)
 			refreshTrees(current)
 		end
 		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
-			local mouse = UserInputService:GetMouseLocation()
-			local held = current.holdMouse
-			-- CM2-PLACEGHOST: a hook spot holds the pointer until the mouse moves.
-			if held == nil or PlacePointer.mouseMoved(held, mouse) then
-				current.holdMouse = nil
-				local camera = workspace.CurrentCamera
-				local hit = PlaceGhost.lotHit(plot, camera:ViewportPointToRay(mouse.X, mouse.Y), false)
+			local camera = workspace.CurrentCamera
+			if GamepadNav.isGamepad() then
+				-- CM2-GAMEPAD: the centre reticle
+				local hit = PlaceGhost.lotHit(plot, GamepadNav.aimRay(), false)
 				if hit then
 					current.pointer = toLotFrame(plot, hit)
+				end
+			else
+				local mouse = UserInputService:GetMouseLocation()
+				local held = current.holdMouse
+				-- CM2-PLACEGHOST: a hook spot holds the pointer until the mouse moves.
+				if held == nil or PlacePointer.mouseMoved(held, mouse) then
+					current.holdMouse = nil
+					local hit = PlaceGhost.lotHit(plot, camera:ViewportPointToRay(mouse.X, mouse.Y), false)
+					if hit then
+						current.pointer = toLotFrame(plot, hit)
+					end
 				end
 			end
 		end

@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/HollyberrySpruce/Small",
+	"displayName": "Hollyberry Spruce Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "88239438910010",
+		"sourceSha256": "428f0eb6cb7357750b40c2b0510f59c5663d59246c8634f39c5810c71875e4aa",
+		"uploadedAt": "2026-12-05T10:19:21Z"
+	}
+}

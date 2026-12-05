@@ -358,9 +358,11 @@ local monetization = MonetizationService.new({
 		if vipGuest then
 			vip:wake(companyId)
 		end
+		-- CM2-V2-SPT: a special tree unlock points to the supplier.
+		local specialTree = type(product.grant) == "table" and type(product.grant.species) == "string"
 		local player = Players:GetPlayerByUserId(userId)
 		if player then
-			tell(player, if vipGuest then "vipThanks" else "shopThanks")
+			tell(player, if vipGuest then "vipThanks" elseif specialTree then "shopSpecialThanks" else "shopThanks")
 		end
 	end,
 	-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.

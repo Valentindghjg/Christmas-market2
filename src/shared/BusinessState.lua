@@ -1181,7 +1181,15 @@ end
 -- usual shape, all sharing requestId, createdAt and dueAt. The trees land in their bays by
 -- themselves at dueAt (reconcileDeliveries); costs always come from GameConfig.
 -- deliverySeconds (CM2-46a) replaces GameConfig.DeliverySeconds (0 with Express Sleigh).
-function BusinessState.placeCart(state, requestId: string, lines: unknown, timestamp: number, deliverySeconds: number?)
+-- specials (CM2-V2-SPT): the save's runtime set of unlocked special tree species; nil = none.
+function BusinessState.placeCart(
+	state,
+	requestId: string,
+	lines: unknown,
+	timestamp: number,
+	deliverySeconds: number?,
+	specials: { [string]: boolean }?
+)
 	if not BusinessState.validate(state) then
 		return false, "InvalidState"
 	end
@@ -1196,9 +1204,13 @@ function BusinessState.placeCart(state, requestId: string, lines: unknown, times
 		return false, "InvalidTime"
 	end
 	-- CM2-G9d: species locked at this HQ level are refused before anything changes.
+	-- CM2-V2-SPT: a special species without its unlock is refused the same way.
 	local hq = Progression.hqLevel(state)
 	for _, line in ipairs(cart) do
-		if not GameConfig.speciesUnlocked(line.speciesId, hq) then
+		if GameConfig.isSpecial(line.speciesId) and not (specials ~= nil and specials[line.speciesId] == true) then
+			return false, "SpecialLocked"
+		end
+		if not GameConfig.speciesUnlocked(line.speciesId, hq, specials) then
 			return false, "SpeciesLocked"
 		end
 	end
@@ -1302,7 +1314,8 @@ function BusinessState.placeOrder(
 		requestId,
 		{ { speciesId = species, sizeId = size, quantity = quantity } },
 		timestamp,
-		deliverySeconds
+		deliverySeconds,
+		nil
 	)
 end
 
