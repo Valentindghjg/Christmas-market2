@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Trees/SnowberryPine/Small",
+	"displayName": "Snowberry Pine Small",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 1600,
+	"maxMeshParts": 7,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "82273374300339",
+		"sourceSha256": "32c06fe52c3da4ede8852013f1be075007e8d4a217759f60217460c9e3c739b1",
+		"uploadedAt": "2026-12-05T13:51:12Z"
+	}
+}

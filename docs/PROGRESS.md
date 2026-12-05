@@ -28,6 +28,27 @@ Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (
 - Own decisions of the implementer (step 61 logic in `syncStations`, comment placement) are minor details; no re-plan
 - Studio: deferred (batch): clean resync, `runPlaytest {mode="full", only={"21","48","61","72c","72d","92b","97","101","102","104","105"}}` and the HQ hint by hand are in "Studio-Test ausstehend"; needed before the G9d-b + 32/33b main merge
 - Housekeeping: PROGRESS entries over 20 KB moved to `docs/archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md` (99a67a9)
+Entries of 2026-12-04 and 2026-12-05 (CM2-GAMEPAD to the GAMEPAD merge, 9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md)
+
+## 2026-12-05 CM2-ROBUXID part B committed on wip/CM2-ROBUXID (reviewer, tier S, Studio pending; not merged to main)
+- Merge aed4d9a1 of `wip/CM2-EVENTROBUX-m` (9 event tree models, uploaded under PC-54, d8d6c30; `art.luau verify` 159 integrated, 0 pending, 0 failed). Conflicts resolved: tree_common.py docstring, MODEL_INTEGRATION, PROGRESS; ArtPalette merged cleanly.
+- Part B: `CREATED_IDS` gains EventTreeCandlelight 3740077239, EventTreeStarlight 3740077353, EventTreeSnowberry 3740077450 (owner confirmation of all 6 products in DECISION_LOG, part A). Tests ShopConfig/ShopView (no Soon tab, PremiumDecor last with 9 items)/OfferRotation/CompanyEvents (row.ready true); steps 53 (28 live, 0 ComingSoon), 51s, 51e adjusted; RELEASE_CHECKLIST. No schema change.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1651/1651.
+- Studio: deferred, must PASS before `main`: smoke, 53, 51s, 51e, 64, GetProductInfo for all 6 IDs (149/149/199/199/199/29), shop tabs fit; after 32/33b is on `main` (test save is schema 32). Not run.
+
+## 2026-12-05 CM2-ROBUXID part A committed on wip/CM2-ROBUXID (reviewer, tier S, Studio pending; not merged to main)
+- Branch `wip/CM2-ROBUXID` from `main` cddb98c, code commit bd1a6f9; plan `docs/plans/CM2-ROBUXID.md`. Owner confirmation ("Ja, einbauen", "Nach dem Reset") recorded verbatim in DECISION_LOG.
+- Part A: `CREATED_IDS` gains TreeFrostcrown 3740076988, TreeHollyberry 3740077120, EventDecorPack 3740077550; the 3 event tree IDs are absent from `src` and `tests` (git grep), they wait for part B (CM2-EVENTROBUX-m after PC-54). No schema change.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1651/1651 (plan count). Steps 53 and 51e adjusted: 25 live / 3 ComingSoon, the pack is checked as Buy and never prompted.
+- Studio: deferred, must PASS before `main` (purchases go live): smoke, 53, 51s, 51e, GetProductInfo 149/149/29 for the 3 IDs, shop tabs fit. Not run.
+- Backlog: 38c stays open (part A wip, part B waits on PC-54); index row 51 and the queue line updated. PROGRESS entries older than the latest five moved to `archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md` (9258974).
+
+## 2026-12-05 CM2-EVENTROBUX-m nine event tree models built (modeler, `wip/CM2-EVENTROBUX-m` from origin/main 09b950f; tier MODEL, quality A; not committed)
+- Models: `Trees/{CandlelightFir,StarlightSpruce,SnowberryPine}/{Small,Medium,Large}` with `build.py`, `asset.json` (version 1, 1600/7, upload fields null), `model.blend`, previews. `CM2_KIT_OK` tris/MeshParts: Candlelight 1054/1124/1194 (7), Starlight 1184/1282/1380 (7), Snowberry 1106/1160/1214 (6). Envelope H 6.24/8.32/10.4, max radius <= R x 1.04, inside the `COL_Tree` box; `ATT_TreeBase` (0,0,0); Neon only `LightWarm` (flames, sparkles); static.
+- `tree_common.py`: `SPECIAL_SIZES` (byte-identical to `wip/CM2-V2-SPT`, which is not on main), `_star`, `_clusters`, accents `candles`/`stars`/`pearls`. Regression: FrostcrownFir/HollyberrySpruce Large rebuilt before and after, same `CM2_KIT_OK` counts (1158/7, 1542/6) and identical vertex hash. `ArtPalette.lua`: 7 keys in the block `-- Event trees (CM2-EVENTROBUX-m)`.
+- Review rounds: 3 (Candlelight, Starlight; Snowberry passed round 1). Deviations from the plan: candle 0.09/0.44, flame 0.075/0.22, star 0.52/0.14, sparkle 0.09, `ACCENT_COUNTS` (3,3,3,2,2,2,1) for readability; new `STAR_LIFT` 0.22 x size (plan 0.5 left the lower star points 0.03 above the tier); `asset.json` carries the null `upload` block the validator needs.
+- Floating check (Blender, loose-part connectivity, 0.01 gap): 0 floating accents; the top snow band of Candlelight sits `SNOW_LIFT` 0.06 above its tier, as on the uploaded FrostcrownFir Large.
+- Headless: `rojo build release.project.json` + `art.luau verify` 137 integrated, 9 pending (the nine new paths), 0 failed, exit 0; `lune run tools/check.luau` CHECK PASS, tests 1603/1603. Upload, build and normalize not run: upload pending PC-54 (owner). Studio: not run (none planned before upload).
 
 ## 2026-12-05 CM2-SPT-MERGE: V2-SPT, FIRSMALL-B and EVENTROBUX merged to `main` with Robux IDs 0 (reviewer, tier L)
 - Merge 915eadf of `wip/CM2-SPT-EVENT` @ 85e6b33 (already contains `main` 0cd2e50) into `main`, no conflicts. `lune run tools/check.luau --fix` on the merge: PASS stylua, selene, rojo, tests 1651/1651. `git grep` for the 6 unconfirmed product IDs (3740076988 ... 3740077550) in `src` and `tests`: empty, so TreeFrostcrown, TreeHollyberry, the 3 event trees and EventDecorPack have ID 0, `ready` false ("Coming soon"); live sale waits on the owner's direct confirmation (CM2-ROBUXID).
@@ -61,3 +82,4 @@ Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (
 - Reviewed: per-player ledger unlock only (`unlocks[productKey]`), save records receipt and owned +1, SCHEMA_VERSION 29 and LEDGER_VERSION 1 unchanged, receipt order unchanged, IDs 0 stay "Coming soon" (`ready = id > 0`), `placeCart` re-checks (SpecialLocked), specials excluded from recommend, customer cycle and Lot Manager, texts per A1, R1-R6 PROVISIONAL in DECISION_LOG, Studio hooks only in StudioTestService (plus ForTest helpers).
 - Studio: deferred (batch): steps 51s, 51r, 52, 53, 64 with FIRSMALL-B in "Studio-Test ausstehend" (RC10 merge chain wip branches). Not run.
 - No product created or enabled; IDs follow with CM2-V2-SPT-ID after the owner's direct OK.
+
