@@ -445,6 +445,42 @@ do
 		warn("[FAIL] client > decor placement like trees (CM2-DECORPLACE) | " .. tostring(err))
 	end
 end
+-- CM2-PLACEGHOST: the stocking ghost is a pooled, tinted clone of the tree being placed; the
+-- PlaceGhost signatures from CM2-DECORPLACE stay as they were.
+total += 1
+do
+	local ok, err = pcall(function()
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		for _, needle in ipairs({
+			"TreeArt.ghostTemplate(",
+			"PlaceGhost.modelGhost(",
+			"PlaceGhost.stripEffects(",
+			"PlaceGhost.tint(",
+			"PlaceGhost.pose(",
+			'setStudioAction("stockghost"',
+			"maybeAutoClose(current) -- CM2-PLACEBAR-CLOSE",
+		}) do
+			assert(string.find(stocking, needle, 1, true), "StockingMode misses " .. needle)
+		end
+		assert(not string.find(stocking, "local function showGhost", 1, true), "StockingMode still has showGhost")
+		local ghost = fs.readFile("src/client/PlaceGhost.lua")
+		for _, signature in ipairs({
+			"function PlaceGhost.groundY(plot: Model): number",
+			"function PlaceGhost.lotHit(plot: Model, ray: Ray, plane: boolean): Vector3?",
+			"function PlaceGhost.mouseRay(): Ray?",
+			"function PlaceGhost.screenRay(x: number, y: number): Ray?",
+			"function PlaceGhost.modelGhost(template: Model, parent: Instance, name: string, transparency: number?): Model",
+		}) do
+			assert(string.find(ghost, signature, 1, true), "PlaceGhost changed " .. signature)
+		end
+	end)
+	if ok then
+		print("[PASS] client > tree-shaped placement ghost (CM2-PLACEGHOST)")
+	else
+		failures += 1
+		warn("[FAIL] client > tree-shaped placement ghost (CM2-PLACEGHOST) | " .. tostring(err))
+	end
+end
 -- CM2-LAYOUTFIX: layout mode opens by the tile only (no L or Q key), the action row stays
 -- interactable, and the Studio probe records real presses and clicks.
 total += 1
