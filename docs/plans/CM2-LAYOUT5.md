@@ -156,3 +156,44 @@ Tests (+1, 1568 -> 1569):
 - run.luau LAYOUT5 block adds: UiController has `UiKit.setRailHidden(hide, UiKit.baseLayerOpen())`; UiKit has `ModalCoordinator.actionTilesVisible(tilesBaseHidden`, lacks `not railHidden and ModalCoordinator.tilesShown`; LayoutMode has `"CameraNotReady"`, `"hit "`.
 
 Studio (replaces): step 1 unchanged (`tilesShown` true, ActionTiles visible under Quests, Shop, LotManager); the LayoutTile press is not `Hidden`; rail hidden as before. Step 5: `glow` = models in own `Decor` (92c: 2, A and machine). Step 7: `hit fixed/lot/other/sky/<A>` -> Fixed/Ground/Other/Outside/Own, reasons per table, `reasonError` true except Own; `tapat` only if `camera` "Overhead", else CameraNotReady = BLOCKED. Step 2 without a mouse: BLOCKED to the RC10 phone check.
+
+## Amendment 3 (2026-12-05, planner-high): real-click fixes
+Cause (@ 54d7cf3): prompt buttons take (c)/(d) clicks; the pad is no plot child; dialogs cover tiles.
+- **D1** `ProximityPromptService.Enabled = false` while Layout or DecorPlace (any origin) holds. Not per prompt: four scripts rewrite `prompt.Enabled`; the flag has no other writer and keeps it (Tutorial reads it); a key set survives Move and double closes.
+- **D3** Light dialogs move up (desktop also shrink) above the tile row; tiles on top would cover footers. Not LotManager (full screen). Offer: tier S CM2-OFFERFIX.
+
+Steps:
+1. `ModalCoordinator.promptsEnabled(holds: {[string]: boolean}): boolean` = `next(holds) == nil`.
+2. `UiKit.holdPrompts(key: string, held: boolean)`: set/clear the key, then `ProximityPromptService.Enabled = ModalCoordinator.promptsEnabled(promptHolds)`; `UiKit.promptsEnabled()`.
+3. `LayoutMode`: hold "Layout" right after `mode = current` (open), release right after `mode = nil`. State `promptsOn`.
+4. `PlaceGhost.groundParts(plot): {BasePart}` = PrimaryPart + pad; `lotHit` includes it. **D2** `classify` own-plot: Ground if PrimaryPart, `part.Parent == plot` or in `groundParts` (fence, parking, HQ stay Fixed).
+5. Hook target `pad`: part = pad, point 4 studs inside its back edge (`math.sign(pad.Z - primary.Z)`; none or 0 -> `NoPad`).
+6. `UiTheme`: `DialogSpec.keepTiles: boolean?` on Team, Shop, Quests, Advent, Event, Decor, Music, Radio. `UiTheme.actionRowTop(m)` = `m.height - actionBottom - actionHeight - max(0, ceil((HitMin - actionHeight) / 2))`. `dialogLayout` with keepTiles: `limit = actionRowTop - festiveOutset - 4`, `minTop = margin + (plaque and plaqueOverhang or 0)`; if `y + h > limit`: `y = max(minTop, limit - h)`, desktop `h = max(0, min(h, limit - y))`, compact h kept.
+7. `LayoutView.CONFIG`: GlowFillMin 0.2, GlowFillMax 0.75, GlowOutline 0.
+
+Tests (1570 -> 1572 @ b5286ac): `ModalCoordinator_Test` "prompts follow the holds (A3)": `{}` true, keys false. `UiTheme_Test` "light dialogs clear the tiles (A3)": (1564,672,{rise 58,left 200,right 1564}), (1564,730), (1366,768) keepTiles frames end `<= actionRowTop - outset - 4`, `y >= margin+22`. "studio batch 1564x730": quests `(522,34,520,544)`, plaque top 12, gap 94; advent `(462,34,640,544)`, 12, 94. Glow pulse: 0 -> 0.475, 0.3 -> 0.2, 0.9 -> 0.75. run.luau LAYOUT5: UiKit `ModalCoordinator.promptsEnabled(`; LayoutMode `holdPrompts("Layout", true)`, `holdPrompts("Layout", false)`, `PlaceGhost.groundParts(`, `"NoPad"`.
+
+Studio (real clicks; 92c expanded; player by decor A and the radio):
+1. Open via tile -> `promptsOn` false, no prompt drawn; click A's `at` -> selected, `lastPress.processed` false.
+2. Click the radio stand (screenshot point) -> Fixed, no RadioUI; `where pad` click -> Ground.
+3. Move: `promptsOn` false through DecorPlace and back; Done -> true, E opens the radio. `reset` in layout -> true.
+4. Quests, Shop, Decor open: panel bottom + 8 <= LayoutTile top; tile click opens layout. Pulse visible overhead. Smoke.
+
+### A3 test ruling (2026-12-05, planner-high)
+Cause: check 1599/1601 FAIL, both from D3 by design. Count fix: main @ b5286ac has 1599, so the target is **1599 -> 1601** (not 1570 -> 1572). Ruling: **(a) + (b)**. (c) rejected: without keepTiles the Advent footer stays under the tiles, the bug D3 fixes; the door shrink (81x69 -> 79x67) stays well above `MinTouch`.
+
+1. `UiTheme_Test` "windows are centred (CM2-UICENTER)": keep the horizontal and margin checks for every window. Replace the vertical check with:
+   - `math.abs(top - bottom) <= 8` passes as now (unmoved window);
+   - else the window must be a D3 move: `spec.keepTiles == true`, `bottom > top`, and (`frame.y + frame.h == limit` or `frame.y == minTop`), and on desktop (`not m.compact`) also `frame.y + frame.h <= limit`;
+   - `limit = UiTheme.actionRowTop(m) - UiTheme.festiveOutset(m) - 4`, `minTop = m.margin + (if spec.plaque then UiTheme.Festive.plaqueOverhang else 0)` (overhang counts on compact too, as step 6 says). The manager window keeps the plain vertical check. Messages: `what .. " vertical"` / `what .. " moved (A3)"`.
+   - Verified against the worktree code with lune over all 18 `centreCases()`: 0 failures, 56 moved windows.
+2. `UiTheme_Test` "Advent door grid inside the board (CM2-ADVART)": each size entry gets `board` and `grid` boxes; the non-compact block uses them instead of the literals (`expectBox(L.board, table.unpack(size.board))`, same for `grid`; drop the separate `L.board.w == 616` / `L.board.h == 404` lines, `expectBox` covers them). Values (computed from the new `dialogLayout` + `adventBoardLayout`):
+
+| Size | cell | board | grid |
+|---|---|---|---|
+| 1565x730 | 81, 69 | 0, 4, 616, 404 | 39, 64, 538, 313 |
+| 1564x672 topbar | **79, 67** | **6, 0, 603, 395** | **44, 59, 527, 305** |
+| 1024x710 | 81, 69 | 0, 4, 616, 404 | 39, 64, 538, 313 |
+
+   Compact entries unchanged (no board/grid pins). Also add inside the non-compact block: `expect.truthy(L.cellW >= 72 and L.cellH >= 60, size.name)` (desktop readable-door floor; compact keeps the `MinTouch` check). If a run yields other numbers, stop and report; do not re-pin.
+3. No other test changes; the new test count stays +2 (A3 tests). Headless and the two LAYOUT5/DECORPLACE run.luau checks unchanged.

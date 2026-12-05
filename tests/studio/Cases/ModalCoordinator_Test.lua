@@ -266,4 +266,11 @@ return function(t)
 		expect.equal(action("Shop", true, false, 0, false), "closeComputer")
 		expect.equal(action(nil, false, false, 0, false), "none")
 	end)
+
+	t.test("prompts follow the holds (A3)", function()
+		expect.equal(ModalCoordinator.promptsEnabled({}), true)
+		expect.equal(ModalCoordinator.promptsEnabled({ Layout = true }), false)
+		expect.equal(ModalCoordinator.promptsEnabled({ DecorPlace = true }), false)
+		expect.equal(ModalCoordinator.promptsEnabled({ Layout = true, DecorPlace = true }), false)
+	end)
 end

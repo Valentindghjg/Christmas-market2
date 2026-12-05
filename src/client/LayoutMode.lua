@@ -255,7 +255,12 @@ local function classify(current: Mode, part: Instance?): (LayoutView.PickKind, s
 		return "Fixed", nil
 	end
 	if part:IsDescendantOf(plot) then
-		if part == plot.PrimaryPart or part.Parent == plot then
+		-- CM2-LAYOUT5 A3 D2: the expansion pad is ground too; fence, parking and HQ stay Fixed.
+		if
+			part == plot.PrimaryPart
+			or part.Parent == plot
+			or table.find(PlaceGhost.groundParts(plot), part :: BasePart) ~= nil
+		then
 			return "Ground", nil
 		end
 		return "Fixed", nil
@@ -320,6 +325,7 @@ local function close(reason: string)
 		return
 	end
 	mode = nil
+	UiKit.holdPrompts("Layout", false)
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
@@ -531,6 +537,7 @@ open = function(selectId: string?)
 		lastKind = nil,
 	}
 	mode = current
+	UiKit.holdPrompts("Layout", true)
 	UiKit.claimModal(MODAL_ID, function()
 		close("claim")
 	end)
@@ -655,6 +662,23 @@ local function otherPart(plot: Model): BasePart?
 	return best
 end
 
+-- Studio hook target `pad` (CM2-LAYOUT5 A3): the expansion pad and a point 4 studs inside its back edge
+-- (the side away from the lot centre); nil without a pad or while it is not grown (NoPad).
+local function padTarget(plot: Model): (BasePart?, Vector3?)
+	local primary = plot.PrimaryPart :: BasePart
+	local visuals = plot:FindFirstChild("ProgressionVisuals")
+	local pad = visuals and visuals:FindFirstChild("LotExpansionPad")
+	if pad == nil or not pad:IsA("BasePart") then
+		return nil, nil
+	end
+	local side = math.sign(pad.Position.Z - primary.Position.Z)
+	if side == 0 then
+		return nil, nil
+	end
+	local z = pad.Position.Z + side * (pad.Size.Z / 2 - 4)
+	return pad, Vector3.new(pad.Position.X, pad.Position.Y + pad.Size.Y / 2, z)
+end
+
 -- Studio hook targets (CM2-LAYOUT5 step 9): the world point of a placementId, `lot` (top centre of the
 -- own lot), `fixed` (a fixed thing on the own lot), `other` (the nearest other lot) or `sky`; else nil.
 local function targetPoint(target: string): Vector3?
@@ -675,6 +699,9 @@ local function targetPoint(target: string): Vector3?
 	elseif target == "other" then
 		local part = otherPart(plot)
 		return if part then part.Position else nil
+	elseif target == "pad" then
+		local _, point = padTarget(plot)
+		return point
 	end
 	local model = findModel(plot, target)
 	if model == nil then
@@ -701,6 +728,8 @@ local function targetPart(target: string): (boolean, Instance?)
 		part = fixedPart(plot)
 	elseif target == "other" then
 		part = otherPart(plot)
+	elseif target == "pad" then
+		part = padTarget(plot)
 	else
 		local model = findModel(plot, target)
 		part = if model then model:FindFirstChildWhichIsA("BasePart", true) else nil
@@ -806,6 +835,9 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			-- camera ray to it.
 			local point = targetPoint(string.sub(arg, 7))
 			local camera = workspace.CurrentCamera
+			if point == nil and string.sub(arg, 7) == "pad" then
+				return { ok = false, errorCode = "NoPad" }
+			end
 			if point == nil or camera == nil then
 				return { ok = false, errorCode = "BadTarget" }
 			end
@@ -831,7 +863,7 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			end
 			local found, part = targetPart(string.sub(arg, 5))
 			if not found then
-				return { ok = false, errorCode = "BadTarget" }
+				return { ok = false, errorCode = if string.sub(arg, 5) == "pad" then "NoPad" else "BadTarget" }
 			end
 			if not showBusy(current) then
 				showKind(current, classify(current, part))
@@ -872,6 +904,7 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			-- CM2-LAYOUT5 probes.
 			tilesShown = UiKit.actionTilesShown(),
 			outsideCloses = UiKit.outsideCloseCount(),
+			promptsOn = UiKit.promptsEnabled(),
 			doneWidth = if current then current.buttons.DoneButton.AbsoluteSize.X else false,
 			moveWidth = if current then current.buttons.MoveButton.AbsoluteSize.X else false,
 			reasonFits = if current then current.reason.TextFits else false,

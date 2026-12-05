@@ -25,18 +25,24 @@ function PlaceGhost.groundY(plot: Model): number
 	return ground.Position.Y + ground.Size.Y / 2
 end
 
+-- CM2-LAYOUT5 A3: the lot's ground parts: its PrimaryPart and, once built, the expansion pad
+-- (ProgressionVisuals.LotExpansionPad, not a direct plot child).
+function PlaceGhost.groundParts(plot: Model): { BasePart }
+	local parts: { BasePart } = { plot.PrimaryPart :: BasePart }
+	local visuals = plot:FindFirstChild("ProgressionVisuals")
+	local pad = visuals and visuals:FindFirstChild("LotExpansionPad")
+	if pad and pad:IsA("BasePart") then
+		table.insert(parts, pad)
+	end
+	return parts
+end
+
 -- The point where the ray hits the lot ground or the expansion pad; when it misses and `plane`
 -- is true, where it meets the ground plane (nil when it does not point down).
 function PlaceGhost.lotHit(plot: Model, ray: Ray, plane: boolean): Vector3?
-	local include: { Instance } = { plot.PrimaryPart :: BasePart }
-	local visuals = plot:FindFirstChild("ProgressionVisuals")
-	local pad = visuals and visuals:FindFirstChild("LotExpansionPad")
-	if pad then
-		table.insert(include, pad)
-	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = include
+	params.FilterDescendantsInstances = PlaceGhost.groundParts(plot)
 	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * RAY_LENGTH, params)
 	if result then
 		return result.Position

@@ -161,8 +161,8 @@ return function(t)
 	end)
 
 	t.test("glow pulse (CM2-LAYOUT5)", function()
-		expect.truthy(math.abs(LayoutView.glowFill(0) - 0.70) <= 1e-6)
-		expect.truthy(math.abs(LayoutView.glowFill(0.3) - 0.55) <= 1e-6)
-		expect.truthy(math.abs(LayoutView.glowFill(0.9) - 0.85) <= 1e-6)
+		expect.truthy(math.abs(LayoutView.glowFill(0) - 0.475) <= 1e-6)
+		expect.truthy(math.abs(LayoutView.glowFill(0.3) - 0.2) <= 1e-6)
+		expect.truthy(math.abs(LayoutView.glowFill(0.9) - 0.75) <= 1e-6)
 	end)
 end

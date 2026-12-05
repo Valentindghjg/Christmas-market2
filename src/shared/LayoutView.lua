@@ -19,9 +19,9 @@ LayoutView.CONFIG = {
 	-- between the fill transparencies GlowFillMin and GlowFillMax; outline transparency and colour.
 	GlowMax = 24,
 	GlowPeriod = 1.2,
-	GlowFillMin = 0.55,
-	GlowFillMax = 0.85,
-	GlowOutline = 0.3,
+	GlowFillMin = 0.2,
+	GlowFillMax = 0.75,
+	GlowOutline = 0,
 	GlowColor = { 255, 214, 102 },
 }
 

@@ -435,6 +435,15 @@ do
 		lacks("src/client/BreakAreaMode.lua", { "MouseLeave", "current.hovering =" })
 		has("src/client/PlaceGhost.lua", { "GetGuiInset()", "PlacePointer.insideRect(" })
 		has("src/client/StockingMode.client.lua", { "PlaceGhost.lotHit(", "PlacePointer.isTap(" })
+		-- Amendment 3: a real press is "button" (typeof of an InputObject is "Instance"), the session
+		-- holds the prompts off, the hover aims only on lot ground.
+		has("src/client/DecorPlaceMode.lua", {
+			'input :: Instance):IsA("InputObject")',
+			'UiKit.holdPrompts("DecorPlace", true)',
+			'UiKit.holdPrompts("DecorPlace", false)',
+			"aimAt(current, PlaceGhost.mouseRay(), false)",
+		})
+		lacks("src/client/DecorPlaceMode.lua", { 'typeof(input) == "InputObject"' })
 		local stocking = fs.readFile("src/client/StockingMode.client.lua")
 		assert(
 			not string.find(stocking, "local function raycastLot", 1, true),
@@ -545,6 +554,14 @@ do
 			"UiKit still hides the tiles with the rail"
 		)
 		has("src/client/LayoutMode.lua", { '"CameraNotReady"', '"hit "' })
+		-- Amendment 3: modes hold the prompts off; the expansion pad is lot ground.
+		has("src/client/UiKit.lua", { "ModalCoordinator.promptsEnabled(" })
+		has("src/client/LayoutMode.lua", {
+			'holdPrompts("Layout", true)',
+			'holdPrompts("Layout", false)',
+			"PlaceGhost.groundParts(",
+			'"NoPad"',
+		})
 	end)
 	if ok then
 		print("[PASS] client > layout for five-year-olds (CM2-LAYOUT5)")
