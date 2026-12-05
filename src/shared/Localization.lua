@@ -42,6 +42,7 @@ Localization.Strings = {
 		storageFull = "Delivery storage is full",
 		supplierOutOfStock = "Out of this tree. Wait for restock.",
 		supplierSpeciesLocked = "Upgrade your HQ to order this tree.",
+		supplierSpecialLocked = "Buy this tree in the Shop first.", -- CM2-V2-SPT
 		notEnoughTrees = "Not enough unreserved trees to sell back",
 		customerStatus = "Cars %d/%d · Loaded %d · Missed %d",
 		-- Save slots (CM2-S1).
@@ -339,6 +340,7 @@ Localization.Strings = {
 		rarityCommon = "Common",
 		rarityUncommon = "Uncommon",
 		rarityRare = "Rare",
+		raritySpecial = "Special", -- CM2-V2-SPT
 		demandHigh = "High demand",
 		demandNormal = "Normal",
 		demandLow = "Low demand",
@@ -496,6 +498,7 @@ Localization.Strings = {
 		breakAreaTrees = "Trees are in the way.",
 		-- Robux shop notices (CM2-46a).
 		shopThanks = "Thanks! Added to your lot.",
+		shopSpecialThanks = "New tree! Order it now.", -- CM2-V2-SPT
 		-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.
 		shopReceiptWaitBoost = "Cash Rush full! Boost comes on rejoin.",
 		shopReceiptWaitVip = "VIP line full! Guest comes on rejoin.",
@@ -903,6 +906,7 @@ Localization.Strings = {
 		storageFull = "Das Lieferlager ist voll",
 		supplierOutOfStock = "Dieser Baum ist aus. Warte auf Nachschub.",
 		supplierSpeciesLocked = "Baue zuerst dein HQ aus.",
+		supplierSpecialLocked = "Kauf diesen Baum zuerst im Shop.", -- CM2-V2-SPT
 		notEnoughTrees = "Nicht genug freie Bäume zum Zurückverkaufen",
 		customerStatus = "Autos %d/%d · Beladen %d · Verpasst %d",
 		-- Spielstände (CM2-S1).
@@ -1198,6 +1202,7 @@ Localization.Strings = {
 		rarityCommon = "Gewöhnlich",
 		rarityUncommon = "Ungewöhnlich",
 		rarityRare = "Selten",
+		raritySpecial = "Besonders", -- CM2-V2-SPT
 		demandHigh = "Hohe Nachfrage",
 		demandNormal = "Normal",
 		demandLow = "Wenig Nachfrage",
@@ -1354,6 +1359,7 @@ Localization.Strings = {
 		breakAreaMoved = "Pausenplatz verschoben.",
 		breakAreaTrees = "Hier stehen Bäume im Weg.",
 		shopThanks = "Danke! Auf deinem Platz.",
+		shopSpecialThanks = "Neuer Baum! Jetzt bestellen.", -- CM2-V2-SPT
 		-- CM2-RECEIPTCAP
 		shopReceiptWaitBoost = "Cash Rush voll! Boost kommt nächstes Mal.",
 		shopReceiptWaitVip = "VIP-Schlange voll! VIP-Gast kommt nächstes Mal.",

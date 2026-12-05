@@ -18,7 +18,7 @@ return function(t)
 	end)
 
 	t.test("lists the species in supplier order", function()
-		expect.equal(#GameConfig.SpeciesOrder, 16)
+		expect.equal(#GameConfig.SpeciesOrder, 18) -- CM2-V2-SPT: was 16, plus the two special trees
 		local order = {
 			"DouglasFir",
 			"FrasierFir",
@@ -36,6 +36,8 @@ return function(t)
 			"BlueIceCypress",
 			"WeepingBlueAtlasCedar",
 			"GiantNobleFir",
+			"FrostcrownFir",
+			"HollyberrySpruce",
 		}
 		for index, speciesId in ipairs(order) do
 			expect.equal(GameConfig.SpeciesOrder[index], speciesId)
@@ -44,7 +46,7 @@ return function(t)
 		for _ in pairs(GameConfig.Trees) do
 			treeCount += 1
 		end
-		expect.equal(treeCount, 16)
+		expect.equal(treeCount, 18) -- CM2-V2-SPT: was 16
 		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
 			expect.truthy(GameConfig.Trees[speciesId])
 		end
@@ -135,8 +137,8 @@ return function(t)
 			expect.truthy(GameConfig.Trees[speciesId])
 			expect.truthy(type(value) == "number" and value == math.floor(value) and value > 0)
 		end
-		expect.equal(keyCount, 1)
-		local expected = { 140, 160, 184, 210, 225, 240, 255, 280, 300, 320, 340, 380, 440, 480, 520, 580 }
+		expect.equal(keyCount, 3) -- CM2-V2-SPT: was 1, plus the two special trees
+		local expected = { 140, 160, 184, 210, 225, 240, 255, 280, 300, 320, 340, 380, 440, 480, 520, 580, 1740, 1740 }
 		for index, speciesId in ipairs(GameConfig.SpeciesOrder) do
 			expect.equal(GameConfig.typicalMediumFor(speciesId), expected[index])
 		end
@@ -747,5 +749,62 @@ return function(t)
 		for index, speciesId in ipairs({ "GoldenSpruce", "BlueIceCypress", "WeepingBlueAtlasCedar", "GiantNobleFir" }) do
 			expect.equal(atFour[index], speciesId)
 		end
+	end)
+
+	-- CM2-V2-SPT: the Robux special trees (R1-R5).
+	t.test("special trees are configured", function()
+		local count = #GameConfig.SpeciesOrder
+		expect.equal(count, 18)
+		expect.equal(GameConfig.SpeciesOrder[count - 1], "FrostcrownFir")
+		expect.equal(GameConfig.SpeciesOrder[count], "HollyberrySpruce")
+		for _, speciesId in ipairs({ "FrostcrownFir", "HollyberrySpruce" }) do
+			local tree = GameConfig.Trees[speciesId] :: any
+			expect.equal(tree.special, true)
+			expect.equal(tree.rarity, "Special")
+			expect.equal(tree.requiredHqLevel, 1)
+			expect.equal(tree.evidence, GameConfig.Evidence.Provisional)
+			expect.equal(tree.wholesale.Small, 60)
+			expect.equal(tree.wholesale.Medium, 80)
+			expect.equal(tree.wholesale.Large, 115)
+			expect.equal(GameConfig.typicalMediumFor(speciesId), 1740)
+			expect.truthy(GameConfig.isSpecial(speciesId))
+		end
+		expect.equal(GameConfig.Trees.FrostcrownFir.displayName, "Frostcrown Fir")
+		expect.equal(GameConfig.Trees.HollyberrySpruce.displayName, "Hollyberry Spruce")
+		expect.equal(GameConfig.speciesShortName("HollyberrySpruce"), "Hollyberry")
+		expect.equal(GameConfig.speciesShortName("FrostcrownFir"), "Frostcrown Fir")
+		expect.falsy(GameConfig.isSpecial("DouglasFir"))
+		expect.falsy(GameConfig.isSpecial("Nope"))
+		expect.falsy(GameConfig.isSpecial(5))
+		expect.equal(GameConfig.SpecialTrees.Interest, 1)
+	end)
+
+	t.test("special trees need the unlock set", function()
+		local set = { FrostcrownFir = true }
+		expect.falsy(GameConfig.speciesUnlocked("FrostcrownFir", 4))
+		expect.falsy(GameConfig.speciesUnlocked("FrostcrownFir", 4, {}))
+		expect.truthy(GameConfig.speciesUnlocked("FrostcrownFir", 4, set))
+		expect.truthy(GameConfig.speciesUnlocked("FrostcrownFir", 1, set))
+		expect.falsy(GameConfig.speciesUnlocked("HollyberrySpruce", 4, set))
+		expect.falsy(GameConfig.speciesUnlocked("Nope", 4, set))
+		local unlocked = GameConfig.unlockedSpecies(1, set)
+		expect.equal(#unlocked, 5)
+		for index, speciesId in ipairs({ "DouglasFir", "FrasierFir", "NobleFir", "BlueSpruce", "FrostcrownFir" }) do
+			expect.equal(unlocked[index], speciesId)
+		end
+		for level = 1, 4 do
+			for _, speciesId in ipairs(GameConfig.speciesAtHqLevel(level)) do
+				expect.falsy(GameConfig.isSpecial(speciesId))
+			end
+		end
+		local fromList = GameConfig.specialSet({ "FrostcrownFir", "DouglasFir", 3 })
+		local keys = 0
+		for _ in pairs(fromList) do
+			keys += 1
+		end
+		expect.equal(keys, 1)
+		expect.equal(fromList.FrostcrownFir, true)
+		expect.equal(next(GameConfig.specialSet(nil)), nil)
+		expect.equal(next(GameConfig.specialSet("FrostcrownFir")), nil)
 	end)
 end

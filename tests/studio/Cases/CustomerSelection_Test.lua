@@ -125,4 +125,17 @@ return function(t)
 		state.reservations.c = { customerId = "npc:99", expiresAt = 200, salePrice = 1 }
 		expect.equal(CustomerSelection.chooseGuaranteed(state), nil)
 	end)
+
+	-- CM2-V2-SPT R4: a special tree sells at its own benchmark (~$1,740) to any customer.
+	t.test("a displayed special sells within budget", function()
+		local state = BusinessState.new("personal:42", 42)
+		expect.equal(state.mediumPrices.FrostcrownFir, 1740)
+		state.layout.placements.special = { speciesId = "FrostcrownFir", sizeId = "Medium" }
+		local profile = CustomerProfile.create(1)
+		profile.budgetPercent = 100
+		local candidate = CustomerSelection.choose(state, profile)
+		expect.truthy(candidate)
+		expect.equal(candidate.placementId, "special")
+		expect.equal(candidate.salePrice, 1740)
+	end)
 end

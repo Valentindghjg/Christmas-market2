@@ -80,7 +80,7 @@ return function(t)
 				end
 			end
 		end
-		expect.equal(checked, 5 * 48)
+		expect.equal(checked, 5 * 54) -- CM2-V2-SPT: was 5 * 48, 18 species
 	end)
 
 	t.test("falls back to the primitive for every role without art", function()

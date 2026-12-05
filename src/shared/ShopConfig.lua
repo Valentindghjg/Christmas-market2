@@ -14,6 +14,7 @@ export type Grant = {
 	boostSeconds: number?,
 	rested: boolean?,
 	vipGuest: number?, -- CM2-VIP: one paid VIP guest
+	species: string?, -- CM2-V2-SPT: a special tree species the per-player unlock lets the buyer's saves order
 }
 
 export type Product = {
@@ -67,8 +68,9 @@ local function product(
 	}
 end
 
--- `ready = false`: the target system (special trees, events CM2-45, decor) does not exist yet;
--- "Coming soon", never prompted. A stray receipt only stores the owned count.
+-- `ready = false`: the target system (events CM2-45, decor) does not exist yet; "Coming soon", never
+-- prompted. A stray receipt only stores the owned count. Special trees (CM2-V2-SPT) wait only for their
+-- IDs: ready once the ID is set (below).
 ShopConfig.Products = {
 	product("StarterPack", "Starter", 49, true, true, { cash = 20000, reputation = 750 }),
 	pass("PassCashX2", 99, "cashX2"),
@@ -82,8 +84,8 @@ ShopConfig.Products = {
 	product("CashMountain", "Cash", 699, true, false, { cash = 90000 }),
 	product("BoostCashX2", "Boosts", 9, true, false, { boostSeconds = 1800 }),
 	product("BoostRested", "Boosts", 5, true, false, { rested = true }),
-	product("TreeFrostcrown", "SpecialTrees", 149, false, true, {}),
-	product("TreeHollyberry", "SpecialTrees", 149, false, true, {}),
+	product("TreeFrostcrown", "SpecialTrees", 149, false, true, { species = "FrostcrownFir" }),
+	product("TreeHollyberry", "SpecialTrees", 149, false, true, { species = "HollyberrySpruce" }),
 	product("EventTreeCandlelight", "Event", 199, false, true, {}),
 	product("EventTreeStarlight", "Event", 199, false, true, {}),
 	product("EventTreeSnowberry", "Event", 199, false, true, {}),
@@ -119,6 +121,9 @@ local CREATED_IDS: { [string]: number } = {
 }
 for _, entry in ipairs(ShopConfig.Products) do
 	entry.id = CREATED_IDS[entry.key] or 0
+	if entry.category == "SpecialTrees" then
+		entry.ready = entry.id > 0
+	end
 end
 
 -- Caps and timings (PROVISIONAL unless marked).

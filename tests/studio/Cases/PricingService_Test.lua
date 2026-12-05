@@ -165,4 +165,29 @@ return function(t)
 		expect.equal(summary.species[5].speciesId, "BalsamFir")
 		expect.equal(summary.species[5].typicalMedium, 225)
 	end)
+
+	-- CM2-V2-SPT: a special tree row only while the save holds its unlock.
+	t.test("summary lists a special only when unlocked", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.progression.hqLevel = 4
+		local function row(summary, speciesId: string)
+			for _, entry in ipairs(summary.species) do
+				if entry.speciesId == speciesId then
+					return entry
+				end
+			end
+			return nil
+		end
+		local locked = PricingService.summary(state)
+		expect.equal(#locked.species, 16)
+		expect.equal(row(locked, "FrostcrownFir"), nil)
+		expect.equal(row(PricingService.summary(state, {}), "FrostcrownFir"), nil)
+		local unlocked = PricingService.summary(state, { FrostcrownFir = true })
+		expect.equal(#unlocked.species, 17)
+		local special = row(unlocked, "FrostcrownFir")
+		expect.truthy(special)
+		expect.equal(special.typicalMedium, 1740)
+		expect.equal(special.wholesaleMedium, 80)
+		expect.equal(row(unlocked, "HollyberrySpruce"), nil)
+	end)
 end

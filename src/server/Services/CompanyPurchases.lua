@@ -8,10 +8,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Purchases = require(Shared:WaitForChild("Purchases"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 
 local CompanyPurchases = {}
+
+-- CM2-V2-SPT: the unlock set of a save without unlocked special trees.
+local NO_SPECIALS: { [string]: boolean } = table.freeze({})
 
 local function deepCopy(value)
 	if type(value) ~= "table" then
@@ -30,6 +34,18 @@ function CompanyPurchases.summary(service, companyId: string, state)
 		cashBoostSeconds = state.purchases.boosts.CashX2,
 		perks = table.clone(service:perksOf(companyId)),
 	}
+end
+
+-- CM2-V2-SPT: the save's unlocked special tree species in SpeciesOrder order (runtime, never saved).
+function CompanyPurchases.specialsList(service, companyId: string): { string }
+	local specials = service:specialsOf(companyId)
+	local list = {}
+	for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+		if specials[speciesId] == true then
+			table.insert(list, speciesId)
+		end
+	end
+	return list
 end
 
 -- Detached copy of the record's purchases (Studio playtests).
@@ -53,6 +69,28 @@ function CompanyPurchases.install(CompanyStateService)
 	function CompanyStateService:perksOf(companyId: string)
 		local stored = if self._perks ~= nil then self._perks[companyId] else nil
 		return stored or Purchases.NO_PERKS
+	end
+
+	-- CM2-V2-SPT R2: stores a copy of the special tree species unlocked by a player on the save
+	-- (runtime only, like the perks); only true keys of special species count.
+	function CompanyStateService:setSpecials(companyId: string, specials)
+		if self._specials == nil then
+			self._specials = {}
+		end
+		local copy = {}
+		if type(specials) == "table" then
+			for speciesId, value in pairs(specials) do
+				if value == true and GameConfig.isSpecial(speciesId) then
+					copy[speciesId] = true
+				end
+			end
+		end
+		self._specials[companyId] = copy
+	end
+
+	function CompanyStateService:specialsOf(companyId: string): { [string]: boolean }
+		local stored = if self._specials ~= nil then self._specials[companyId] else nil
+		return stored or NO_SPECIALS
 	end
 
 	-- Evergreen VIP customers pay up to 15 % over their budget; nil without the perk.

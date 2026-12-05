@@ -1045,9 +1045,10 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 					BusinessState.deliverySecondsFor(state, self:perksOf(companyId).instantDelivery == true)
 				),
 				customers = CustomerOrderService.summary(state, session.npcClaims),
-				pricing = PricingService.summary(state),
+				pricing = PricingService.summary(state, self:specialsOf(companyId)),
 				staff = CompanyStaff.summary(session, state),
 				shop = CompanyPurchases.summary(self, companyId, state),
+				specials = CompanyPurchases.specialsList(self, companyId), -- CM2-V2-SPT
 				day = state.dayCycle.day,
 				night = DayCycle.isNight(state.dayCycle.elapsed),
 				quests = self:questView(state), -- CM2-G11
@@ -1083,7 +1084,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 			request.requestId,
 			lines,
 			self._clock(),
-			BusinessState.deliverySecondsFor(state, self:perksOf(companyId).instantDelivery == true)
+			BusinessState.deliverySecondsFor(state, self:perksOf(companyId).instantDelivery == true),
+			self:specialsOf(companyId) -- CM2-V2-SPT: the server re-checks the unlock
 		)
 	elseif action == Protocol.Actions.StockPlace or action == Protocol.Actions.StockStore then
 		-- OBSERVED: stocking needs empty hands.

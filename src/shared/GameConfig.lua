@@ -490,7 +490,12 @@ GameConfig.Demand = {
 GameConfig.Pricing = {
 	BenchmarkMultiplier = 5, -- OBSERVED for Douglas, Fraser and Blue Spruce (exactly 5 x medium wholesale); PROVISIONAL extrapolation for species without an observed card
 	-- OBSERVED typical medium prices that differ from the 5 x rule (REFERENCE_GAME_LIVE_TEST §4.3, CM2-G7a).
-	TypicalMediumOverride = { NobleFir = 184 } :: { [string]: number },
+	TypicalMediumOverride = {
+		NobleFir = 184,
+		-- CM2-V2-SPT: PROVISIONAL from the OBSERVED "about $1,740" shop text
+		FrostcrownFir = 1740,
+		HollyberrySpruce = 1740,
+	} :: { [string]: number },
 	Steps = { -5, -1, 1, 5 }, -- OBSERVED price buttons
 	SentimentPercent = { Bargain = 85, Fair = 110, Pricey = 130 }, -- PROVISIONAL, above Pricey = TooHigh
 	BudgetPercent = { Min = 85, Max = 155 }, -- PROVISIONAL customer budget vs the size benchmark
@@ -516,6 +521,9 @@ GameConfig.SpeciesOrder = {
 	"BlueIceCypress",
 	"WeepingBlueAtlasCedar",
 	"GiantNobleFir",
+	-- CM2-V2-SPT: Robux special trees last (earlier supplier rolls keep their order)
+	"FrostcrownFir",
+	"HollyberrySpruce",
 }
 
 GameConfig.Trees = {
@@ -637,7 +645,27 @@ GameConfig.Trees = {
 		evidence = GameConfig.Evidence.Provisional,
 		wholesale = { Small = 87, Medium = 116, Large = 169 },
 	},
+	-- CM2-V2-SPT: Robux special trees, orderable only with the buyer's per-player unlock (R1, R2);
+	-- wholesale PROVISIONAL (R3)
+	FrostcrownFir = {
+		displayName = "Frostcrown Fir",
+		rarity = "Special",
+		requiredHqLevel = 1,
+		special = true,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 60, Medium = 80, Large = 115 },
+	},
+	HollyberrySpruce = {
+		displayName = "Hollyberry Spruce",
+		rarity = "Special",
+		requiredHqLevel = 1,
+		special = true,
+		evidence = GameConfig.Evidence.Provisional,
+		wholesale = { Small = 60, Medium = 80, Large = 115 },
+	},
 }
+
+GameConfig.SpecialTrees = { Interest = 1 } -- CM2-V2-SPT R4, PROVISIONAL
 
 -- CM2-G9d D10: placement bar title, fits the 264 px plaque
 GameConfig.SpeciesShortNames = {
@@ -646,6 +674,7 @@ GameConfig.SpeciesShortNames = {
 	BlueIceCypress = "Ice Cypress",
 	WeepingBlueAtlasCedar = "Atlas Cedar",
 	GiantNobleFir = "Giant Noble",
+	HollyberrySpruce = "Hollyberry", -- CM2-V2-SPT
 }
 
 function GameConfig.isValidSize(size: unknown): boolean
@@ -675,8 +704,18 @@ function GameConfig.wholesaleFor(species: unknown, size: unknown): number?
 	return tree and tree.wholesale[size] or nil
 end
 
+-- CM2-V2-SPT: a Robux special tree species (a Trees entry with special = true).
+function GameConfig.isSpecial(speciesId: unknown): boolean
+	if type(speciesId) ~= "string" then
+		return false
+	end
+	local tree = GameConfig.Trees[speciesId]
+	return tree ~= nil and (tree :: any).special == true
+end
+
 -- CM2-G9d: species gate by HQ level (a missing requiredHqLevel counts as 1).
-function GameConfig.speciesUnlocked(speciesId: unknown, hqLevel: number): boolean
+-- CM2-V2-SPT: a special species needs its entry in `specials` (the save's runtime unlock set) instead.
+function GameConfig.speciesUnlocked(speciesId: unknown, hqLevel: number, specials: { [string]: boolean }?): boolean
 	if type(speciesId) ~= "string" then
 		return false
 	end
@@ -684,30 +723,47 @@ function GameConfig.speciesUnlocked(speciesId: unknown, hqLevel: number): boolea
 	if not tree then
 		return false
 	end
+	if (tree :: any).special == true then
+		return specials ~= nil and specials[speciesId] == true
+	end
 	return (tree.requiredHqLevel or 1) <= hqLevel
 end
 
--- SpeciesOrder filtered to the species unlocked at hqLevel.
-function GameConfig.unlockedSpecies(hqLevel: number): { string }
+-- SpeciesOrder filtered to the species unlocked at hqLevel (specials: see speciesUnlocked).
+function GameConfig.unlockedSpecies(hqLevel: number, specials: { [string]: boolean }?): { string }
 	local list = {}
 	for _, speciesId in GameConfig.SpeciesOrder do
-		if GameConfig.speciesUnlocked(speciesId, hqLevel) then
+		if GameConfig.speciesUnlocked(speciesId, hqLevel, specials) then
 			table.insert(list, speciesId)
 		end
 	end
 	return list
 end
 
--- SpeciesOrder filtered to the species that unlock exactly at hqLevel.
+-- SpeciesOrder filtered to the species that unlock exactly at hqLevel; special species never (CM2-V2-SPT).
 function GameConfig.speciesAtHqLevel(hqLevel: number): { string }
 	local list = {}
 	for _, speciesId in GameConfig.SpeciesOrder do
 		local tree = GameConfig.Trees[speciesId]
-		if tree and (tree.requiredHqLevel or 1) == hqLevel then
+		if tree and (tree :: any).special ~= true and (tree.requiredHqLevel or 1) == hqLevel then
 			table.insert(list, speciesId)
 		end
 	end
 	return list
+end
+
+-- CM2-V2-SPT: an array of strings as a set of its special species entries; anything else -> {}.
+function GameConfig.specialSet(list: unknown): { [string]: boolean }
+	local set = {}
+	if type(list) ~= "table" then
+		return set
+	end
+	for _, value in ipairs(list :: { any }) do
+		if GameConfig.isSpecial(value) then
+			set[value] = true
+		end
+	end
+	return set
 end
 
 -- D10: the short name if one is set, else the display name, else "".

@@ -67,6 +67,10 @@ function CustomerProfile.interestIn(profile, placement): number
 	if type(profile) ~= "table" or type(placement) ~= "table" then
 		return 0
 	end
+	-- CM2-V2-SPT R4: every customer wants a special tree like an exact match.
+	if GameConfig.isSpecial(placement.speciesId) then
+		return GameConfig.SpecialTrees.Interest
+	end
 	local Interest = GameConfig.Demand.Interest
 	local sameSpecies = placement.speciesId == profile.preferredSpeciesId
 	local sameSize = placement.sizeId == profile.preferredSizeId

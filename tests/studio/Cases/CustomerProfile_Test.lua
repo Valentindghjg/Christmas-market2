@@ -111,4 +111,20 @@ return function(t)
 			expect.equal(three.preferredSpeciesId, four.preferredSpeciesId)
 		end
 	end)
+
+	-- CM2-V2-SPT R4: every customer wants a special tree like an exact match.
+	t.test("a special tree interests every customer", function()
+		local GameConfig = require(game:GetService("ReplicatedStorage").Shared.GameConfig)
+		for number = 1, 12 do
+			local profile = CustomerProfile.create(number, 4)
+			for _, sizeId in ipairs({ "Small", "Medium", "Large" }) do
+				for _, speciesId in ipairs({ "FrostcrownFir", "HollyberrySpruce" }) do
+					local placement = { speciesId = speciesId, sizeId = sizeId }
+					expect.equal(CustomerProfile.interestIn(profile, placement), GameConfig.SpecialTrees.Interest)
+					expect.equal(CustomerProfile.interestIn(profile, placement), 1)
+				end
+			end
+			expect.falsy(GameConfig.isSpecial(profile.preferredSpeciesId))
+		end
+	end)
 end

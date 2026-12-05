@@ -6,6 +6,12 @@ return function(t)
 	local BusinessState = require(Shared:WaitForChild("BusinessState"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
 	local Purchases = require(Shared:WaitForChild("Purchases"))
+	local SupplierStockService = require(
+		game:GetService("ServerScriptService")
+			:WaitForChild("Server")
+			:WaitForChild("Services")
+			:WaitForChild("SupplierStockService")
+	)
 	local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 	local CompanyStateService = require(Services:WaitForChild("CompanyStateService"))
@@ -31,6 +37,8 @@ return function(t)
 		PassCashX2 = 2001,
 		PassVip = 2002,
 		VipGuest = 1010, -- CM2-VIP
+		TreeFrostcrown = 1011, -- CM2-V2-SPT
+		TreeHollyberry = 1012, -- CM2-V2-SPT
 	}
 
 	local function configWithIds()
@@ -584,5 +592,140 @@ return function(t)
 		end
 		expect.equal(stored(env, COMPANY_A).cash, state.cash)
 		expect.equal(#env.refused, 0)
+	end)
+
+	-- CM2-V2-SPT: special tree receipts unlock the species per player (R1, R2, R6).
+	local function treeReceipt(purchaseId: string, robux: number?)
+		return receipt(purchaseId, IDS.TreeFrostcrown, robux or 149)
+	end
+
+	t.test("a special tree receipt unlocks the species", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local cash = state.cash
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "PurchaseGranted")
+		local record = ledgerOf(env)
+		expect.equal(record.unlocks.TreeFrostcrown, true)
+		expect.equal(record.robuxSpent, 149)
+		expect.equal(state.purchases.owned.TreeFrostcrown, 1)
+		expect.equal(stored(env, COMPANY_A).purchases.owned.TreeFrostcrown, 1)
+		expect.equal(state.cash, cash)
+		expect.equal(env.companies:specialsOf(COMPANY_A).FrostcrownFir, true)
+		expect.equal(env.companies:specialsOf(COMPANY_A).HollyberrySpruce, nil)
+		expect.equal(#env.applied, 1)
+	end)
+
+	t.test("a replayed special tree receipt grants nothing more", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "PurchaseGranted")
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "PurchaseGranted")
+		expect.equal(state.purchases.owned.TreeFrostcrown, 1)
+		expect.equal(ledgerOf(env).robuxSpent, 149)
+		expect.equal(#ledgerOf(env).done, 1)
+		expect.equal(#env.applied, 1)
+	end)
+
+	t.test("a failed ledger finish grants the unlock once on retry", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local original = env.ledger.finish
+		env.ledger.finish = function()
+			env.ledger.finish = original
+			return nil, "LoadFailed"
+		end
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "NotProcessedYet")
+		expect.equal(state.purchases.owned.TreeFrostcrown, 1)
+		expect.equal(ledgerOf(env).unlocks.TreeFrostcrown, nil)
+		expect.equal(next(env.companies:specialsOf(COMPANY_A)), nil)
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "PurchaseGranted")
+		expect.equal(state.purchases.owned.TreeFrostcrown, 1)
+		expect.equal(ledgerOf(env).unlocks.TreeFrostcrown, true)
+		expect.equal(ledgerOf(env).robuxSpent, 149)
+		expect.equal(env.companies:specialsOf(COMPANY_A).FrostcrownFir, true)
+	end)
+
+	t.test("a special receipt already saved in another save finishes there", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		local product = configWithIds().byKey("TreeFrostcrown")
+		-- An earlier server bound the purchase to A, granted and saved it, then stopped.
+		expect.equal(
+			env.ledger:bind(
+				USER,
+				{ purchaseId = "st1", productKey = "TreeFrostcrown", saveId = SAVE_A, robux = 149, at = 1 }
+			),
+			"Bound"
+		)
+		expect.truthy(env.companies:grantPurchase(COMPANY_A, "st1", product))
+		expect.truthy(env.companies:unloadCompany(COMPANY_A))
+		local stateB = play(env, COMPANY_B)
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "PurchaseGranted")
+		expect.equal(stateB.purchases.owned.TreeFrostcrown, nil)
+		local record = ledgerOf(env)
+		expect.equal(record.unlocks.TreeFrostcrown, true)
+		expect.equal(record.done[1].saveId, SAVE_A)
+		expect.equal(env.companies:specialsOf(COMPANY_B).FrostcrownFir, true)
+	end)
+
+	t.test("two special receipts in a race both grant", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "PurchaseGranted")
+		expect.equal(env.monetization:processReceipt(treeReceipt("st2")), "PurchaseGranted")
+		expect.equal(state.purchases.owned.TreeFrostcrown, 2)
+		local record = ledgerOf(env)
+		expect.equal(record.robuxSpent, 298)
+		expect.equal(record.unlocks.TreeFrostcrown, true)
+		local flags = 0
+		for _ in pairs(record.unlocks) do
+			flags += 1
+		end
+		expect.equal(flags, 1)
+	end)
+
+	t.test("a teammate's unlock applies while he plays", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		play(env, COMPANY_A, OTHER_USER)
+		env.ledgerStore.records[PurchaseLedgerService.keyFor(OTHER_USER)] = (function()
+			local record = PurchaseLedgerService.newRecord(OTHER_USER)
+			record.unlocks.TreeFrostcrown = true
+			return record
+		end)()
+		env.monetization:onPlayerJoined(USER)
+		expect.equal(next(env.companies:specialsOf(COMPANY_A)), nil)
+		env.monetization:onPlayerJoined(OTHER_USER)
+		expect.equal(env.companies:specialsOf(COMPANY_A).FrostcrownFir, true)
+		state.layout.placements.special = { speciesId = "FrostcrownFir", sizeId = "Medium" }
+		-- The holder leaves the save: the card hides, displayed stock stays and sells.
+		env.monetization:refreshPerks(COMPANY_A, OTHER_USER)
+		expect.equal(next(env.companies:specialsOf(COMPANY_A)), nil)
+		expect.equal(SupplierStockService.sellableCounts(state)["FrostcrownFir:Medium"], 1)
+	end)
+
+	t.test("special prompts: ComingSoon at ID 0, AlreadyOwned once unlocked", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.monetization:onPlayerJoined(USER)
+		local function code(): string?
+			return shop(env, USER, "Shop.Prompt", { productKey = "TreeFrostcrown" }).errorCode
+		end
+		-- The shipped ID 0: never prompted.
+		env.config.byKey("TreeFrostcrown").id = 0
+		expect.equal(code(), "ComingSoon")
+		expect.equal(env.prompts, 0)
+		env.config.byKey("TreeFrostcrown").id = IDS.TreeFrostcrown
+		env.config.byKey("TreeFrostcrown").ready = true
+		expect.equal(code(), nil)
+		expect.equal(env.prompts, 1)
+		expect.equal(env.monetization:processReceipt(treeReceipt("st1")), "PurchaseGranted")
+		expect.equal(code(), "AlreadyOwned")
+		expect.equal(env.prompts, 1)
+		local states = {}
+		for _, entry in ipairs(shop(env, USER, "Shop.Catalog", {}).data.products) do
+			states[entry.key] = entry.state
+		end
+		expect.equal(states.TreeFrostcrown, "Owned")
 	end)
 end

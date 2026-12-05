@@ -117,6 +117,12 @@ function MonetizationService:_unlocked(userId: number, key: string): boolean
 	return record ~= nil and type(record.unlocks) == "table" and record.unlocks[key] == true
 end
 
+-- CM2-V2-SPT: the special tree species a product unlocks, or nil.
+local function speciesOf(product): string?
+	local grant = product.grant
+	return if grant ~= nil and type(grant.species) == "string" then grant.species else nil
+end
+
 function MonetizationService:_priceOf(product): number
 	local live = self._livePrices[product.key]
 	return if type(live) == "number" then live else product.price
@@ -229,6 +235,9 @@ function MonetizationService:_process(userId: number, purchaseId: string, produc
 				return NOT_PROCESSED
 			end
 			self:_cacheRecord(userId, record)
+			if speciesOf(product) ~= nil then
+				self:refreshPerks(companyId) -- CM2-V2-SPT: the unlock applies to the active save at once
+			end
 			return GRANTED
 		end
 		if peeked ~= "Free" then
@@ -269,6 +278,9 @@ function MonetizationService:_process(userId: number, purchaseId: string, produc
 		return NOT_PROCESSED
 	end
 	self:_cacheRecord(userId, record)
+	if speciesOf(product) ~= nil then
+		self:refreshPerks(companyId) -- CM2-V2-SPT: the unlock applies to the active save at once
+	end
 	return GRANTED
 end
 
@@ -350,6 +362,7 @@ end
 
 -- A pass perk applies to a save while at least one of its players on this server owns the
 -- pass. excludeUserId leaves out a player who is leaving the save.
+-- CM2-V2-SPT R2: a special tree species likewise, while one of them holds its unlock (runtime only).
 function MonetizationService:refreshPerks(companyId: string?, excludeUserId: number?)
 	if companyId == nil then
 		return
@@ -362,16 +375,22 @@ function MonetizationService:refreshPerks(companyId: string?, excludeUserId: num
 	for _, field in ipairs(self._config.PerkFields) do
 		perks[field] = false
 	end
+	local specials = {}
 	for _, userId in ipairs(userIds) do
 		if userId ~= excludeUserId then
 			for _, product in ipairs(self._config.Products) do
 				if product.kind == "Pass" and product.perk ~= nil and self:_passOwned(userId, product.key) then
 					perks[product.perk] = true
 				end
+				local species = speciesOf(product)
+				if species ~= nil and self:_unlocked(userId, product.key) then
+					specials[species] = true
+				end
 			end
 		end
 	end
 	self._companies:setPerks(companyId, perks)
+	self._companies:setSpecials(companyId, specials)
 end
 
 -- Caches the live Robux price of every product with an ID.
@@ -510,6 +529,11 @@ function MonetizationService:setPassesForTest(userId: number, passes)
 	self._owned[userId] = owned
 	self:_showPasses(userId)
 	self:refreshPerks(self:_activeCompanyId(userId))
+end
+
+-- CM2-V2-SPT: re-reads the user's ledger record (after clearUnlockForTest).
+function MonetizationService:reloadForTest(userId: number)
+	self:onPlayerJoined(userId)
 end
 
 -- How often deps.prompt was called.

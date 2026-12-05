@@ -420,4 +420,28 @@ return function(t)
 		expect.equal(#two.cells, 8)
 		expect.equal(two.cells[5].id, "BalsamFir")
 	end)
+
+	-- CM2-V2-SPT: the catalog adds the special trees in the summary's `specials` list.
+	t.test("catalog shows unlocked specials", function()
+		local state = BusinessState.new("personal:42", 42)
+		local with = LotStatsView.catalog({
+			pricing = PricingService.summary(state, { HollyberrySpruce = true }),
+			stock = {},
+			progression = { hq = { level = 1 } },
+			specials = { "HollyberrySpruce" },
+		}, en)
+		expect.equal(#with.cells, 5)
+		expect.equal(with.cells[5].id, "HollyberrySpruce")
+		expect.equal(with.cells[5].label, "Hollyberry Spruce")
+		expect.equal(with.cells[5].icon, "treespruce")
+		local without = LotStatsView.catalog({
+			pricing = PricingService.summary(state),
+			stock = {},
+			progression = { hq = { level = 1 } },
+		}, en)
+		expect.equal(#without.cells, 4)
+		for _, cell in ipairs(without.cells) do
+			expect.falsy(cell.id == "HollyberrySpruce" or cell.id == "FrostcrownFir")
+		end
+	end)
 end
