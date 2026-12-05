@@ -966,6 +966,17 @@ function StaffNpcService:count(): number
 	return count
 end
 
+-- CM2-SHOPAPPEAL-a: the company's live staff records (load-test records excluded) that are tired.
+function StaffNpcService:tiredCount(companyId: string): number
+	local count = 0
+	for _, record in pairs(self._records) do
+		if not record.loadTest and record.companyId == companyId and Staff.isTired(record.energy) then
+			count += 1
+		end
+	end
+	return count
+end
+
 function StaffNpcService:snapshot()
 	local staff = {}
 	for _, record in ipairs(self:_ordered()) do

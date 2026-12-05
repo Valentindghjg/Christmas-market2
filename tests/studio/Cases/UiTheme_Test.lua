@@ -2550,6 +2550,53 @@ return function(t)
 		expect.equal(UiTheme.offerPopupLayout(UiTheme.metrics(400, 200)), nil)
 	end)
 
+	-- CM2-SHOPAPPEAL-a: the offer's bottom row (Not now | price | Buy) and the Get cash button.
+	t.test("offer bottom row and Get cash", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, { w = size[1], h = size[2] })
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local placed = assert(UiTheme.offerPopupLayout(m), "offer popup layout")
+			local pad = UiTheme.OfferPopup.pad
+			local content = { x = 0, y = 0, w = placed.frame.w - 2 * pad, h = placed.frame.h - 2 * pad }
+			local row = { placed.notNow, placed.price, placed.buy }
+			for index, item in ipairs(row) do
+				expect.truthy(UiTheme.contains(content, item, 0))
+				expect.truthy(item.h >= UiTheme.MinTouch)
+				expect.truthy(item.w > 0)
+				for other = index + 1, #row do
+					expect.falsy(UiTheme.overlaps(item, row[other]))
+				end
+				expect.falsy(UiTheme.overlaps(item, placed.close))
+				expect.falsy(UiTheme.overlaps(item, placed.name))
+			end
+			expect.equal(
+				placed.notNow.w,
+				if m.compact then UiTheme.OfferPopup.compactNotNowWidth else UiTheme.OfferPopup.notNowWidth
+			)
+			local box = UiTheme.getCashBox(m)
+			expect.truthy(box ~= nil)
+			local cash = assert(box, "get cash box")
+			expect.equal(cash.w, 140)
+			expect.equal(cash.h, 44)
+			expect.truthy(UiTheme.inside(cash, m.width, m.height))
+			local toast = UiTheme.hudLayout(m, 0).toast
+			expect.equal(cash.y, toast.y + toast.h + 4)
+			local hud = UiTheme.hudLayout(m, 4)
+			expect.falsy(UiTheme.overlaps(cash, hud.rail))
+			expect.falsy(UiTheme.overlaps(cash, hud.sign))
+			for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+				expect.falsy(UiTheme.overlaps(cash, card))
+			end
+		end
+		expect.equal(UiTheme.getCashBox(UiTheme.metrics(200, 60)), nil)
+	end)
+
 	-- CM2-COMMBOOST: the community pop-up on the PC frame and the phone.
 	t.test("community popup fits", function()
 		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do

@@ -14,6 +14,7 @@ return function(t)
 			modal = nil,
 			baseLayer = false,
 			computerOpen = false,
+			modeBar = false,
 		}
 		for key, value in pairs(overrides or {}) do
 			base[key] = value
@@ -38,6 +39,7 @@ return function(t)
 			modal = nil,
 			baseLayer = false,
 			computerOpen = false,
+			modeBar = false,
 		}
 		expect.equal(OfferRotation.gate(noStep), "Tutorial")
 		-- The first reason in the order wins.
@@ -50,6 +52,14 @@ return function(t)
 		expect.equal(OfferRotation.gate(state(all)), "Tutorial")
 		expect.equal(OfferRotation.gate(state({ modal = "Shop", baseLayer = true, computerOpen = true })), "Modal")
 		expect.equal(OfferRotation.gate(state({ baseLayer = true, computerOpen = true })), "BaseLayer")
+	end)
+
+	-- CM2-SHOPAPPEAL-a: an open mode bar (layout, decor place, stocking, break area) holds offers back.
+	t.test("gate Mode", function()
+		expect.equal(OfferRotation.gate(state({ modeBar = true })), "Mode")
+		expect.equal(OfferRotation.gate(state({ computerOpen = true, modeBar = true })), "Computer")
+		expect.equal(OfferRotation.gate(state({ baseLayer = true, modeBar = true })), "BaseLayer")
+		expect.equal(OfferRotation.gate(state({ modeBar = false })), "Show")
 	end)
 
 	t.test("candidates skip zero IDs, not ready and not buyable", function()
@@ -135,6 +145,22 @@ return function(t)
 	t.test("config and icons", function()
 		expect.equal(ShopConfig.Offer.intervalSeconds, 300)
 		expect.equal(ShopConfig.Offer.showSeconds, 20)
+		-- CM2-SHOPAPPEAL-a: the moment budget (240 OWNER DECIDED) and the design values.
+		local offer = ShopConfig.Offer
+		expect.equal(offer.budgetSeconds, 240)
+		expect.equal(offer.rotationSeconds, 300)
+		expect.equal(offer.afterPurchaseSeconds, 60)
+		expect.equal(offer.pendingSeconds, 30)
+		expect.equal(offer.busyQueue, 6)
+		expect.equal(offer.pollSeconds, 10)
+		expect.equal(offer.getCashSeconds, 6)
+		expect.equal(table.concat(offer.triggers, ","), "Shortfall,Busy,Tired,Starter,OrderList,Rotation")
+		-- Amendment 1: each Shortfall pack per HQ level is a Cash product.
+		expect.equal(table.concat(offer.shortfallByHq, ","), "CashPinecone,CashSleigh,CashCabin")
+		for _, key in ipairs(offer.shortfallByHq) do
+			local product = ShopConfig.byKey(key)
+			expect.truthy(product ~= nil and product.category == "Cash")
+		end
 		expect.equal(OfferRotation.icon("Starter"), "gift")
 		expect.equal(OfferRotation.icon("Passes"), "shop")
 		expect.equal(OfferRotation.icon("Cash"), "cash")

@@ -2880,6 +2880,22 @@ end
 
 -- Requests ----------------------------------------------------------------------------------
 
+-- CM2-SHOPAPPEAL-a: client signals of the offer popup. Each list holds its listeners; a listener runs in its
+-- own thread, so an error in one never breaks the caller.
+local shortfallListeners: { () -> () } = {}
+local shopRequestListeners: { (category: string?) -> () } = {}
+local offerMomentListeners: { (trigger: string) -> () } = {}
+
+local function addListener<T>(list: { T }, listener: T): () -> ()
+	table.insert(list, listener)
+	return function()
+		local index = table.find(list, listener)
+		if index then
+			table.remove(list, index)
+		end
+	end
+end
+
 -- InvokeServer can throw (server error, disconnect); the UI must stay usable.
 function UiKit.request(remote: RemoteFunction, action: string, payload: { [string]: any }): any
 	local called, response = pcall(remote.InvokeServer, remote, {
@@ -2891,7 +2907,40 @@ function UiKit.request(remote: RemoteFunction, action: string, payload: { [strin
 	if not called or type(response) ~= "table" then
 		return { ok = false, errorCode = "ConnectionError" }
 	end
+	-- CM2-SHOPAPPEAL-a: every "Not enough cash" tells the Get cash button.
+	if response.errorCode == "InsufficientFunds" then
+		for _, listener in ipairs(table.clone(shortfallListeners)) do
+			task.spawn(listener)
+		end
+	end
 	return response
+end
+
+-- Called after any request answered InsufficientFunds; returns its remover.
+function UiKit.onShortfall(fn: () -> ()): () -> ()
+	return addListener(shortfallListeners, fn)
+end
+
+-- Asks the Robux shop to open (or, when open, to jump) on `category`.
+function UiKit.requestShop(category: string?)
+	for _, listener in ipairs(table.clone(shopRequestListeners)) do
+		task.spawn(listener, category)
+	end
+end
+
+function UiKit.onShopRequested(fn: (category: string?) -> ()): () -> ()
+	return addListener(shopRequestListeners, fn)
+end
+
+-- A client-noted offer moment (for example OrderList) for the offer popup.
+function UiKit.noteOfferMoment(trigger: string)
+	for _, listener in ipairs(table.clone(offerMomentListeners)) do
+		task.spawn(listener, trigger)
+	end
+end
+
+function UiKit.onOfferMoment(fn: (trigger: string) -> ()): () -> ()
+	return addListener(offerMomentListeners, fn)
 end
 
 -- Layout ------------------------------------------------------------------------------------

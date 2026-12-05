@@ -436,48 +436,46 @@ function MonetizationService:_catalog(userId: number)
 	return { ok = true, data = { products = products, robuxSpent = self:robuxSpent(userId) } }
 end
 
-function MonetizationService:_prompt(userId: number, productKey: string)
+-- CM2-SHOPAPPEAL-a: why `product` cannot be prompted for the user now (the Shop.Prompt checks, same codes,
+-- same order), or nil.
+function MonetizationService:_eligible(userId: number, product): string?
 	local config = self._config
-	local product = config.byKey(productKey)
-	if product == nil then
-		return { ok = false, errorCode = "UnknownProduct" }
-	end
 	if product.id <= 0 or not product.ready then
-		return { ok = false, errorCode = "ComingSoon" }
+		return "ComingSoon"
 	end
 	if
 		(product.kind == "Pass" and self:_passOwned(userId, product.key))
 		or (product.perPlayer and self:_unlocked(userId, product.key))
 	then
-		return { ok = false, errorCode = "AlreadyOwned" }
+		return "AlreadyOwned"
 	end
 	if product.perPlayer and self._records[userId] == nil then
-		return { ok = false, errorCode = "ShopUnavailable" }
+		return "ShopUnavailable"
 	end
 	if product.kind == "Product" then
 		local companyId = self:_activeCompanyId(userId)
 		if companyId == nil or not self._companies:isAvailable(companyId) then
-			return { ok = false, errorCode = "NoActiveSave" }
+			return "NoActiveSave"
 		end
 		local grant = product.grant
 		if grant ~= nil and grant.vipGuest ~= nil then
 			-- CM2-VIP: only while this save's unpaid VIP guest waits (a missing dep: never).
 			local ok, promptable = self:_dep("vipPromptable", companyId)
 			if not ok or promptable ~= true then
-				return { ok = false, errorCode = "VipGone" }
+				return "VipGone"
 			end
 		end
 		if grant ~= nil and type(grant.boostSeconds) == "number" then
 			local current = self._companies:boostSeconds(companyId) or 0
 			if current + grant.boostSeconds > config.BoostCapSeconds then
-				return { ok = false, errorCode = "BoostFull" }
+				return "BoostFull"
 			end
 		end
 		-- CM2-DECORECON-b: no prompt while the crate cannot take one more (unknown count: refused).
 		if grant ~= nil and type(grant.decor) == "string" then
 			local count = self._companies:decorCrateCount(companyId, grant.decor) or GameConfig.Advent.DecorMaxCount
 			if count >= GameConfig.Advent.DecorMaxCount then
-				return { ok = false, errorCode = "DecorFull" }
+				return "DecorFull"
 			end
 		end
 		-- CM2-EVENTROBUX E5: no prompt while any id of a decor set would pass the cap (unknown count: refused).
@@ -485,10 +483,22 @@ function MonetizationService:_prompt(userId: number, productKey: string)
 			for _, entry in ipairs(grant.decorSet) do
 				local count = self._companies:decorCrateCount(companyId, entry.id) or GameConfig.Advent.DecorMaxCount
 				if count + entry.count > GameConfig.Advent.DecorMaxCount then
-					return { ok = false, errorCode = "DecorFull" }
+					return "DecorFull"
 				end
 			end
 		end
+	end
+	return nil
+end
+
+function MonetizationService:_prompt(userId: number, productKey: string)
+	local product = self._config.byKey(productKey)
+	if product == nil then
+		return { ok = false, errorCode = "UnknownProduct" }
+	end
+	local refused = self:_eligible(userId, product)
+	if refused ~= nil then
+		return { ok = false, errorCode = refused }
 	end
 	self._prompts += 1
 	local ok, err = self:_dep("prompt", userId, product.kind, product.id)
@@ -511,7 +521,21 @@ function MonetizationService:handle(userId: number, request)
 	if request.action == Protocol.ShopActions.Catalog then
 		return self:_catalog(userId)
 	end
+	-- CM2-SHOPAPPEAL-a: the offer actions belong to OfferService (main.server routes them there).
+	if request.action ~= Protocol.ShopActions.Prompt then
+		return { ok = false, errorCode = "UnknownAction" }
+	end
 	return self:_prompt(userId, request.payload.productKey)
+end
+
+-- CM2-SHOPAPPEAL-a: whether an offer may show the product to the user now: it exists, is no VIP guest
+-- (bought only at the VIP's prompt) and passes every Shop.Prompt check.
+function MonetizationService:offerable(userId: number, key: string): boolean
+	local product = self._config.byKey(key)
+	if product == nil or product.category == "VipGuest" then
+		return false
+	end
+	return self:_eligible(userId, product) == nil
 end
 
 -- CM2-VIP: a server-side prompt by product key (the VIP's ProximityPrompt): the Shop rate

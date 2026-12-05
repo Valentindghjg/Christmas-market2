@@ -70,6 +70,7 @@ for name, path in pairs({
 	InviteCodeService = "src/server/Services/InviteCodeService.lua",
 	LeaderboardService = "src/server/Services/LeaderboardService.lua",
 	MonetizationService = "src/server/Services/MonetizationService.lua",
+	OfferService = "src/server/Services/OfferService.lua", -- CM2-SHOPAPPEAL-a
 	OnboardingFunnel = "src/server/Services/OnboardingFunnel.lua",
 	PersistenceService = "src/server/Services/PersistenceService.lua",
 	PlacementService = "src/server/Services/PlacementService.lua",
@@ -137,6 +138,7 @@ local sourcePaths = {
 	NpcLook = "src/shared/NpcLook.lua",
 	NpcPath = "src/shared/NpcPath.lua",
 	CommunityBoost = "src/shared/CommunityBoost.lua",
+	OfferBudget = "src/shared/OfferBudget.lua", -- CM2-SHOPAPPEAL-a
 	OfferRotation = "src/shared/OfferRotation.lua",
 	OrderStatus = "src/shared/OrderStatus.lua",
 	ParkingArt = "src/shared/ParkingArt.lua",

@@ -356,6 +356,7 @@ export type OfferPopupLayout = {
 	price: Box,
 	buy: Box,
 	close: Box,
+	notNow: Box, -- CM2-SHOPAPPEAL-a
 	showDescription: boolean,
 }
 
@@ -2196,6 +2197,8 @@ UiTheme.OfferPopup = {
 	picture = 56,
 	compactPicture = 40,
 	buyWidth = 140,
+	notNowWidth = 84, -- CM2-SHOPAPPEAL-a: the "Not now" button left in the bottom row
+	compactNotNowWidth = 76,
 }
 
 -- A popup frame of w x h under the toast row, centred. nil where the frame (grown by the festive outset)
@@ -2247,6 +2250,8 @@ function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
 	local tx = pic + 8
 	local tw = cw - tx - UiTheme.MinTouch - 8
 	local description = box(tx, 44, cw - tx, ch - 44 - 44 - 6)
+	-- CM2-SHOPAPPEAL-a: bottom row Not now | price | Buy.
+	local nw = if m.compact then spec.compactNotNowWidth else spec.notNowWidth
 	return {
 		frame = frame,
 		picture = box(0, 0, pic, pic),
@@ -2255,9 +2260,31 @@ function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
 		name = box(tx, 18, tw, 24),
 		description = description,
 		showDescription = description.h >= 18,
-		price = box(0, ch - 44, cw - spec.buyWidth - 8, 44),
+		notNow = box(0, ch - 44, nw, 44),
+		price = box(nw + 8, ch - 44, cw - spec.buyWidth - nw - 16, 44),
 		buy = box(cw - spec.buyWidth, ch - 44, spec.buyWidth, 44),
 	}
+end
+
+-- CM2-SHOPAPPEAL-a: the Get cash button (140 x 44) centred 4 px under the toast row. nil where it leaves the
+-- screen or touches the rail, the sign or the reminder cards. The offer popup hides it while it shows.
+function UiTheme.getCashBox(m: Metrics): Box?
+	local toast = UiTheme.hudLayout(m, 0).toast
+	local width, height = 140, 44
+	local placed = box(math.floor((m.width - width) / 2), toast.y + toast.h + 4, width, height)
+	if not UiTheme.inside(placed, m.width, m.height) then
+		return nil
+	end
+	local hud = UiTheme.hudLayout(m, 4)
+	if UiTheme.overlaps(placed, hud.rail) or UiTheme.overlaps(placed, hud.sign) then
+		return nil
+	end
+	for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+		if UiTheme.overlaps(placed, card) then
+			return nil
+		end
+	end
+	return placed
 end
 
 -- CM2-COMMBOOST: the community pop-up, placed like the offer popup.

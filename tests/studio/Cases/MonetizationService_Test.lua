@@ -418,6 +418,48 @@ return function(t)
 		expect.equal(shop(env, OTHER_USER + 1, "Shop.Catalog", {}).errorCode, "RateLimited")
 	end)
 
+	-- CM2-SHOPAPPEAL-a: an offer shows only what Shop.Prompt would prompt (and never the VIP guest).
+	t.test("offerable mirrors prompt", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.owns[USER .. ":" .. IDS.PassVip] = true
+		env.monetization:onPlayerJoined(USER)
+		local function code(productKey: string): string?
+			return shop(env, USER, "Shop.Prompt", { productKey = productKey }).errorCode
+		end
+		expect.falsy(env.monetization:offerable(USER, "Nope"))
+		expect.falsy(env.monetization:offerable(USER, "TreeFrostcrown"))
+		expect.equal(code("TreeFrostcrown"), "ComingSoon")
+		expect.falsy(env.monetization:offerable(USER, "PassVip"))
+		expect.equal(code("PassVip"), "AlreadyOwned")
+		state.purchases.boosts.CashX2 = ShopConfig.BoostCapSeconds - 100
+		expect.falsy(env.monetization:offerable(USER, "BoostCashX2"))
+		expect.equal(code("BoostCashX2"), "BoostFull")
+		env.vipPromptable = true
+		expect.falsy(env.monetization:offerable(USER, "VipGuest"))
+		expect.equal(env.prompts, 0)
+		expect.truthy(env.monetization:offerable(USER, "CashPinecone"))
+		expect.truthy(env.monetization:offerable(USER, "PassCashX2"))
+		expect.truthy(env.monetization:offerable(USER, "StarterPack"))
+		expect.falsy(env.monetization:offerable(OTHER_USER, "CashPinecone"))
+		expect.equal(shop(env, OTHER_USER, "Shop.Prompt", { productKey = "CashPinecone" }).errorCode, "NoActiveSave")
+		expect.equal(code("Nope"), "UnknownProduct")
+		-- offerable never prompts.
+		expect.equal(env.prompts, 0)
+		expect.equal(env.monetization:promptCountForTest(), 0)
+	end)
+
+	t.test("handle rejects offer actions", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		expect.equal(shop(env, USER, "Shop.OfferAsk", { trigger = "Busy" }).errorCode, "UnknownAction")
+		expect.equal(
+			shop(env, USER, "Shop.OfferAnswer", { trigger = "Busy", answer = "Tapped" }).errorCode,
+			"UnknownAction"
+		)
+		expect.equal(env.prompts, 0)
+	end)
+
 	t.test("applies pass perks while a holder plays the save", function()
 		local env = setup()
 		play(env, COMPANY_A)

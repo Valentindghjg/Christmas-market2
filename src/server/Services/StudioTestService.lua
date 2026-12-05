@@ -1455,6 +1455,42 @@ function StudioTestService.install(context)
 	-- Robux shop (CM2-46a). Nothing here prompts or charges: receipts are simulated.
 	local monetization = context.monetization
 	local ledger = context.ledger
+	local offers = context.offers -- CM2-SHOPAPPEAL-a
+
+	-- A Shop.* request into the handler the ShopAction remote uses (offer actions: OfferService).
+	local function shopHandle(userId: number, request: any): any
+		if
+			offers ~= nil
+			and type(request) == "table"
+			and (request.action == Protocol.ShopActions.OfferAsk or request.action == Protocol.ShopActions.OfferAnswer)
+		then
+			return offers:handle(userId, request)
+		end
+		return monetization:handle(userId, request)
+	end
+
+	-- CM2-SHOPAPPEAL-a: a copy of the user's offer session ({userId}), {} without one.
+	function commands.offerSession(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		if offers == nil then
+			return failure("NoOffers")
+		end
+		return success(offers:sessionForTest(arg.userId) or {})
+	end
+
+	-- CM2-SHOPAPPEAL-a: gives the user a fresh offer session ({userId}).
+	function commands.offerReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		if offers == nil then
+			return failure("NoOffers")
+		end
+		offers:resetForTest(arg.userId)
+		return success()
+	end
 
 	-- One simulated developer-product receipt through the real receipt path.
 	function commands.shopReceipt(arg)
@@ -1597,7 +1633,7 @@ function StudioTestService.install(context)
 		if not player then
 			return failure("NoPlayer")
 		end
-		return monetization:handle(player.UserId, {
+		return shopHandle(player.UserId, {
 			version = Protocol.VERSION,
 			requestId = "studio_" .. HttpService:GenerateGUID(false),
 			action = arg.action,
@@ -1624,7 +1660,7 @@ function StudioTestService.install(context)
 		elseif arg.remote == "Save" then
 			return context.handleSaveAction(player, arg.request)
 		end
-		return monetization:handle(player.UserId, arg.request)
+		return shopHandle(player.UserId, arg.request)
 	end
 
 	function commands.shopPrompts()

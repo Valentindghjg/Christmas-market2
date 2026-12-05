@@ -371,6 +371,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Reviews",
 				"Staff",
 				"Shop",
+				"Offers", -- CM2-SHOPAPPEAL-a (step 110)
 				"Tutorial",
 				"Funnel",
 				"Onboarding",

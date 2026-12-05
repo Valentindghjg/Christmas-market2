@@ -592,6 +592,43 @@ return function(t)
 		expect.equal(business, "UnknownAction")
 	end)
 
+	-- CM2-SHOPAPPEAL-a: Shop.OfferAsk carries exactly a trigger, Shop.OfferAnswer a trigger and an answer.
+	t.test("offer actions validate", function()
+		local function shop(action: string, payload)
+			return Protocol.validateShopRequest({
+				version = 1,
+				requestId = "offer_0001",
+				action = action,
+				payload = payload,
+			})
+		end
+		expect.equal(Protocol.ShopActions.OfferAsk, "Shop.OfferAsk")
+		expect.equal(Protocol.ShopActions.OfferAnswer, "Shop.OfferAnswer")
+		for _, trigger in ipairs({ "Shortfall", "Busy", "Tired", "Starter", "OrderList", "Rotation" }) do
+			expect.truthy(shop("Shop.OfferAsk", { trigger = trigger }))
+			expect.truthy(shop("Shop.OfferAnswer", { trigger = trigger, answer = "Tapped" }))
+			expect.truthy(shop("Shop.OfferAnswer", { trigger = trigger, answer = "NotNow" }))
+		end
+		local _, missing = shop("Shop.OfferAsk", {})
+		expect.equal(missing, "UnexpectedField")
+		local _, product = shop("Shop.OfferAsk", { trigger = "Busy", productKey = "CashMountain" })
+		expect.equal(product, "UnexpectedField")
+		local _, noAnswer = shop("Shop.OfferAnswer", { trigger = "Busy" })
+		expect.equal(noAnswer, "UnexpectedField")
+		local _, extra = shop("Shop.OfferAnswer", { trigger = "Busy", answer = "Tapped", key = "x" })
+		expect.equal(extra, "UnexpectedField")
+		local _, askAnswer = shop("Shop.OfferAsk", { trigger = "Busy", answer = "Tapped" })
+		expect.equal(askAnswer, "UnexpectedField")
+		local _, badTrigger = shop("Shop.OfferAsk", { trigger = "Grant" })
+		expect.equal(badTrigger, "InvalidTrigger")
+		local _, numberTrigger = shop("Shop.OfferAsk", { trigger = 1 })
+		expect.equal(numberTrigger, "InvalidTrigger")
+		local _, badAnswer = shop("Shop.OfferAnswer", { trigger = "Busy", answer = "Buy" })
+		expect.equal(badAnswer, "InvalidAnswer")
+		local _, answerTrigger = shop("Shop.OfferAnswer", { trigger = "Grant", answer = "Tapped" })
+		expect.equal(answerTrigger, "InvalidTrigger")
+	end)
+
 	-- CM2-45: Event.Buy carries exactly an event ID and an item key; the price is the server's.
 	t.test("validates Event.Buy payloads", function()
 		local function buy(payload)

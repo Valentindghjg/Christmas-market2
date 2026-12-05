@@ -1048,6 +1048,17 @@ UiKit.onActivated(shopButton, function()
 	end
 end)
 
+-- CM2-SHOPAPPEAL-a: another window asks for the shop on a tab (the Get cash button: Cash).
+UiKit.onShopRequested(function(category: string?)
+	if panel.Visible then
+		if category ~= nil then
+			jumpTo(category, false)
+		end
+	else
+		open(category)
+	end
+end)
+
 UiKit.onActivated(gamepassButton, function()
 	if panel.Visible and active == "Passes" then
 		close()

@@ -56,6 +56,9 @@ type Card = {
 
 local SupplierTab = {}
 
+-- CM2-SHOPAPPEAL-a (R3): the OrderList offer moment is noted once per client session.
+local orderListNoted = false
+
 local SIZE_KEYS = { Small = "sizeSmall", Medium = "sizeMedium", Large = "sizeLarge" }
 local DISABLED_TRANSPARENCY = 0.45
 local CART_PREVIEW_LINES = 5
@@ -842,6 +845,11 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 				setInfoOpen(false)
 			else
 				list.CanvasPosition = Vector2.zero
+				-- CM2-SHOPAPPEAL-a: the buy view opening is the OrderList moment (once per client session).
+				if mode == "Buy" and not orderListNoted then
+					orderListNoted = true
+					UiKit.noteOfferMoment("OrderList")
+				end
 			end
 		end,
 	}
