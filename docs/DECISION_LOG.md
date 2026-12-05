@@ -331,6 +331,10 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 - Meaning (OWNER DECIDED): BoostRested Hot Cider Round 5 (unchanged); BoostCashX2 Cash Rush 10 → 9; CashMountain 1499 → 699; CashVillage 599 → 499; CashCabin 249 → 199; CashSleigh 99 → 79; CashPinecone 29 → 19; StarterPack 79 → 49. Cash and reputation amounts stay; game passes and the premium decor prices stay.
 - Rules: in RC10 (CM2-PRICES, after CM2-VIPID is committed, since both edit `ShopConfig.lua`). The owner changes the 7 Creator Hub prices only at the RC10 publish on Sun 2026-12-06, never before (the live RC7 would show the old prices). Derived shop texts (bonus %, Best value, Starter multiple) follow from config.
 
+## 2026-12-05 — owner: playtester on Opus 5.5 medium
+- Owner (~01:55, directly to the base chat, verbatim): „Achso, und mach den Tester bitte auf Opus. Mit Effort Medium.“
+- Meaning (OWNER DECIDED, no end date): the `playtester` agent runs on Opus 5.5 with effort medium (was Haiku 5.5). The base chat edited `.claude/agents/playtester.md` and the routing table in `.claude/skills/cm2-task/SKILL.md` itself. Other agents unchanged.
+
 ## 2026-12-04 — implementer: CM2-VIP rulings (plan docs/plans/CM2-VIP.md with Amendment 1; behaviour OWNER DECIDED 2026-12-03, timings PROVISIONAL)
 - No schema bump: `purchases.vipGuests` is an optional saved integer (nil = 0, valid 0..`VipGuest.PendingCap` 20, `normalize` clamps), like CM2-ONB4 `goalStep`; old builds keep it (whole-table save). Only a granted `VipGuest` receipt raises it; a replayed receipt grants nothing (receipt ID in the save).
 - The VIP ignores the snowstorm: his sale pays `salePrice x 10` (`VipBonus` = 9 x salePrice) whatever the storm; Golden Till and Cash Rush (cash multiplier) apply on the 10x price. Quest progress and the order's `salePrice` stay the base price.
