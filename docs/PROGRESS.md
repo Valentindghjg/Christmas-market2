@@ -4,6 +4,11 @@ Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 
+## 2026-12-05 CM2-SLIM run 22 reviewed and committed (reviewer, main; tier S, standing plan `docs/plans/CM2-SLIM.md`; docs only)
+- Review: only `docs/CLAUDE_BACKLOG.md` changed, plus the new archive `docs/archive/BACKLOG_DONE_2026-12-04_to_2026-12-05_SLIM22.md`; a line comparison of all 19 removed lines against the archive found 0 missing. "Für den Owner am PC" is byte-identical, the 54 open stubs, the open Studio items, Launch order and CM2-RC10 (49 mentions) are unchanged.
+- Check: tests=1577/1577 as reported for the run (docs only, no code changed); open tasks 54 = index rows 54.
+- Sizes: backlog 80,691 to 77,931 bytes. Studio: not run (docs only).
+
 ## 2026-12-05 CM2-RECEIPTCAP merged to main (reviewer, tier L, Studio PASS)
 - Merge of `wip/CM2-RECEIPTCAP` (6cb2e3b, based on 7e1058c, trivial merge). `lune run tools/check.luau` on `main`: CHECK PASS (stylua, selene, rojo ok), tests 1577/1577.
 - Studio (playtester, wip @ 6cb2e3b, hooks only): `SUMMARY mode=smoke steps=19 pass=19 fail=0 result=PASS` (02a, 03, 51, 51r, 52, 53, 102, 102r). Cash Rush 21600 + receipt = 23395 granted; at 57600 `NotProcessedYet` with boost, revision, cash and receipts unchanged, ledger pending, toast `shopReceiptWaitBoost` once; after `shopClearBoosts` the replay is granted once, a second replay is a no-op. VIP 20 -> `NotProcessedYet` + toast, 19 -> 20, replay no-op. 2 concurrent receipts both granted (VIP and boost). Cash packs, StarterPack, BoostRested unchanged; rejoin keeps 57600; `shopSetBoost` 57601 refused with BadArgument.
