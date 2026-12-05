@@ -184,7 +184,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "personal:42", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(BusinessState.SCHEMA_VERSION, 29)
+		expect.equal(BusinessState.SCHEMA_VERSION, 33)
 		expect.equal(migrated.schemaVersion, BusinessState.SCHEMA_VERSION)
 		expect.equal(migrated.cash, 777)
 		expect.equal(migrated.reputation, 120)
@@ -203,7 +203,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 33)
 		expect.equal(migrated.progression.lotExpansion, 2)
 		expect.equal(migrated.progression.parkingTier, 4) -- old tier 2 -> 4 (the chain runs on to 24)
 		expect.equal(migrated.progression.hqLevel, 2)
@@ -228,8 +228,8 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(BusinessState.SCHEMA_VERSION, 29)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(BusinessState.SCHEMA_VERSION, 33)
+		expect.equal(migrated.schemaVersion, 33)
 		expect.equal(migrated.questClaims, nil)
 		expect.truthy(QuestBoard.isValid(migrated.quests))
 		expect.equal(migrated.quests.period, 0)
@@ -246,7 +246,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 33)
 		expect.equal(type(migrated.decorInventory), "table")
 		expect.equal(next(migrated.decorInventory), nil)
 		expect.equal(migrated.cash, 1357)
@@ -274,7 +274,7 @@ return function(t)
 		local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 		expect.truthy(migrated)
 		expect.equal(reason, nil)
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 33)
 		expect.equal(type(migrated.eventPurchases), "table")
 		expect.equal(next(migrated.eventPurchases), nil)
 		expect.equal(migrated.cash, 2468)
@@ -304,7 +304,7 @@ return function(t)
 			local migrated, reason = BusinessState.migrate(legacy, "save:42_x", 42)
 			expect.truthy(migrated)
 			expect.equal(reason, nil)
-			expect.equal(migrated.schemaVersion, 29)
+			expect.equal(migrated.schemaVersion, 33)
 			expect.equal(migrated.progression.parkingTier, case.new)
 			expect.equal(migrated.customerOrders[tostring(order.orderNumber)].parkingSpace, case.space)
 			expect.equal(migrated.cash, 3579)
@@ -320,7 +320,7 @@ return function(t)
 	t.test("a fresh v24 save starts at tier 1 and round-trips", function()
 		local Progression = require(Shared:WaitForChild("Progression"))
 		local fresh = BusinessState.new("save:42_x", 42)
-		expect.equal(fresh.schemaVersion, 29)
+		expect.equal(fresh.schemaVersion, 33)
 		expect.equal(fresh.progression.parkingTier, 1)
 		expect.equal(Progression.parkingSpaces(fresh), 1)
 		local copy = BusinessState.new("save:42_x", 42)
@@ -900,7 +900,7 @@ return function(t)
 		expect.truthy(BusinessState.validate(migrated))
 		-- A schema-29 save from before CM2-STAFF2: one Lot Worker, a Netter, no LotWorker2 keys.
 		local old = BusinessState.new("personal:43", 43)
-		expect.equal(old.schemaVersion, 29)
+		expect.equal(old.schemaVersion, 33)
 		old.staff.LotWorker = 1
 		old.staff.Netter = 1
 		old.staff.LotWorker2 = nil
@@ -1142,7 +1142,97 @@ return function(t)
 		for _, sizeId in ipairs(GameConfig.SizeIds) do
 			expect.equal(migrated.supplier.stock["BalsamFir:" .. sizeId], GameConfig.Supplier.BaseStock[sizeId])
 		end
-		expect.equal(migrated.schemaVersion, 29)
+		expect.equal(migrated.schemaVersion, 33)
 		expect.truthy(BusinessState.validate(migrated))
+	end)
+
+	-- CM2-REBIRTH: schema 33 adds `rebirth = { count, paidCash }`.
+	local function rebirthCopy(value)
+		if type(value) ~= "table" then
+			return value
+		end
+		local copy = {}
+		for key, inner in pairs(value) do
+			copy[key] = rebirthCopy(inner)
+		end
+		return copy
+	end
+
+	t.test("schema 33 new save", function()
+		local state = BusinessState.new("save:rb", 42)
+		expect.equal(state.schemaVersion, 33)
+		expect.equal(state.rebirth.count, 0)
+		expect.equal(state.rebirth.paidCash, 0)
+		expect.truthy(BusinessState.validate(state))
+	end)
+
+	t.test("v29 migrates to 33", function()
+		local state = BusinessState.new("save:rb", 42)
+		state.schemaVersion = 29
+		state.rebirth = nil
+		state.purchases.owned.CashPinecone = 2
+		local migrated, err = BusinessState.migrate(state, "save:rb", 42)
+		expect.equal(err, nil)
+		expect.equal(migrated.schemaVersion, 33)
+		expect.equal(migrated.rebirth.count, 0)
+		expect.equal(migrated.rebirth.paidCash, 2400)
+		expect.truthy(BusinessState.validate(migrated))
+		-- A rerun is a no-op: the record stays as it is.
+		migrated.rebirth.paidCash = 100
+		local again = BusinessState.migrate(rebirthCopy(migrated), "save:rb", 42)
+		expect.equal(again.schemaVersion, 33)
+		expect.equal(again.rebirth.count, 0)
+		expect.equal(again.rebirth.paidCash, 100)
+	end)
+
+	t.test("v28 migrates on to 33", function()
+		local state = BusinessState.new("save:rb", 42)
+		state.schemaVersion = 28
+		state.appeal = nil
+		state.salesStats = nil
+		state.rebirth = nil
+		state.purchases.owned.StarterPack = 1
+		local migrated, err = BusinessState.migrate(state, "save:rb", 42)
+		expect.equal(err, nil)
+		expect.equal(migrated.schemaVersion, 33)
+		expect.equal(migrated.appeal.lot, 0)
+		expect.equal(migrated.rebirth.count, 0)
+		expect.equal(migrated.rebirth.paidCash, 20000)
+		expect.truthy(BusinessState.validate(migrated))
+	end)
+
+	t.test("rebirth round-trips", function()
+		local state = BusinessState.new("save:rb", 42)
+		state.rebirth = { count = 3, paidCash = 500 }
+		local loaded = BusinessState.migrate(rebirthCopy(state), "save:rb", 42)
+		expect.truthy(loaded)
+		expect.equal(loaded.rebirth.count, 3)
+		expect.equal(loaded.rebirth.paidCash, 500)
+		local key = next(loaded.rebirth)
+		local keys = 0
+		while key ~= nil do
+			keys += 1
+			key = next(loaded.rebirth, key)
+		end
+		expect.equal(keys, 2)
+		state.rebirth = nil
+		local filled = BusinessState.migrate(rebirthCopy(state), "save:rb", 42)
+		expect.truthy(filled)
+		expect.equal(filled.rebirth.count, 0)
+		expect.equal(filled.rebirth.paidCash, 0)
+		state.rebirth = { count = "x" }
+		local refused, reason = BusinessState.migrate(rebirthCopy(state), "save:rb", 42)
+		expect.equal(refused, nil)
+		expect.equal(reason, "InvalidState")
+		expect.falsy(BusinessState.validate(state))
+	end)
+
+	t.test("huge cash stays valid", function()
+		local state = BusinessState.new("save:rb", 42)
+		state.cash = 2e12
+		expect.truthy(BusinessState.validate(state))
+		local summary = BusinessState.summaryOf(state)
+		expect.truthy(summary)
+		expect.equal((summary :: any).cash, 1e12)
 	end)
 end

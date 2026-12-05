@@ -585,4 +585,42 @@ return function(t)
 		expect.equal(stored(env, COMPANY_A).cash, state.cash)
 		expect.equal(#env.refused, 0)
 	end)
+
+	-- CM2-REBIRTH A1: the rebirth reload unloads the save for a moment; a receipt waits for it and
+	-- its cash counts as paid cash.
+	t.test("a receipt during a rebirth reload waits and counts", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		state.rebirth = { count = 1, paidCash = 0 }
+		local cash = state.cash
+		expect.truthy(env.companies:unloadCompany(COMPANY_A))
+		local reloaded = nil
+		env.onWait = function(waits: number)
+			if waits == 2 then
+				reloaded = play(env, COMPANY_A)
+			end
+		end
+		expect.equal(env.monetization:processReceipt(receipt("rb1")), "PurchaseGranted")
+		expect.truthy(reloaded)
+		expect.equal(reloaded.cash, cash + 1200)
+		expect.equal(reloaded.rebirth.count, 1)
+		expect.equal(reloaded.rebirth.paidCash, 1200)
+		expect.equal(stored(env, COMPANY_A).rebirth.paidCash, 1200)
+	end)
+
+	t.test("a receipt with no save after a rebirth retries", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		state.rebirth = { count = 1, paidCash = 0 }
+		local cash = state.cash
+		expect.truthy(env.companies:unloadCompany(COMPANY_A))
+		expect.equal(env.monetization:processReceipt(receipt("rb2")), "NotProcessedYet")
+		expect.equal(env.waits, 30)
+		local reloaded = play(env, COMPANY_A)
+		expect.equal(env.monetization:processReceipt(receipt("rb2")), "PurchaseGranted")
+		expect.equal(env.monetization:processReceipt(receipt("rb2")), "PurchaseGranted")
+		expect.equal(reloaded.cash, cash + 1200)
+		expect.equal(reloaded.rebirth.paidCash, 1200)
+		expect.equal(reloaded.purchases.owned.CashPinecone, 1)
+	end)
 end

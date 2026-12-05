@@ -612,6 +612,7 @@ return function(t)
 			stockingPlacedMany = true,
 			stockingPlacedOne = true,
 			questComplete = true,
+			rebirthDoneToast = true, -- CM2-REBIRTH
 		}
 		local HINT_PREFIXES = { "stockingHint", "saveSize" }
 		local HINT_KEYS = {
@@ -755,6 +756,11 @@ return function(t)
 			rarityCommon = true,
 			rarityUncommon = true,
 			rarityRare = true,
+			-- CM2-REBIRTH: the rebirth card and confirm window
+			rebirthTitle = true,
+			rebirthButton = true,
+			rebirthYes = true,
+			rebirthNo = true,
 		}
 		local DEFERRED = {}
 		-- Exempt keys (error or legal text only); each needs a reason.
@@ -870,5 +876,36 @@ return function(t)
 			expect.truthy(type(Localization.Strings.en[key]) == "string")
 			expect.truthy(type(Localization.Strings.de[key]) == "string")
 		end
+	end)
+
+	-- CM2-REBIRTH: every rebirth text exists in en and de.
+	t.test("rebirth keys", function()
+		for _, key in ipairs({
+			"rebirthTitle",
+			"rebirthButton",
+			"rebirthYes",
+			"rebirthNo",
+			"rebirthAsk",
+			"rebirthDoneToast",
+			"rebirthReloadFailed",
+			"rebirthCount",
+			"rebirthBonusLine",
+			"rebirthKeepLine",
+			"rebirthLocked",
+			"rebirthMax",
+			"rebirthErrorOwner",
+			"rebirthErrorTeam",
+			"rebirthErrorDecor",
+			"rebirthErrorFailed",
+		}) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.truthy(text ~= key)
+				expect.truthy(Localization.get(language, key) ~= key)
+			end
+		end
+		expect.equal(Localization.format("en", "rebirthAsk", "1.5"), "Market starts new. Money x1.5 forever.")
+		expect.equal(Localization.format("en", "rebirthCount", 1, 10), "Restarts: 1 of 10")
 	end)
 end

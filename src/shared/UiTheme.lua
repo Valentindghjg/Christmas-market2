@@ -902,6 +902,7 @@ UiTheme.LandIcons = {
 	HQ = "barn",
 	Workshop = "decorate",
 	ElectricNetter = "staffworker", -- CM2-NET4
+	Rebirth = "cash", -- CM2-REBIRTH
 } :: { [string]: string }
 
 UiTheme.SentimentIcons = {

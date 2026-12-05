@@ -291,6 +291,10 @@ local saveSlots = SaveSlotService.new({
 companies:setSavedHandler(function(companyId, summary, userIds, final)
 	saveSlots:noteSaved(companyId, summary, userIds, final)
 end)
+-- CM2-REBIRTH RB6: a rebirth needs the owner alone on the save on this server.
+companies:setRebirthPresenceHandler(function(companyId: string): number
+	return #saveSlots:playersOn(companyId)
+end)
 
 -- VIP guest (CM2-VIP): offers after the tutorial, paid VIPs from granted receipts. Hidden (no offer)
 -- while the product ID is 0 (PC-39).
@@ -1784,6 +1788,18 @@ local function handleBusinessAction(player: Player, request)
 	-- handle() succeeded, so request passed validation and is a table. Progression purchases
 	-- update the plot through the progression handler (CM2-G9a).
 	afterOrderAction(player, request.action, response, request.payload)
+	-- CM2-REBIRTH RB9: reload the save (final save, then a fresh load rebuilds the world). On a failed
+	-- reload the rebirth still stands; the world flags already refreshed the plot.
+	if request.action == Protocol.Actions.RebirthConfirm then
+		local saveId = string.match(companyId, "^save:(.+)$")
+		local reloaded = saveId ~= nil and saveSlots:play(player.UserId, saveId, { reload = true }) == true
+		if type(response.data) == "table" then
+			response.data.reloaded = reloaded
+		end
+		if not reloaded then
+			warn(string.format("[ChristmasMarket2] rebirth reload failed for %s", companyId))
+		end
+	end
 	return response
 end
 businessAction.OnServerInvoke = handleBusinessAction

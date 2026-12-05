@@ -17,6 +17,7 @@ local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-N
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
+local Rebirth = require(Shared:WaitForChild("Rebirth")) -- CM2-REBIRTH
 local Receiving = require(Shared:WaitForChild("Receiving"))
 local Reviews = require(Shared:WaitForChild("Reviews"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
@@ -33,6 +34,7 @@ local CompanyEvents = require(script.Parent:WaitForChild("CompanyEvents"))
 local CompanyProgression = require(script.Parent:WaitForChild("CompanyProgression"))
 local CompanyPurchases = require(script.Parent:WaitForChild("CompanyPurchases"))
 local CompanyQuests = require(script.Parent:WaitForChild("CompanyQuests"))
+local CompanyRebirth = require(script.Parent:WaitForChild("CompanyRebirth")) -- CM2-REBIRTH
 local CompanyStaff = require(script.Parent:WaitForChild("CompanyStaff"))
 local CompanyMilestones = require(script.Parent:WaitForChild("CompanyMilestones"))
 local CompanyNetting = require(script.Parent:WaitForChild("CompanyNetting"))
@@ -62,6 +64,7 @@ CompanyDecor.install(CompanyStateService) -- CM2-DECO1: cash decor shop
 CompanyDecorPlace.install(CompanyStateService) -- CM2-DECO3: place decor from the crate
 CompanyCocoa.install(CompanyStateService) -- CM2-COCOA1: hot chocolate vending machine
 CompanyDecorVisit.install(CompanyStateService) -- CM2-35c: decor appeal, sightseers and tips
+CompanyRebirth.install(CompanyStateService) -- CM2-REBIRTH: restart the market for a cash bonus
 
 -- Persistence results that mean this server no longer owns a valid writable session.
 local FAIL_CLOSED_SAVE_ERRORS = { SessionLocked = true, NotLoaded = true }
@@ -109,6 +112,9 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	self._globalLimiter = Protocol.newRateLimiter(40, 10)
 	-- Lot.Like has its own tighter per-player limit (CM2-G15).
 	self._likeLimiter = Protocol.newRateLimiter(GameConfig.Reviews.LikeLimit.limit, GameConfig.Reviews.LikeLimit.window)
+	-- Rebirth.Confirm has its own tighter per-player limit (CM2-REBIRTH).
+	self._rebirthLimiter =
+		Protocol.newRateLimiter(GameConfig.Rebirth.RateLimit.limit, GameConfig.Rebirth.RateLimit.window)
 	self._customerSequence = 0
 	-- Each loaded session gets a fresh token (CM2-N1): a walking customer from an earlier
 	-- session of the same company never acts on a reloaded one.
@@ -654,6 +660,7 @@ function CompanyStateService:forgetUser(userId: number)
 	Protocol.forgetUser(self._limiter, userId)
 	Protocol.forgetUser(self._globalLimiter, userId)
 	Protocol.forgetUser(self._likeLimiter, userId)
+	Protocol.forgetUser(self._rebirthLimiter, userId) -- CM2-REBIRTH
 end
 
 function CompanyStateService:_notifyPlacements(companyId: string, session)
@@ -930,6 +937,7 @@ local MEMBER_ACTIONS = {
 	-- CM2-NET4
 	[Protocol.Actions.OrderDrop] = true,
 	[Protocol.Actions.ProgressionBuyElectricNetter] = true,
+	[Protocol.Actions.RebirthConfirm] = true, -- CM2-REBIRTH: the owner check is RB6 (_rebirth)
 }
 
 local function canPerformAction(state, userId: number, action: string): boolean
@@ -1056,6 +1064,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 				decorShop = self:decorShopView(state), -- CM2-DECO1
 				decorCrate = self:decorCrateView(state), -- CM2-DECO3
 				cocoa = self:cocoaView(state), -- CM2-COCOA1
+				rebirth = Rebirth.view(state, state.members[SaveProfile.userIdText(userId)] == "Owner"), -- CM2-REBIRTH
 			},
 		}
 	end
@@ -1150,6 +1159,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = self:_moveDecor(state, payload)
 	elseif action == Protocol.Actions.CocoaBuy then -- CM2-COCOA1
 		succeeded, result = self:_buyCocoa(state)
+	elseif action == Protocol.Actions.RebirthConfirm then -- CM2-REBIRTH
+		succeeded, result = self:_rebirth(state, userId, payload, companyId)
 	end
 	Protocol.finishRequest(record, succeeded and "Success" or tostring(result))
 	-- The request record changed even when the action was rejected.
@@ -1158,21 +1169,25 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		return { ok = false, errorCode = result, revision = state.revision }
 	end
 	state.revision += 1
+	-- CM2-REBIRTH RB9: the reset changes the whole plot, so every world flag is set.
+	local rebirth = action == Protocol.Actions.RebirthConfirm
 	return {
 		ok = true,
 		revision = state.revision,
 		data = result,
-		placementsChanged = PLACEMENT_ACTIONS[action] == true,
-		ordersChanged = ORDER_ACTIONS[action] == true,
-		receivingChanged = RECEIVING_ACTIONS[action] == true,
+		placementsChanged = PLACEMENT_ACTIONS[action] == true or rebirth,
+		ordersChanged = ORDER_ACTIONS[action] == true or rebirth,
+		receivingChanged = RECEIVING_ACTIONS[action] == true or rebirth,
 		breakAreaChanged = action == Protocol.Actions.StaffMoveBreakArea
-			or action == Protocol.Actions.ProgressionBuyElectricNetter, -- CM2-NET4 Amendment 1
-		progressionChanged = CompanyProgression.ACTIONS[action] == true, -- CM2-G9a
+			or action == Protocol.Actions.ProgressionBuyElectricNetter -- CM2-NET4 Amendment 1
+			or rebirth,
+		progressionChanged = CompanyProgression.ACTIONS[action] == true or rebirth, -- CM2-G9a
 		-- CM2-DECO3
 		decorChanged = action == Protocol.Actions.DecorPlace
 			or action == Protocol.Actions.DecorPickUp
 			or action == Protocol.Actions.DecorMove -- CM2-32/33a
-			or action == Protocol.Actions.ProgressionBuyElectricNetter, -- CM2-NET4 Amendment 1
+			or action == Protocol.Actions.ProgressionBuyElectricNetter -- CM2-NET4 Amendment 1
+			or rebirth,
 	}
 end
 
@@ -1184,6 +1199,13 @@ function CompanyStateService:handle(companyId: string, userId: number, request)
 	if
 		not Protocol.allowRequest(self._globalLimiter, userId, "*", self._clock())
 		or not Protocol.allowRequest(self._limiter, userId, request.action, self._clock())
+	then
+		return { ok = false, errorCode = "RateLimited" }
+	end
+	-- CM2-REBIRTH: Rebirth.Confirm also passes its own 2 per 60 s limit.
+	if
+		request.action == Protocol.Actions.RebirthConfirm
+		and not Protocol.allowRequest(self._rebirthLimiter, userId, request.action, self._clock())
 	then
 		return { ok = false, errorCode = "RateLimited" }
 	end
@@ -1954,6 +1976,7 @@ function CompanyStateService:snapshotForTest(companyId: string): {}?
 			supplierSpent = state.salesStats.supplierSpent,
 		},
 		historyTail = historyTail, -- CM2-41CASH
+		rebirth = table.clone(state.rebirth), -- CM2-REBIRTH
 	}
 end
 

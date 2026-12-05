@@ -398,6 +398,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"WelcomeGift",
 				"Goals",
 				"Exploit",
+				"Rebirth", -- CM2-REBIRTH
 			}
 		do
 			installer("Steps", name)(ctx)

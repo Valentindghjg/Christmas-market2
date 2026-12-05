@@ -11,6 +11,7 @@ local Inventory = require(script.Parent.Inventory)
 local Progression = require(script.Parent.Progression)
 local Purchases = require(script.Parent.Purchases)
 local QuestBoard = require(script.Parent.QuestBoard)
+local Rebirth = require(script.Parent.Rebirth) -- CM2-REBIRTH
 local Receiving = require(script.Parent.Receiving)
 local Reviews = require(script.Parent.Reviews)
 local SalesStats = require(script.Parent.SalesStats) -- CM2-35a
@@ -22,7 +23,7 @@ local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 29 -- CM2-35a: appeal, salesStats
+BusinessState.SCHEMA_VERSION = 33 -- CM2-REBIRTH: rebirth
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -202,6 +203,7 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		cocoaMachine = false, -- Schema 28 (CM2-COCOA1): the vending machine is owned
 		appeal = Appeal.new(), -- Schema 29 (CM2-35a): lot appeal 0..100
 		salesStats = SalesStats.new(), -- Schema 29 (CM2-35a): bounded sales stats
+		rebirth = Rebirth.new(), -- Schema 33 (CM2-REBIRTH): rebirths done and paid cash
 	}
 end
 
@@ -500,6 +502,12 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		state.appeal = Appeal.new()
 		state.salesStats = SalesStats.new()
 	end
+	-- Schema 33 (CM2-REBIRTH): no rebirth yet, paid cash backfilled (RB4). REBASE: keys on 32
+	-- after the 31 -> 32 block once G9d-b and 32/33b are on main.
+	if state.schemaVersion == 29 then
+		state.schemaVersion = 33
+		state.rebirth = Rebirth.migrated(state)
+	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
@@ -523,6 +531,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		GoalLadder.normalize(state)
 		Tutorial.reconcile(state) -- CM2-TUT5: Net/Load without an order resumes at Checkout
 		DecorPlacement.normalize(state) -- CM2-DECO3 R5: invalid placements go back into the crate
+		Rebirth.normalize(state) -- CM2-REBIRTH: a missing record loads as no rebirth
 		return validated(state)
 	end
 	if not isValidLegacyV1(state) then
@@ -567,6 +576,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.cocoaMachine = false -- CM2-COCOA1
 	state.appeal = Appeal.new() -- CM2-35a
 	state.salesStats = SalesStats.new() -- CM2-35a
+	state.rebirth = Rebirth.new() -- CM2-REBIRTH
 	GoalLadder.normalize(state)
 	return validated(state)
 end
@@ -1005,6 +1015,9 @@ function BusinessState.validate(state)
 	if not Appeal.isValid(state.appeal) or not SalesStats.isValid(state.salesStats) then -- CM2-35a
 		return false
 	end
+	if not Rebirth.isValid(state.rebirth) then -- CM2-REBIRTH
+		return false
+	end
 	if not EventCalendar.isPurchases(state.eventPurchases) then
 		return false
 	end
@@ -1312,7 +1325,9 @@ function BusinessState.summaryOf(state): SaveSummary.Summary?
 	if type(state.reviews) == "table" and type(state.reviews.recent) == "table" then
 		ratingTenths = Reviews.ratingTenths(state)
 	end
-	local summary = { day = state.dayCycle.day, cash = state.cash, ratingTenths = ratingTenths }
+	-- CM2-REBIRTH A4: cash over the card's bound shows the bound; the save stays valid.
+	local summary =
+		{ day = state.dayCycle.day, cash = math.min(state.cash, SaveSummary.MAX_CASH), ratingTenths = ratingTenths }
 	if not SaveSummary.isValid(summary) then
 		return nil
 	end

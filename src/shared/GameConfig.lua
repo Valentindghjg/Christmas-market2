@@ -1454,4 +1454,16 @@ function GameConfig.hqFxOn(qualityLevel: number, distance: number): boolean
 	return true
 end
 
+-- CM2-REBIRTH (docs/plans/CM2-REBIRTH.md, shared/Rebirth.lua, server/Services/CompanyRebirth.lua): an HQ 4
+-- save restarts its market for a permanent sale bonus of 1 + BonusPerRebirth x count. PROVISIONAL
+-- (DECISION_LOG 2026-12-04).
+GameConfig.Rebirth = {
+	RequiredHqLevel = 4,
+	BonusPerRebirth = 0.5,
+	MaxRebirths = 10,
+	MaxPaidCash = 1000000000,
+	RateLimit = { limit = 2, window = 60 },
+	evidence = GameConfig.Evidence.Provisional,
+}
+
 return GameConfig

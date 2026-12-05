@@ -55,6 +55,7 @@ for name, path in pairs({
 	CompanyNetting = "src/server/Services/CompanyNetting.lua",
 	CompanyProgression = "src/server/Services/CompanyProgression.lua",
 	CompanyQuests = "src/server/Services/CompanyQuests.lua",
+	CompanyRebirth = "src/server/Services/CompanyRebirth.lua", -- CM2-REBIRTH
 	CompanyPurchases = "src/server/Services/CompanyPurchases.lua",
 	CompanyStaff = "src/server/Services/CompanyStaff.lua",
 	CompanyStateService = "src/server/Services/CompanyStateService.lua",
@@ -145,6 +146,7 @@ local sourcePaths = {
 	Progression = "src/shared/Progression.lua",
 	Protocol = "src/shared/Protocol.lua",
 	Purchases = "src/shared/Purchases.lua",
+	Rebirth = "src/shared/Rebirth.lua", -- CM2-REBIRTH
 	ReturnHooks = "src/shared/ReturnHooks.lua",
 	Reviews = "src/shared/Reviews.lua",
 	SalesStats = "src/shared/SalesStats.lua", -- CM2-35a
