@@ -444,6 +444,13 @@ do
 			"aimAt(current, PlaceGhost.mouseRay(), false)",
 		})
 		lacks("src/client/DecorPlaceMode.lua", { 'typeof(input) == "InputObject"' })
+		-- CM2-DECORPLACE-BARPATH: only the hover (plane false) asks hoverMoves; a click aims on the
+		-- lot or its plane unconditionally, then evaluates and renders its reason before confirming.
+		has("src/client/DecorPlaceMode.lua", {
+			"if plane == false then",
+			"PlacePointer.hoverMoves(current.valid, spotValid)",
+			'aimAt(current, PlaceGhost.mouseRay())\n\t\t\tevaluate(current)\n\t\t\trender(current)\n\t\t\tconfirm("click")',
+		})
 		local stocking = fs.readFile("src/client/StockingMode.client.lua")
 		assert(
 			not string.find(stocking, "local function raycastLot", 1, true),

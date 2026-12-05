@@ -81,6 +81,14 @@ return function(t)
 		expect.equal(PlacePointer.insideRect(vector2.new(100, 600), position, vector2.new(0, 0)), false)
 	end)
 
+	t.test("hover keeps a held green spot (CM2-DECORPLACE-BARPATH)", function()
+		-- valid then red hover keeps the valid spot; valid then valid moves; a held red spot follows.
+		expect.equal(PlacePointer.hoverMoves(true, false), false)
+		expect.equal(PlacePointer.hoverMoves(true, true), true)
+		expect.equal(PlacePointer.hoverMoves(false, false), true)
+		expect.equal(PlacePointer.hoverMoves(false, true), true)
+	end)
+
 	t.test("arm window", function()
 		expect.equal(PlacePointer.armed(10, 10.29), false)
 		expect.equal(PlacePointer.armed(10, 10.31), true)

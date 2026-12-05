@@ -335,7 +335,8 @@ end
 
 -- CM2-DECORPLACE: puts the ghost on the snapped lot point the camera ray hits (the lot ground,
 -- else its plane); a changed spot clears the last request result. DECORPLACE A3: `plane` false (the
--- mouse hover only) aims on the lot ground alone, off it the last spot holds.
+-- mouse hover only) aims on the lot ground alone, off it the last spot holds. BARPATH: a hover on
+-- a red spot keeps a held green spot (PlacePointer.hoverMoves); a click or tap still moves there.
 local function aimAt(current: Session, ray: Ray?, plane: boolean?)
 	if ray == nil then
 		return
@@ -347,6 +348,13 @@ local function aimAt(current: Session, ray: Ray?, plane: boolean?)
 	end
 	local x, z = PlacePointer.lotSpot(plotCenter(plot), plotFacing(plot), hit, CONFIG.Grid)
 	if x ~= current.x or z ~= current.z then
+		if plane == false then
+			local spotValid, spotCode = DecorPlacement.check(current.input, current.itemId, x, z, current.yaw)
+			if not PlacePointer.hoverMoves(current.valid, spotValid) then
+				return
+			end
+			current.valid, current.code = spotValid, spotCode
+		end
 		current.x = x
 		current.z = z
 		current.result = nil
