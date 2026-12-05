@@ -7,6 +7,13 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 Entries of 2026-12-04 and 2026-12-05 (CM2-GAMEPAD to the GAMEPAD merge, 9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md)
 
+## 2026-12-05 CM2-ROBUXID part A committed on wip/CM2-ROBUXID (reviewer, tier S, Studio pending; not merged to main)
+- Branch `wip/CM2-ROBUXID` from `main` cddb98c, code commit bd1a6f9; plan `docs/plans/CM2-ROBUXID.md`. Owner confirmation ("Ja, einbauen", "Nach dem Reset") recorded verbatim in DECISION_LOG.
+- Part A: `CREATED_IDS` gains TreeFrostcrown 3740076988, TreeHollyberry 3740077120, EventDecorPack 3740077550; the 3 event tree IDs are absent from `src` and `tests` (git grep), they wait for part B (CM2-EVENTROBUX-m after PC-54). No schema change.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1651/1651 (plan count). Steps 53 and 51e adjusted: 25 live / 3 ComingSoon, the pack is checked as Buy and never prompted.
+- Studio: deferred, must PASS before `main` (purchases go live): smoke, 53, 51s, 51e, GetProductInfo 149/149/29 for the 3 IDs, shop tabs fit. Not run.
+- Backlog: 38c stays open (part A wip, part B waits on PC-54); index row 51 and the queue line updated. PROGRESS entries older than the latest five moved to `archive/PROGRESS_2026-12-04_to_2026-12-05_ROBUXID-move.md` (9258974).
+
 ## 2026-12-05 CM2-SPT-MERGE: V2-SPT, FIRSMALL-B and EVENTROBUX merged to `main` with Robux IDs 0 (reviewer, tier L)
 - Merge 915eadf of `wip/CM2-SPT-EVENT` @ 85e6b33 (already contains `main` 0cd2e50) into `main`, no conflicts. `lune run tools/check.luau --fix` on the merge: PASS stylua, selene, rojo, tests 1651/1651. `git grep` for the 6 unconfirmed product IDs (3740076988 ... 3740077550) in `src` and `tests`: empty, so TreeFrostcrown, TreeHollyberry, the 3 event trees and EventDecorPack have ID 0, `ready` false ("Coming soon"); live sale waits on the owner's direct confirmation (CM2-ROBUXID).
 - Studio at 79e2c75: 51, 51r, 51c, 52 PASS and the manual 51e DecorFull path PASS (NotProcessedYet, toast, retry grants); 51s was intermittent there, then 6b760d4 moved its sale window to the per-lot-tree count.
