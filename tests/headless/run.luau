@@ -422,7 +422,18 @@ do
 			"PlaceGhost.modelGhost(",
 			"holdMouse",
 			"PlacePointer.mouseMoved(",
+			"PlaceGhost.mouseOverGui(", -- Amendment 2
 		})
+		-- Amendment 2: the bar test is geometric, not MouseEnter/MouseLeave.
+		local function lacks(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(not string.find(source, needle, 1, true), path .. " still has " .. needle)
+			end
+		end
+		lacks("src/client/DecorPlaceMode.lua", { "MouseLeave", "current.overBar =" })
+		lacks("src/client/BreakAreaMode.lua", { "MouseLeave", "current.hovering =" })
+		has("src/client/PlaceGhost.lua", { "GetGuiInset()", "PlacePointer.insideRect(" })
 		has("src/client/StockingMode.client.lua", { "PlaceGhost.lotHit(", "PlacePointer.isTap(" })
 		local stocking = fs.readFile("src/client/StockingMode.client.lua")
 		assert(

@@ -2,6 +2,7 @@
 -- CM2-DECORPLACE (docs/plans/CM2-DECORPLACE.md): the client half of the place modes, shared by
 -- trees (StockingMode), decor (DecorPlaceMode) and later CM2-PLACEGHOST: camera rays, the hit on
 -- the own lot and the half-transparent model ghost. Preview only; the server checks every spot.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -50,6 +51,30 @@ function PlaceGhost.mouseRay(): Ray?
 	end
 	local mouse = UserInputService:GetMouseLocation()
 	return camera:ViewportPointToRay(mouse.X, mouse.Y)
+end
+
+-- Amendment 2: true when the mouse is over `root` or any visible GuiObject inside it (a rect
+-- test each frame). GetMouseLocation() is viewport pixels, AbsolutePosition is GUI space, which
+-- starts below the GuiService:GetGuiInset() top-left. False for a nil, unparented or hidden root.
+function PlaceGhost.mouseOverGui(root: GuiObject?): boolean
+	if root == nil or root.Parent == nil or not root.Visible then
+		return false
+	end
+	local inset = GuiService:GetGuiInset()
+	local point = UserInputService:GetMouseLocation() - inset
+	if PlacePointer.insideRect(point, root.AbsolutePosition, root.AbsoluteSize) then
+		return true
+	end
+	for _, descendant in root:GetDescendants() do
+		if
+			descendant:IsA("GuiObject")
+			and descendant.Visible
+			and PlacePointer.insideRect(point, descendant.AbsolutePosition, descendant.AbsoluteSize)
+		then
+			return true
+		end
+	end
+	return false
 end
 
 -- The camera ray through an input position (InputObject.Position); nil without a camera.
