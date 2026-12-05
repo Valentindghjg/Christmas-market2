@@ -17,6 +17,7 @@ local ArtLibrary = require(Shared:WaitForChild("ArtLibrary")) -- CM2-PLACEGHOST
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MarketGoods = require(Shared:WaitForChild("MarketGoods")) -- CM2-SEASON2-a
+local MarketSeason = require(Shared:WaitForChild("MarketSeason")) -- CM2-SEASON2-a
 local GamepadFocus = require(Shared:WaitForChild("GamepadFocus")) -- CM2-GAMEPAD
 local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
@@ -76,8 +77,8 @@ type Session = {
 	gui: ScreenGui,
 	ghostFolder: Folder,
 	ghosts: { Model },
-	templates: { [string]: any }, -- CM2-PLACEGHOST: sizeId -> template or false (cylinder)
-	treePool: { [string]: { [number]: PlaceGhost.Ghost } }, -- CM2-PLACEGHOST: sizeId -> slot -> ghost
+	templates: { [string]: any }, -- CM2-PLACEGHOST: poolKey -> template or false (cylinder)
+	treePool: { [string]: { [number]: PlaceGhost.Ghost } }, -- CM2-PLACEGHOST: poolKey -> slot -> ghost
 	holdMouse: Vector2?, -- CM2-PLACEGHOST: the hook's spot holds until the mouse moves
 	highlight: Highlight,
 	header: TextLabel,
@@ -186,11 +187,18 @@ local function newGhost(folder: Folder, index: number): Model
 	return model
 end
 
+-- CM2-SEASON2-a: templates and ghost pools are keyed by season and size, so a season flip
+-- builds the new season's ghost on the next pointer move.
+local function poolKey(sizeId: string): string
+	return MarketSeason.current() .. "/" .. sizeId
+end
+
 -- CM2-PLACEGHOST: the pooled tree ghost of `index` for the current size, created on first use;
 -- nil when the size has no usable art (the cylinder shows instead).
 local function treeGhost(current: Session, index: number): PlaceGhost.Ghost?
 	local sizeId = current.sizeId
-	local template = current.templates[sizeId]
+	local key = poolKey(sizeId)
+	local template = current.templates[key]
 	if template == nil then
 		template = MarketGoods.ghostTemplate( -- CM2-SEASON2-a
 			ArtLibrary.root(ReplicatedStorage),
@@ -199,23 +207,22 @@ local function treeGhost(current: Session, index: number): PlaceGhost.Ghost?
 			sizeId,
 			PlaceGhost.partCount
 		) or false
-		current.templates[sizeId] = template
+		current.templates[key] = template
 	end
 	if template == false then
 		return nil
 	end
-	local pool = current.treePool[sizeId]
+	local pool = current.treePool[key]
 	if pool == nil then
 		pool = {}
-		current.treePool[sizeId] = pool
+		current.treePool[key] = pool
 	end
 	local ghost = pool[index]
 	if ghost == nil then
 		local model = PlaceGhost.modelGhost(template, current.ghostFolder, "StockTreeGhost_" .. index)
 		PlaceGhost.stripEffects(model)
 		local _, extents = model:GetBoundingBox()
-		-- CM2-SEASON2-a: a good's ghost keeps its native size; a tree scales as on display.
-		local scale = if MarketGoods.goodId(current.speciesId) ~= nil then 1 else TreeArt.ghostScale(sizeId, extents.Y)
+		local scale = MarketGoods.ghostScale(current.speciesId, sizeId, extents.Y) -- CM2-SEASON2-a: as placed
 		if scale ~= 1 then
 			model:ScaleTo(scale)
 		end
@@ -230,6 +237,7 @@ end
 local function showSlot(current: Session, index: number, position: Vector3, valid: boolean)
 	local ghost = current.ghosts[index]
 	local sizeId = current.sizeId
+	local key = poolKey(sizeId)
 	local r = Stocking.radius(sizeId)
 	local upright = CFrame.Angles(0, 0, math.pi / 2)
 	local color = if valid then VALID_COLOR else INVALID_COLOR
@@ -238,9 +246,9 @@ local function showSlot(current: Session, index: number, position: Vector3, vali
 	footprint.CFrame = CFrame.new(position + Vector3.new(0, 0.1, 0)) * upright
 	footprint.Color = color
 	footprint.Transparency = 0.5
-	for poolSize, pool in current.treePool do
+	for poolKeyOf, pool in current.treePool do
 		local other = pool[index]
-		if poolSize ~= sizeId and other then
+		if poolKeyOf ~= key and other then
 			PlaceGhost.show(other, nil)
 		end
 	end
@@ -1103,7 +1111,7 @@ local function studioState(): { [string]: any }
 		end
 	end
 	local ghosts = {}
-	local sizePool = current.treePool[current.sizeId]
+	local sizePool = current.treePool[poolKey(current.sizeId)]
 	for index, ghost in current.ghosts do
 		local footprint = ghost:FindFirstChild("Footprint") :: Part
 		if footprint.Transparency < 1 then

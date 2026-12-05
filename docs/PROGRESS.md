@@ -83,3 +83,9 @@ Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM 
 - Reviewed in the merged `MonetizationService`: `_announce` only at `_process` step 4 after `ledger:finish` with `options == nil`, and for a pass only when not owned before; SocialToast wiring next to OfferService; runner steps 104, 105, 106, 110, 111, 112 in order; KID3 TOAST_KEYS 32 keys.
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1752/1752 (a+b+c).
 - Studio: deferred (batch), step 112 plus the two-client real-click checks on this merged head. Not run.
+
+## 2026-12-05 CM2-SEASON2-a on wip/CM2-SEASON2 after the REBIRTH merge (reviewer, tier L, Studio pending; not on main)
+- Merge commit a0f1d042 (`wip/CM2-REBIRTH` fbaf3f14 = main 3b349d2c + SHOPAPPEAL a-c + REBIRTH schema 33); conflicts kept both sides (GameConfig, StockingMode, WorldLabels). Fixes: MarketGoods_Test counts non-special slots, MarketSeason_Test "schema stays 33", winter `supplierSpecialLocked` text, season step 109 (SEASON2-c 108), winter pictures Batches 18-20.
+- Plan step 2 done: `MarketGoods.ghostTemplate` used by StockingMode. Amendment 2 reviewed: `MarketGoods.ghostScale` (good by `GoodsScale`, tree as before), ghost pool keyed by season, +1 test `ghostScale matches the placed good`; no schema, remote or money change.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1808/1808 (plan 1807 + 1).
+- Studio: deferred (batch), the chain's final gate: step 109 alone, smoke, full run incl. 106/107, manual ghost check (queue in the backlog). Not run.

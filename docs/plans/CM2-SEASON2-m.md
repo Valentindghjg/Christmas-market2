@@ -59,7 +59,7 @@ Budgets vs the same price step (built/budget): GiftPile 904/1800, SantaMailbox 6
 None new; `lune run tools/check.luau` PASS, count unchanged.
 
 ## Playtest (Studio, via playtester)
-None (no `.rbxm` before the upload); the look check on a lot runs in -c step 107 WINTER_SHOP; the reviewer adds one "Studio-Test ausstehend" line per sub-plan.
+None (no `.rbxm` before the upload); the look check on a lot runs in -c step 108 WINTER_SHOP; the reviewer adds one "Studio-Test ausstehend" line per sub-plan.
 
 ## Acceptance
 - Per model: `CM2_KIT_OK` within budget; export contract green (bounds in the envelope, `Collider_Body`, one Neon group exactly where the sub-plan puts `LightWarm`, none on the sculpture); checklist 1-7 PASS with renders; `_front.png` reads as the named object.

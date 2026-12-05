@@ -15,7 +15,7 @@ Deviations (technical): no `Localization.setSeason` and no `main.client` change 
 Tier: L. Reason: lookup on the stock, sale and world paths (inventory, money) plus a server-wide live flip.
 
 ## Skill checks
-- roblox-data: no saved field; `BusinessState.SCHEMA_VERSION` stays 29; the season is never saved.
+- roblox-data: no saved field; `BusinessState.SCHEMA_VERSION` stays 33 (the chain's, CM2-REBIRTH; Amendment 2); the season is never saved.
 - roblox-networking / security: no new remote or action; season = server-set `ReplicatedStorage` attribute; the force hook only in `StudioTestService`.
 - roblox-luau-patterns: new logic in new pure modules; shared files get appended blocks or call-site swaps; `Localization.get` never yields.
 - roblox-localization: text only through keys; every new key also in `de` (parity test).
@@ -88,12 +88,12 @@ Contract for b1/b2 (built there): `ArtAssets/Goods/<GoodId>` Model, pivot at the
 
 ## Tests (headless)
 Each case resets `MarketSeason.setCurrent(nil)` after every test, also on failure.
-- **MarketSeason_Test** (7): `scheduled flips at the Winter switch` (1798243199 Christmas, 1798243200 Winter, 0 Christmas, 2^40 Winter); `scheduled falls back on bad times` (NaN, ±math.huge, "x", nil → Christmas); `active waits for readiness` ((1798243200,false) Christmas, (1798243200,true) Winter, (0,true) Christmas); `force wins over calendar and readiness` ((0,false,"Winter") Winter, (1798243200,true,"Christmas") Christmas, "Spring" ignored); `config ships Winter off` (WinterEnabled false, Windows[2] Winter 1798243200, RefreshSeconds 5, GoodsScale 0.8/1.0/1.25); `current follows setCurrent` (Winter; nil → Christmas; "Bad" → Christmas); `schema stays 29`.
+- **MarketSeason_Test** (7): `scheduled flips at the Winter switch` (1798243199 Christmas, 1798243200 Winter, 0 Christmas, 2^40 Winter); `scheduled falls back on bad times` (NaN, ±math.huge, "x", nil → Christmas); `active waits for readiness` ((1798243200,false) Christmas, (1798243200,true) Winter, (0,true) Christmas); `force wins over calendar and readiness` ((0,false,"Winter") Winter, (1798243200,true,"Christmas") Christmas, "Spring" ignored); `config ships Winter off` (WinterEnabled false, Windows[2] Winter 1798243200, RefreshSeconds 5, GoodsScale 0.8/1.0/1.25); `current follows setCurrent` (Winter; nil → Christmas; "Bad" → Christmas); `schema stays 33`.
 - **MarketGoods_Test** (9): `every slot has a distinct good` (keys == SpeciesOrder set, 16 distinct ids, `ArtLibrary.isValidPath("Goods/"..id)`, snake rule); `Winter keeps the catalog` (deep snapshot of `GameConfig.Trees` and `SpeciesOrder` equal after calling every function in Winter; `unlockedSpecies(1..4)` equal in both seasons); `Winter names, short names and paths` (DouglasFir "Firewood Bundle", short GiantNobleFir "Fireworks XL", short FrasierFir "Wool Scarf", DouglasFir Large "Goods/FirewoodBundle", icon "gift", each goodName key in en and de); `Christmas equals today` (all slots and sizes: path, name, short name, icon as today); `special trees stay trees` (FrostcrownFir Winter: goodId nil, path = `TreeArt.path`); `choose and artScale for goods` (fake find: Art / Primitive "MissingArtAsset"; Display 0.8/1.0/1.25; Carried = `TreeArt.artScale`); `default season follows current`; `firstMissing names the first gap` (all → nil; SnowBoots absent → "Goods/SnowBoots"; none → "Goods/FirewoodBundle"); `isGoodPath`.
 - **LocalizationWinter_Test** (5): `no tree or Christmas text in Winter` (every non-allowlisted en key via `get`); `overrides keep format specifiers` (key exists in en; `%%[%-%d%.]*[%a%%]` sequence equal); `fixed winter texts` (supplier, promptNet, landNetTitle, lotSignDefault, mapWelcome, goodLabel); `Christmas and German unchanged` (Christmas `get("en","supplier")` "Tree Supplier"; Winter `get("de","supplier")` = de text); `overrides are whole texts` (non-empty, no edge spaces, words ≤ base words + 1).
 
 ## Playtest (Studio, via playtester)
-Smoke plus **106 SEASON_FLIP** (needs 03; in full mode too), helpers as `Steps/Storm.lua` plus `ctx.plotFolder`:
+Smoke plus **109 SEASON_FLIP** (needs 03; in full mode too), helpers as `Steps/Storm.lua` plus `ctx.plotFolder`:
 1. (a) `marketSeason{clear=true}`; place one Medium Douglas Fir, `visit` → cash delta C, row salePrice S_c.
 2. (b) `marketSeason{force="Winter"}` → `data.season == "Winter"`; poll ≤ 5 s attribute `MarketSeason == "Winter"`; order, receive and place 2 Medium Douglas Firs; every `DisplayedTree_*` with SpeciesId DouglasFir has `TreeArtPath == "Goods/FirewoodBundle"`; its DisplayTree TextLabel contains "Firewood Bundle".
 3. (c) `visit` → delta W, salePrice S_w: `S_w == S_c`, `W == C`.
@@ -120,3 +120,18 @@ b1, b2, c work; UiTheme, UiController; German winter texts. PROVISIONAL: open pa
 
 **Safety:** no report or model in `assets/art/` names a part `WrapOverlay` (grep), so rebuilds of existing assets are unchanged; uploaded `.rbxm` files are untouched.
 **Accept:** `lune run tests/tools/art_pipeline.luau` 23/23 (22 + N12); `lune run tools/check.luau` green; headless count unchanged (1591; no headless NetLook case). Studio: b1's queued look check (no ribbon until wrapped, ribbon after wrapping).
+
+## Amendment 2 (2026-12-05, planner-high): chain merge onto CM2-REBIRTH (33)
+**Merge facts:** schema 33 (REBIRTH's, no SEASON2 bump); SEASON_FLIP is step **109** (c: 108); pictures Batches **18-20**. Accepted as merged: step 2's deferred `MarketGoods.ghostTemplate` with the `StockingMode` swap (+1 test); `supplierSpecialLocked` Winter text "Buy this item in the Shop first."; `MarketGoods_Test` counts only non-special catalog entries (the Robux specials are not slots, S3).
+**Rulings:** (Q1) the good's ghost uses the placed good's scale (`GoodsScale` 0.8/1.0/1.25), so ghost and placed good match. (Gap) fix now: pool keyed by season, an open panel shows the new ghost on the next pointer move; header name and icon still refresh on reopen (PROVISIONAL).
+**Tier S** (`implementer`), on top of the staged merge, in the merge commit or one commit right after it:
+
+| # | File | Change |
+|---|---|---|
+| 1 | `src/shared/MarketGoods.lua`, after `ghostTemplate` | `function MarketGoods.ghostScale(speciesId: unknown, sizeId: unknown, artHeight: number, season: string?): number`: `MarketGoods.goodId(speciesId, season) ~= nil` → `GameConfig.MarketSeason.GoodsScale[TreeArt.sizeOf(sizeId)]`; else `TreeArt.ghostScale(sizeId, artHeight)`. `ghostTemplate` comment: "scaled by `ghostScale`". |
+| 2 | `src/client/StockingMode.client.lua` `treeGhost` | replace the `local scale = if ... then 1 else TreeArt.ghostScale(...)` line and its comment with `local scale = MarketGoods.ghostScale(current.speciesId, sizeId, extents.Y) -- CM2-SEASON2-a: as placed`. |
+| 3 | same file | require `MarketSeason` (`Shared:WaitForChild("MarketSeason")`, tag `-- CM2-SEASON2-a`). Local `poolKey(sizeId: string): string` returns `MarketSeason.current() .. "/" .. sizeId`. `treeGhost`: `local key = poolKey(sizeId)` and use `key` for `current.templates[...]` and `current.treePool[...]` (size stays `sizeId` for `ghostTemplate` and `ghostScale`). `showSlot`: `local key = poolKey(sizeId)`; the hide loop compares the pool key with `key`. `studioState`: `sizePool = current.treePool[poolKey(current.sizeId)]`. `hideSlot`/`exit` walk every pool: unchanged. |
+| 4 | `tests/studio/Cases/MarketGoods_Test.lua` | new test `ghostScale matches the placed good`: `setCurrent("Winter")`: DouglasFir Small/Medium/Large with height 10 → `GoodsScale.Small/Medium/Large`; FrostcrownFir Medium 10 → `TreeArt.ghostScale("Medium", 10)`; `setCurrent("Christmas")`: DouglasFir Medium 10 → `TreeArt.ghostScale("Medium", 10)`. |
+
+**Accept:** `lune run tools/check.luau` green, headless **1808** (1807 + 1); no other count change.
+**Studio (playtester, chain's final gate):** (1) step **109 SEASON_FLIP** (`only`); (2) smoke; (3) the full run (all steps, REBIRTH 106 included), since this is the chain's last merge. Manual add-on in the 109 session, forced Winter: open placement for a Medium Douglas Fir, the ghost is the Firewood Bundle, as tall as a placed one (bounding box Y within 0.1 stud); with the panel open run `marketSeason{clear=true}`, move the pointer: the ghost is a tree within 5 s; close: `studioState().leftovers == 0`.

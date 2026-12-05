@@ -241,4 +241,15 @@ return function(t)
 		local tree = MarketGoods.ghostTemplate(nil, find, "DouglasFir", "Medium", parts(8))
 		expect.equal(tree and tree.Name, "Trees/DouglasFir/Medium")
 	end)
+
+	test("ghostScale matches the placed good", function()
+		local scales = GameConfig.MarketSeason.GoodsScale
+		MarketSeason.setCurrent("Winter")
+		expect.equal(MarketGoods.ghostScale("DouglasFir", "Small", 10), scales.Small)
+		expect.equal(MarketGoods.ghostScale("DouglasFir", "Medium", 10), scales.Medium)
+		expect.equal(MarketGoods.ghostScale("DouglasFir", "Large", 10), scales.Large)
+		expect.equal(MarketGoods.ghostScale("FrostcrownFir", "Medium", 10), TreeArt.ghostScale("Medium", 10))
+		MarketSeason.setCurrent("Christmas")
+		expect.equal(MarketGoods.ghostScale("DouglasFir", "Medium", 10), TreeArt.ghostScale("Medium", 10))
+	end)
 end

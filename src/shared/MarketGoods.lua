@@ -141,7 +141,7 @@ end
 
 -- CM2-PLACEGHOST for the season: a tree uses TreeArt.ghostTemplate; a good its Goods/<GoodId>
 -- template when it has 1 to TreeArt.GHOST_MAX_PARTS parts, else nil (the caller shows the
--- cylinder). The good's ghost keeps the template's native size.
+-- cylinder). The ghost is scaled by `ghostScale`.
 function MarketGoods.ghostTemplate(
 	root: any,
 	find: (any, string) -> (any, string?),
@@ -162,6 +162,14 @@ function MarketGoods.ghostTemplate(
 		return nil
 	end
 	return template
+end
+
+-- CM2-SEASON2-a: the ghost's scale, as placed: a good by size (GoodsScale), a tree as TreeArt.ghostScale.
+function MarketGoods.ghostScale(speciesId: unknown, sizeId: unknown, artHeight: number, season: string?): number
+	if MarketGoods.goodId(speciesId, season) ~= nil then
+		return GameConfig.MarketSeason.GoodsScale[TreeArt.sizeOf(sizeId)]
+	end
+	return TreeArt.ghostScale(sizeId, artHeight)
 end
 
 -- The first Goods/<GoodId> path in SpeciesOrder order that `find` does not return; nil when all exist.

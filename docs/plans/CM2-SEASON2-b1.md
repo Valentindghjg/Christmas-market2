@@ -82,7 +82,7 @@ About 190 tris; the overlay stays inside the envelope (bow reaches y − 0.32).
 None new; check PASS, count unchanged (Normalize test: SEASON2-a A1).
 
 ## Playtest (Studio, via playtester)
-None before the upload. After it, SEASON2-a step 106 SEASON_FLIP covers the goods; the reviewer adds one "Studio-Test ausstehend" line per sub-plan: forced Winter, each good on a display spot at Small/Medium/Large, no ribbon until wrapped, ribbon after wrapping, no overlap of neighbours at gap 0.5.
+None before the upload. After it, SEASON2-a step 109 SEASON_FLIP covers the goods; the reviewer adds one "Studio-Test ausstehend" line per sub-plan: forced Winter, each good on a display spot at Small/Medium/Large, no ribbon until wrapped, ribbon after wrapping, no overlap of neighbours at gap 0.5.
 
 ## Acceptance
 - Per model: `CM2_KIT_OK` ≥ 600 and ≤ 1400 tris, ≤ 8 MP; export green (bounds in envelope and the 2.6 radius); README 1-7 PASS; three previews; `_front.png` reads as the named good.

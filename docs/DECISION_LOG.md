@@ -536,3 +536,8 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 - S12 Studio hook `marketSeason{force | clear}`. Steps 106 SEASON_FLIP (a) and 107 WINTER_SHOP (c).
 - Split: SEASON2-a (L), -b1 and -b2 (MODEL, goods 1-8 and 9-16), -m (MODEL, 4 decor), -c (M); pictures Batches 15-17 (PC-47). Target: uploads by Thu 2026-12-17, publish by Sun 2026-12-20; late art → publish with `WinterEnabled = false`.
 - Open owner points (not blocking): Creator Hub name/icon at the switch (default unchanged), fireworks after New Year (default all winter), what follows 2027-01-31 (default nothing), special trees in Winter (default unchanged).
+
+## 2026-12-05 — planner-high: CM2-SEASON2 chain merge onto CM2-REBIRTH (amends the SEASON2-D entry above; that entry stays as written)
+- Winter pictures are **Batches 18-20** (`icon_sheet_18/19/20`, PC-47), not 15-17: SHOPAPPEAL holds 15-17 on `main`.
+- Schema: SEASON2 adds no bump; the chain is at 33 (CM2-REBIRTH). Steps: 109 SEASON_FLIP (a), 108 WINTER_SHOP (c).
+- The stocking ghost of a good uses the placed size (`GoodsScale`) and follows a season flip while the panel is open (`docs/plans/CM2-SEASON2-a.md` Amendment 2). SEASON2-c adds the 4 Winter decor ids to `DecorShop.Items` and `DecorFootprint`, else `SaveTolerance` holds them as unknown on load.
