@@ -45,6 +45,7 @@ Studio schreibt die Ranglisten und die Karte mit Suffix `_Studio`; die vier ande
 - [x] 3. Kein weiteres bezahltes Produkt, kein Zufallsbelohnungs-Produkt (Regel `ShopConfig.lua:6`). Beleg 2026-11-28: im Hub nur die 12 Produkte aus Teil C (4 Pässe, 8 Entwicklerprodukte).
 - [ ] 4. Studio-Testkauf je Art (Pass, Produkt) durch den playtester; in Studio kostenlos. Danach einmal live mit eigenem Konto prüfen (Owner-Entscheidung, ob echter Kauf).
 - [ ] 5. Wenn der Hub einen Preis ändert, den Preis in Teil C und `ShopConfig.lua` angleichen; der Shop zeigt den Live-Preis (`MonetizationService`, `refreshPrices`).
+- [ ] 6. RC10 (CM2-PRICES, Owner): nach dem Preiswechsel im Creator Hub (7 Preise, Teil C) zeigen die Shop-Karten 49 / 19 / 79 / 199 / 499 / 699 / 9 Robux (bis dahin zeigen sie den Live-Preis der alten Hub-Preise); Starter-Kit-Karte mit einem Konto prüfen, das es nicht besitzt (sonst steht dort „Owned“). Siehe CM2-RC10 Live-Check (8).
 
 ### B4. Gruppe
 - [ ] 1. Owner-Entscheidung: Gruppe verwenden? Wenn ja, die **Gruppen-ID** im Chat senden; Engineering trägt sie in `src/shared/GameConfig.lua:85` (`DailyRewards.GroupId`) ein. Solange der Wert `0` ist, bleibt der Gruppenbonus (2x Tagesbelohnung) versteckt. Es gibt **keinen Standardwert**, die ID ist nicht im Repo.

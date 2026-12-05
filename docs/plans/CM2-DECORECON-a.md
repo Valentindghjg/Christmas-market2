@@ -128,3 +128,9 @@ Accepted changes outside the file list (no revert):
 - `CompanyDecor_Test`, `CompanyEvents_Test`, `AnalyticsService_Test`: accepted, because only expected values follow the new config (same cases, same strictness; the plan's rule for CompanyDecorVisit/SightseerVisit applies to them too). The reviewer checks that no case or assertion was removed or loosened.
 - TEST_PLAN count lines: accepted (docs must match the real test count).
 - Step 100 tip: accepted as long as the step asserts the tip against `DecorAppeal.tipFor(12)` (the +6 is that value, not a separate hard-coded constant). If the step hard-codes 6, change it to compare with `tipFor(12)`.
+
+## Verification (2026-12-05, reviewer; Studio place 92354134900807, playtester, combined run on `test/predeploy-0105` = DECORECON-a + PRICES on `main`)
+- `SUMMARY mode=smoke steps=17 pass=17 fail=0 skip=0 seconds=99 result=PASS` (02a, 02, 03, 04, 05, 07, 08, 09, 13, 19, 41, 53, 91, 92, 100, 22, 23). Step 100: "12% after place and move; ... tip +$6 once". Step 53: "0 prompts".
+- Badge, desktop, decor crate: PASS. Little Snowman (AdventSnowman) shows the red "Limited" pill top-left and the green "+1% customers" at the picture bottom, no overlap. Door Wreath, Gift Pile +2 %, Christmas Pyramid +15 % read.
+- BLOCKED: decor shop cells (shop panel not reachable from the HUD in the test, ComputerTray hidden) and phone 120 px cells (no device emulation). Both go to the CM2-RC10 live check (8) as owner checks; the shop cells use the same `DecorBadge` module as the crate.
+- Headless `lune run tools/check.luau` on `main` after merging this branch and `wip/CM2-PRICES`: PASS, tests 1548/1548.
