@@ -102,3 +102,20 @@ Real-click (desktop + phone 666x374, `probe "OfferUI"` 0): M1 Tired offer shows 
 
 ## Out of scope
 HUD "+" and value numbers (-b), toast and celebration (-c), cutting Batch 15-17 (CM2-SHOPART15), the A2 "left because of waiting" variant (R2), the exact shortfall amount (R1).
+
+## Amendment 1 (2026-12-05; base-chat ruling R1, DECISION_LOG "open points of the CM2-SHOPAPPEAL-a plan"; wins over the text above)
+R1 "smallest pack ≥ current cash" is replaced by an HQ-level proxy. No "$X more" amount (post-ad row CM2-OFFER-SHORTFALL); no cost site changes.
+
+| Where | Change |
+|---|---|
+| Data and config | `ShopConfig.Offer.shortfallByHq = { "CashPinecone", "CashSleigh", "CashCabin" }` (index = HQ level; PROVISIONAL, base chat). |
+| Step 1 `OfferBudget.pick` | Signature `pick(trigger, products, offerable, hqLevel: number, rotationKey: string?): string?`. Shortfall: `want = shortfallByHq[hqLevel]` if `hqLevel` is 1..#table, else `ShopView.bestValueKey(products)`; return `want` if offerable, else the first offerable Cash product in config order, else nil. `OfferBudget` requires `ShopView`. Other triggers unchanged. |
+| Step 4 | `CompanyStateService:cashOf` is not built. New `CompanyStateService:hqLevelOf(companyId): number?` = `Progression.hqLevel(session state)`, nil without a healthy session (next to `boostSeconds`). Files table: `hqLevelOf` instead of `cashOf`. |
+| Step 5 `OfferService` | Dep `cashOf` → `hqLevelOf(companyId)`; OfferAsk passes `hqLevelOf(companyId) or 1`. |
+| Step 6 `main.server.lua` | Wire `hqLevelOf = function(id) return companyState:hqLevelOf(id) end` instead of `cashOf`. |
+| Tests: OfferBudget_Test "pick Shortfall" (same test, new asserts) | hq 1 → CashPinecone, 2 → CashSleigh, 3 → CashCabin, 4 and 6 → `ShopView.bestValueKey(ShopConfig.Products)` (CashMountain today), 0 or nil-defaulted 1 → CashPinecone; CashSleigh not offerable at hq 2 → CashPinecone; no Cash product offerable → nil. |
+| Tests: OfferRotation_Test config test | each `shortfallByHq` entry is a product key with category Cash. |
+| Tests: OfferService_Test "ask" | add: Shortfall pending, `hqLevelOf` 3 → `productKey` CashCabin. |
+| Playtest step 5 | Fresh save at HQ 1: OfferAsk Shortfall → `CashPinecone`; then `setProgression {userId = R, hqLevel = 4}`, `advanceClock 241`, a new Shortfall moment → OfferAsk Shortfall → `ShopView.bestValueKey` (CashMountain today); restore `hqLevel = 1`. |
+
+Test count unchanged (no new test functions). Card text unchanged: "Need more cash?" (`offerWhyShortfall`), no amount.

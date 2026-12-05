@@ -95,7 +95,7 @@ After the current row (CM2-ROBUXID), the G9d-b + 32/33b triage and merge, and SA
 4. REBIRTH
 5. SEASON2
 
-P2-D only if all three are merged by Sun ~08:00. The freeze rule is unchanged.
+P2-D is out of RC10 (base-chat ruling 2026-12-05 under the feature freeze: a new world feature); post-ad row CM2-P2D-SHOWCASE. The freeze rule is unchanged.
 Studio note: a, b and c are UI work and need real rendering. Real-click checks stall overnight if the PC monitor turns off (15 min display timeout, see 2026-12-05 03:24); in that case they go to the morning batch or the RC10 live check.
 
 ## 6. Owner decisions needed
