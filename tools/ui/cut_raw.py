@@ -14,7 +14,7 @@ from collections import deque
 from PIL import Image
 
 ROOT = os.getcwd()
-RAW_DIR = os.path.join(ROOT, "assets", "ui", "raw")
+RAW_DIR = os.environ.get("CM2_RAW_DIR") or os.path.join(ROOT, "assets", "ui", "raw")
 OUT_DIR = os.path.join(ROOT, "assets", "ui", "png", "art")
 MANIFEST = os.path.join(ROOT, "assets", "ui", "manifest.json")
 
@@ -211,6 +211,70 @@ SOURCES = [
         "names": ["event_candlelight", "event_frost", "event_fair", "event_christmaseve", "community_boost", "vip_guest"],
     },
     {
+        "file": "icon_sheet_14.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["btn_cash_plus", "offer_cash", "chip_clock", "chip_trend", "chip_multiplier", "toast_star"],
+    },
+    {
+        "file": "icon_sheet_15.png",
+        "cols": 2,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["toast_plate", None, "fx_confetti", None],
+    },
+    {
+        # fx_sparkle and fx_burst are soft glows: their alpha stays soft (second pass on the same sheet).
+        "file": "icon_sheet_15.png",
+        "cols": 2,
+        "rows": 2,
+        "low": 24,
+        "high": 255,
+        "min_part": 100,
+        "names": [None, "fx_sparkle", None, "fx_burst"],
+    },
+    {
+        "file": "lantern_boardwalk.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorLanternBoardwalk"],
+    },
+    {
+        "file": "classic_farm_truck.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorFarmTruck"],
+    },
+    {
+        "file": "giant_snow_globe_v2.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorSnowGlobe"],
+    },
+    {
+        "file": "workshop_elf_v2.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["product_DecorWorkshopElf"],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,
@@ -221,7 +285,8 @@ SOURCES = [
 ]
 
 # Stem -> (mode, pixelSize, sliceCenterPx; tile: tile size in logical units = pixelSize / 4) Stems not listed use the icon mode.
-# slice: nine-slice, sliceCenterPx = (left, top, right, bottom) in pixels; stretch: plain image; tile: tiled.
+# slice: nine-slice, sliceCenterPx = (left, top, right, bottom) in pixels; stretch: plain image; tile: tiled;
+# fit: icon mode on a larger square canvas (pixelSize[0]).
 LAYOUTS = {
     "window_frame": ("slice", (464, 480), (84, 84, 380, 396)),
     "card_small": ("slice", (352, 352), (48, 48, 304, 304)),
@@ -239,6 +304,11 @@ LAYOUTS = {
     "title_plaque": ("slice", (688, 152), (120, 48, 568, 132)),
     "snow_cap": ("slice", (420, 132), (72, 40, 348, 44)),
     "advent_backdrop": ("stretch", (1024, 672), None),
+    "toast_plate": ("slice", (600, 200), (120, 64, 480, 136)),
+    "product_DecorLanternBoardwalk": ("fit", (512, 512), None),
+    "product_DecorFarmTruck": ("fit", (512, 512), None),
+    "product_DecorSnowGlobe": ("fit", (512, 512), None),
+    "product_DecorWorkshopElf": ("fit", (512, 512), None),
 }
 
 
@@ -343,22 +413,22 @@ def bleed(img):
     return result
 
 
-def finish(piece):
-    """Steps (e) to (g) on a cleaned, eroded cell image."""
-    width, height = piece.size
+def finish(piece, canvas=CANVAS):
+    """Steps (e) to (g) on a cleaned, eroded cell image; canvas = square output size in pixels."""
+    fit = canvas * FIT // CANVAS
     bbox = piece.getchannel("A").getbbox()
     cropped = piece.crop(bbox)
     w, h = cropped.size
-    scale = FIT / max(w, h)
+    scale = fit / max(w, h)
     nw = max(1, round(w * scale))
     nh = max(1, round(h * scale))
     scaled = cropped.resize((nw, nh), Image.LANCZOS)
-    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    canvas.paste(scaled, ((CANVAS - nw) // 2, (CANVAS - nh) // 2))
-    r, g, b, a = canvas.split()
+    out = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    out.paste(scaled, ((canvas - nw) // 2, (canvas - nh) // 2))
+    r, g, b, a = out.split()
     a = a.point([0 if v < 8 else v for v in range(256)])
-    canvas = Image.merge("RGBA", (r, g, b, a))
-    return bleed(canvas)
+    out = Image.merge("RGBA", (r, g, b, a))
+    return bleed(out)
 
 
 # Stem -> source rows cleared at the bottom of the alpha bounding box (ragged speck fringe of the raw sheet).
@@ -439,7 +509,12 @@ def cut_source(source):
         cell_img = Image.new("RGBA", (width, height))
         cell_img.putdata(out)
         layout = LAYOUTS.get(stem)
-        final = finish(cell_img) if layout is None else finish_layout(cell_img, layout[1], TRIM_BOTTOM.get(stem, 0))
+        if layout is None:
+            final = finish(cell_img)
+        elif layout[0] == "fit":
+            final = finish(cell_img, layout[1][0])
+        else:
+            final = finish_layout(cell_img, layout[1], TRIM_BOTTOM.get(stem, 0))
         pieces.append((stem, final, "%s r%dc%d" % (source["file"], row + 1, col + 1)))
         for mirror, original in source.get("mirrors", {}).items():
             if original == stem:
