@@ -124,3 +124,47 @@ Clarification (reviewer, 2026-12-05): step 3 sends the first announce at once, s
 
 ## Out of scope
 Toast analytics; a toast on the `Other`/`Applied` reconciliation branch (deliberately silent); CM2-SHOPART15 cutting; P2-D; changes to `onApplied` thanks or receipt decisions; a trail to the computer.
+
+## Amendment 1 (2026-12-05) — "Place it now" never silent (Studio run at 55079984)
+Cause (code): a missing crate item opens the crate, never "nothing". The silent outcome is the card's own 6 s auto-hide. The stale-crate race is real (5 s summary poll) but only opens the crate instead of placing. Catalog case: not a bug. `manager.open` claims a modal, so `onModalsChanged` closes the tray. `isComputerOpen()` is false, the hint shows for 3 s, and Catalog stays. No change.
+
+Fix:
+1. `SocialToast.lua`: `SocialToast.placeChoice(crate: { items: { any }, placed: number, max: number }?, itemId: string?, refreshed: boolean): string`. Returns `"Place"` when `itemId` is non-nil, crate non-nil, `placed < max` and an item has `id == itemId` and `count > 0`. Otherwise it returns `"Refresh"` when `not refreshed and itemId ~= nil`, else `"Open"`.
+2. `DecorCratePanel.lua` listener: `choice = SocialToast.placeChoice(crate, itemId, false)`. On `"Refresh"`, call `context.refresh()` (yields), then `choice = placeChoice(crate, itemId, true)`. Studio only: `print("[DECOR] celebrate place " .. choice .. " " .. tostring(itemId))` (`RunService:IsStudio()`). Then `not tile.Visible` → return; `"Place"` → `place(itemId :: string)`; else `open()` if `panel.Visible` is false. Requires SocialToast, RunService.
+3. `PurchaseCelebration.lua`: card and `actionButton` `MouseEnter`/`MouseLeave` set two flags. `hideLater` stores `deadline = os.clock() + seconds + CONFIG.holdMaxSeconds`. When its timer fires with the same token while either flag is set and `os.clock() < deadline`, it checks again every 0.5 s; otherwise it calls `hide()`. Show and hint both use it.
+4. `UiTheme.PurchaseCelebration`: `showSeconds = 10` (was 6), new `holdMaxSeconds = 10`.
+
+Test: SocialToast_Test `place choice`. Crate `{items={{id="DecorToyTrain",count=1}},placed=0,max=40}`:
+- Toy train with refreshed false → Place.
+- Village Express with refreshed false → Refresh; with refreshed true → Open.
+- nil item → Open.
+- placed 40/40 with the toy train, refreshed true → Open.
+- toy train count 0, refreshed false → Refresh.
+- nil crate, toy train, refreshed false → Refresh.
+Expected count: **1754** (1753 + 1). `lune run tools/check.luau` green.
+
+Studio re-test (one run; also the pending a+b+c re-test):
+- Smoke run plus step 112.
+- C2 x5 real clicks. Each one right after a grant: `shopReceipt` DecorVillageExpress x2 (the first right after the smoke run), EventDecorPack x2, and DecorToyTrain. Then `socialToastPreview` for the same key. Check `socialtoast` (`celebrateShown` true, action Place), then click at once. Pass: each logs `[DECOR] celebrate place` plus a ghost (`start requested`) or the open crate. Hover holds the card past 10 s.
+- Catalog: `openmanager Catalog`, preview TreeFrostcrown, real click on "Order it now". Within 2 s, `socialtoast` gives `celebrateShown` true with action nil, the hint text shows, and Catalog stays.
+- Phone 666x374: the "+", the three texts, the new art; no overlaps.
+- Cross-client: still BLOCKED, stays queued.
+
+## Amendment 2 (2026-12-05) — celebration close glyph, toast vs "Free bay" (Studio at 45afbe02)
+**R1, close X.** `PurchaseCelebration` never calls `UiKit.cornerClose` (the card is not a window), so it shows the text "X" next to the icon. Fix:
+- `UiKit.lua`: move the -b A3 glyph rule into `local function applyGlyphOnly(button: TextButton, text: string)`. It sets `glyphOnly = text == UiKit.localized("closeGlyph") and iconContent("close") ~= nil`, sets `IconCenter` true or nil, then calls `layoutIcon(button)` and `setTextShown(button, not glyphOnly)`. `cornerClose`'s compact branch calls `applyGlyphOnly(button, originalText)`, with no other change.
+- New `function UiKit.glyphClose(button: TextButton)`. Its `apply` returns if `button.Parent == nil`, else calls `applyGlyphOnly(button, button.Text)`. Run it once through `task.defer(apply)` and again from `UiSkins.onReady(apply, button)`. Comment: "-- a close-kind button outside a window: the ready close icon alone, centred; the glyph until then (SHOPAPPEAL-b A4)."
+- `PurchaseCelebration.lua`: call `UiKit.glyphClose(closeButton)` after `UiKit.setIcon(closeButton, "close", "left")`.
+- No other caller: every other close-kind button already goes through `cornerClose`.
+
+**R2, toast.** Ruling: no layout change. "Free bay" is not a HUD pill. It is the world BillboardGui from `WorldLabels.client.lua` (`bayFree`), and any ScreenGui draws over it. The toast moves with the camera, shows for 4 s and is non-interactive. On paper (phone 666x295, rise 58) the toast spans x 203..463, while the pill stack starts at x 530 and the "+" at x 501. Guard this with real inputs:
+- In UiTheme_Test "social toast row", add `{ w = 666, h = 295, topbar = { rise = 58, left = 200, right = 666 } }` and `{ w = 1564, h = 672, topbar = { rise = 58, left = 200, right = 1564 } }`, and call `UiTheme.metrics(size.w, size.h, size.topbar)`.
+- Add an assert against the "+": `local l0 = UiTheme.hudLayout(m, 4)`. `plus = { x = l0.hud.x + l0.cashPlusHit.x, y = l0.hud.y + l0.cashPlusHit.y, w = l0.cashPlusHit.w, h = l0.cashPlusHit.h }`, then `assert(not UiTheme.overlaps(frame, plus), label .. ": toast on the +")`.
+- This edits an existing test, so the count is unchanged.
+
+**Tests:** 0 new tests. The total stays as in -b A4 (**1755**).
+
+**Studio** (in the -b A4 re-test):
+- Desktop and phone: the celebration close shows only the red X.
+- Phone 666x374: with the toast showing, take a screenshot and read AbsolutePosition and AbsoluteSize. The `Toast` frame does not overlap `Hud` or `CashPlus`.
+- If the covered element is a ScreenGui after all, record it as FAIL with its path, and the planner amends.

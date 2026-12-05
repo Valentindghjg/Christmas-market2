@@ -279,6 +279,18 @@ function ShopView.columns(width: number, compact: boolean): number
 	return math.clamp(math.floor((width + layout.gap) / (cell + layout.gap)), 1, layout.maxCols)
 end
 
+-- CM2-SHOPAPPEAL-b A4: the "+X% customers" badge row on a PremiumDecor card. Its perk row is empty, so the
+-- badge sits there, centred in the row, clear of the picture. Returns the badge's bottom offset and height.
+function ShopView.decorBadgeRow(compact: boolean, maxHeight: number): (number, number)
+	local layout = ShopView.Layout
+	local picture = if compact then layout.compactPicture else layout.picture
+	local name = if compact then layout.compactName else layout.name
+	local perk = if compact then layout.compactPerk else layout.perk
+	local height = math.min(maxHeight, perk)
+	local bottomPx = picture + name + perk - (perk - height) // 2
+	return bottomPx, height
+end
+
 -- Height of a product card: picture, name, perk, the value line, the Buy row and the padding.
 function ShopView.cardHeight(compact: boolean): number
 	local layout = ShopView.Layout

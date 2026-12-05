@@ -1960,6 +1960,28 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 	end
 end
 
+-- CM2-SHOPAPPEAL-b Amendment 3: a glyph-only "X" with a ready close icon shows the icon alone, centred.
+-- Shared by cornerClose (phones) and UiKit.glyphClose (CM2-SHOPAPPEAL-c Amendment 2).
+local function applyGlyphOnly(button: TextButton, text: string)
+	local glyphOnly = text == UiKit.localized("closeGlyph") and iconContent("close") ~= nil
+	button:SetAttribute("IconCenter", if glyphOnly then true else nil)
+	layoutIcon(button)
+	setTextShown(button, not glyphOnly)
+end
+
+-- a close-kind button outside a window: the ready close icon alone, centred; the glyph until then (SHOPAPPEAL-b A4).
+-- Call after UiKit.setButtonKind(button, "close") and UiKit.setIcon(button, "close", "left").
+function UiKit.glyphClose(button: TextButton)
+	local function apply()
+		if button.Parent == nil then
+			return
+		end
+		applyGlyphOnly(button, button.Text)
+	end
+	task.defer(apply)
+	UiSkins.onReady(apply, button)
+end
+
 -- Close button on the window's top-right corner (desktop): a closeSize square closeOut px outside the frame,
 -- showing the close icon (the glyph "X" until the icon is ready). Phones keep the button's own layout box and text.
 -- Call after UiKit.setButtonKind(button, "close"), UiKit.setIcon(button, "close", "left") and the dialog layout.
@@ -1994,8 +2016,7 @@ function UiKit.cornerClose(button: TextButton)
 			end
 			cornerPosition, cornerSize = nil, nil
 			button.Text = originalText
-			button:SetAttribute("IconCenter", nil)
-			setTextShown(button, true)
+			applyGlyphOnly(button, originalText)
 			return
 		end
 		local padL, _, padT = paddingOf(window)

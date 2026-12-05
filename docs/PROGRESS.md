@@ -10,6 +10,7 @@ Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD to the CM2-GAMEPAD merge (
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 Entries of 2026-12-05 from the 32/33b merge into REBIRTH, SHOPAPPEAL-a, the RC10 batch, G9d-b, FULLFIX, ROBUXID, EVENTROBUX-m, SPT-MERGE and SAVETOLERANT (14 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_REBIRTH-move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_REBIRTH-move.md)
 Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM run 19, CM2-50 and older of that window): [archive/PROGRESS_2026-12-04_to_2026-12-05_RC10-window.md](archive/PROGRESS_2026-12-04_to_2026-12-05_RC10-window.md).
+Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 
 ## 2026-12-05 CM2-SEASON2-m2 Winter decor New Year Clock and Snow Castle built (modeler, wip/CM2-SEASON2; tier MODEL, quality A, post-ad, not committed)
 - New: `assets/art/source/Decor/{WinterCountdownClock,WinterSnowCastle}/{build.py,asset.json,model.blend}`, 4 previews in `assets/art/previews/Decor/`; MODEL_INTEGRATION "Decor art (CM2-SEASON2-m)" m2 lines, Neon and deviations. ArtPalette and kit untouched.
@@ -48,6 +49,20 @@ Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM 
 - Render rounds: FirewoodBundle 2 (7-sided logs left gaps to the base and between rows: r 0.42 circumradius, ends 0.33), WoolScarf 2 (green strip slit: 0.40 wide), SnowShovel 1, WoodenSled 2 (slats-to-rails slit: rails y 0.04). README checklist 1-7 PASS on the final renders; no floating parts.
 - `rojo build release.project.json` + `art.luau verify release.rbxlx`: 137 integrated, 4 pending (the new goods, BLOCKED until the PC upload), 0 failed; `lune run tools/check.luau`: CHECK PASS, tests 1591/1591 (unchanged). Studio: not run (plan: none before the upload).
 
+## 2026-12-05 CM2-RC10-FULLFIX2 committed on wip/CM2-RC10-FULLFIX2 (reviewer, tier S, plan docs/plans/CM2-RC10-FULLFIX2.md; branch from main bc7421c9, not merged to main)
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755; no src/ change (tests/studio expectations and TEST_PLAN only).
+- Classification: the three playtest FAILs also occur on main bc7421c9: 72 expected Robux rows not ready (stale since ROBUXID), 51c crate pile-up left by step 112, 105 leftover trees on R's lot blocking V0/V90.
+- Fixes: 72 expects ready true; 51c measures the crate delta; 112 records and always restores the DecorToyTrain crate count (also on failure); 105 stores blocking trees first (batches of 8, 11 s pause, both passes) and names the single blocker.
+- Studio: covered by the REBIRTH full run (merged into wip/CM2-REBIRTH); not run on this branch.
+
+## 2026-12-05 CM2-SHOPAPPEAL-a, -b, -c and CM2-SHOPART15 merged to main (reviewer; merge faefa5ee of `wip/CM2-SHOPAPPEAL-c` 8d97a612 onto main 6f5118fe, merge chain (6b)-(6d))
+- Check on the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755; `ui_assets.luau check` ok (152 required pieces); no conflicts.
+- Studio 8d97a612 (final short run): smoke + 110/111/112 16/16 PASS; C2 5/5 "Place it now" clicks never silent; desktop "+" opens Cash; Tired offer shows and fits; phone 666x374: visible "+" opens Cash, 4 decor product pictures fully visible with the badge under the name, celebration close and offer close show only the red X, Starter "6x the value" fits, toast clear of HUD and "+"; console clean.
+- Owner Studio check 2026-12-05 ~19:00 CET, the 14-point list on 25e38152: no findings ("ich habe den test gemacht und keine fehler gefunden").
+- Earlier runs: 110/111 runner PASS at 6f49c3b7; desktop M1-M5 PASS; Shortfall/M4, gamepad cash and the "N min" line PASS; 112 + toast/celebration + rate limit + exclusions PASS at 55079984; Amendment 3 phone items PASS at 45afbe02.
+- Not testable via MCP (added to the RC10 live check (8)): the cross-client toast (solo Play only); the real ProcessReceipt replay.
+- Backlog: SHOPAPPEAL-a, -b, -c and SHOPART15 (Phase A + B) ticked (SHOPART17B stays open); 4 queue entries and index rows 5-8 removed, 51 rows; merge chain (6b)-(6d) DONE; phone look notes (229x120 shop list with big "X Close", Starter card name and contents cut, "Decorat/e" HUD label, toast waits during the snowstorm banner by design) added to CM2-POLISH.
+
 ## 2026-12-05 CM2-REBIRTH Amendment 2 and merge of SHOPAPPEAL-c committed on wip/CM2-REBIRTH (reviewer, tier L, Studio pending; not on `main`)
 - Merge of `wip/CM2-SHOPAPPEAL-c` 55079984 (main 3b349d2c + SHOPAPPEAL a+b+c) into REBIRTH, committed alone; schema 33 chain 29 to 31 to 32 to 33 with the SaveTolerance hold/restore placement as on main; SaveMigration_Test asserts SCHEMA_VERSION; the TECHNICAL_ARCHITECTURE SAVETOLERANT line says 33 on this branch. Merge check 1781/1781.
 - Amendment 2 (A7-A9, plan `docs/plans/CM2-REBIRTH.md`): `SaveTolerance.afterRebirth` drops held trees, stock, orders and progression, moves held placed decor with a text itemId into the held crate (+1 each), keeps decor, boosts, tutorial, goalStep and unknown keys; tolerant `Rebirth.isValid` (count 0..1000, paidCash integer >= 0, unknown keys stay), `effectiveCount` caps the multiplier at MaxRebirths, `notePaidCash` never lowers.
@@ -83,6 +98,47 @@ Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM 
 - Reviewed in the merged `MonetizationService`: `_announce` only at `_process` step 4 after `ledger:finish` with `options == nil`, and for a pass only when not owned before; SocialToast wiring next to OfferService; runner steps 104, 105, 106, 110, 111, 112 in order; KID3 TOAST_KEYS 32 keys.
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1752/1752 (a+b+c).
 - Studio: deferred (batch), step 112 plus the two-client real-click checks on this merged head. Not run.
+
+## 2026-12-05 CM2-SHOPAPPEAL-b Amendment 3 committed on wip/CM2-SHOPAPPEAL-c (reviewer, tier M, Studio pending; not on main)
+- Fixes the Studio phone findings at 6f49c3b7: "+" tap area clamped to gui y >= -topbar rise (hit y -58, Face inside), close "X" icon-only and centred, Starter value key `shopHeroValueShort`, shorter `shopErrorBusy` (only generic busy/rate-limit toasts use it; the shorter text is fine).
+- Test: "cash plus" now runs the real inputs 666x295 and 1564x672 with the top bar and `UiTheme.onScreen`, pins hud.y -50, hit.y -58, Face offset 8. Own decisions of the implementer (local Size type, extra layoutIcon call, comment wording) are minor.
+- Own doc fix: `CM2-SHOPAPPEAL-a.md` M2 expectation "Mode" to "Modal" (OfferRotation checks Modal first; the layout bar holds one).
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1752/1752.
+- Studio: deferred (batch), queued: smoke, phone "+" tap on the visible "+", the three texts fit, `OfferState` "Modal", -c step 112 and C1-C5 on this head. Not run.
+
+## 2026-12-05 CM2-SHOPART15 Phase A: Batches 15-16 and 4 product pictures cut (reviewer, tier S, plan `docs/plans/CM2-SHOPART15.md`, commit 4973cf02)
+- `tools/ui/cut_raw.py`: `CM2_RAW_DIR`, a `fit` mode in `finish`, 7 `SOURCES` and 5 `LAYOUTS` rows; 14 new PNGs in `assets/ui/png/art/` and 14 `art_` manifest entries; existing PNGs byte-identical; raw files untouched and not staged.
+- Looked at btn_cash_plus, fx_burst (soft glow, empty centre), toast_plate (holly outside the 9-slice centre 120..480) and product_DecorSnowGlobe: one clean motif each, no text.
+- Checks (implementer, re-run in the worktree): `ui_assets.luau check` ok (152 required pieces), `lune run tools/check.luau` PASS tests 1701/1701 (count unchanged, art/tooling only).
+- Docs: PC-55 (upload of the 14 keys; owner runs `lune run tools/ui/ui_assets.luau upload; lune run tools/ui/ui_assets.luau status`) filed, PC-46 file-name rule fixed (not icon_sheet_14/15), row 38h status Phase A done, row 38h2 CM2-SHOPART17B filed; index 55 rows.
+- Studio: not run (art only); Phase B (`generate`, Studio case) waits on PC-55.
+
+## 2026-12-05 PC-55 done: 14 SHOPAPPEAL pictures uploaded (reviewer, docs, commit 2203d895)
+- Owner ran the upload ("PC-55 erledigt"); diff checked: only `assets/ui/uploads.json`, +14 entries with `decalId` and `imageId` for the 14 keys of PC-55. No code changed, so no check re-run; Studio: not run. CM2-SHOPART15 Phase B (`generate`, Studio case, queue line) is next; backlog, index and PC-55 Erledigt updated.
+
+## 2026-12-05 CM2-SHOPART15 Phase B committed and merged into wip/CM2-SHOPAPPEAL-c (reviewer, tier S)
+- `wip/CM2-SHOPART15-B` 09311370 (from `origin/main` 6f5118fe): `generate` added 14 `art_` lines to `src/shared/UiAssets.lua`; the 14 ids match `assets/ui/uploads.json` (imageId per key, checked); new test "Batch 15-17 keys (CM2-SHOPART15)" in `UiAssets_Test`.
+- Check on the branch: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1702/1702; `ui_assets.luau check` ok (152 pieces).
+- Merged into `wip/CM2-SHOPAPPEAL-c` (8bc6e88f); doc conflicts (BACKLOG_INDEX, CLAUDE_BACKLOG, PROGRESS) kept both sides.
+- Merged-head checks: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1753/1753; `ui_assets.luau check` ok (152 pieces).
+- Studio: deferred (batch), SHOPART15 look check queued with the a+b+c re-test (new art shows).
+
+## 2026-12-05 CM2-SHOPAPPEAL-c Amendment 1 committed on wip/CM2-SHOPAPPEAL-c (reviewer, tier L, Studio pending; not on main)
+- Fixes the intermittent silent "Place it now" (Studio at 55079984): the card auto-hid after 6 s, so a late click hit nothing; now `showSeconds` 10, hover on card or button holds it up to 10 s more (`holdMaxSeconds`, re-check every 0.5 s, token-guarded).
+- `SocialToast.placeChoice` returns Place only with an itemId, a crate with room and an item with count > 0; the listener refreshes the summary at most once (`refreshed` true can never return Refresh, and `context.refresh` does not fire the listener), then places or opens the crate; the server still checks Decor.Place. A missing item never places. Catalog case is not a bug (the modal closes the tray, hint shows).
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1754/1754 (1753 + "place choice").
+- Studio: deferred (batch), queued: C2 x5 real clicks right after a grant plus the Catalog case within 2 s, on this head with the pending a+b+c and SHOPART15 items. Not run.
+
+## 2026-12-05 CM2-SHOPAPPEAL-b Amendment 4 and CM2-SHOPAPPEAL-c Amendment 2 committed on wip/CM2-SHOPAPPEAL-c (reviewer, tier M look fixes, Studio pending; not on main)
+- Fixes the Studio findings at 45afbe02: the 4 PremiumDecor pictures hidden by the "+10% customers" badge (badge now in the empty perk row via `ShopView.decorBadgeRow`, card heights unchanged); the stray "x" next to the red X on the celebration close (`UiKit.glyphClose`, glyph rule extracted to `applyGlyphOnly`, `cornerClose` phone branch behaves as before).
+- Phone toast over "Free bay": ruled a 3D world label, no layout change; `UiTheme_Test` "social toast row" now uses real sizes plus top bar and asserts the toast never covers the "+".
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755 (1754 + "decor badge in the perk row").
+- Studio: deferred (batch), queued with the a+b+c run: product pictures visible with the badge below the name, celebration close only the red X, phone toast clear of `Hud` and `CashPlus`. Not run.
+
+## 2026-12-05 Merge origin/main bc7421c9 into wip/CM2-REBIRTH (CM2-REBIRTH, tier L, schema 33; reviewer, merge commit faccbc5d)
+- Only doc conflicts (BACKLOG_INDEX, CLAUDE_BACKLOG, PROGRESS); code and art merged cleanly; steps 104-107 and 110-112 present, REBIRTH is step 107.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1788/1788; ui_assets check ok (implementer).
+- Studio: not run on this head. Needed before the merge to `main`: smoke + step 107 incl. 1a/3b + a full run (backlog Launch order (7), index row 6).
 
 ## 2026-12-05 CM2-SEASON2-a on wip/CM2-SEASON2 after the REBIRTH merge (reviewer, tier L, Studio pending; not on main)
 - Merge commit a0f1d042 (`wip/CM2-REBIRTH` fbaf3f14 = main 3b349d2c + SHOPAPPEAL a-c + REBIRTH schema 33); conflicts kept both sides (GameConfig, StockingMode, WorldLabels). Fixes: MarketGoods_Test counts non-special slots, MarketSeason_Test "schema stays 33", winter `supplierSpecialLocked` text, season step 109 (SEASON2-c 108), winter pictures Batches 18-20.
