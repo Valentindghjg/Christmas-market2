@@ -4,6 +4,7 @@
 -- the obstacles are the known keep-clear boxes, so no navmesh is needed and routes are
 -- headless-testable. toWorld/fromWorld mirror plots north of the road (Stocking.facing).
 local GameConfig = require(script.Parent.GameConfig)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local LotArt = require(script.Parent.LotArt)
 local Stocking = require(script.Parent.Stocking)
 
@@ -62,16 +63,41 @@ function NpcPath.aisle(space: number): Point
 	return point(config().Path.EntryX[space], config().Path.EntryDepth)
 end
 
--- Queue slot `index` (1 = at the counter).
-function NpcPath.queueSlot(index: number): Point
-	local slot = config().Path.QueueSlots[index]
-	return point(slot.x, slot.z)
+-- The counter box and queue slots of checkout station `station` (nil/1 = station 1, CM2-G9d-b).
+local function stationPath(station: number?): { Counter: any, QueueSlots: any }
+	local path = config().Path
+	if station == nil or station == 1 then
+		return { Counter = path.Counter, QueueSlots = path.QueueSlots }
+	end
+	local extra = path.ExtraStations[station :: number]
+	if extra == nil then
+		error("unknown checkout station")
+	end
+	return { Counter = extra.Counter, QueueSlots = extra.QueueSlots }
 end
 
--- Where the cashier stands behind the counter (CM2-N2, CM2-25/26).
-function NpcPath.staffPoint(): Point
-	local counter = config().Path.Counter
-	return point((counter.minX + counter.maxX) / 2, config().Path.StaffDepth)
+-- Queue slot `index` (1 = at the counter) of checkout station `station` (default 1), in the HQ
+-- frame `hq` (CM2-32/33b; nil = the default frame).
+function NpcPath.queueSlot(index: number, station: number?, hq: HqFrame.Placement?): Point
+	local slot = stationPath(station).QueueSlots[index]
+	local x, z = HqFrame.point(hq, slot.x, slot.z)
+	return point(x, z)
+end
+
+-- Where the cashier stands behind the counter of station `station` (CM2-N2, CM2-25/26, CM2-G9d-b),
+-- in the HQ frame `hq` (CM2-32/33b).
+function NpcPath.staffPoint(station: number?, hq: HqFrame.Placement?): Point
+	local counter = stationPath(station).Counter
+	local x, z = HqFrame.point(hq, (counter.minX + counter.maxX) / 2, config().Path.StaffDepth)
+	return point(x, z)
+end
+
+-- The counter body of checkout station `station` (default 1) as a lot-frame box (CM2-G9d-b), in the
+-- HQ frame `hq` (CM2-32/33b).
+function NpcPath.counterBox(station: number?, hq: HqFrame.Placement?): Box
+	local counter = stationPath(station).Counter
+	local box = HqFrame.box(hq, { minX = counter.minX, maxX = counter.maxX, minZ = counter.minZ, maxZ = counter.maxZ })
+	return { minX = box.minX, maxX = box.maxX, minZ = box.minZ, maxZ = box.maxZ }
 end
 
 -- CM2-CHECKOUTCARRY: index into the counter pickup tables (clamped 1..4, non-finite -> 1).
@@ -82,21 +108,26 @@ local function counterIndex(space: number): number
 	return math.clamp(math.floor(space), 1, 4)
 end
 
--- The spot next to the counter where the uncarried tree of parking space `space` waits.
-function NpcPath.counterSpot(space: number): Point
+-- The spot next to the counter where the uncarried tree of parking space `space` waits, in the HQ
+-- frame `hq` (CM2-32/33b Amendment 2 B3; nil = the default frame).
+function NpcPath.counterSpot(space: number, hq: HqFrame.Placement?): Point
 	local spot = GameConfig.Customers.CounterPickup.Spots[counterIndex(space)]
-	return point(spot.x, spot.z)
+	local x, z = HqFrame.point(hq, spot.x, spot.z)
+	return point(x, z)
 end
 
--- Where staff stand to pick up the tree on counter spot `space`.
-function NpcPath.counterApproach(space: number): Point
+-- Where staff stand to pick up the tree on counter spot `space`, in the HQ frame `hq` (CM2-32/33b
+-- Amendment 2 B3).
+function NpcPath.counterApproach(space: number, hq: HqFrame.Placement?): Point
 	local spot = GameConfig.Customers.CounterPickup.Approach[counterIndex(space)]
-	return point(spot.x, spot.z)
+	local x, z = HqFrame.point(hq, spot.x, spot.z)
+	return point(x, z)
 end
 
--- Horizontal distance from `p` to the counter body box (0 inside).
-function NpcPath.counterGap(p: Point): number
-	local counter = config().Path.Counter
+-- Horizontal distance from `p` to the counter body box (0 inside), in the HQ frame `hq` (CM2-32/33b
+-- Amendment 2 B3: the box of `counterBox(1, hq)`).
+function NpcPath.counterGap(p: Point, hq: HqFrame.Placement?): number
+	local counter = NpcPath.counterBox(1, hq)
 	local dx = math.max(counter.minX - p.x, 0, p.x - counter.maxX)
 	local dz = math.max(counter.minZ - p.z, 0, p.z - counter.maxZ)
 	return math.sqrt(dx * dx + dz * dz)
@@ -139,32 +170,43 @@ end
 
 -- The sales stand, the receiving bays and the netting machine inflated by Clearance, the counter by
 -- CounterClearance (Fix round 1), then the two gate fences by Clearance, in the order Stand,
--- Counter, Bays, Netting (CM2-NET1), FenceLeft, FenceRight.
-function NpcPath.obstacles(): { Box }
+-- Counter, Bays, Netting (CM2-NET1), FenceLeft, FenceRight, then the counters of stations 2 and 3 by
+-- CounterClearance (Counter2, Counter3; CM2-G9d-b). `stations` (default 3) is the number of built
+-- checkout stations: Counter2 only when it is >= 2, Counter3 only when it is >= 3 (Amendment 1 A3).
+-- CM2-32/33b: Stand and the counters stand in the HQ frame `hq` (turned before inflating).
+function NpcPath.obstacles(stations: number?, hq: HqFrame.Placement?): { Box }
+	local built = stations or 3
 	local clearance = config().Clearance
 	local byId = {}
 	for _, box in ipairs(GameConfig.Placement.KeepClear) do
 		byId[box.id] = box
 	end
 	local list = {
-		inflate(byId.Stand, "Stand", clearance),
-		inflate(config().Path.Counter, "Counter", config().CounterClearance),
+		inflate(HqFrame.box(hq, byId.Stand), "Stand", clearance),
+		inflate(NpcPath.counterBox(1, hq), "Counter", config().CounterClearance),
 		inflate(byId.Bays, "Bays", clearance),
 		inflate(byId.Netting, "Netting", clearance),
 	}
 	for _, fence in ipairs(NpcPath.gateFences()) do
 		table.insert(list, inflate(fence, fence.id :: string, clearance))
 	end
+	if built >= 2 then
+		table.insert(list, inflate(NpcPath.counterBox(2, hq), "Counter2", config().CounterClearance))
+	end
+	if built >= 3 then
+		table.insert(list, inflate(NpcPath.counterBox(3, hq), "Counter3", config().CounterClearance))
+	end
 	return list
 end
 
 -- Where a browsing customer may not stand (CM2-BROWSE): every KeepClear box (in its order) and
--- the netting zone (id "Netting"), each inflated by Clearance.
-function NpcPath.browseKeepOut(): { Box }
+-- the netting zone (id "Netting"), each inflated by Clearance. CM2-32/33b: the group boxes in the
+-- HQ frame `hq`.
+function NpcPath.browseKeepOut(hq: HqFrame.Placement?): { Box }
 	local clearance = config().Clearance
 	local list = {}
-	for _, box in ipairs(GameConfig.Placement.KeepClear) do
-		table.insert(list, inflate(box, box.id, clearance))
+	for _, box in ipairs(HqFrame.keepClear(hq)) do
+		table.insert(list, inflate(box, box.id :: string, clearance))
 	end
 	table.insert(list, inflate(config().BrowseNettingZone, "Netting", clearance))
 	return list
@@ -271,16 +313,24 @@ end
 -- The waypoints from `from` to `to` around the obstacles, ending with `to` (after it was
 -- pushed out of any obstacle). Dijkstra over the box corners; ties go to the lower node index.
 -- When `from` lay inside an obstacle, the route first walks out to the pushed start (Fix round 1).
-function NpcPath.route(from: Point, to: Point, level: number): { Point }
-	local boxes = NpcPath.obstacles()
+-- `stations` (default 3) is the number of built checkout stations (CM2-G9d-b Amendment 1 A3).
+-- Returns the points and whether a route was found (CM2-32/33b).
+local function solve(
+	from: Point,
+	to: Point,
+	level: number,
+	stations: number?,
+	hq: HqFrame.Placement?
+): ({ Point }, boolean)
+	local boxes = NpcPath.obstacles(stations, hq)
 	local start = pushOut(from, boxes)
 	local goal = pushOut(to, boxes)
 	local startMoved = start.x ~= from.x or start.z ~= from.z
 	if NpcPath.segmentClear(start, goal, boxes) then
 		if startMoved then
-			return { start, goal }
+			return { start, goal }, true
 		end
-		return { goal }
+		return { goal }, true
 	end
 	local nodes: { Point } = {}
 	for boxIndex, box in ipairs(boxes) do
@@ -346,7 +396,7 @@ function NpcPath.route(from: Point, to: Point, level: number): { Point }
 	end
 	if dist[goalIndex] == math.huge then
 		table.insert(points, goal)
-		return points
+		return points, false
 	end
 	local reversed: { Point } = {}
 	local cursor: number? = goalIndex
@@ -357,17 +407,29 @@ function NpcPath.route(from: Point, to: Point, level: number): { Point }
 	for index = #reversed, 1, -1 do
 		table.insert(points, reversed[index])
 	end
+	return points, true
+end
+
+-- The waypoints of `solve`; `hq` (CM2-32/33b) is the HQ frame (nil = the default frame).
+function NpcPath.route(from: Point, to: Point, level: number, stations: number?, hq: HqFrame.Placement?): { Point }
+	local points = solve(from, to, level, stations, hq)
 	return points
+end
+
+-- CM2-32/33b (H5): true when the direct segment is clear or the router reaches the goal.
+function NpcPath.routeFound(from: Point, to: Point, level: number, stations: number?, hq: HqFrame.Placement?): boolean
+	local _, found = solve(from, to, level, stations, hq)
+	return found
 end
 
 -- Where a customer stands to pick up a tree: beside it, inside the lot and outside every
 -- obstacle; else the tree centre. nil without a numeric position.
-function NpcPath.approach(tree, level: number): Point?
+function NpcPath.approach(tree, level: number, hq: HqFrame.Placement?): Point?
 	if type(tree) ~= "table" or not finite(tree.x) or not finite(tree.z) then
 		return nil
 	end
 	local d = Stocking.radius(tree.sizeId) + config().Path.ApproachGap
-	local boxes = NpcPath.obstacles()
+	local boxes = NpcPath.obstacles(nil, hq)
 	for _, candidate in ipairs({
 		point(tree.x, tree.z + d),
 		point(tree.x, tree.z - d),
@@ -393,13 +455,13 @@ end
 -- Where a browsing customer looks at a tree (CM2-BROWSE): the candidates of `approach`, the
 -- first inside the lot and outside every obstacle and browse keep-out box; nil when none is
 -- valid (no centre fallback) or the tree has no numeric position.
-function NpcPath.browseSpot(tree, level: number): Point?
+function NpcPath.browseSpot(tree, level: number, hq: HqFrame.Placement?): Point?
 	if type(tree) ~= "table" or not finite(tree.x) or not finite(tree.z) then
 		return nil
 	end
 	local d = Stocking.radius(tree.sizeId) + config().Path.ApproachGap
-	local boxes = NpcPath.obstacles()
-	for _, box in ipairs(NpcPath.browseKeepOut()) do
+	local boxes = NpcPath.obstacles(nil, hq)
+	for _, box in ipairs(NpcPath.browseKeepOut(hq)) do
 		table.insert(boxes, box)
 	end
 	for _, candidate in ipairs({

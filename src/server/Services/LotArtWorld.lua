@@ -60,15 +60,17 @@ function LotArtWorld.hq(plot: Model, level: number, ctx: Ctx): Model?
 	return model
 end
 
--- The checkout counter art at the counter's lot position.
-function LotArtWorld.counter(plot: Model, ctx: Ctx): Model?
+-- The checkout counter art at station `station`'s lot position (default 1; CM2-G9d-b), named
+-- CheckoutCounter (station 1) or CheckoutCounter_<k>.
+function LotArtWorld.counter(plot: Model, ctx: Ctx, station: number?): Model?
 	local model = cloneArt(LotArt.PATHS.Counter, ctx)
 	if model == nil then
 		return nil
 	end
-	model.Name = "CheckoutCounter"
+	local at = LotArt.counterAt(station)
+	model.Name = if station == nil or station == 1 then "CheckoutCounter" else "CheckoutCounter_" .. station
 	model:PivotTo(
-		CFrame.new(ctx.lotPosition(plot, LotArt.COUNTER.x, LotArt.COUNTER.z, ctx.lotTop(plot)))
+		CFrame.new(ctx.lotPosition(plot, at.x, at.z, ctx.lotTop(plot)))
 			* CFrame.Angles(0, LotArt.roadYaw(ctx.facing(plot)), 0)
 	)
 	model.Parent = plot

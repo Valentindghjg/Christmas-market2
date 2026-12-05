@@ -136,6 +136,9 @@ return function(t)
 		expect.equal(LayoutView.hintKey(true, false, true), "layoutHintSelected")
 		expect.equal(LayoutView.hintKey(false, false, true), "layoutHintTap")
 		expect.equal(LayoutView.hintKey(false, false, false), "layoutHintClick")
+		-- CM2-RC10-FULLFIX: a selected HQ gets its own hint.
+		expect.equal(LayoutView.hintKey(true, false, true, true), "layoutHintHq")
+		expect.equal(LayoutView.hintKey(true, false, false, false), "layoutHintSelected")
 	end)
 
 	t.test("bar buttons (CM2-LAYOUT5)", function()

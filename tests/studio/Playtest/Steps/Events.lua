@@ -23,12 +23,12 @@
 -- (6) Dec 27: `EventId` "", summary `event` nil, `EventClosed`, decor unchanged. The event clock
 -- override is always cleared afterwards.
 -- CM2-45c: `72c ADVENT3_SHOP` (needs 03), waits 11 s first (rate window): (1) customers paused, purchases cleared, Dec 12 12:00 UTC:
--- `EventId` "Advent2", `EventEndsIn` 43200. (2) Dec 16 12:00: "Advent3", 302400; 1 item, FairPack Cash $5000 bought 0.
--- (3) FrostPack `EventClosed`, cash unchanged. (4) cash 8000: FairPack bought, cash 3000, each Fair decor +3, Frost
+-- `EventId` "Advent2", `EventEndsIn` 43200. (2) Dec 16 12:00: "Advent3", 302400; 1 item, FairPack Cash $55000 bought 0.
+-- (3) FrostPack `EventClosed`, cash unchanged. (4) cash 58000: FairPack bought, cash 3000, each Fair decor +3, Frost
 -- unchanged; replay `DuplicateRequest`, new ID `PurchaseLimit`. (5) kept after `flush` and `rejoin`. (6) Dec 20: "Advent4", FairPack `EventClosed`.
 -- CM2-45c: `72d ADVENT4_SHOP` (needs 03), waits 11 s first (rate window): (1) as 72c with Dec 19 12:00: "Advent3", 43200.
--- (2) Dec 23 12:00: "Advent4", 302400; 1 item, ChristmasEvePack Cash $8500 bought 0. (3) FairPack `EventClosed`.
--- (4) cash 10000: bought, cash 1500, each Eve decor +1, Fair unchanged; replay `DuplicateRequest`, new ID `PurchaseLimit`.
+-- (2) Dec 23 12:00: "Advent4", 302400; 1 item, ChristmasEvePack Cash $110000 bought 0. (3) FairPack `EventClosed`.
+-- (4) cash 111500: bought, cash 1500, each Eve decor +1, Fair unchanged; replay `DuplicateRequest`, new ID `PurchaseLimit`.
 -- (5) kept after `flush` and `rejoin`. (6) Dec 27: `EventId` "", summary `event` nil, `EventClosed`, decor unchanged.
 return function(ctx: any)
 	local HttpService = ctx.HttpService
@@ -326,15 +326,15 @@ return function(ctx: any)
 		-- (2) the 3rd Advent is open with its one row.
 		eventNow(DEC_16_NOON)
 		expectAttributes("Advent3", 302400)
-		expectRow(summaryEvent(), "FairPack", 5000, "Dec 16")
+		expectRow(summaryEvent(), "FairPack", 55000, "Dec 16")
 
 		-- (3) the 2nd Advent pack is closed.
 		local before = cash()
 		refused(buy(frostPack(), newFairId()), "EventClosed", "Frost buy on Dec 16")
 		check(cash() == before, "cash moved on the closed Frost pack")
 
-		-- (4) the Fair pack costs $5000 once per save; the Frost decor stays.
-		call("setProgression", { userId = R.userId, cash = 8000 })
+		-- (4) the Fair pack costs $55000 once per save (CM2-DECORECON-a); the Frost decor stays.
+		call("setProgression", { userId = R.userId, cash = 58000 })
 		local frostBefore = decorCounts(FROST_IDS)
 		local fairBefore = decorCounts(FAIR_IDS)
 		local requestId = newFairId()
@@ -365,7 +365,7 @@ return function(ctx: any)
 		expectAttributes("Advent4", 604800)
 		refused(buy(fairPack(), newFairId()), "EventClosed", "Fair buy on Dec 20")
 		expectDecor(fairAfter, "Fair decor after the event", FAIR_IDS)
-		return "Dec 12 Advent2, Dec 16 Advent3 1 row, Frost closed, Fair pack -$5000 +5x3 once, "
+		return "Dec 12 Advent2, Dec 16 Advent3 1 row, Frost closed, Fair pack -$55000 +5x3 once, "
 			.. "Frost decor kept, kept after rejoin, closed on Dec 20"
 	end
 
@@ -389,15 +389,15 @@ return function(ctx: any)
 		-- (2) the 4th Advent is open with its one row.
 		eventNow(DEC_23_NOON)
 		expectAttributes("Advent4", 302400)
-		expectRow(summaryEvent(), "ChristmasEvePack", 8500, "Dec 23")
+		expectRow(summaryEvent(), "ChristmasEvePack", 110000, "Dec 23")
 
 		-- (3) the 3rd Advent pack is closed.
 		local before = cash()
 		refused(buy(fairPack(), newEveId()), "EventClosed", "Fair buy on Dec 23")
 		check(cash() == before, "cash moved on the closed Fair pack")
 
-		-- (4) the Christmas Eve pack costs $8500 once per save; the Fair decor stays.
-		call("setProgression", { userId = R.userId, cash = 10000 })
+		-- (4) the Christmas Eve pack costs $110000 once per save (CM2-DECORECON-a); the Fair decor stays.
+		call("setProgression", { userId = R.userId, cash = 111500 })
 		local fairBefore = decorCounts(FAIR_IDS)
 		local eveBefore = decorCounts(EVE_IDS)
 		local requestId = newEveId()
@@ -429,7 +429,7 @@ return function(ctx: any)
 		check(summaryEvent() == nil, "summary shows an event on Dec 27")
 		refused(buy(evePack(), newEveId()), "EventClosed", "Eve buy on Dec 27")
 		expectDecor(eveAfter, "Eve decor after the event", EVE_IDS)
-		return "Dec 19 Advent3, Dec 23 Advent4 1 row, Fair closed, Eve pack -$8500 +4x1 once, "
+		return "Dec 19 Advent3, Dec 23 Advent4 1 row, Fair closed, Eve pack -$110000 +4x1 once, "
 			.. "Fair decor kept, kept after rejoin, closed on Dec 27"
 	end
 

@@ -85,6 +85,36 @@ return function(t)
 		expect.equal(full.staff.LotWorker2, nil)
 	end)
 
+	-- CM2-G9d-b (D7): the station Cashiers need HQ 2 (Cashier2) and HQ 4 (Cashier3).
+	t.test("the station Cashiers hire once at their HQ level", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 5000
+		local locked, code = EmployeeService.hire(state, "Cashier2")
+		expect.falsy(locked)
+		expect.equal(code, "EmployeeLocked")
+		expect.equal(state.cash, 5000)
+		state.progression.hqLevel = 2
+		expect.truthy(EmployeeService.hire(state, "Cashier2"))
+		expect.equal(state.cash, 3800)
+		expect.equal(state.staff.Cashier2, 1)
+		expect.equal(state.staffEnergy.Cashier2, 100)
+		local again, repeatCode = EmployeeService.hire(state, "Cashier2")
+		expect.falsy(again)
+		expect.equal(repeatCode, "AlreadyHired")
+		expect.equal(state.cash, 3800)
+		local third = BusinessState.new("personal:43", 43)
+		third.progression.hqLevel = 3
+		third.cash = 5000
+		local thirdOk, thirdCode = EmployeeService.hire(third, "Cashier3")
+		expect.falsy(thirdOk)
+		expect.equal(thirdCode, "EmployeeLocked")
+		expect.equal(third.cash, 5000)
+		third.progression.hqLevel = 4
+		expect.truthy(EmployeeService.hire(third, "Cashier3"))
+		expect.equal(third.cash, 3800)
+		expect.truthy(BusinessState.validate(third))
+	end)
+
 	t.test("hiring rests the new employee", function()
 		local state = BusinessState.new("personal:42", 42)
 		state.cash = 1800

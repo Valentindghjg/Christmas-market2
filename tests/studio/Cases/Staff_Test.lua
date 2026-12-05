@@ -199,6 +199,38 @@ return function(t)
 		end
 	end)
 
+	-- CM2-G9d-b: the station Cashiers rest standing at rest points 6 and 7, inside the area.
+	t.test("rest points of the station cashiers", function()
+		local roles = GameConfig.Staff.Roles
+		expect.equal(table.find(roles, "Cashier2"), 6)
+		expect.equal(table.find(roles, "Cashier3"), 7)
+		expect.equal(#GameConfig.Staff.BreakArea.RestPoints, #roles)
+		local area = { x = -32, z = -20, rotation = 0 }
+		local half = GameConfig.Staff.BreakArea.HalfSize
+		for _, role in ipairs({ "Cashier2", "Cashier3" }) do
+			local seat = Staff.restPoint(area, role)
+			expect.truthy(math.abs(seat.x - area.x) <= half and math.abs(seat.z - area.z) <= half)
+			for _, other in ipairs(roles) do
+				if other ~= role then
+					local at = Staff.restPoint(area, other)
+					expect.truthy(math.sqrt((seat.x - at.x) ^ 2 + (seat.z - at.z) ^ 2) >= 2)
+				end
+			end
+		end
+		expect.equal(table.concat(GameConfig.Staff.StationCashiers, ","), "Cashier,Cashier2,Cashier3")
+		expect.equal(GameConfig.Staff.MaxPerServer, 6 * GameConfig.Staff.MaxPerPlot)
+	end)
+
+	-- CM2-32/33b: the HQ group's keep-clear boxes follow the HQ frame.
+	t.test("moved boxes", function()
+		local moved = { lotExpansion = 0, trees = {}, hq = { x = -8, z = -12, yaw = 0 } }
+		local _, defaultCode = Staff.checkBreakArea({ lotExpansion = 0, trees = {} }, -12, 23)
+		expect.equal(defaultCode, "KeepClear")
+		expect.truthy(Staff.checkBreakArea(moved, -12, 23))
+		local _, code = Staff.checkBreakArea(moved, -12, 10)
+		expect.equal(code, "KeepClear")
+	end)
+
 	-- CM2-CHECKOUTCARRY: staff take order trees at the counter spot with the switch on.
 	t.test("orderApproach follows CheckoutCarry", function()
 		local original = GameConfig.Customers.CheckoutCarry
@@ -210,6 +242,28 @@ return function(t)
 			near(on.z, counter.z)
 			GameConfig.Customers.CheckoutCarry = false
 			local off = Staff.orderApproach(2)
+			local pickup = Staff.pickupApproach(2)
+			near(off.x, pickup.x)
+			near(off.z, pickup.z)
+		end)
+		GameConfig.Customers.CheckoutCarry = original
+		if not ok then
+			error(err, 0)
+		end
+	end)
+
+	-- CM2-32/33b Amendment 2 B3: the counter approach follows the HQ frame; the pickup row does not.
+	t.test("orderApproach follows the HQ (A2)", function()
+		local V0 = { x = -8, z = -12, yaw = 0 }
+		local original = GameConfig.Customers.CheckoutCarry
+		local ok, err = pcall(function()
+			GameConfig.Customers.CheckoutCarry = true
+			local on = Staff.orderApproach(2, V0)
+			local counter = NpcPath.counterApproach(2, V0)
+			near(on.x, counter.x)
+			near(on.z, counter.z)
+			GameConfig.Customers.CheckoutCarry = false
+			local off = Staff.orderApproach(2, V0)
 			local pickup = Staff.pickupApproach(2)
 			near(off.x, pickup.x)
 			near(off.z, pickup.z)

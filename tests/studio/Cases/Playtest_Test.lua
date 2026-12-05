@@ -62,7 +62,7 @@ return function(t)
 		local GameConfig =
 			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GameConfig"))
 		local roles = RunPlaytest.staffResetRoles(GameConfig.Employees)
-		expect.equal(table.concat(roles, ","), "Cashier,LotManager,LotWorker,LotWorker2,Netter")
+		expect.equal(table.concat(roles, ","), "Cashier,Cashier2,Cashier3,LotManager,LotWorker,LotWorker2,Netter")
 		local keys = 0
 		for _ in GameConfig.Employees do
 			keys += 1
