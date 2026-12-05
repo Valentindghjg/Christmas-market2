@@ -6,8 +6,10 @@
 -- picked: display trees, the netting machine and the HQ stay fixed. The client check is only a preview; the server
 -- checks every move again. Gamepad selection is out of scope (R6).
 -- CM2-LAYOUTCAM (docs/plans/CM2-LAYOUTCAM.md): while the mode is open the camera hangs over the own
--- lot (LayoutCamera); a tap or click on a decoration selects it and starts its pointer move ghost
--- at once; leaving swings the camera back (instantly for the INSTANT exit reasons).
+-- lot (LayoutCamera); leaving swings the camera back (instantly for the INSTANT exit reasons).
+-- CM2-LAYOUT5 (docs/plans/CM2-LAYOUT5.md, R4): select first, mouse and touch alike. A tap on an own
+-- decoration selects it (outline, bar Move/Turn/Put away/Done); only Move starts the ghost. Any other
+-- tap clears the selection and names the reason. The own decorations glow and pulse (R6).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,7 +20,9 @@ local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local LayoutView = require(Shared:WaitForChild("LayoutView"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-LAYOUT5
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-LAYOUT5
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
 local LayoutCamera = require(script.Parent:WaitForChild("LayoutCamera") :: ModuleScript)
 
@@ -27,8 +31,6 @@ local LayoutMode = {}
 local player = Players.LocalPlayer :: Player
 
 local MODAL_ID = "Layout"
-local TAP_SECONDS = 0.3
-local TAP_PIXELS = 12
 local PICK_DISTANCE = 1000
 local BAR_PADDING = 8
 local BAR_GAP = 6
@@ -69,9 +71,14 @@ type Mode = {
 	header: TextLabel,
 	reason: TextLabel,
 	buttons: { [string]: TextButton },
+	-- CM2-LAYOUT5: the pulsing glows, the open time (pulse phase) and the kind of the last tap.
+	glows: { Highlight },
+	openedAt: number,
+	lastKind: string?,
 }
 
 local mode: Mode? = nil
+local refreshGlow: (current: Mode) -> ()
 local bound = false
 -- Studio probe (CM2-LAYOUTFIX F4, F4'): the last real press and real tile and Done activations.
 local lastPress: { x: number, y: number, processed: boolean }? = nil
@@ -155,6 +162,53 @@ local function render(current: Mode)
 	buttons.PutAwayButton.Active = enabled
 end
 
+-- Glow -----------------------------------------------------------------------------------------
+
+local function destroyGlows(current: Mode)
+	for _, glow in current.glows do
+		glow:Destroy()
+	end
+	table.clear(current.glows)
+end
+
+-- CM2-LAYOUT5 R6: a pulsing Highlight on each own decoration but the selected one (at most GlowMax,
+-- by PlacementId).
+refreshGlow = function(current: Mode)
+	destroyGlows(current)
+	local folder = current.plot:FindFirstChild("Decor")
+	if folder == nil then
+		return
+	end
+	local models: { Model } = {}
+	for _, child in folder:GetChildren() do
+		local id = child:GetAttribute("PlacementId")
+		if child:IsA("Model") and type(id) == "string" and id ~= current.selected then
+			table.insert(models, child)
+		end
+	end
+	table.sort(models, function(a, b)
+		return (a:GetAttribute("PlacementId") :: string) < (b:GetAttribute("PlacementId") :: string)
+	end)
+	local config = LayoutView.CONFIG
+	local color = Color3.fromRGB(config.GlowColor[1], config.GlowColor[2], config.GlowColor[3])
+	local fill = LayoutView.glowFill(os.clock() - current.openedAt)
+	for index, model in ipairs(models) do
+		if index > config.GlowMax then
+			break
+		end
+		local glow = Instance.new("Highlight")
+		glow.Name = "LayoutGlow"
+		glow.Adornee = model
+		glow.FillColor = color
+		glow.OutlineColor = color
+		glow.FillTransparency = fill
+		glow.OutlineTransparency = config.GlowOutline
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Parent = workspace.CurrentCamera
+		table.insert(current.glows, glow)
+	end
+end
+
 -- Selection ------------------------------------------------------------------------------------
 
 local function setSelection(current: Mode, placementId: string?)
@@ -177,36 +231,74 @@ local function setSelection(current: Mode, placementId: string?)
 		(current.highlight :: Highlight):Destroy()
 		current.highlight = nil
 	end
+	refreshGlow(current)
 	render(current)
 end
 
-local move: (current: Mode) -> ()
-
--- Selects the placement and, when it exists, starts its move ghost (CM2-LAYOUTCAM C1).
-local function choose(current: Mode, placementId: string?)
-	setSelection(current, placementId)
-	if current.selected then
-		move(current)
+-- What a tap hit (CM2-LAYOUT5 R4): an own decoration (with its id), a fixed thing on the own lot, the
+-- own lot's ground, another player's lot, or nothing on any lot.
+local function classify(current: Mode, result: RaycastResult?): (LayoutView.PickKind, string?)
+	if result == nil then
+		return "Outside", nil
 	end
+	local part = result.Instance
+	local plot = current.plot
+	local folder = plot:FindFirstChild("Decor")
+	if folder ~= nil and part:IsDescendantOf(folder) then
+		local node: Instance = part
+		while node.Parent ~= folder and node.Parent ~= nil do
+			node = node.Parent :: Instance
+		end
+		local id = if node:IsA("Model") then node:GetAttribute("PlacementId") else nil
+		if type(id) == "string" then
+			return "Own", id
+		end
+		return "Fixed", nil
+	end
+	if part:IsDescendantOf(plot) then
+		if part == plot.PrimaryPart or part.Parent == plot then
+			return "Ground", nil
+		end
+		return "Fixed", nil
+	end
+	local plots = plot.Parent
+	if plots ~= nil and part:IsDescendantOf(plots) then
+		return "Other", nil
+	end
+	return "Outside", nil
 end
 
--- Picks the Decor model under a screen ray; a miss clears the selection.
-local function pick(current: Mode, ray: Ray)
-	local folder = current.plot:FindFirstChild("Decor")
-	if folder == nil then
-		setSelection(current, nil)
+-- CM2-LAYOUT5 R4: a tap along `ray` selects an own decoration or names why nothing was selected.
+local function tapAt(current: Mode, ray: Ray?)
+	if ray == nil then
 		return
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { folder }
-	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * PICK_DISTANCE, params)
-	local node: Instance? = if result then result.Instance else nil
-	while node ~= nil and node.Parent ~= folder do
-		node = node.Parent
+	if current.inFlight then
+		current.lastKind = "Busy"
+		current.result = UiKit.localized(LayoutView.pickReason("Busy") :: string)
+		render(current)
+		return
 	end
-	local id = if node and node:IsA("Model") then node:GetAttribute("PlacementId") else nil
-	choose(current, if type(id) == "string" then id else nil)
+	local exclude: { Instance } = {}
+	if player.Character then
+		table.insert(exclude, player.Character)
+	end
+	if workspace.CurrentCamera then
+		table.insert(exclude, workspace.CurrentCamera)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = exclude
+	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * PICK_DISTANCE, params)
+	local kind, id = classify(current, result)
+	current.lastKind = kind
+	if kind == "Own" then
+		setSelection(current, id)
+		return
+	end
+	setSelection(current, nil)
+	current.result = UiKit.localized(LayoutView.pickReason(kind) :: string)
+	render(current)
 end
 
 -- Close ----------------------------------------------------------------------------------------
@@ -223,6 +315,7 @@ local function close(reason: string)
 	if current.highlight then
 		(current.highlight :: Highlight):Destroy()
 	end
+	destroyGlows(current)
 	current.gui:Destroy()
 	UiKit.releaseModal(MODAL_ID)
 	if reason ~= "move" then
@@ -292,6 +385,7 @@ end
 
 local open: (selectId: string?) -> ()
 
+local move: (current: Mode) -> ()
 move = function(current: Mode)
 	local id = current.selected
 	local model = if id then findModel(current.plot, id) else nil
@@ -421,6 +515,9 @@ open = function(selectId: string?)
 		header = nil :: any,
 		reason = nil :: any,
 		buttons = {},
+		glows = {},
+		openedAt = os.clock(),
+		lastKind = nil,
 	}
 	mode = current
 	UiKit.claimModal(MODAL_ID, function()
@@ -472,8 +569,7 @@ open = function(selectId: string?)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			touchStarts[input] = { at = os.clock(), position = input.Position }
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
-			local mouse = UserInputService:GetMouseLocation()
-			pick(current, workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y))
+			tapAt(current, PlaceGhost.mouseRay())
 		elseif input.UserInputType == Enum.UserInputType.Keyboard then
 			if input.KeyCode == Enum.KeyCode.R then
 				turn(current)
@@ -490,18 +586,75 @@ open = function(selectId: string?)
 			return
 		end
 		local moved = (input.Position - began.position).Magnitude
-		if os.clock() - began.at >= TAP_SECONDS or moved >= TAP_PIXELS then
+		if not PlacePointer.isTap(os.clock() - began.at, moved) then
 			return
 		end
-		pick(current, workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y))
+		tapAt(current, PlaceGhost.screenRay(input.Position.X, input.Position.Y))
+	end))
+	-- CM2-LAYOUT5 R6: one pulse for all glows.
+	track(RunService.RenderStepped:Connect(function()
+		local fill = LayoutView.glowFill(os.clock() - current.openedAt)
+		for _, glow in current.glows do
+			glow.FillTransparency = fill
+		end
 	end))
 	render(current)
+	refreshGlow(current)
 	if selectId ~= nil then
 		setSelection(current, selectId)
 	end
 end
 
 -- Bind -----------------------------------------------------------------------------------------
+
+-- Studio hook targets (CM2-LAYOUT5 step 9): the world point of a placementId, `lot` (top centre of the
+-- own lot), `fixed` (a fixed thing on the own lot), `other` (the nearest other lot) or `sky`; else nil.
+local function targetPoint(target: string): Vector3?
+	local camera = workspace.CurrentCamera
+	if target == "sky" then
+		return if camera then camera.CFrame.Position + Vector3.new(0, 500, 0) else nil
+	end
+	local current = mode
+	local plot = if current then current.plot else plotModel(player:GetAttribute("PlotId"))
+	if plot == nil then
+		return nil
+	end
+	local primary = plot.PrimaryPart :: BasePart
+	if target == "lot" then
+		return primary.Position + Vector3.new(0, primary.Size.Y / 2, 0)
+	elseif target == "fixed" then
+		local models: { Model } = {}
+		for _, child in plot:GetChildren() do
+			if child:IsA("Model") and child.Name ~= "Decor" then
+				table.insert(models, child)
+			end
+		end
+		table.sort(models, function(a, b)
+			return a.Name < b.Name
+		end)
+		local part = if models[1] then models[1]:FindFirstChildWhichIsA("BasePart", true) else nil
+		return if part then part.Position else nil
+	elseif target == "other" then
+		local best: Vector3? = nil
+		local bestDistance = math.huge
+		for _, other in (plot.Parent :: Instance):GetChildren() do
+			if other ~= plot and other:IsA("Model") and other.PrimaryPart ~= nil then
+				local position = (other.PrimaryPart :: BasePart).Position
+				local distance = (position - primary.Position).Magnitude
+				if distance < bestDistance then
+					best, bestDistance = position, distance
+				end
+			end
+		end
+		return best
+	end
+	local model = findModel(plot, target)
+	if model == nil then
+		return nil
+	end
+	local box = model:GetBoundingBox()
+	return box.Position
+end
 
 -- Studio probe (CM2-LAYOUT5): whether the status line shows its red error badge.
 local function errorBadgeShown(label: TextLabel): boolean
@@ -573,8 +726,10 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 	end
 
 	-- Studio only (CM2-32/33a Amendment 1): `settle` closes other windows, `toggle` stands in for
-	-- a tile click, `select <id>` selects a placement; every success returns the layout state.
+	-- a tile click, `select <id>` and `pick <id>` select a placement, `where <t>` and `tapat <t>`
+	-- (CM2-LAYOUT5) locate or tap a target; every success returns the layout state.
 	UiKit.setStudioAction("layout", function(arg: string)
+		local at: { x: number, y: number, onScreen: boolean }? = nil
 		if arg == "settle" then
 			UiKit.closeModals()
 			UiKit.setComputerOpen(false)
@@ -587,12 +742,31 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			end
 			setSelection(current, string.sub(arg, 8))
 		elseif string.sub(arg, 1, 5) == "pick " then
-			-- CM2-LAYOUTCAM: the tap path (select and start the move ghost).
+			-- CM2-LAYOUT5 R4: the tap result for a placement (select only; Move starts the ghost).
 			local current = mode
 			if current == nil then
 				return { ok = false, errorCode = "NotOpen" }
 			end
-			choose(current, string.sub(arg, 6))
+			setSelection(current, string.sub(arg, 6))
+		elseif string.sub(arg, 1, 6) == "where " or string.sub(arg, 1, 6) == "tapat " then
+			-- CM2-LAYOUT5: `where <t>` reports the screen point of a target, `tapat <t>` taps along the
+			-- camera ray to it.
+			local point = targetPoint(string.sub(arg, 7))
+			local camera = workspace.CurrentCamera
+			if point == nil or camera == nil then
+				return { ok = false, errorCode = "BadTarget" }
+			end
+			if string.sub(arg, 1, 6) == "where " then
+				local screen, onScreen = camera:WorldToScreenPoint(point)
+				at = { x = math.floor(screen.X + 0.5), y = math.floor(screen.Y + 0.5), onScreen = onScreen }
+			else
+				local current = mode
+				if current == nil then
+					return { ok = false, errorCode = "NotOpen" }
+				end
+				local origin = camera.CFrame.Position
+				tapAt(current, Ray.new(origin, point - origin))
+			end
 		elseif string.sub(arg, 1, 6) == "ghost " then
 			local gx, gz = string.match(arg, "^ghost (%-?[%d%.]+) (%-?[%d%.]+)$")
 			local x, z = tonumber(gx), tonumber(gz)
@@ -633,6 +807,9 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 			moveWidth = if current then current.buttons.MoveButton.AbsoluteSize.X else false,
 			reasonFits = if current then current.reason.TextFits else false,
 			reasonError = if current then errorBadgeShown(current.reason) else false,
+			glow = if current then #current.glows else 0,
+			pickKind = current and current.lastKind or false,
+			at = at,
 		}
 	end)
 end

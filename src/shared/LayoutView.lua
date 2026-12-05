@@ -15,6 +15,14 @@ LayoutView.CONFIG = {
 	Margin = 1.06,
 	MinHeight = 30,
 	MaxHeight = 400,
+	-- CM2-LAYOUT5 R6 (PROVISIONAL): at most GlowMax pulsing glows; one pulse per GlowPeriod seconds
+	-- between the fill transparencies GlowFillMin and GlowFillMax; outline transparency and colour.
+	GlowMax = 24,
+	GlowPeriod = 1.2,
+	GlowFillMin = 0.55,
+	GlowFillMax = 0.85,
+	GlowOutline = 0.3,
+	GlowColor = { 255, 214, 102 },
 }
 
 export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
@@ -124,6 +132,27 @@ function LayoutView.barButtons(inner: number, gap: number, maxUnit: number): (nu
 	local unit = math.max(0, math.min(maxUnit, math.floor((inner - 3 * gap) / 4.5)))
 	local done = math.floor(1.5 * unit)
 	return unit, done
+end
+
+export type PickKind = "Own" | "Fixed" | "Other" | "Ground" | "Outside" | "Busy"
+
+local PICK_REASONS: { [string]: string } = {
+	Fixed = "layoutReasonFixed",
+	Other = "layoutReasonNotYours",
+	Ground = "layoutReasonGround",
+	Outside = "layoutReasonOutside",
+	Busy = "layoutReasonBusy",
+}
+
+-- CM2-LAYOUT5 R4: the reason key for a tap that selected nothing; nil for an own decoration.
+function LayoutView.pickReason(kind: PickKind): string?
+	return PICK_REASONS[kind]
+end
+
+-- CM2-LAYOUT5 R6: the glow fill transparency t seconds after the mode opened (a sine pulse).
+function LayoutView.glowFill(t: number): number
+	return CONFIG.GlowFillMax
+		- (CONFIG.GlowFillMax - CONFIG.GlowFillMin) * (0.5 + 0.5 * math.sin(2 * math.pi * t / CONFIG.GlowPeriod))
 end
 
 return LayoutView

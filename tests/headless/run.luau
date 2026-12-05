@@ -471,6 +471,17 @@ do
 		end
 		has("src/client/UiKit.lua", { "ModalCoordinator.tilesShown(", "ModalCoordinator.outsideAction(", "MenuIsOpen" })
 		has("src/client/LayoutMode.lua", { "LayoutView.hintKey(", "LayoutView.barButtons(", "outsideCloses" })
+		-- Phase 2: select first with reasons, the glow, the shared pointer helpers.
+		has("src/client/LayoutMode.lua", {
+			"LayoutView.pickReason(",
+			'"LayoutGlow"',
+			"PlaceGhost.mouseRay(",
+			"PlacePointer.isTap(",
+		})
+		assert(
+			not string.find(fs.readFile("src/client/LayoutMode.lua"), "local TAP_SECONDS", 1, true),
+			"LayoutMode still has local TAP_SECONDS"
+		)
 	end)
 	if ok then
 		print("[PASS] client > layout for five-year-olds (CM2-LAYOUT5)")
