@@ -74,3 +74,10 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1650/1650 (plan: 1647 + 3); HqMove "valid" still passes.
 - Review: no defect, no plan change; own decisions (loadsOldestOnce hq arg, private glow loops, HqSpot stamped on all pickup trees) accepted. Fix by reviewer: stale LayoutMode header comment (HQ stays fixed) updated to H10/H12.
 - Studio: not run (wip branch). Queued before the merge to main, after G9d-b: step 105 plus 4b/5b/6 by hand through StudioTestHook/StudioUiHook (no runner code), then a full run.
+
+## 2026-12-05 CM2-SAVETOLERANT reviewed and committed on wip/CM2-SAVETOLERANT (reviewer; plan `docs/plans/CM2-SAVETOLERANT.md` with Amendment 1, tier L; base wip/CM2-32-33b acff610, not merged to main)
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1662/1662 (plan: 1650 + 12); no existing expectation changed.
+- Code: `SaveTolerance.hold/restore/isValid` wired into `BusinessState.migrate` (hold before the chain for schemas 29-31, restore then hold in the current-schema branch) and `validate`; unknown entries move by reference into the optional `unknownHeld` (no schema bump, stays 32); a higher schema is still `UnsupportedSchema` with no write; no runtime code reads `unknownHeld`; the hook `saveTolerance` exists only in `StudioTestService`.
+- Review: no defect, no plan change; own decisions accepted (minor details). Risk noted: step 106 part 4 compares `JSONEncode` strings, key order could give a false FAIL; fallback deep compare.
+- Studio: not run (deferred, queued: smoke + step 106 after the main merge of G9d-b/32-33b and after bringing `main` and 32/33b into the branch).
+- Backlog: entry 27c2 and index row 12 (wip), rows renumbered; queue entry added.
