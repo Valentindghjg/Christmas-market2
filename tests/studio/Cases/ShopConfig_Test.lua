@@ -108,6 +108,7 @@ return function(t)
 			CashMountain = 3735805469,
 			BoostCashX2 = 3735805526,
 			BoostRested = 3735805549,
+			VipGuest = 3739643915, -- CM2-VIPID
 		}
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.id, IDS[product.key] or 0)

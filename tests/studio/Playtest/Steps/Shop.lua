@@ -16,10 +16,10 @@
 -- `setStaff Cashier 1`, `setStaffEnergy Cashier 21`, a Hot Cider Round receipt brings the Cashier's
 -- energy to ≥ 99 within 3 s, `setStaff Cashier 0`; with `shopPasses {PassInstantDelivery}` an order
 -- of 1 Douglas Small is in its bay within 3 s without a clock advance; passes cleared, open orders
--- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 12 products with an ID are
--- `Buy` or `Owned`, the other 16 `ComingSoon` (CM2-VIP: VipGuest has no ID until PC-39); `Shop.Prompt DecorFatherChristmas` is `ComingSoon`,
+-- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 13 products with an ID are
+-- `Buy` or `Owned`, the other 15 `ComingSoon` (CM2-VIPID: VipGuest has its PC-39 ID); `Shop.Prompt DecorFatherChristmas` is `ComingSoon`,
 -- `Nope` is `UnknownProduct`; a receipt for user 999000123 (no player, no save) is
--- `NotProcessedYet` at once; `shopPrompts` = 0), `102 VIP_GUEST` (needs 03, customers paused,
+-- `NotProcessedYet` at once; `shopPrompts` = 0), `102 VIP_GUEST` (needs 03, customers paused, live VIP offers off since shadowJoin,
 -- traffic `direct`: one normal sale gives P; (a) `vipSpawn {paid = false}`: the VIP avatar with
 -- `VipPrompt` and `VipBadge` within 30 s, his `VisitCar_` a "Car", `vipState` promptable, pending 0;
 -- (b) `vipGrant`: `PurchaseGranted`, the same visit becomes Paid and buys within 90 s, cash delta
@@ -243,7 +243,7 @@ return function(ctx: any)
 				soon += 1
 			end
 		end
-		check(live == 12 and soon == 16, string.format("%d live and %d ComingSoon, expected 12 and 16", live, soon))
+		check(live == 13 and soon == 15, string.format("%d live and %d ComingSoon, expected 13 and 15", live, soon))
 		local function promptCode(productKey: string): string?
 			local response = invoke("shopAction", {
 				userId = R.userId,
@@ -262,7 +262,7 @@ return function(ctx: any)
 		check(os.clock() - started < 2, "receipt for an absent buyer waited")
 		local prompts = call("shopPrompts", nil)
 		check(prompts == 0, prompts .. " purchase prompt(s) shown, expected 0")
-		return "12 live (Buy/Owned), 16 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
+		return "13 live (Buy/Owned), 15 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
 	end
 
 	-- Step 102 (CM2-VIP): the VIP guest waits, is paid through a simulated receipt and buys at 10x.

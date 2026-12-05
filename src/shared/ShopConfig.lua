@@ -96,7 +96,7 @@ ShopConfig.Products = {
 	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, {}),
 	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, {}),
 	product("DecorVillageExpress", "PremiumDecor", 149, false, false, {}),
-	-- CM2-VIP: bought at the VIP's prompt only; category VipGuest is in no shop tab. id 0 until PC-39.
+	-- CM2-VIP: bought at the VIP's prompt only; category VipGuest is in no shop tab. ID from PC-39 (CM2-VIPID).
 	product("VipGuest", "VipGuest", 5, true, false, { vipGuest = 1 }),
 }
 
@@ -114,6 +114,7 @@ local CREATED_IDS: { [string]: number } = {
 	CashMountain = 3735805469,
 	BoostCashX2 = 3735805526,
 	BoostRested = 3735805549,
+	VipGuest = 3739643915, -- CM2-VIPID (PC-39)
 }
 for _, entry in ipairs(ShopConfig.Products) do
 	entry.id = CREATED_IDS[entry.key] or 0
