@@ -109,6 +109,15 @@ return function(t)
 			BoostCashX2 = 3735805526,
 			BoostRested = 3735805549,
 			VipGuest = 3739643915, -- CM2-VIPID
+			DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID
+			DecorFarmTruck = 3740064279,
+			DecorSnowGlobe = 3740064413,
+			DecorWorkshopElf = 3740064519,
+			DecorToyTrain = 3740064611,
+			DecorSnowMaker = 3740064789,
+			DecorFatherChristmas = 3740064877,
+			DecorPhotoCorner = 3740064984,
+			DecorVillageExpress = 3740065083,
 		}
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.id, IDS[product.key] or 0)
@@ -125,7 +134,7 @@ return function(t)
 
 	t.test("marks only products with a working effect as ready", function()
 		for index, product in ipairs(ShopConfig.Products) do
-			expect.equal(product.ready, index <= 12 or product.key == "VipGuest")
+			expect.equal(product.ready, index <= 12 or product.key == "VipGuest" or product.category == "PremiumDecor")
 		end
 	end)
 
@@ -142,6 +151,11 @@ return function(t)
 			end
 		end
 		expect.equal(count, 9)
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				expect.truthy(product.ready, product.key) -- CM2-DECORECON-ID: all 9 have their PC-44 ID
+			end
+		end
 	end)
 
 	t.test("names and describes every product", function()

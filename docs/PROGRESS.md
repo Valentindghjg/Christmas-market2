@@ -4,6 +4,12 @@ Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 
+## 2026-12-05 CM2-DECORECON-ID nine premium decor product IDs entered (reviewer, `wip/CM2-DECORECON-b`; not on `main`)
+- IDs entered on wip; main merge waits for the owner's direct confirmation in the hasseln session; Studio 51c/53/51/91/100 + GetProductInfo pending.
+- `ShopConfig.CREATED_IDS`: the 9 PC-44 IDs (byte-checked against the owner's list); the other 6 products stay 0, ComingSoon, never prompted. No other `src/` change; the receipt path (DECORECON-b, A2 full-crate refusal) is untouched.
+- Tests adapted: ShopConfig, MonetizationService, ShopView, OfferRotation; Playtest step 51c (4) expects ok + one prompt, step 53 expects 22 live / 6 ComingSoon (probe: TreeFrostcrown), counting only its own prompts.
+- `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, tests 1578/1578, rojo ok. Studio: not run (deferred, queue "Studio-Test ausstehend").
+
 ## 2026-12-05 CM2-DECORECON-m L1 nine premium decor models uploaded, PC-50 done (reviewer/docs, `wip/CM2-DECORECON-b`; post-ad, not on `main`)
 - Owner uploaded the 9 models (`art.luau build`): 9 `asset.json` with `upload.modelAssetId` and `"version": 2`, 9 `.rbxm` in `assets/art/rbxm/Decor/`; IDs in MODEL_INTEGRATION "Decor art (CM2-DECORECON-m)".
 - `rojo build release.project.json` + `lune run tools/art/art.luau verify release.rbxlx`: 146 integrated, 0 pending, 0 failed (was 137 integrated, 9 pending). `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, tests 1578/1578, rojo ok.

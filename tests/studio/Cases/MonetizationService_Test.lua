@@ -19,7 +19,7 @@ return function(t)
 	local COMPANY_B = "save:" .. SAVE_B
 	local NOW = 1000
 
-	-- Test-only IDs; the shipped config keeps every ID 0.
+	-- Test-only IDs, in place of the shipped ones.
 	local IDS = {
 		CashPinecone = 1001,
 		StarterPack = 1002,
@@ -37,6 +37,10 @@ return function(t)
 		for _, product in ipairs(ShopConfig.Products) do
 			local copy = table.clone(product)
 			copy.id = IDS[product.key] or 0
+			if copy.category == "PremiumDecor" then
+				-- CM2-DECORECON-ID: the shipped decor is ready; here it is ready only where a test opts in.
+				copy.ready = false
+			end
 			table.insert(products, copy)
 		end
 		config.Products = products
@@ -481,7 +485,7 @@ return function(t)
 		train.ready = false
 		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "ComingSoon")
 		expect.equal(env.prompts, 0)
-		expect.equal(ShopConfig.byKey("DecorToyTrain").id, 0)
+		expect.equal(ShopConfig.byKey("DecorToyTrain").id, 3740064611)
 	end)
 
 	-- CM2-DECORECON-b Amendment 2: a full crate leaves a premium decor receipt unprocessed.

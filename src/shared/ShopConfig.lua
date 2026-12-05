@@ -117,6 +117,15 @@ local CREATED_IDS: { [string]: number } = {
 	BoostCashX2 = 3735805526,
 	BoostRested = 3735805549,
 	VipGuest = 3739643915, -- CM2-VIPID (PC-39)
+	DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID (PC-44)
+	DecorFarmTruck = 3740064279,
+	DecorSnowGlobe = 3740064413,
+	DecorWorkshopElf = 3740064519,
+	DecorToyTrain = 3740064611,
+	DecorSnowMaker = 3740064789,
+	DecorFatherChristmas = 3740064877,
+	DecorPhotoCorner = 3740064984,
+	DecorVillageExpress = 3740065083,
 }
 for _, entry in ipairs(ShopConfig.Products) do
 	entry.id = CREATED_IDS[entry.key] or 0
