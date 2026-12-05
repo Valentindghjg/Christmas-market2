@@ -168,4 +168,35 @@ return function(t)
 		near(TreeArt.pivotDrop("Carried", "Large"), 1.0)
 		near(TreeArt.pivotDrop("NpcCarried", "Small"), 0.875)
 	end)
+
+	-- CM2-PLACEGHOST: the tree-shaped placement ghost.
+	t.test("ghost tint name", function()
+		expect.equal(TreeArt.ghostColorName(true), "Valid")
+		expect.equal(TreeArt.ghostColorName(false), "Red")
+		expect.truthy(TreeArt.GHOST_TINT > 0 and TreeArt.GHOST_TINT < 1)
+	end)
+
+	t.test("ghost scale per size", function()
+		for _, sizeId in ipairs(TreeArt.SIZES) do
+			expect.equal(TreeArt.ghostScale(sizeId, 5), 1)
+			expect.equal(TreeArt.ghostScale(sizeId, 9), 1)
+		end
+		expect.equal(TreeArt.ghostScale("Medium", 0), 1)
+	end)
+
+	t.test("ghost template and fallback", function()
+		local root, leaves = rootWith({ "Trees/BlueSpruce/Small" })
+		local leaf = leaves["Trees/BlueSpruce/Small"]
+		local function parts(n)
+			return function()
+				return n
+			end
+		end
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(7)), leaf)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(0)), nil)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(17)), nil)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(16)), leaf)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Large", parts(7)), nil)
+		expect.equal(TreeArt.ghostTemplate(nil, ArtLibrary.find, "BlueSpruce", "Small", parts(7)), nil)
+	end)
 end

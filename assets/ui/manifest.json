@@ -1371,6 +1371,20 @@
    "source": "icon_sheet_6.png r3c1"
   },
   {
+   "name": "art_community_boost",
+   "file": "art/community_boost.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_13.png r2c2"
+  },
+  {
    "name": "art_decor_AdventCandyLamp",
    "file": "art/decor_AdventCandyLamp.png",
    "logicalSize": [
@@ -1733,6 +1747,62 @@
    ],
    "tint": false,
    "source": "icon_sheet_1.png r3c2"
+  },
+  {
+   "name": "art_event_candlelight",
+   "file": "art/event_candlelight.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_13.png r1c1"
+  },
+  {
+   "name": "art_event_christmaseve",
+   "file": "art/event_christmaseve.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_13.png r2c1"
+  },
+  {
+   "name": "art_event_fair",
+   "file": "art/event_fair.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_13.png r1c3"
+  },
+  {
+   "name": "art_event_frost",
+   "file": "art/event_frost.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_13.png r1c2"
   },
   {
    "name": "art_garland_strip",
@@ -2700,6 +2770,20 @@
    ],
    "tint": false,
    "source": "icon_sheet_2.png r2c5"
+  },
+  {
+   "name": "art_vip_guest",
+   "file": "art/vip_guest.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "icon_sheet_13.png r2c3"
   },
   {
    "name": "art_window_frame",

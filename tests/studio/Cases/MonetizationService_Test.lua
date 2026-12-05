@@ -3,6 +3,9 @@
 -- and ledger services with fake DataStores. No test touches a real store or MarketplaceService.
 return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local BusinessState = require(Shared:WaitForChild("BusinessState"))
+	local GameConfig = require(Shared:WaitForChild("GameConfig"))
+	local Purchases = require(Shared:WaitForChild("Purchases"))
 	local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 	local CompanyStateService = require(Services:WaitForChild("CompanyStateService"))
@@ -19,7 +22,7 @@ return function(t)
 	local COMPANY_B = "save:" .. SAVE_B
 	local NOW = 1000
 
-	-- Test-only IDs; the shipped config keeps every ID 0.
+	-- Test-only IDs, in place of the shipped ones.
 	local IDS = {
 		CashPinecone = 1001,
 		StarterPack = 1002,
@@ -28,6 +31,7 @@ return function(t)
 		PassCashX2 = 2001,
 		PassVip = 2002,
 		VipGuest = 1010, -- CM2-VIP
+		DecorToyTrain = 1011, -- CM2-DECORECON-b: made ready per test
 	}
 
 	local function configWithIds()
@@ -36,6 +40,10 @@ return function(t)
 		for _, product in ipairs(ShopConfig.Products) do
 			local copy = table.clone(product)
 			copy.id = IDS[product.key] or 0
+			if copy.category == "PremiumDecor" then
+				-- CM2-DECORECON-ID: the shipped decor is ready; here it is ready only where a test opts in.
+				copy.ready = false
+			end
 			table.insert(products, copy)
 		end
 		config.Products = products
@@ -105,6 +113,7 @@ return function(t)
 			waits = 0,
 			onWait = nil,
 			applied = {},
+			refused = {}, -- CM2-RECEIPTCAP
 			attributes = {},
 			companyStore = fakeStore(),
 			ledgerStore = fakeStore(),
@@ -153,6 +162,9 @@ return function(t)
 			end,
 			onApplied = function(_, _, product)
 				table.insert(env.applied, product.key)
+			end,
+			onRefused = function(_, _, product, code)
+				table.insert(env.refused, product.key .. ":" .. code)
 			end,
 			setAttribute = function(userId, name, value)
 				env.attributes[userId .. ":" .. name] = value
@@ -445,7 +457,7 @@ return function(t)
 		expect.equal(response.data.robuxSpent, 199 + 79)
 		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "StarterPack" }).errorCode, "AlreadyOwned")
 	end)
-	-- CM2-VIP: the VIP guest product (test ID; the shipped ID stays 0 until PC-39).
+	-- CM2-VIP: the VIP guest product (test ID; the shipped ID is the PC-39 one, CM2-VIPID).
 	t.test("the VIP prompt needs a waiting VIP", function()
 		local env = setup()
 		play(env, COMPANY_A)
@@ -459,7 +471,69 @@ return function(t)
 		env.config.byKey("VipGuest").id = 0
 		expect.equal(env.monetization:promptKey(USER, "VipGuest").errorCode, "ComingSoon")
 		expect.equal(env.prompts, 1)
-		expect.equal(ShopConfig.byKey("VipGuest").id, 0)
+		expect.equal(ShopConfig.byKey("VipGuest").id, 3739643915)
+	end)
+
+	-- CM2-DECORECON-b: a premium decor is never prompted into a full crate or without an ID.
+	t.test("DecorFull and ComingSoon", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local train = env.config.byKey("DecorToyTrain")
+		train.ready = true
+		state.decorInventory.DecorToyTrain = 999
+		expect.equal(env.companies:decorCrateCount(COMPANY_A, "DecorToyTrain"), 999)
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "DecorFull")
+		expect.equal(env.prompts, 0)
+		train.id = 0
+		train.ready = false
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "ComingSoon")
+		expect.equal(env.prompts, 0)
+		expect.equal(ShopConfig.byKey("DecorToyTrain").id, 3740064611)
+	end)
+
+	-- CM2-DECORECON-b Amendment 2: a full crate leaves a premium decor receipt unprocessed.
+	t.test("a full crate keeps a premium decor receipt unprocessed", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		state.decorInventory.DecorToyTrain = 999
+		local writes = env.companyStore.writes
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, nil)
+		expect.equal(#env.applied, 0)
+		expect.equal(env.companyStore.writes, writes)
+		local record = ledgerOf(env)
+		expect.equal(record.pending["deco-1"].saveId, SAVE_A)
+		expect.equal(#record.done, 0)
+		expect.equal(record.robuxSpent, 0)
+		expect.equal(#env.refused, 1)
+		expect.equal(env.refused[1], "DecorToyTrain:DecorFull")
+	end)
+
+	t.test("a refused premium decor receipt grants once after space is made", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		state.decorInventory.DecorToyTrain = 999
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(env.refused[1], "DecorToyTrain:DecorFull")
+		state.decorInventory.DecorToyTrain = 998
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, 1)
+		expect.equal(#env.applied, 1)
+		-- A replay at a full crate stays granted: the receipt check comes before the refusal.
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(state.purchases.owned.DecorToyTrain, 1)
+		expect.equal(#env.applied, 1)
+		expect.equal(env.monetization:robuxSpent(USER), 99)
+		expect.equal(#ledgerOf(env).done, 1)
+		expect.equal(stored(env, COMPANY_A).decorInventory.DecorToyTrain, 999)
+		expect.equal(#env.refused, 1)
 	end)
 
 	t.test("a VIP receipt grants once into the save", function()
@@ -474,5 +548,108 @@ return function(t)
 		expect.equal(state.cash, cash)
 		expect.equal(#env.applied, 1)
 		expect.equal(env.companies:vipStatus(COMPANY_A).pending, 1)
+	end)
+	-- CM2-RECEIPTCAP: every granted receipt carries its full value; a receipt whose full value
+	-- does not fit the save waits (NotProcessedYet) and toasts.
+	local function keyReceipt(env, productKey: string, purchaseId: string, robux: number?): string
+		return env.monetization:processReceiptByKey(
+			productKey,
+			{ PlayerId = USER, ProductId = 0, PurchaseId = purchaseId, CurrencySpent = robux or 9 }
+		)
+	end
+
+	t.test("two Cash Rush receipts in a race both grant in full", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		state.purchases.boosts.CashX2 = 19800
+		expect.truthy(shop(env, USER, "Shop.Prompt", { productKey = "BoostCashX2" }).ok)
+		expect.truthy(shop(env, USER, "Shop.Prompt", { productKey = "BoostCashX2" }).ok)
+		expect.equal(env.prompts, 2)
+		expect.equal(keyReceipt(env, "BoostCashX2", "rush-1"), "PurchaseGranted")
+		expect.equal(keyReceipt(env, "BoostCashX2", "rush-2"), "PurchaseGranted")
+		expect.equal(state.purchases.boosts.CashX2, 23400)
+		expect.equal(stored(env, COMPANY_A).purchases.boosts.CashX2, 23400)
+		expect.truthy(BusinessState.validate(state))
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "BoostCashX2" }).errorCode, "BoostFull")
+		expect.truthy(env.companies:unloadCompany(COMPANY_A))
+		local reloaded = env.companies:loadCompany(COMPANY_A, USER)
+		expect.truthy(reloaded)
+		expect.equal(reloaded.purchases.boosts.CashX2, 23400)
+	end)
+
+	t.test("a Cash Rush receipt over the save bound waits and toasts", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		state.purchases.boosts.CashX2 = 56000
+		local revision = state.revision
+		local writes = env.companyStore.writes
+		expect.equal(keyReceipt(env, "BoostCashX2", "rush-x"), "NotProcessedYet")
+		expect.equal(state.purchases.boosts.CashX2, 56000)
+		expect.falsy(Purchases.hasReceipt(state, "rush-x"))
+		expect.truthy(ledgerOf(env).pending["rush-x"])
+		expect.equal(#env.refused, 1)
+		expect.equal(env.refused[1], "BoostCashX2:BoostFull")
+		expect.equal(#env.applied, 0)
+		expect.equal(state.revision, revision)
+		expect.equal(env.companyStore.writes, writes)
+		state.purchases.boosts.CashX2 = 0
+		expect.equal(keyReceipt(env, "BoostCashX2", "rush-x"), "PurchaseGranted")
+		expect.equal(state.purchases.boosts.CashX2, 1800)
+		expect.equal(#env.refused, 1)
+		expect.equal(#env.applied, 1)
+		expect.equal(ledgerOf(env).pending["rush-x"], nil)
+		expect.equal(#ledgerOf(env).done, 1)
+		expect.equal(keyReceipt(env, "BoostCashX2", "rush-x"), "PurchaseGranted")
+		expect.equal(state.purchases.boosts.CashX2, 1800)
+	end)
+
+	t.test("a VIP receipt at PendingCap waits and toasts", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		state.purchases.vipGuests = 20
+		expect.equal(keyReceipt(env, "VipGuest", "vip-full", 5), "NotProcessedYet")
+		expect.equal(Purchases.vipPending(state), 20)
+		expect.equal(#env.refused, 1)
+		expect.equal(env.refused[1], "VipGuest:VipFull")
+		expect.equal(table.find(env.applied, "VipGuest"), nil)
+		expect.truthy(Purchases.consumeVip(state))
+		expect.equal(keyReceipt(env, "VipGuest", "vip-full", 5), "PurchaseGranted")
+		expect.equal(Purchases.vipPending(state), 20)
+		expect.equal(stored(env, COMPANY_A).purchases.vipGuests, 20)
+	end)
+
+	t.test("two VIP receipts in a race both count", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		expect.equal(Purchases.vipPending(state), 0)
+		expect.equal(keyReceipt(env, "VipGuest", "vip-a", 5), "PurchaseGranted")
+		expect.equal(keyReceipt(env, "VipGuest", "vip-b", 5), "PurchaseGranted")
+		expect.equal(Purchases.vipPending(state), 2)
+		expect.equal(stored(env, COMPANY_A).purchases.vipGuests, 2)
+		expect.equal(#env.applied, 2)
+	end)
+
+	t.test("cash, Starter and Rested receipts in a race grant in full", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local cash, reputation = state.cash, state.reputation
+		expect.equal(keyReceipt(env, "CashMountain", "mountain-1", 699), "PurchaseGranted")
+		expect.equal(keyReceipt(env, "CashMountain", "mountain-2", 699), "PurchaseGranted")
+		expect.equal(state.cash, cash + 180000)
+		expect.equal(keyReceipt(env, "StarterPack", "starter-1", 49), "PurchaseGranted")
+		expect.truthy(env.monetization:_unlocked(USER, "StarterPack"))
+		expect.equal(keyReceipt(env, "StarterPack", "starter-2", 49), "PurchaseGranted")
+		expect.equal(state.cash, cash + 180000 + 40000)
+		expect.equal(state.reputation, reputation + 1500)
+		for _, role in ipairs(GameConfig.Staff.Roles) do
+			state.staffEnergy[role] = 10
+		end
+		expect.equal(keyReceipt(env, "BoostRested", "rested-1", 5), "PurchaseGranted")
+		expect.equal(keyReceipt(env, "BoostRested", "rested-2", 5), "PurchaseGranted")
+		for _, role in ipairs(GameConfig.Staff.Roles) do
+			expect.equal(state.staffEnergy[role], GameConfig.Staff.Energy.Max)
+		end
+		expect.equal(stored(env, COMPANY_A).cash, state.cash)
+		expect.equal(#env.refused, 0)
 	end)
 end

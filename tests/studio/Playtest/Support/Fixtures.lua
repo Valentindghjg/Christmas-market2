@@ -25,8 +25,8 @@
 -- (`shopPasses`), so manual shop checks before a run cannot double sale cash (CM2-UVF8). It also
 -- sets every employee of R (CM2-50FIX, `RunPlaytest.staffResetRoles`) to 0 (`setStaff` with `userId`) and names the reset in its
 -- detail. CM2-STORM: PREFLIGHT holds the snowstorm calm (soak: starts it), CLEANUP sets `stormNow`
--- mode auto. CM2-32/33b: PREFLIGHT also puts R's HQ back to the default frame (`hqPlacement` with
--- `reset`) and names the frame it found ("hq reset: <x,z,yaw before>").
+-- mode auto. CM2-VIPID: shadowJoin sets vipOffers off, CLEANUP auto. CM2-32/33b: PREFLIGHT also puts R's HQ back
+-- to the default frame (`hqPlacement` with `reset`) and names the frame it found ("hq reset: <x,z,yaw before>").
 return function(ctx: any)
 	local Players = ctx.Players
 	local R = ctx.R
@@ -70,6 +70,8 @@ return function(ctx: any)
 	local shadowJoined = false
 
 	local function shadowJoin(lotWorker: number)
+		-- CM2-VIPID: no live VIP offer walks onto a lot during the run (step 102 spawns its own).
+		call("vipOffers", { mode = "off" })
 		local data = call("shadowJoin", nil)
 		shadowJoined = true
 		S.plotId = data.plotId
@@ -451,6 +453,9 @@ return function(ctx: any)
 		-- CM2-STORM: the storm runs on its own server-time schedule again.
 		attempt("stormNow auto", function()
 			call("stormNow", { mode = "auto" })
+		end)
+		attempt("vipOffers auto", function()
+			call("vipOffers", { mode = "auto" })
 		end)
 		-- CM2-S1: end on Playtest A and remove the saves this run created.
 		attempt("play " .. SAVE_A, function()

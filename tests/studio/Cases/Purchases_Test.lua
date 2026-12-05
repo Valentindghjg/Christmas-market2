@@ -38,7 +38,7 @@ return function(t)
 				s.purchases.owned["bad key"] = 1
 			end,
 			function(s)
-				s.purchases.boosts.CashX2 = ShopConfig.BoostCapSeconds + 1
+				s.purchases.boosts.CashX2 = ShopConfig.BoostHardCapSeconds + 1
 			end,
 			function(s)
 				s.purchases.boosts.Other = 0
@@ -71,16 +71,16 @@ return function(t)
 		expect.truthy(BusinessState.validate(state))
 	end)
 
-	t.test("caps boost time and trims receipts", function()
+	-- CM2-RECEIPTCAP: a receipt never cuts the boost; the save bound is BoostHardCapSeconds.
+	t.test("grants boost over the soft cap and trims receipts", function()
 		local state = fresh()
 		local boost = ShopConfig.byKey("BoostCashX2") :: any
 		for index = 1, 13 do
-			Purchases.apply(state, boost, "boost-" .. index)
+			local applied = Purchases.apply(state, boost, "boost-" .. index)
+			expect.equal(applied.boostSeconds, 1800)
 		end
-		expect.equal(state.purchases.boosts.CashX2, ShopConfig.BoostCapSeconds)
-		local last = Purchases.apply(state, boost, "boost-14")
-		expect.equal(last.boostSeconds, 0)
-		expect.equal(state.purchases.boosts.CashX2, 21600)
+		expect.equal(state.purchases.boosts.CashX2, 23400)
+		expect.truthy(Purchases.isValid(state))
 		for index = 1, ShopConfig.MaxSaveReceipts + 5 do
 			table.insert(state.purchases.receipts, "extra-" .. index)
 		end
@@ -88,10 +88,39 @@ return function(t)
 		Purchases.normalize(state)
 		expect.equal(#state.purchases.receipts, 100)
 		expect.equal(state.purchases.receipts[100], "extra-" .. (ShopConfig.MaxSaveReceipts + 5))
-		-- 14 boost receipts + 105 extra: the 19 oldest (boost-1..14, extra-1..5) are dropped.
+		-- 13 boost receipts + 105 extra: the 18 oldest (boost-1..13, extra-1..5) are dropped.
 		expect.equal(state.purchases.receipts[1], "extra-6")
-		expect.equal(state.purchases.boosts.CashX2, 21600)
+		expect.equal(state.purchases.boosts.CashX2, 57600)
 		expect.truthy(Purchases.isValid(state))
+	end)
+
+	-- CM2-RECEIPTCAP: fits refuses a grant only where the full value would break a save bound.
+	t.test("fits refuses only what breaks the save", function()
+		expect.equal(ShopConfig.BoostHardCapSeconds, 57600)
+		local boost = ShopConfig.byKey("BoostCashX2") :: ShopConfig.Product
+		local vipProduct = ShopConfig.byKey("VipGuest") :: ShopConfig.Product
+		local state = fresh()
+		state.purchases.boosts.CashX2 = 55800
+		expect.equal(Purchases.fits(state, boost), true)
+		state.purchases.boosts.CashX2 = 55801
+		local fits, code = Purchases.fits(state, boost)
+		expect.equal(fits, false)
+		expect.equal(code, "BoostFull")
+		state.purchases.vipGuests = 19
+		expect.equal(Purchases.fits(state, vipProduct), true)
+		state.purchases.vipGuests = 20
+		local vipFits, vipCode = Purchases.fits(state, vipProduct)
+		expect.equal(vipFits, false)
+		expect.equal(vipCode, "VipFull")
+		for _, key in ipairs({ "StarterPack", "CashMountain", "BoostRested" }) do
+			local product = ShopConfig.byKey(key) :: ShopConfig.Product
+			for _, full in ipairs({ { 0, 0 }, { 57600, 20 } }) do
+				local other = fresh()
+				other.purchases.boosts.CashX2 = full[1]
+				other.purchases.vipGuests = full[2]
+				expect.equal(Purchases.fits(other, product), true)
+			end
+		end
 	end)
 
 	t.test("fully rests every role", function()
@@ -109,12 +138,13 @@ return function(t)
 	t.test("stores products without an effect as owned only", function()
 		local state = fresh()
 		local cash, reputation = state.cash, state.reputation
-		local applied = Purchases.apply(state, ShopConfig.byKey("DecorSnowGlobe") :: any, "decor-1")
+		local applied = Purchases.apply(state, ShopConfig.byKey("EventDecorPack") :: any, "pack-1")
 		expect.equal(applied.cash, 0)
 		expect.equal(applied.reputation, 0)
+		expect.equal(applied.decor, 0)
 		expect.equal(state.cash, cash)
 		expect.equal(state.reputation, reputation)
-		expect.equal(state.purchases.owned.DecorSnowGlobe, 1)
+		expect.equal(state.purchases.owned.EventDecorPack, 1)
 		expect.truthy(BusinessState.validate(state))
 	end)
 
@@ -145,13 +175,15 @@ return function(t)
 		expect.truthy(Purchases.hasReceipt(state, "vip-1"))
 		local cap = GameConfig.VipGuest.PendingCap
 		expect.equal(cap, 20)
-		for index = 2, cap + 3 do
+		for index = 2, cap do
 			Purchases.apply(state, product, "vip-" .. index)
 		end
 		expect.equal(Purchases.vipPending(state), cap)
-		expect.equal(Purchases.apply(state, product, "vip-over").vipGuest, 0)
-		expect.equal(Purchases.vipPending(state), cap)
 		expect.truthy(Purchases.isValid(state))
+		-- CM2-RECEIPTCAP: at the cap the grant does not fit; apply is never called to cut it.
+		local fits, code = Purchases.fits(state, product)
+		expect.equal(fits, false)
+		expect.equal(code, "VipFull")
 	end)
 
 	t.test("vipGuests validates and loads without it", function()
@@ -174,6 +206,34 @@ return function(t)
 		low.purchases.vipGuests = -3
 		Purchases.normalize(low)
 		expect.equal(low.purchases.vipGuests, 0)
+	end)
+
+	-- CM2-DECORECON-b: a premium decor receipt puts one item into the save's decor crate.
+	t.test("premium decor grant", function()
+		local state = fresh()
+		local cash = state.cash
+		local product = ShopConfig.byKey("DecorToyTrain") :: ShopConfig.Product
+		local applied = Purchases.apply(state, product, "decor-train-1")
+		expect.equal(state.decorInventory.DecorToyTrain, 1)
+		expect.equal(applied.decor, 1)
+		expect.equal(Purchases.fits(state, product), true)
+		expect.equal(state.cash, cash)
+		expect.truthy(Purchases.hasReceipt(state, "decor-train-1"))
+		expect.truthy(BusinessState.validate(state))
+		state.decorInventory.DecorToyTrain = GameConfig.Advent.DecorMaxCount
+		local fitsFull, fullCode = Purchases.fits(state, product)
+		expect.equal(fitsFull, false)
+		expect.equal(fullCode, "DecorFull")
+		local full = Purchases.apply(state, product, "decor-train-2")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(full.decor, 0)
+		local plain = fresh()
+		local stray: ShopConfig.Product = table.clone(product)
+		stray.grant = { decor = "MarketGiftPile" }
+		expect.equal(Purchases.fits(plain, stray), true)
+		local none = Purchases.apply(plain, stray, "decor-stray-1")
+		expect.equal(plain.decorInventory.MarketGiftPile, nil)
+		expect.equal(none.decor, 0)
 	end)
 
 	t.test("consumeVip uses one pending", function()

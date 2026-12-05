@@ -171,4 +171,9 @@ return function(t)
 		expect.falsy(AdventCalendar.isDecorInventory({ AdventWreath = 1000 }))
 		expect.falsy(AdventCalendar.isDecorInventory({ AdventWreath = 1.5 }))
 	end)
+
+	-- CM2-DECORECON-b: the Robux decor shares the crate.
+	t.test("crate takes premium ids", function()
+		expect.truthy(AdventCalendar.isDecorInventory({ DecorToyTrain = 1 }))
+	end)
 end

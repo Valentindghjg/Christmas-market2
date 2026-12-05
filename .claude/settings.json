@@ -1,4 +1,9 @@
 {
+  "permissions": {
+    "deny": [
+      "mcp__Roblox_Studio__insert_asset"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

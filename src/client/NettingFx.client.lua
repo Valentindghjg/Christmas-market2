@@ -156,8 +156,9 @@ end
 local function beginSlide(prompt: ProximityPrompt)
 	endSlide()
 	local machine = prompt:FindFirstAncestor("NettingMachine")
-	local mouth = if machine then findAttachment(machine, "Mouth") else nil
-	local exit = if machine then findAttachment(machine, "Exit") else nil
+	-- CM2-NETSELF: the electric machine has no Mouth/Exit; its PathIn/PathOut carry the slide
+	local mouth = if machine then findAttachment(machine, "Mouth") or findAttachment(machine, "PathIn") else nil
+	local exit = if machine then findAttachment(machine, "Exit") or findAttachment(machine, "PathOut") else nil
 	local character = player.Character
 	local original = if character then character:FindFirstChild("CarriedTree") else nil
 	if mouth == nil or exit == nil or original == nil or not original:IsA("Model") then

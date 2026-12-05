@@ -16,6 +16,7 @@ local CommunityBoost = require(Shared:WaitForChild("CommunityBoost"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local businessAction = remotes:WaitForChild("BusinessAction") :: RemoteFunction
 
@@ -57,12 +58,22 @@ bodyLabel.TextYAlignment = Enum.TextYAlignment.Top
 local joinButton = UiKit.button(panel, "Join", localized("communityJoin"), PRIMARY)
 local claimButton = UiKit.button(panel, "Claim", localized("communityClaim"), SAND)
 
+-- CM2-EVENTART: the community picture left of the body, shown only once its art is ready.
+local picture = Instance.new("ImageLabel")
+picture.Name = "Picture"
+picture.BackgroundTransparency = 1
+picture.ScaleType = Enum.ScaleType.Fit
+picture.Visible = false
+picture.Parent = panel
+
 local closeButton = UiKit.button(panel, "Close", localized("closeGlyph"), SAND)
 UiKit.setButtonKind(closeButton, "close")
 UiKit.setIcon(closeButton, "close", "left")
 UiKit.cornerClose(closeButton)
 
 local layout: UiTheme.CommunityPopupLayout? = nil
+local lastMetrics: UiTheme.Metrics? = nil
+local pictureContent: string? = nil
 
 local function setBox(item: GuiObject, placed: UiTheme.Box)
 	item.AnchorPoint = Vector2.new(0, 0)
@@ -96,17 +107,34 @@ local function applyLayout(placed: UiTheme.CommunityPopupLayout)
 	setBox(joinButton, placed.join)
 	setBox(claimButton, placed.claim)
 	setBox(closeButton, placed.close)
+	local pictureBox = placed.picture
+	if pictureBox ~= nil then
+		setBox(picture, pictureBox)
+	end
+	picture.Image = pictureContent or ""
+	picture.Visible = pictureBox ~= nil
 end
 
-UiKit.onLayout(gui, function(m)
-	layout = UiTheme.communityPopupLayout(m)
+local function relayout()
+	local m = lastMetrics
+	if m == nil then
+		return
+	end
+	pictureContent = UiSkins.content(UiTheme.CommunityArt)
+	layout = UiTheme.communityPopupLayout(m, pictureContent ~= nil)
 	local placed = layout
 	if placed == nil then
 		hide()
 	else
 		applyLayout(placed)
 	end
+end
+
+UiKit.onLayout(gui, function(m)
+	lastMetrics = m
+	relayout()
 end)
+UiSkins.onReady(relayout, panel)
 
 -- Gate ---------------------------------------------------------------------------------------
 

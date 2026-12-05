@@ -59,7 +59,7 @@ return function(ctx: any)
 		call("tutorialOffer", { userId = R.userId, offered = false })
 		local saveId = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
 		playSave(saveId)
-		check(stepOf() == "Stock", "new save tutorial step " .. tostring(stepOf()) .. ", expected Stock")
+		check(stepOf() == "Order", "new save tutorial step " .. tostring(stepOf()) .. ", expected Order")
 
 		-- 2. Within 45 s (pass 5 s + car 2.5 s + WalkingIn leg up to 20 s) one customer waits at the lot.
 		local visitId: string? = nil
@@ -100,7 +100,7 @@ return function(ctx: any)
 		check(atCounter, string.format("the waiting customer was not CheckingOut within %d s", limit))
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
-		check(stepOf() == "Order", "after the sale: tutorial step " .. tostring(stepOf()))
+		check(stepOf() == "Net", "after the sale: tutorial step " .. tostring(stepOf()))
 		-- CM2-ONB3B: the save's first sale sets the first-sale attributes (amount first, then the trigger).
 		local fired = poll(function()
 			local at = (player :: Player):GetAttribute("FirstSaleAt")
@@ -114,7 +114,7 @@ return function(ctx: any)
 			"FirstSaleAmount " .. tostring(firstSaleAmount) .. ", expected > 0"
 		)
 
-		-- 6. The first supplier order arrives at once and finishes the tutorial.
+		-- 6. The first supplier order arrives at once; the tutorial stays on Net (CM2-TUT5).
 		local data = orderTrees(R.userId, 1)
 		check(data.dueIn == 0, "first order dueIn " .. tostring(data.dueIn) .. ", expected 0")
 		for _, order in snap(R.userId).pendingOrders do
@@ -129,7 +129,7 @@ return function(ctx: any)
 				)
 			end
 		end
-		check(stepOf() == "Done", "after the order: tutorial step " .. tostring(stepOf()))
+		check(stepOf() == "Net", "after the order: tutorial step " .. tostring(stepOf()))
 		awaitDelivery(R.userId, data.orderId)
 
 		-- 7. A rejoin grants nothing more.

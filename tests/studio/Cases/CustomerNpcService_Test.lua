@@ -809,10 +809,23 @@ return function(t)
 		runUntil(h, first.visitId, "WaitingAtCar", 200)
 		expect.equal(state.sales, 1)
 		expect.equal(state.cash, cash0 + 140)
-		expect.equal(state.tutorial.step, "Order")
+		expect.equal(state.tutorial.step, "Net") -- CM2-TUT5: the sale leads to netting
 		local entry = h.npc:snapshot().decisionLog[1]
 		expect.equal(entry.decision, "Reserved")
 		expect.equal(entry.visitId, first.visitId)
+	end)
+
+	-- CM2-TUT5: the tutorial customer browses GameConfig.Tutorial.CustomerBrowseStops trees.
+	t.test("browseStopCount shortens the tutorial customer's browse (CM2-TUT5)", function()
+		local npc = GameConfig.Customers.Npc
+		for seq = 0, 5 do
+			expect.equal(CustomerNpcService.browseStopCount(seq, true), GameConfig.Tutorial.CustomerBrowseStops)
+			expect.equal(
+				CustomerNpcService.browseStopCount(seq, false),
+				npc.BrowseStopsMin + (seq % (npc.BrowseStopsMax - npc.BrowseStopsMin + 1))
+			)
+		end
+		expect.equal(GameConfig.Tutorial.CustomerBrowseStops, 1)
 	end)
 
 	t.test("the decision log records each pick and resetForTest clears it (CM2-SALE1)", function()

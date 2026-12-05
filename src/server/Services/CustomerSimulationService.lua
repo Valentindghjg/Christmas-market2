@@ -148,6 +148,10 @@ function CustomerSimulationService.completeVisit(
 		sale.order = order
 	end
 	Tutorial.advance(state, "Sold")
+	if type(sale.order) ~= "table" then
+		-- CM2-TUT5: a carless sale or a failed order has nothing to net or load
+		Tutorial.advance(state, "Loaded")
+	end
 	return true, sale
 end
 

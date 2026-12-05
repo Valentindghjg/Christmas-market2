@@ -497,9 +497,11 @@ function StudioTestService.install(context)
 	end
 
 	-- Sets one role's energy of the shadow's company: the live record and the saved value.
+	-- CM2-NETSELF: userId? picks that user's active save (R or S), else the shadow's.
 	function commands.setStaffEnergy(arg)
 		if
 			type(arg) ~= "table"
+			or (arg.userId ~= nil and type(arg.userId) ~= "number")
 			or type(arg.employeeId) ~= "string"
 			or table.find(GameConfig.Staff.Roles, arg.employeeId) == nil
 			or type(arg.energy) ~= "number"
@@ -509,7 +511,7 @@ function StudioTestService.install(context)
 		then
 			return failure("BadStaff")
 		end
-		local companyId = companyIdFor(shadowUserId)
+		local companyId = companyIdFor(if arg.userId ~= nil then arg.userId else shadowUserId)
 		if companyId == nil then
 			return failure("NoActiveSave")
 		end
@@ -1543,6 +1545,16 @@ function StudioTestService.install(context)
 		return success({ pending = 0 })
 	end
 
+	-- CM2-VIPID: "off" holds the live VIP offer schedule off for the run (the real product ID makes
+	-- it live); "auto" restores it. Paid VIPs from receipts are unaffected.
+	function commands.vipOffers(arg)
+		if type(arg) ~= "table" or (arg.mode ~= "off" and arg.mode ~= "auto") then
+			return failure("BadArgument")
+		end
+		vip:setOffersForTest(arg.mode == "auto")
+		return success({ mode = arg.mode })
+	end
+
 	-- One VIP schedule pass.
 	function commands.vipTick(_arg)
 		vip:tick()
@@ -1614,10 +1626,53 @@ function StudioTestService.install(context)
 	end
 
 	-- Ends every live Cash Rush boost and saves at once (Amendment 1, playtest fixture).
+	-- CM2-RECEIPTCAP: ticks the hard bound, so boosts over the soft cap end too.
 	function commands.shopClearBoosts()
-		local _, ticked = companies:tickBoostsAll(ShopConfig.BoostCapSeconds)
+		local _, ticked = companies:tickBoostsAll(ShopConfig.BoostHardCapSeconds)
 		companies:flushDirty(true)
 		return success(ticked)
+	end
+
+	-- CM2-RECEIPTCAP: sets the user's Cash Rush seconds ({userId, seconds}) and saves at once.
+	function commands.shopSetBoost(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or type(arg.seconds) ~= "number"
+			or arg.seconds ~= math.floor(arg.seconds)
+			or arg.seconds < 0
+			or arg.seconds > ShopConfig.BoostHardCapSeconds
+		then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:setBoostForTest(companyId, arg.seconds)
+		companies:flushDirty(true)
+		return success({ seconds = arg.seconds })
+	end
+
+	-- CM2-RECEIPTCAP: sets the user's pending VIP guests ({userId, count}) and saves at once.
+	function commands.vipSetPending(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or type(arg.count) ~= "number"
+			or arg.count ~= math.floor(arg.count)
+			or arg.count < 0
+			or arg.count > GameConfig.VipGuest.PendingCap
+		then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:setVipPendingForTest(companyId, arg.count)
+		companies:flushDirty(true)
+		return success({ pending = arg.count })
 	end
 
 	-- Guided tutorial (CM2-49): sets the save's step ({userId, step}), not skipped.

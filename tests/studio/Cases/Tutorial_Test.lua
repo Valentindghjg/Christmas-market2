@@ -7,6 +7,7 @@ return function(t)
 	local Tutorial = require(Shared:WaitForChild("Tutorial"))
 	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 	local CompanyStateService = require(Services:WaitForChild("CompanyStateService"))
+	local CustomerOrderService = require(Services:WaitForChild("CustomerOrderService"))
 	local PersistenceService = require(Services:WaitForChild("PersistenceService"))
 	local PlacementService = require(Services:WaitForChild("PlacementService"))
 	local expect = t.expect
@@ -79,37 +80,115 @@ return function(t)
 		expect.equal(fresh.tutorial.skipped, false)
 		expect.equal(Tutorial.attribute(fresh), "Done")
 		local offered = Tutorial.new(true)
-		expect.equal(offered.step, "Stock")
+		expect.equal(offered.step, "Order")
 		expect.equal(offered.skipped, false)
-		expect.equal(Tutorial.attribute({ tutorial = offered }), "Stock")
+		expect.equal(Tutorial.attribute({ tutorial = offered }), "Order")
 	end)
 
 	t.test("advances step by step and catches up", function()
-		-- CM2-ONB3: Stock -> Checkout -> Order -> Done; an early order changes nothing.
-		local state = withStep("Stock")
-		expect.falsy(Tutorial.advance(state, "Ordered"))
-		expect.equal(state.tutorial.step, "Stock")
-		expect.truthy(Tutorial.advance(state, "Stocked"))
-		expect.equal(state.tutorial.step, "Checkout")
-		expect.falsy(Tutorial.advance(state, "Ordered"))
-		expect.equal(state.tutorial.step, "Checkout")
-		expect.truthy(Tutorial.advance(state, "Sold"))
-		expect.equal(state.tutorial.step, "Order")
-		expect.falsy(Tutorial.advance(state, "Stocked"))
-		expect.equal(state.tutorial.step, "Order")
-		expect.truthy(Tutorial.advance(state, "Ordered"))
-		expect.equal(state.tutorial.step, "Done")
-		local sold = withStep("Stock")
+		-- CM2-TUT5: Order -> Stock -> Checkout -> Net -> Load -> Done.
+		local state = withStep("Order")
+		local expected = { "Stock", "Checkout", "Net", "Load", "Done" }
+		for index, event in ipairs({ "Ordered", "Stocked", "Sold", "Netted", "Loaded" }) do
+			expect.truthy(Tutorial.advance(state, event))
+			expect.equal(state.tutorial.step, expected[index])
+		end
+		-- R3: placing a starter tree on Order catches up to Checkout; a sale on Order to Net.
+		local stocked = withStep("Order")
+		expect.truthy(Tutorial.advance(stocked, "Stocked"))
+		expect.equal(stocked.tutorial.step, "Checkout")
+		local sold = withStep("Order")
 		expect.truthy(Tutorial.advance(sold, "Sold"))
-		expect.equal(sold.tutorial.step, "Order")
-		local unknown = withStep("Stock")
+		expect.equal(sold.tutorial.step, "Net")
+		expect.falsy(Tutorial.advance(sold, "Stocked"))
+		expect.equal(sold.tutorial.step, "Net")
+		local unknown = withStep("Order")
 		expect.falsy(Tutorial.advance(unknown, "Shopped"))
-		expect.equal(unknown.tutorial.step, "Stock")
+		expect.equal(unknown.tutorial.step, "Order")
 		local done = withStep("Done")
-		for _, event in { "Ordered", "Stocked", "Sold" } do
+		for _, event in { "Ordered", "Stocked", "Sold", "Netted", "Loaded" } do
 			expect.falsy(Tutorial.advance(done, event))
 			expect.equal(done.tutorial.step, "Done")
 		end
+	end)
+
+	t.test("events below their minimum step change nothing (CM2-TUT5)", function()
+		local stock = withStep("Stock")
+		expect.falsy(Tutorial.advance(stock, "Ordered"))
+		expect.equal(stock.tutorial.step, "Stock")
+		local checkout = withStep("Checkout")
+		expect.falsy(Tutorial.advance(checkout, "Netted"))
+		expect.equal(checkout.tutorial.step, "Checkout")
+		expect.falsy(Tutorial.advance(checkout, "Loaded"))
+		expect.equal(checkout.tutorial.step, "Checkout")
+		local net = withStep("Net")
+		expect.truthy(Tutorial.advance(net, "Loaded"))
+		expect.equal(net.tutorial.step, "Done")
+	end)
+
+	t.test("legacy steps load unchanged and resume (CM2-TUT5)", function()
+		for _, step in ipairs({ "Stock", "Checkout", "Order", "Done" }) do
+			local record = withStep(step)
+			expect.equal(record.schemaVersion, BusinessState.SCHEMA_VERSION)
+			local first = BusinessState.migrate(deepCopy(record), COMPANY, 42)
+			expect.truthy(first)
+			expect.equal(first.tutorial.step, step)
+			expect.equal(first.tutorial.skipped, false)
+			local second = BusinessState.migrate(deepCopy(first), COMPANY, 42)
+			expect.truthy(second)
+			expect.equal(second.tutorial.step, step)
+			expect.equal(second.tutorial.skipped, false)
+		end
+		local resumed = BusinessState.migrate(withStep("Checkout"), COMPANY, 42)
+		expect.truthy(Tutorial.advance(resumed, "Sold"))
+		expect.equal(resumed.tutorial.step, "Net")
+	end)
+
+	t.test("reconcile sends Net and Load without an order back to Checkout (CM2-TUT5)", function()
+		for _, step in ipairs({ "Net", "Load" }) do
+			local state = withStep(step)
+			expect.truthy(Tutorial.reconcile(state))
+			expect.equal(state.tutorial.step, "Checkout")
+			expect.falsy(Tutorial.reconcile(state))
+			expect.equal(state.tutorial.step, "Checkout")
+			local withOrder = withStep(step)
+			expect.truthy(
+				CustomerOrderService.createFromSale(
+					withOrder,
+					{ placementId = "placement:tut5", speciesId = "DouglasFir", sizeId = "Medium", salePrice = 50 },
+					100
+				)
+			)
+			expect.falsy(Tutorial.reconcile(withOrder))
+			expect.equal(withOrder.tutorial.step, step)
+			local migrated = BusinessState.migrate(withStep(step), COMPANY, 42)
+			expect.truthy(migrated)
+			expect.equal(migrated.tutorial.step, "Checkout")
+		end
+		for _, step in ipairs({ "Order", "Stock", "Checkout", "Done" }) do
+			expect.falsy(Tutorial.reconcile(withStep(step)))
+		end
+		expect.falsy(Tutorial.reconcile({ tutorial = { step = "Net", skipped = true } }))
+		expect.falsy(Tutorial.reconcile(nil))
+	end)
+
+	t.test("services drive Net and Load (CM2-TUT5)", function()
+		local sale = { placementId = "placement:tut5", speciesId = "DouglasFir", sizeId = "Medium", salePrice = 50 }
+		local state = withStep("Net")
+		local created, order = CustomerOrderService.createFromSale(state, sale, 100)
+		expect.truthy(created)
+		expect.truthy(CustomerOrderService.carry(state, 42, order.orderNumber))
+		expect.truthy(CustomerOrderService.net(state, 42, order.orderNumber, "manual"))
+		expect.equal(state.tutorial.step, "Load")
+		expect.truthy(CustomerOrderService.net(state, 42, order.orderNumber, "manual"))
+		expect.equal(state.tutorial.step, "Load")
+		expect.truthy(CustomerOrderService.load(state, 42, order.orderNumber, order.orderNumber, 110))
+		expect.equal(state.tutorial.step, "Done")
+		local expiring = withStep("Net")
+		local made, only = CustomerOrderService.createFromSale(expiring, sale, 100)
+		expect.truthy(made)
+		expect.equal(CustomerOrderService.expire(expiring, only.expiresAt), 1)
+		expect.equal(expiring.tutorial.step, "Checkout")
 	end)
 
 	t.test("skip ends the tutorial once", function()
@@ -167,7 +246,7 @@ return function(t)
 		expect.equal(fromV1.tutorial.step, "Done")
 	end)
 
-	t.test("stocking, a sale and an order advance it through the services", function()
+	t.test("an order, stocking and a sale advance it through the services", function()
 		local service = CompanyStateService.new(fakePersistence(), function()
 			return 160
 		end, function()
@@ -181,7 +260,7 @@ return function(t)
 		local state = service:loadCompany(COMPANY, 42)
 		state.tutorial = Tutorial.new(true)
 		expect.truthy(BusinessState.placeOrder(state, "tutorial_order_1", "FrasierFir", "Small", 1, 100))
-		expect.equal(state.tutorial.step, "Stock") -- an early order does not advance it
+		expect.equal(state.tutorial.step, "Stock") -- CM2-TUT5: the order completes the first step
 		local ok, delivered = service:reconcileDeliveriesAll()
 		expect.truthy(ok)
 		expect.equal(delivered, 1)
@@ -194,11 +273,11 @@ return function(t)
 		local simulated, sales = service:simulateCustomerVisits()
 		expect.truthy(simulated)
 		expect.equal(sales, 1)
-		expect.equal(state.tutorial.step, "Order")
+		expect.equal(state.tutorial.step, "Net")
 		expect.equal(#notified, 1)
-		expect.equal(notified[1], "Order")
+		expect.equal(notified[1], "Net")
 		expect.truthy(BusinessState.placeOrder(state, "tutorial_order_2", "FrasierFir", "Small", 1, 160))
-		expect.equal(state.tutorial.step, "Done")
+		expect.equal(state.tutorial.step, "Net") -- a later order changes nothing
 	end)
 
 	t.test("tutorial progress is server-owned and survives a rejoin", function()
@@ -215,8 +294,8 @@ return function(t)
 		end)
 		local state = service:loadCompany(companyId, 42, "Lot", { tutorial = true })
 		expect.truthy(state)
-		expect.equal(service:snapshotForTest(companyId).tutorial.step, "Stock")
-		-- CM2-ONB3: the fresh record holds the starter trees in bay 1; placing one advances it.
+		expect.equal(service:snapshotForTest(companyId).tutorial.step, "Order")
+		-- CM2-ONB3: the fresh record holds the starter trees in bay 1; placing one catches up (TUT5 R3).
 		local placed = service:handle(
 			companyId,
 			42,
@@ -252,7 +331,7 @@ return function(t)
 		local outsider = service:handle(COMPANY, 7, request("Tutorial.Skip"))
 		expect.falsy(outsider.ok)
 		expect.equal(outsider.errorCode, "Forbidden")
-		expect.equal(state.tutorial.step, "Stock")
+		expect.equal(state.tutorial.step, "Order")
 		local skipped = service:handle(COMPANY, 42, request("Tutorial.Skip", nil, "tutorial_skip_1"))
 		expect.truthy(skipped.ok)
 		expect.equal(service:tutorialAttribute(COMPANY), "Skipped")
@@ -288,7 +367,7 @@ return function(t)
 
 	t.test("guaranteesSale only on the Checkout step (CM2-SALE1)", function()
 		expect.equal(Tutorial.guaranteesSale({ tutorial = { step = "Checkout", skipped = false } }), true)
-		for _, step in ipairs({ "Order", "Stock", "Done" }) do
+		for _, step in ipairs({ "Order", "Stock", "Net", "Load", "Done" }) do
 			expect.equal(Tutorial.guaranteesSale({ tutorial = { step = step, skipped = false } }), false)
 		end
 		expect.equal(Tutorial.guaranteesSale({ tutorial = { step = "Done", skipped = true } }), false)

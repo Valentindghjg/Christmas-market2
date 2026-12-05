@@ -5,3 +5,4 @@
 - Console: UiSkins TimedOut (known), Assistant plugin warning, no `[ChristmasMarket2]` errors.
 - Not run: full run on real Rojo sync (queued; CM2-50 must not run on mirrored files), phone frame time with the bus (RC10 live check 8), screenshots (BLOCKED, `screen_capture` renders the world black).
 - Backlog: CM2-BUS ticked, index row removed (34 rows); queue entry "CM2-BUS residual" added.
+

@@ -363,6 +363,18 @@ local monetization = MonetizationService.new({
 			tell(player, if vipGuest then "vipThanks" else "shopThanks")
 		end
 	end,
+	-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.
+	onRefused = function(userId: number, _companyId: string, _product, errorCode: string)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(
+				player,
+				if errorCode == "VipFull"
+					then "shopReceiptWaitVip"
+					else if errorCode == "DecorFull" then "shopDecorFullPending" else "shopReceiptWaitBoost"
+			)
+		end
+	end,
 	vipPromptable = function(companyId: string): boolean
 		return vip:promptable(companyId)
 	end,
@@ -1047,8 +1059,10 @@ orderCallbacks.net = function(player: Player)
 end
 
 -- Manual checkout (CM2-N2): the counter prompt serves the customer at the counter. The
--- player is validated here (ready, plays this plot, interval, reach, empty hands); the price
--- comes from the reservation and company and plot from the server. No remote, no action.
+-- player is validated here (ready, plays this plot, interval, reach; empty hands only with
+-- Customers.CheckoutCarry off); the price comes from the reservation and company and plot from
+-- the server. No remote, no action. CM2-CHECKOUTCARRY: with the switch on, the validated player
+-- holds the sold tree at once (or it waits next to the counter when their hands are full).
 local checkoutLast: { [number]: number } = {}
 
 -- CM2-G9d-b: `station` (default 1) names the checkout counter; anything but an integer 1..3 is
@@ -1080,12 +1094,25 @@ local function checkoutAt(player: Player, plotId: string, station: number?)
 		tell(player, "outOfReach")
 		return
 	end
-	if companies:getCarriedOrderNumber(companyId, player.UserId) ~= nil then
+	local carry = config.Customers.CheckoutCarry == true
+	if not carry and companies:getCarriedOrderNumber(companyId, player.UserId) ~= nil then
 		tell(player, "handsFull")
 		return
 	end
 	-- The result is not shown here: the HUD and "Thanks so much!" show the sale.
-	npc:checkout(companyId, plotId, at)
+	local ok, sale = npc:checkout(companyId, plotId, at, if carry then player.UserId else nil)
+	if carry and ok and type(sale) == "table" and type(sale.order) == "table" then
+		local orderNumber = sale.order.orderNumber
+		if companies:getCarriedOrderNumber(companyId, player.UserId) == orderNumber then
+			local character = player.Character
+			if character then
+				local speciesId, sizeId, netted = orderLook(player, orderNumber)
+				WorldService.attachCarriedTree(character, orderNumber, speciesId, sizeId, netted)
+			end
+		else
+			tell(player, "checkoutAtCounter")
+		end
+	end
 end
 WorldService.setCheckoutHandler(checkoutAt)
 

@@ -409,4 +409,101 @@ return function(t)
 		expect.equal(state.sales, 0)
 		expect.equal(state.walkedOutCustomers, 0)
 	end)
+
+	-- CM2-CHECKOUTCARRY: the checkout's carrier holds the new order at once.
+	local function orderRow(h, companyId: string, orderNumber: number)
+		for _, row in ipairs(h.service:getCustomerOrders(companyId).orders) do
+			if row.orderNumber == orderNumber then
+				return row
+			end
+		end
+		return nil
+	end
+
+	t.test("a player checkout puts the tree in the carrier's hands", function()
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 1, 0)
+		local visitId = spawn(h, A, 8)
+		runUntil(h, visitId, "CheckingOut", 100)
+		local price = state.reservations.douglas_1.salePrice
+		local cash, sales = state.cash, state.sales
+		local ok = h.npc:checkout(A, PLOT_1, nil, 42)
+		expect.truthy(ok)
+		local number = (visitOf(h, visitId) :: any).orderNumber
+		expect.truthy(type(number) == "number")
+		expect.equal(h.service:getCarriedOrderNumber(A, 42), number)
+		expect.equal((orderRow(h, A, number) :: any).carried, true)
+		expect.equal(state.sales, sales + 1)
+		expect.equal(state.cash, cash + price)
+		local again, code = h.npc:checkout(A, PLOT_1, nil, 42)
+		expect.falsy(again)
+		expect.equal(code, "NoCustomer")
+		expect.equal(state.sales, sales + 1)
+		expect.equal(state.cash, cash + price)
+	end)
+
+	t.test("full hands: the next sale waits uncarried", function()
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 2, 0)
+		spawn(h, A, 8)
+		spawn(h, A, 20)
+		local queue = {}
+		for _ = 1, 1000 do
+			queue = h.npc:queue(PLOT_1)
+			if #queue == 2 and stateOf(h, queue[1]) == "CheckingOut" and stateOf(h, queue[2]) == "Queued" then
+				break
+			end
+			run(h, 0.2)
+		end
+		expect.equal(#queue, 2)
+		local first, second = queue[1], queue[2]
+		local sales = state.sales
+		expect.truthy(h.npc:checkout(A, PLOT_1, nil, 42))
+		runUntil(h, second, "CheckingOut", 20)
+		expect.truthy(h.npc:checkout(A, PLOT_1, nil, 42))
+		local one = (visitOf(h, first) :: any).orderNumber
+		local two = (visitOf(h, second) :: any).orderNumber
+		expect.equal(h.service:getCarriedOrderNumber(A, 42), one)
+		expect.equal((orderRow(h, A, one) :: any).carried, true)
+		expect.equal((orderRow(h, A, two) :: any).carried, false)
+		expect.equal(state.sales, sales + 2)
+	end)
+
+	t.test("a Cashier sale and a carrier-less checkout carry nothing", function()
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 1, 1)
+		local visitId = spawn(h, A, 8)
+		runUntil(h, visitId, "CheckingOut", 100)
+		local sales = state.sales
+		run(h, 3.2)
+		expect.equal(stateOf(h, visitId), "WalkingToCar")
+		expect.equal(state.sales, sales + 1)
+		local number = (visitOf(h, visitId) :: any).orderNumber
+		expect.equal((orderRow(h, A, number) :: any).carried, false)
+		expect.equal(h.service:getCarriedOrderNumber(A, 42), nil)
+
+		local h2 = harness()
+		local state2 = addCompany(h2, A, PLOT_1, 1, 0)
+		local visit2 = spawn(h2, A, 8)
+		runUntil(h2, visit2, "CheckingOut", 100)
+		expect.truthy(h2.npc:checkout(A, PLOT_1))
+		expect.equal(state2.sales, 1)
+		local number2 = (visitOf(h2, visit2) :: any).orderNumber
+		expect.equal((orderRow(h2, A, number2) :: any).carried, false)
+		expect.equal(h2.service:getCarriedOrderNumber(A, 42), nil)
+	end)
+
+	t.test("an invalid carrier is ignored", function()
+		for _, carrier in { 0, -1, 1.5, 0 / 0 } do
+			local h = harness()
+			local state = addCompany(h, A, PLOT_1, 1, 0)
+			local visitId = spawn(h, A, 8)
+			runUntil(h, visitId, "CheckingOut", 100)
+			local sales = state.sales
+			expect.truthy(h.npc:checkout(A, PLOT_1, nil, carrier))
+			expect.equal(state.sales, sales + 1)
+			local number = (visitOf(h, visitId) :: any).orderNumber
+			expect.equal((orderRow(h, A, number) :: any).carried, false)
+		end
+	end)
 end

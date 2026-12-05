@@ -1,77 +1,84 @@
-# CM2-ADVREVEAL — Centre-screen reveal when an Advent door opens
+# CM2-ADVREVEAL — Advent door reveal for small kids
 
-Written by: `planner-high` (Opus 5.5) as part of the 2026-12-03 Advent batch; tier M. Implemented by: `implementer-high`. Playtested by: `playtester`. Reviewed and committed by: `reviewer`. Pipeline: skill `cm2-task`.
-Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
+Written by: `planner` (Opus 5.5). Rule: all decided; anything missing: stop and report.
+Rework of the done 2026-12-03 reveal (its plan: git `bb50821`).
 
 ## Goal
-When a door opens, a short pop-up in the middle of the screen shows what the player got: the cash symbol with the number counting up from 0 to the amount (or reputation / Cash Rush minutes / the decor picture), the other parts of the reward as small chips, and the red "Limited" tag on decor. Cool but not overdone: pop-in, a soft rotating shine, count-up, closes by itself after about 4 s or on tap.
+A 5-year-old sees at a glance what an Advent door gave: one big picture, one short big word, a light burst; the calendar's footer shows the same as a big icon-plus-word row. No minutes, no small print.
 
 ## Source of truth
-DECISION_LOG "2026-12-03 — owner: Advent reveal, Limited decor on Advent Sundays, missed doors lapse" (18:35 wish; 18:45 plugin, superseded; 19:00 "no plugin, built in code, cool but not overdone", binding). Count-up pattern: `FirstSaleBurst.roll` and `UiTheme.rolledValue` (CM2-ONB3B). End-state guards: GOALPOP Amendment b, SHOPSCROLL A2.
+DECISION_LOG 2026-12-04 "Advent reveal and Analytics chart look bad …" item 2 and "Rules" (client flag fallback; RC10 must-have). Backlog entry CM2-ADVREVEAL (open, M). Screenshot `docs/art/owner-feedback/2026-12-04/advent-reveal.webp`.
 
 ## Implementer tier
-Tier: M. Reason: new client module with timers and a small state machine; no server, save, money or remote change (amounts only displayed from the server's response).
+Tier: M. Reason: client-only animation and a reward-kind mapping across `AdventReveal.lua`, `AdventPanel.lua` and `UiTheme.lua`; no save, money or remote change.
 
 ## Skill checks
-- roblox-gui: centred card inside the safe area; fits 666x374 (compact) and 1564x730; no full-screen dim, no input blocking outside the card.
-- roblox-gui: the end state never depends on a tween: every tween has a `task.delay` guard that writes the final value (Studio windows may not render, frozen tweens seen 2026-12-03).
-- roblox-gui: per-show cleanup (connections, viewport clone) on close; showing again replaces, never stacks.
-- roblox-localization: text only through `Localization` keys (en + de); labels ≤ 3 words.
-- roblox-security: display only; the amounts come from `response.data` of `Advent.Open`; nothing is sent.
+- gui: phone first; the card fits `m.width/m.height - 2*m.margin` (existing `applyLayout` clamp); check compact 844x390 and desktop 1564x730.
+- gui: the reveal card stays a tap-to-close `hitArea`; FX pieces are `Active = false`, `Interactable = false` (never steal taps).
+- gui: per-screen cleanup: `close()` destroys every FX piece and cancels tweens; repeat open/close leaves 0 FX children.
+- gui: every tween has a `task.delay` guard writing the end state (existing pattern in `AdventReveal.lua`).
+- localization: player text only via `Localization.lua` keys, EN and DE both; no literal strings in client code (the "x2" badge too).
+- luau: `--!strict`, typed `AdventKidView`; the pure mapping lives in `UiTheme`.
 
 ## Files
 | File | New/Change | Purpose |
 |---|---|---|
-| `src/client/AdventReveal.lua` | New | the reveal card, `show`, `close`, `state` |
-| `src/shared/UiTheme.lua` | Change | `UiTheme.AdventReveal` config; pure `UiTheme.adventRevealItems(data)` |
-| `src/client/AdventPanel.lua` | Change | call `AdventReveal.show(response.data)` on a successful open |
-| `src/shared/Localization.lua` | Change | 3 keys (en + de) |
-| `tests/studio/Cases/UiTheme_Test.lua` | Change | one new test |
-Do not touch `UiController.client.lua` or `ShopPanel.client.lua`.
+| `src/shared/UiTheme.lua` | Change | `AdventReveal` kid keys + flag; `adventKidView`, `adventKidWord` |
+| `src/shared/Localization.lua` | Change | 6 keys EN and DE |
+| `src/client/AdventReveal.lua` | Change | kid reveal path, FX, x2 badge, `fillPicture`, hook `advreveal <n>` |
+| `src/client/AdventPanel.lua` | Change | footer `RewardRow`, hook `adventrow <n>` |
+| `tests/studio/Cases/UiTheme_Test.lua` | Change | 2 tests |
 
 ## Data and config
-`UiTheme.AdventReveal` (all PROVISIONAL, CM2-ADVREVEAL):
-`{ displayOrder = 40, width = 320, height = 300, compactWidth = 260, compactHeight = 230, symbolSize = 112, compactSymbolSize = 80, shineSize = 190, compactShineSize = 140, amountTextSize = 40, compactAmountTextSize = 30, chipSize = 40, popFrom = 0.6, popSeconds = 0.25, rollSeconds = 1.2, extrasSeconds = 0.2, holdSeconds = 2.2, shineRgb = { 255, 214, 110 }, shineTurnSeconds = 4 }`
-Localization (en / de): `adventRevealCash` `$%s` / `%s $`; `adventRevealRep` `+%d ★` / `+%d ★`; `adventRevealBoost` `+%d min` / `+%d Min`. Decor names use `decorName<id>`; the tag uses `decorLimited` (from CM2-ADVRULES).
+Add to `UiTheme.AdventReveal` (all PROVISIONAL; old keys stay for the fallback):
+`kidStyle = true` (the client flag: `false` = today's reveal card and today's footer status text, unchanged code paths), `kidWidth = 340`, `kidHeight = 320`, `kidCompactWidth = 270`, `kidCompactHeight = 240`, `kidSymbolSize = 150`, `kidCompactSymbolSize = 104`, `kidShineSize = 240`, `kidCompactShineSize = 170`, `kidWordTextSize = 44`, `kidCompactWordTextSize = 32`, `kidBadgeTextSize = 34`, `kidCompactBadgeTextSize = 26`, `kidChipSize = 44`, `kidChipTextSize = 22`, `kidPopFrom = 0.5`, `kidPopSeconds = 0.4`, `kidRollSeconds = 0.8`, `kidThumpScale = 1.25`, `kidThumpSeconds = 0.2`, `kidSparkles = 10`, `kidSparkleSize = { 10, 16 }`, `kidSparkleSpread = { 80, 150 }`, `kidSparkleSeconds = 0.9`, `kidConfetti = 14`, `kidConfettiSize = { 6, 12 }`, `kidConfettiSeconds = 1.2`, `kidRowIconSize = 44`, `kidRowTextSize = 26`.
+Confetti and sparkle colours: `UiTheme.FirstSaleBurst.confettiColorNames`. Hold and extras: existing `holdSeconds`, `extrasSeconds`.
+
+Localization (EN / DE):
+| Key | EN | DE |
+|---|---|---|
+| `adventKidCash` | `+$%s!` | `+%s $!` |
+| `adventKidRep` | `+%d ★!` | `+%d ★!` |
+| `adventKidBoost` | `x2 CASH!` | `x2 GELD!` |
+| `adventKidDecor` | `NEW DECOR!` | `NEUE DEKO!` |
+| `adventKidSpecial` | `MEGA GIFT!` | `MEGA-GESCHENK!` |
+| `adventKidX2` | `x2` | `x2` |
+Chips reuse `adventRevealCash` / `adventRevealRep`.
 
 ## Steps
-1. `UiTheme.adventRevealItems(data: any): { { kind: string, amount: number?, id: string? } }`. A value counts when it is a finite number > 0 (`x == x`, `< math.huge`), floored. Order: `cash` (amount), `reputation` (amount), `boost` (amount = `math.ceil(boostSeconds / 60)`), `decor` (id, only when a non-empty string). Non-table → `{}`. Item 1 is the main item; the rest are extras.
-2. `AdventReveal.lua` (module, `--!strict`). State: `gui` (lazy, `UiKit.screenGui("AdventRevealUI", CONFIG.displayOrder)`), `card`, `token: number`, `rollConnection`, `shineTween`.
-   - Build once: `card` = `TextButton` "RevealCard", `Text = ""`, `AnchorPoint (0.5, 0.5)`, `Position fromScale(0.5, 0.5)`, `UiKit.card(card)`, `Visible = false`, a `UIScale` "Pop". Children: `Shine` (Frame, circle via `UICorner` scale 1, `BackgroundColor3` from `shineRgb`, `UIGradient` Transparency `NumberSequence.new(0.2, 1)`, centred behind the symbol), `Symbol` (Frame, square, centred in the top half; holds an `ImageLabel` "Art" or the decor picture), `Amount` (`UiKit.label`, bold, centred under the symbol), `Tag` (red pill like CM2-ADVRULES step 6, text `decorLimited`, under `Amount`, hidden by default), `Extras` (Frame with `UIListLayout` horizontal, centred, bottom of the card; hidden until step d).
-   - Sizes from `UiKit.onLayout(gui, m)`: `m.compact` picks the compact values.
-   - `UiKit.onActivated(card, close)`.
-3. `AdventReveal.show(data: any)`: `items = UiTheme.adventRevealItems(data)`; if `#items == 0` return. `close()` first, then `token += 1`, `local my = token`.
-   a. Main symbol: `cash` → `UiSkins.content("art_icon_cash")`; `reputation` → `"art_icon_reputation"`; `boost` → `"art_boost_cash"`; `decor` → `DecorPicture.fill(symbol, id)` (on false, `art_icon_decor_shop`). If a piece has no content, fall back to `UiKit.setIcon` with `"cash"`, `"reputation"`, `"clock"` (boost), `"decor"` (existing `icon_*` names).
-   b. Amount: `cash`/`reputation`/`boost` start at 0 with the item's key (`adventRevealCash` with `UiTheme.formatMoney(0)`, …); `decor` shows `localized("decorName" .. id)` and `Tag.Visible = AdventCalendar.isLimitedDecor(id)`.
-   c. Pop: `card.Visible = true`, `Pop.Scale = popFrom`, tween to 1 over `popSeconds` (Back, Out); guard `task.delay(popSeconds + 0.05, …)` sets `Pop.Scale = 1` if `token == my`. Shine: tween `UIGradient.Rotation` 0 → 360 over `shineTurnSeconds`, repeat −1 (decorative; cancelled on close).
-   d. Count-up (numeric main only): `RenderStepped` writes `UiTheme.rolledValue(0, amount, elapsed / rollSeconds)` through the item's key; at `elapsed >= rollSeconds` it writes `amount`, disconnects and `Effects.play("Cash")` (cash only). Guard: `task.delay(rollSeconds + 0.05, …)` writes `amount` and disconnects if still connected and `token == my`. Decor main: no roll (roll time 0).
-   e. Extras: at `popSeconds + roll time` (`task.delay`), if `token == my`: build one chip per extra (`chipSize` icon + label with the same key and the final amount; decor chip = `DecorPicture.fill` + `Tag` pill below when Limited), `Extras.Visible = true`.
-   f. Close: `task.delay(popSeconds + roll time + extrasSeconds + holdSeconds, …)` calls `close()` if `token == my`. Door 6 total ≈ 3.85 s.
-4. `AdventReveal.close()`: `token += 1`; disconnect `rollConnection`; cancel `shineTween`; `card.Visible = false`; destroy the children of `Symbol` and `Extras` except layouts; `Tag.Visible = false`; `Extras.Visible = false`; `Pop.Scale = 1`.
-5. `AdventReveal.state(): { [string]: any }` → `{ visible = card.Visible, text = Amount.Text, tag = Tag.Visible, extras = <chip count>, scale = Pop.Scale, rolling = rollConnection ~= nil }`.
-6. Studio hook: `UiKit.setStudioAction("advreveal", fn)`; arg `"state"` → `state()` with `ok = true`; `"demo"` → `show({ cash = 3000, reputation = 250, decor = "AdventStarLantern" })`; `"democash"` → `show({ cash = 500 })`; `"close"` → `close()`; each returns `state()` with `ok = true`. Register at module load (client).
-7. `AdventPanel.openDoor`: after a successful response (status line set as today), `AdventReveal.show(response.data)`. The panel stays open behind the card; the card's display order 40 is above `AdventUI` 15.
+1. **UiTheme** (after `adventRevealItems`):
+   - `export type AdventKidView = { kind: string, picture: string, wordKey: string, amount: number?, decorId: string?, chips: { { kind: string, amount: number?, id: string? } } }`
+   - `UiTheme.adventKidView(items): AdventKidView?` — `nil` for 0 items. Has a decor item and at least one cash/reputation item → kind `special`, picture `decor`, `decorId`, word `adventKidSpecial`, chips = the cash/reputation items in order. Decor only → `decor`, picture `decor`, word `adventKidDecor`, chips `{}`. Else main = `items[1]`: cash → picture `art_reveal_cash`, word `adventKidCash`, amount; reputation → `art_reveal_reputation`, `adventKidRep`, amount; boost → `art_pass_cash_x2`, `adventKidBoost`, amount = nil; chips = `items[2..]`.
+   - `UiTheme.adventKidWord(view, value: number): (string, { any })` → cash: `(key, { UiTheme.formatMoney(value) })`, reputation: `(key, { value })`, others: `(key, {})`.
+2. **AdventReveal** (keep the legacy path bit-for-bit; branch at the top of `show`: `if not CONFIG.kidStyle then <today's body> end`):
+   - `applyLayout`: when `kidStyle`, use the `kid*` sizes (card, symbol, shine, word text, chip size); the word label (`amount`) sits under the symbol as today; the Limited `tag` under the word.
+   - `build`: add `Badge` (TextLabel, text `localized("adventKidX2")`, Heading font, `UiKit.Colors.Cream` on `UiKit.Colors.Red`, `UICorner` 10, `UIPadding` 6, AutomaticSize X, AnchorPoint (1,1) at the symbol's bottom-right, ZIndex 5, hidden); `WordPop` UIScale on `amount`; `Fx` Frame (full card, transparent, ZIndex 4, `ClipsDescendants = false`).
+   - `AdventReveal.fillPicture(parent: GuiObject, view: AdventKidView)` (public): picture `decor` → `DecorPicture.fill(parent, decorId)`, else the `UiSkins.content(picture)` ImageLabel; fallbacks in order `art_icon_cash` (boost and cash), `art_icon_reputation`, `art_icon_decor_shop`, then `UiKit.setIcon` with the existing `FALLBACK_ICON` (boost → `cash`, not `clock`).
+   - `showKid(view)`: pop `kidPopFrom → 1` over `kidPopSeconds` (Back, Out) = the bounce; shine rotates as today; `Badge.Visible = view.kind == "boost"`; tag visible for `decor` when `isLimitedDecor`, and for `special` when its decor is Limited. Cash/reputation: the word counts up from 0 over `kidRollSeconds` via `adventKidWord` + `rolledValue`; other kinds show the final word at once. At roll end (or at pop end without roll): `WordPop` `kidThumpScale → 1` over `kidThumpSeconds` (Back, Out), sound `Effects.play("Cash")` for cash/special/boost, else `"Notice"`. At show: `kidSparkles` diamonds (Frame, Rotation 45, size from `kidSparkleSize`) fly from the symbol centre outward to a random radius in `kidSparkleSpread` and fade to Transparency 1 over `kidSparkleSeconds` (Quad, Out); `kidConfetti` pieces fall from the card top to its bottom over `kidConfettiSeconds` (Linear, Rotation ±360). Each piece is destroyed on `Completed`; one guard `task.delay(max seconds + GUARD_SECONDS)` clears `Fx`. Chips after `kidPopSeconds + roll`: `kidChipSize` picture + `adventRevealCash`/`Rep` text at `kidChipTextSize`. Auto-close after `kidPopSeconds + roll + extrasSeconds + holdSeconds`; tap closes.
+   - `close()`: also clears `Fx`, hides `Badge`, resets `WordPop.Scale = 1`.
+   - `state()` adds `kind` (string, `""` when none), `badge` (bool), `fx` (live `Fx` children), `kidStyle` (bool); `text` stays the word.
+   - Hook `advreveal`: a numeric arg `"1"`..`"24"` shows door n's `AdventCalendar.rewardFor(n)` as response data (fields `cash`, `reputation`, `boostSeconds`, `decor`); old args unchanged.
+3. **AdventPanel**: in the footer add `RewardRow` (Frame, full footer size minus the compact Close width as `status`, hidden; horizontal `UIListLayout`, vertical centre, padding 8): `Picture` Frame `kidRowIconSize` square + `Word` label at `kidRowTextSize`, Heading font, AutomaticSize X. `local function showRow(door: number, data: any)`: view = `adventKidView(adventRevealItems(data))`; if nil and `AdventCalendar.rewardFor(door).boostSeconds > 0` → view from `{ { kind = "boost" } }` (Cash Rush maxed reads "x2 CASH!"); fill with `AdventReveal.fillPicture`, word via `adventKidWord(view, view.amount or 0)` (special: `adventKidSpecial`). In `openDoor` success: kidStyle → `status.Text = ""`, `showRow`; else today's `successText`. Errors and `open()` hide the row. Studio hook `adventrow <n>`: opens the panel, runs `showRow(n, rewardFor(n) as data)`, returns `{ ok = true, visible, word, picture }` (picture = the art key used or `decor`/`icon`).
 
 ## Tests (headless)
 | Test case file | Test name | Asserts |
 |---|---|---|
-| UiTheme_Test | "Advent reveal items (CM2-ADVREVEAL)" | `{cash=500}` → 1 item cash 500; `{cash=3000, reputation=250, boostSeconds=0, decor="AdventStarLantern"}` → kinds cash, reputation, decor; `{decor="AdventWreath"}` → 1 decor item; `{boostSeconds=900}` → boost 15; `{boostSeconds=61}` → boost 2; `{cash=0, reputation=0, boostSeconds=0}` → empty; `{cash=0/0, reputation=-5, decor=""}` → empty; `nil` → empty; `popSeconds + rollSeconds + extrasSeconds + holdSeconds <= 5` |
-Expected count: previous run's count + 1.
+| `UiTheme_Test.lua` | `Advent kid view for all 24 doors (CM2-ADVREVEAL)` | for n = 1..24 with `rewardFor(n)` as data: view not nil; kind in {cash, reputation, boost, decor, special}; picture and wordKey non-empty; `Localization.format("en", key, args…)` non-empty, lower-cased has no `min`, length ≤ 16; doors 4, 10, 15, 21 → `boost` with `x2 CASH!`; 6, 13, 20, 24 → `special` with 2 chips; 5 → `decor`; 1 → `+$500!`; 2 → `+100 ★!` |
+| `UiTheme_Test.lua` | `Advent kid config (CM2-ADVREVEAL)` | `kidStyle == true`; `kidPopSeconds + kidRollSeconds + kidThumpSeconds <= 1.5`; `kidConfettiSeconds <= 1.5`; `kidSparkleSeconds <= 1.5`; kid close total `<= 5`; `kidCompactHeight <= 390 - 2*24`; all 6 keys exist in EN and DE |
 
 ## Playtest (Studio, via playtester)
-Precondition: Studio window restored; record the client viewport; if it is 1x1, judge by `state()` only.
-1. `advreveal democash`: at once `visible` true; after 0.6 s `rolling` true or the text between `$0` and `$500`; after 1.6 s `text` `$500`, `rolling` false, `scale` 1; after 4 s `visible` false.
-2. `advreveal demo`: after 1.7 s `text` `$3,000` (formatMoney), `extras` 2; the decor chip shows the "Limited" pill; after 4.2 s `visible` false.
-3. `advreveal demo`, then a tap on `RevealCard` (UiKit `press`) → `visible` false at once; `advreveal demo` twice in a row → one card, `extras` 2 after 1.7 s.
-4. Real door: `adventNow` Dec 6 noon with door 6 unopened (step 71 helpers), open the Advent panel, press door 6 → reveal shows `$3,000`, 2 extras, closes by itself; the status line still shows the old text; `probe ""` 0.
-5. Phone 666x374 (emulator if the playtester can, else in the CM2-RC10 phone check): card inside the screen, text not clipped.
+Desktop 1564x730, smoke run first.
+1. `advreveal 1`: `kind = cash`, word counts up, ends `+$500!`, `fx > 0` at once, `fx = 0` and `rolling = false` after 1.5 s; no text with `min`.
+2. `advreveal 4`: `kind = boost`, `badge = true`, word `x2 CASH!`, picture coins with arrow (no hourglass).
+3. `advreveal 5` (decor, Limited tag) and `advreveal 6` (special, `MEGA GIFT!`, extras 2); `advreveal 2` (`+100 ★!`).
+4. Tap the card → `visible = false`, `fx = 0`. Repeat step 1 three times quickly: no leftover FX.
+5. `adventrow 4` → `visible = true`, word `x2 CASH!`; `adventrow 1` → `+$500!`. Probe: row inside the footer, not under the Close.
+6. Phone 844x390: in the CM2-RC10 phone check (8).
 
 ## Acceptance
-- Checks: `lune run tools/check.luau` PASS (previous + 1).
-- Every successful `Advent.Open` shows the reveal with the server's amounts; nothing for a failed open.
-- With frozen tweens the card still reaches `scale` 1, the exact amount, the extras and closes (state hook proves it).
-- No full-screen overlay; taps outside the card reach the game; no change in `src/server`, `UiController.client.lua`, `ShopPanel.client.lua`.
+- `lune run tools/check.luau` PASS: stylua, selene, tests = previous count + 2, rojo build; ui_scan 0.
+- Client only: no server, remote, save or schema change (diff touches only the 5 files).
+- Backlog (a)-(d) hold; `kidStyle = false` restores today's reveal and footer line exactly.
 
 ## Out of scope
-- Owner pictures for the reveal (Batch 8 in `docs/art/OWNER_ADVENT_DECOR_PROMPTS.md`, PC-35): a small follow-up swaps `art_icon_cash` etc. for `art_reveal_*` once uploaded.
-- Sound other than the existing `Cash` effect; confetti or screen-wide effects (owner: not overdone).
+Boost timer bar or ring (owner "if at all": none). New art uploads. Server reward values. The board doors and the Analytics chart (CM2-ANALYTICSBARS).

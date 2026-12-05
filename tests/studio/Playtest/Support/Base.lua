@@ -538,6 +538,43 @@ return function(ctx: any)
 		return "none"
 	end
 
+	-- CM2-CHECKOUTCARRY: R's snapshot row for order #number is carried by R.
+	local function heldByR(number: number): boolean
+		for _, order in snap(R.userId).customerOrders do
+			if order.orderNumber == number then
+				return order.carried == true and order.carriedBy == R.userId
+			end
+		end
+		return false
+	end
+
+	-- CM2-CHECKOUTCARRY: PickupTree_<number> of userId stands on its counter spot (within 1 stud of
+	-- NpcPath.counterSpot(parkingSpace)) and within 6 studs of the counter body. The text names
+	-- the tree's lot-frame position and gap for details.
+	local function atCounterSpot(plotId: string, number: number, userId: number): (boolean, string)
+		local part = orderPart(plotId, "PickupTree_" .. number)
+		local plot = plotFolder(plotId)
+		if part == nil or plot == nil or not plot:IsA("Model") or (plot :: Model).PrimaryPart == nil then
+			return false, "#" .. number .. " no pickup tree"
+		end
+		local row = nil
+		for _, order in snap(userId).customerOrders do
+			if order.orderNumber == number then
+				row = order
+			end
+		end
+		if row == nil then
+			return false, "#" .. number .. " no order row"
+		end
+		local ground = ((plot :: Model).PrimaryPart :: BasePart).Position
+		local position = (part :: BasePart).Position
+		local lot = NpcPath.fromWorld({ x = ground.X, z = ground.Z }, position.X, position.Z)
+		local spot = NpcPath.counterSpot(row.parkingSpace)
+		local gap = NpcPath.counterGap(lot)
+		local text = string.format("#%d at (%.1f, %.1f), gap %.1f", number, lot.x, lot.z, gap)
+		return NpcPath.distance(lot, spot) <= 1 and gap <= 6, text
+	end
+
 	local function carriedTree(): Instance?
 		local character = realPlayer().Character
 		return character and character:FindFirstChild("CarriedTree")
@@ -822,6 +859,8 @@ return function(ctx: any)
 	ctx.counterPart = counterPart
 	ctx.checkoutPrompt = checkoutPrompt
 	ctx.serveCounter = serveCounter
+	ctx.heldByR = heldByR
+	ctx.atCounterSpot = atCounterSpot
 	ctx.carriedTree = carriedTree
 	ctx.findOrder = findOrder
 	ctx.carrierText = carrierText

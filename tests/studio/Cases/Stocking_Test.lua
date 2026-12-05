@@ -101,4 +101,12 @@ return function(t)
 		expect.equal(reason(moved, -12, 23), nil)
 		expect.equal(reason(moved, -12, 10), "KeepClear")
 	end)
+
+	-- CM2-PLACEBAR-CLOSE: the bar closes only after this player's place emptied the bay.
+	t.test("auto-closes only an emptied, armed, non-store session", function()
+		expect.equal(Stocking.shouldAutoClose(0, true, false), true)
+		expect.equal(Stocking.shouldAutoClose(1, true, false), false)
+		expect.equal(Stocking.shouldAutoClose(0, false, false), false)
+		expect.equal(Stocking.shouldAutoClose(0, true, true), false)
+	end)
 end

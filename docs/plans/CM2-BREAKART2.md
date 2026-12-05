@@ -65,7 +65,7 @@ None in this run (the integrated `.rbxm` is unchanged, so nothing changes in Stu
 - Reviewer: tick nothing yet; CM2-BREAKART2 stays open until L1-L3 are done (backlog status: "source done, upload pending").
 
 ## Later steps (not in this run)
-- **L1 owner batch upload** (after the code freeze, with the PC key): set `asset.json` `version` 3, run `lune run tools/art/art.luau build Props/BreakCampfire` (the source SHA differs, so it re-uploads without `--force`); new `.rbxm` with `ArtVersion` 3; re-run `verify` and `check.luau`. Tier MODEL, no code.
+- **L1 owner batch upload** (after the code freeze, with the PC key): run `lune run tools/art/art.luau build Props/BreakCampfire` without editing `asset.json` (the source SHA differs, so it re-uploads without `--force`, and `uploadArt` bumps `version` 2 to 3 itself; a manual bump would end at 4); new `.rbxm` with `ArtVersion` 3; re-run `verify` and `check.luau`. Tier MODEL, no code.
 - **L2 docs** (after the CM2-VIP edits to `docs/MODEL_INTEGRATION.md` are committed): in "Break area art (CM2-BREAKART)" replace "two benches, log stool" with "two benches, two log stools (`Logs` 1 and 4, CM2-BREAKART2)".
 - **L3 Studio**: step 45 `STAFF_BREAK` PASS with the art model; `setStaff Netter 1` and tire it (`setStaffEnergy Netter 21`) → the Netter rests at rest point 4 behind the new stool. No code change needed: `syncBreakArea` yaw already maps Blender -Y 2.4 onto `Logs[4]`, and the procedural fallback already builds `Seat_4`.
 

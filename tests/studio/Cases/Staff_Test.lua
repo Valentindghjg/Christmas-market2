@@ -230,4 +230,25 @@ return function(t)
 		local _, code = Staff.checkBreakArea(moved, -12, 10)
 		expect.equal(code, "KeepClear")
 	end)
+
+	-- CM2-CHECKOUTCARRY: staff take order trees at the counter spot with the switch on.
+	t.test("orderApproach follows CheckoutCarry", function()
+		local original = GameConfig.Customers.CheckoutCarry
+		local ok, err = pcall(function()
+			GameConfig.Customers.CheckoutCarry = true
+			local on = Staff.orderApproach(2)
+			local counter = NpcPath.counterApproach(2)
+			near(on.x, counter.x)
+			near(on.z, counter.z)
+			GameConfig.Customers.CheckoutCarry = false
+			local off = Staff.orderApproach(2)
+			local pickup = Staff.pickupApproach(2)
+			near(off.x, pickup.x)
+			near(off.z, pickup.z)
+		end)
+		GameConfig.Customers.CheckoutCarry = original
+		if not ok then
+			error(err, 0)
+		end
+	end)
 end

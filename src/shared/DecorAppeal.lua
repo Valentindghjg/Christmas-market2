@@ -1,8 +1,10 @@
 --!strict
 -- Decor appeal (CM2-35c, docs/plans/CM2-35c.md): computed live from the save's decorPlacements (R1,
 -- no saved field), so moves and pick-ups apply at once. Bigger decor gives more points (R2); the
--- percent brings extra customers and sightseers (R3) and sets the tip size (R5). Pure; requires
--- only GameConfig, DecorFootprint, CocoaMachine and SalesStats (never BusinessState).
+-- percent brings sightseers (R3) and sets the tip size (R5). CM2-DECORECON-a: only the CountedItems
+-- strongest placed items count; 1 point = CustomerPercentPerPoint % more customers, capped at Cap;
+-- customerPercent is the share a decor card shows. Pure; requires only GameConfig, DecorFootprint,
+-- CocoaMachine and SalesStats (never BusinessState).
 local CocoaMachine = require(script.Parent.CocoaMachine)
 local DecorFootprint = require(script.Parent.DecorFootprint)
 local GameConfig = require(script.Parent.GameConfig)
@@ -51,11 +53,18 @@ function DecorAppeal.points(state): number
 	if type(list) ~= "table" then
 		return 0
 	end
-	local total = 0
+	local values: { number } = {}
 	for _, entry in ipairs(list) do
 		if isEntry(entry) then
-			total += DecorAppeal.itemPoints(entry.itemId)
+			table.insert(values, DecorAppeal.itemPoints(entry.itemId))
 		end
+	end
+	table.sort(values, function(a: number, b: number): boolean
+		return a > b
+	end)
+	local total = 0
+	for index = 1, math.min(config().CountedItems, #values) do
+		total += values[index]
 	end
 	return total
 end
@@ -65,7 +74,16 @@ function DecorAppeal.percent(state): number
 end
 
 function DecorAppeal.extraStopping(state): number
-	return config().MaxExtraStopping * DecorAppeal.percent(state) / 100
+	local cfg = config()
+	return math.min(DecorAppeal.points(state), cfg.Cap) * cfg.CustomerPercentPerPoint / 100
+end
+
+-- The "+X% customers" share of one card: the CocoaMachine shows its arrival boost, decor its points.
+function DecorAppeal.customerPercent(id: unknown): number
+	if CocoaMachine.isMachine(id) then
+		return math.floor(GameConfig.CocoaMachine.ArrivalBoost * 100 + 0.5)
+	end
+	return DecorAppeal.itemPoints(id) * config().CustomerPercentPerPoint
 end
 
 -- R7: 0 while the kill switch is off.

@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorSnowGlobe",
+	"displayName": "Giant Snow Globe",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 3000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "108325175725773",
+		"sourceSha256": "6b2243d939ba624160dcbf5bb0eb8f2a7eb4a8604b2a55b7bbc054c7b387fa5a",
+		"uploadedAt": "2026-12-05T10:17:06Z"
+	}
+}
