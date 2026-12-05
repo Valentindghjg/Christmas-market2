@@ -393,6 +393,27 @@ do
 		warn("[FAIL] client > Layout tile (CM2-32/33a) | " .. tostring(err))
 	end
 end
+-- CM2-POLISH A1: the Decor action tile uses the "decorate" icon name, which maps to the wreath art.
+total += 1
+do
+	local ok, err = pcall(function()
+		local crate = fs.readFile("src/client/DecorCratePanel.lua")
+		assert(
+			string.find(crate, 'addActionTile("DecorateTile", "decorateTile", 20, "decorate", Enum.KeyCode.B)', 1, true),
+			"DecorCratePanel misses the decorate action tile"
+		)
+		assert(not string.find(crate, '20, "decor", Enum.KeyCode.B', 1, true), "DecorCratePanel still passes decor")
+		local theme = fs.readFile("src/shared/UiTheme.lua")
+		assert(string.find(theme, 'decorate = "art_tile_decorate"', 1, true), "UiTheme misses decorate art")
+		assert(string.find(theme, 'layout = "art_tile_layout"', 1, true), "UiTheme misses layout art")
+	end)
+	if ok then
+		print("[PASS] client > Decor action tile shows the wreath art (CM2-POLISH A1)")
+	else
+		failures += 1
+		warn("[FAIL] client > Decor action tile shows the wreath art (CM2-POLISH A1) | " .. tostring(err))
+	end
+end
 -- CM2-GAMEPAD: focus owner, B back, mode bindings with the centre reticle, hook.
 total += 1
 do

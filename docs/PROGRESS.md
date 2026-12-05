@@ -10,6 +10,12 @@ Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD to the CM2-GAMEPAD merge (
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 
+## 2026-12-05 CM2-POLISH Amendment 1: Decor action tile shows the wreath art (reviewer; `wip/CM2-POLISH`)
+- Owner finding: the bottom Decor tile showed no ChatGPT picture. Fix: `DecorCratePanel.lua` DecorateTile icon `"decor"` -> `"decorate"` (maps to `art_tile_decorate`); no `ArtIcons.decor` entry, so the header band, cell fallback, `DecorPlaceMode` header and `AdventReveal` keep the tinted icon (diff: one source line).
+- Tests: headless block "Decor action tile shows the wreath art (CM2-POLISH A1)", `UiTheme_Test` iconPieces asserts (Studio case, not run).
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1758/1758 (plan expected 1758).
+- Studio: deferred (batch): Layout + Decor tiles show their own art on desktop 1920x1080 and phone 666x374, labels on one line, header bands keep the tinted icon; queued in "Studio-Test ausstehend" (CM2-POLISH Part 1).
+
 ## 2026-12-05 CM2-SHOPAPPEAL-a, -b, -c and CM2-SHOPART15 merged to main (reviewer; merge faefa5ee of `wip/CM2-SHOPAPPEAL-c` 8d97a612 onto main 6f5118fe, merge chain (6b)-(6d))
 - Check on the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755; `ui_assets.luau check` ok (152 required pieces); no conflicts.
 - Studio 8d97a612 (final short run): smoke + 110/111/112 16/16 PASS; C2 5/5 "Place it now" clicks never silent; desktop "+" opens Cash; Tired offer shows and fits; phone 666x374: visible "+" opens Cash, 4 decor product pictures fully visible with the badge under the name, celebration close and offer close show only the red X, Starter "6x the value" fits, toast clear of HUD and "+"; console clean.

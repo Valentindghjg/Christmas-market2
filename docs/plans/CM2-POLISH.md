@@ -90,3 +90,18 @@ REBIRTH (7) and SEASON2 (8) merge to `main` before POLISH. Code on `wip/CM2-POLI
 
 ## Out of scope
 The Event shop and other phone dialogs keep their footer close (only the Shop was reported; Part 2 may file them). No change to the toast's storm wait. No tile size change (UIHALF R1). No art (CM2-UISTYLEAUDIT).
+
+## Amendment 1 (2026-12-05): Decor tile art
+Owner finding: the bottom "Decor" tile has no ChatGPT art (Layout has). Look fix, allowed under the freeze. Cause: `DecorCratePanel.lua:73` passes icon name `"decor"`; `UiTheme.ArtIcons` maps only `decorate` -> `art_tile_decorate` (uploaded, `UiAssets.lua:148`), so the tile shows the tinted `icon_decor`.
+
+**Ruling: change the call site, do not add `ArtIcons.decor`.** `"decor"` is also used by `UiKit.headerBand` (`DecorCratePanel.lua:86`, `DecorPlaceMode.lua:596`), the crate cell fallback picture (`DecorCratePanel.lua:168`) and `AdventReveal` icon maps (lines 59, 77); a `decor` art entry would put the wreath on all of them. `"decorate"` is used nowhere else and its fallback is `IconFallback.decorate = "decor"`, so before the art loads the tile looks as today. `decorshop` (`art_icon_decor_shop`) is a separate name and stays.
+
+Steps:
+1. `src/client/DecorCratePanel.lua:73`: `UiKit.addActionTile("DecorateTile", "decorateTile", 20, "decorate", Enum.KeyCode.B)` (only the 4th argument changes). No other source change.
+2. `tests/studio/Cases/UiTheme_Test.lua`, test "iconPieces": after the `layout` asserts add `art, tinted = UiTheme.iconPieces("decorate")`, `expect.equal(art, "art_tile_decorate")`, `expect.equal(tinted, "icon_decor")`, and `expect.equal(UiTheme.ArtIcons.decor, nil)` (no count change).
+3. `tests/headless/run.luau`, new block right after the CM2-32/33a Layout tile block, same pcall/PASS/FAIL shape, name "client > Decor action tile shows the wreath art (CM2-POLISH A1)": read `src/client/DecorCratePanel.lua`; assert it contains `'addActionTile("DecorateTile", "decorateTile", 20, "decorate", Enum.KeyCode.B)'` and does not contain `'20, "decor", Enum.KeyCode.B'`; read `src/shared/UiTheme.lua`, assert it contains `'decorate = "art_tile_decorate"'` and `'layout = "art_tile_layout"'`.
+4. `lune run tools/check.luau`: expected **1758/1758** on `wip/CM2-POLISH` (1757 + 1 new block). Commit "fix: Decor action tile shows the wreath art (CM2-POLISH A1)".
+
+Studio (fold into the pending POLISH Studio items; real render, not only properties): desktop 1920x1080 and phone 666x374, both bottom tiles visible: `LayoutTile` and `DecorateTile` each show their illustrated art (badge image = the `art_tile_layout` / `art_tile_decorate` asset id, not the tinted glyph), labels "Layout" and "Decor" on one line, art above the text without overlap. Screenshot each screen. Header bands of the Decor crate and the placement bar still show the tinted `decor` icon (unchanged).
+
+Acceptance: check 1758/1758 green; Studio item PASS on both screens.
