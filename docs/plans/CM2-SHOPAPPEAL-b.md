@@ -83,3 +83,93 @@ Real-click (desktop, phone 666x374): "+" and `gamepad force on` + `gamepad cash`
 
 ## Out of scope
 -c; cutting Batch 15-17 (CM2-SHOPART15); other popup value lines; a DPadRight hint; the decor shop panel.
+
+## Amendment 1 (2026-12-05)
+Steps 1-11 stand as built. Rulings on the implementer's choices: all eight accepted (stats only with an active save id; invalid revenue probe skipped, invalid wait counts 0 but its id is seen; `sessionSeconds >= 0`; `sessionStats` → `NoActiveSave` without a record, `sessionStatsPoll` a no-op without the service; Buy always below the value slot; decor badge position on Coming-soon cards too; chip rebuilt on every show/layout; lint fixes).
+
+**A1, step 12 `shopValueTree`** (supersedes step 12's tree text; the test stays as is, key stays in `TOAST_KEYS`):
+- en `"Sells ≈ $%s (%d× Douglas Fir)"` (5 words: Sells, ≈, (×, Douglas, Fir)); de `"Bringt ≈ $%s (%d× Douglasie)"` (4).
+- The middle dot was a word of its own; brackets carry the same comparison without one. Not chosen: dropping "Fir" (unclear), HINT class (toast-sized line), test change (weakens KID3 for all keys).
+- Playtest real-click text: "Sells ≈ $1,740 (12× Douglas Fir)".
+
+**A2, step 11a: buy errors on phones** (`OfferPopup.client.lua`, no new UI): the error takes the From line back from the chip.
+- New state `local fromError = false`; `showOffer` sets it `false` before its `updateChip(placed)`.
+- `updateChip`: build the badge only if `product.category == "PremiumDecor" and not (fromError and placed.chipInFrom)`; the rest of the function unchanged.
+- Buy error branch: after `fromLabel.Text = ...`, set `fromError = true`; `if layout ~= nil then updateChip(layout) end`.
+- Wide layouts (`chipInFrom` false) are unaffected: the chip keeps the description slot, the error shows in From as today.
+- No headless test (client script); playtest: phone 666x374, decor offer, Buy refused (decor full, `DecorFull`, or fast double taps, `RateLimited`) → error text visible in the From line, chip hidden; next offer shows the chip again. Unreachable in Studio → note it in the step report, not a failure.
+
+**Remaining steps (12 onward)**
+12. Localization per step 12 with A1's tree strings; all six keys en + de in `TOAST_KEYS`.
+13. A2 in `OfferPopup.client.lua`.
+14. Tests per the "Tests (headless)" table (16 new).
+15. `Playtest/Steps/ShopValue.lua` step 111 + `RunPlaytest.lua` registration (after 110), as in "Playtest".
+16. Headless check: expected **1688** tests, 0 failures; selene/stylua clean.
+
+## Amendment 2 (2026-12-05)
+Steps 1-14 stand as built. Failure: `cash plus: tap area on screen…` on the 5 compact phones; `hitBox` centres the 44 px area on the 26 px "+" and the HUD starts at y = 8, so the area reaches y = -1.
+
+**Ruling: option (a), tap area clamped in `hudLayout`, Face pinned to the pill.** Not (b) (moves the area off the "+" on all sizes for a 1 px case) and not (c) (weakens the on-screen check).
+
+| File | Change |
+|---|---|
+| `UiTheme.lua` `HudLayout` type | add `cashPlusHit: Box, -- CM2-SHOPAPPEAL-b: the "+" tap area, Hud-relative, kept on screen` |
+| `UiTheme.lua` `hudLayout` | after `local cashPlus = …`: `local plusHit = UiTheme.hitBox(cashPlus)`; `local cashPlusHit = box(plusHit.x, math.max(plusHit.y, -hud.y), plusHit.w, plusHit.h)`; return field `cashPlusHit = cashPlusHit` |
+| `UiController.client.lua` layout block (~l. 691) | use `layout.cashPlusHit` instead of `UiTheme.hitBox(layout.cashPlus)`; Face `AnchorPoint = Vector2.zero` (set once at creation, replaces the 0.5/0.5 anchor and scale position); per layout `cashPlusFace.Position = UDim2.fromOffset(layout.cashPlus.x - hit.x, layout.cashPlus.y - hit.y)` |
+
+Rule: the tap area is `hitBox(cashPlus)` moved down only as far as needed to keep its top at screen y ≥ 0 (1 px on the 5 phones, 0 elsewhere); size stays 44x44; the Face never moves, it stays level with the cash pill (on phones 1 px above the tap area's centre).
+
+**Test change** (same test, count unchanged): `hit = absolute(layout.hud, layout.cashPlusHit)`; add `expect.equal(layout.cashPlusHit.w, math.max(p.cash, UiTheme.HitMin))`, the same for `.h`, and `assert(UiTheme.contains(hit, face, 0), label .. ": face outside the tap area")` (move the `face` line above it). All other asserts unchanged. If a phone then hits the toast row or the rail, stop and report (no further shifting).
+
+**Remaining steps**
+14a. The fix and the test change above; rerun headless.
+15. `Playtest/Steps/ShopValue.lua` step 111 + `RunPlaytest.lua` registration (after 110), as in "Playtest"; add to its "+" check: on 666x374, `CashPlus.AbsolutePosition.Y >= 0` and `CashPlus.AbsoluteSize` 44x44.
+16. Headless check: expected **1688** tests, 0 failures; selene/stylua clean.
+
+## Amendment 3 (2026-12-05)
+Built on the a+b+c head (`wip/CM2-SHOPAPPEAL-c`). Studio, phone 666x374 (gui 666x295, top bar rise 58): Hud raised to y = -50, so A2's clamp `-hud.y` pushed the tap area down 50 px and left the Face outside it.
+
+**R1, "+" rule** (supersedes A2's clamp and rule): keep the tap area's top at screen y ≥ 0 in gui-inset coordinates, i.e. gui y ≥ `-m.topbar.rise`. `UiTheme.hudLayout`: `local cashPlusHit = box(plusHit.x, math.max(plusHit.y, -(hud.y + m.topbar.rise)), plusHit.w, plusHit.h)`. Phone: hit Hud-relative y -8 (gui -58), Face at offset 8 inside it. `UiController` unchanged.
+
+**R1 test** (same test, no new test): add to `sizes` the real inputs `{ w = 666, h = 295, topbar = { rise = 58, left = 200, right = 666 }, pin = true }` and `{ w = 1564, h = 672, topbar = { rise = 58, left = 200, right = 1564 } }`; `UiTheme.metrics(size.w, size.h, size.topbar)`. Replace the `inside` assert by `assert(UiTheme.onScreen({ x = 0, y = 0, w = m.width, h = m.height }, m.topbar, hit, 0), label .. ": tap area off screen")`. When `size.pin`: `expect.equal(layout.hud.y, -50)`, `expect.equal(hit.y, -58)`, `expect.equal(plus.y - layout.cashPlusHit.y, 8)`.
+
+**R2, phone texts** (no new UI):
+| | Change |
+|---|---|
+| (a) close "X" | `UiKit.cornerClose`, compact branch: after `button.Text = originalText`, `local glyphOnly = originalText == UiKit.localized("closeGlyph") and iconContent("close") ~= nil`; `IconCenter = if glyphOnly then true else nil` (replaces the `nil`), then `layoutIcon(button)`; `setTextShown(button, not glyphOnly)`. Icon-only, centred; also fixes CommunityPopup; "Close"-text buttons unchanged. |
+| (b) Starter value | new key `shopHeroValueShort`: en `"%dx the value"`, de `"%dx mehr Wert"`; `ShopPanel` uses it when `compact` (wide keeps `shopHeroValue`). |
+| (c) busy error | `shopErrorBusy` en `"Please wait and try again."`, de `"Kurz warten, dann nochmal."` (all users of the key; ≤ 8 words). |
+
+**R3, wording**: with a layout bar open, `OfferState` reads `"Modal"` (the bar holds a modal; `OfferRotation.gate` checks Modal before Mode). Supersedes "Mode" in -a's real-click M2; build unchanged.
+
+**Steps**
+17. R1 in `UiTheme.lua` + test; `ShopValue.lua` comment: on 666x374 `CashPlus.AbsolutePosition.Y >= -TopbarInset.Max.Y`, 44x44, Face inside CashPlus.
+18. R2 (a) `UiKit.lua`, (b) `Localization.lua` + `ShopPanel.client.lua`, (c) `Localization.lua`.
+19. Headless: expected **1752** tests, 0 failures; selene/stylua clean.
+
+**Studio re-test** (a+b+c head, phone 666x374 + desktop): smoke; tap the visible "+" → Shop on Cash (Face inside CashPlus, CashPlus 44x44); offer close shows only the red X (no `KitText` TextFits=false); Starter card value "6x the value" TextFits; decor offer + fast double Buy → "Please wait and try again." fits in From; layout bar open → `OfferState` "Modal"; -c step 112 and its two-client real-click C1-C5. Unreachable items → "Studio-Test ausstehend".
+
+## Amendment 4 (2026-12-05)
+Studio at 45afbe02 (desktop 602x721 and phone 666x374, both compact): on the 4 PremiumDecor cards the 30 px "+10% customers" badge sits at the bottom of the 44 px picture and hides most of it. The celebration close and the toast are -c's: see -c Amendment 2 (same implementer run).
+
+**R4, badge in the perk row.** `perkText` returns `""` for PremiumDecor, so the perk row is free on these cards. The badge moves there. Card heights stay 212/146, and the picture is untouched.
+
+| | Change |
+|---|---|
+| `ShopView.lua` | new `ShopView.decorBadgeRow(compact: boolean, maxHeight: number): (number, number)` returns `bottomPx, height`, with `perk = compactPerk or perk`, `height = math.min(maxHeight, perk)`, `bottomPx = picture + name + perk - (perk - height) // 2` (compact values when compact). Desktop gives 135, 30 (top 105, below the name 84..104); compact gives 74, 14 (top 60 = 44 + 16). |
+| `ShopPanel.client.lua` `buildCard` | PremiumDecor: `local bottomPx, height = ShopView.decorBadgeRow(compact, UiTheme.DecorBadge.height)` and `DecorBadge.attach(card, product.key, { bottomPx = bottomPx, height = height })`. Comment: `-- CM2-SHOPAPPEAL-b A4: in the empty perk row, clear of the picture`. `buildHero` is unchanged (no report there). |
+| `DecorBadge.lua` | header comment: "on shop cards it sits in the perk row (SHOPAPPEAL-b A4)". No code change. |
+
+**Steps**
+20. R4 in `ShopView.lua` and `ShopPanel.client.lua`, plus the comment in `DecorBadge.lua`.
+21. -c Amendment 2 (UiKit close glyph, celebration close, toast test).
+22. Add `ShopView_Test` test "decor badge in the perk row" (new). For compact false and true: `bottom, h = ShopView.decorBadgeRow(c, 30)`, `top = bottom - h`. Assert `top >= picture + name` and `bottom <= picture + name + perk` (layout values of that mode). Expect `(135, 30)` for false and `(74, 14)` for true. `cardHeight` stays 212/146 (existing asserts).
+23. Headless: expect **1755** tests (1754 + 1), 0 failures. `lune run tools/check.luau` green (selene and stylua).
+
+**Studio re-test** (a+b+c head, desktop 602x721 + phone 666x374)
+- Smoke run.
+- Shop Decor tab, 4 PremiumDecor cards: the `art_product_<Key>` image is fully visible. `CustomersBadge` is below the Name and does not overlap the `Picture` frame (AbsolutePosition.Y ≥ Picture bottom). Its label TextFits, and it ends above the value row and Buy.
+- Purchase celebration (`socialToastPreview` DecorVillageExpress): `Close` shows only the red X. `KitText` TextTransparency is 1, or Text is not visible. Desktop and phone.
+- Phone: toast check per -c A2 R2.
+- The Amendment 3 items not yet passed, plus -c step 112.
+- Unreachable items go to "Studio-Test ausstehend".

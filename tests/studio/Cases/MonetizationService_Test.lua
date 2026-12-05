@@ -127,6 +127,7 @@ return function(t)
 			onWait = nil,
 			applied = {},
 			refused = {}, -- CM2-RECEIPTCAP
+			granted = {}, -- CM2-SHOPAPPEAL-c
 			attributes = {},
 			companyStore = fakeStore(),
 			ledgerStore = fakeStore(),
@@ -178,6 +179,9 @@ return function(t)
 			end,
 			onRefused = function(_, _, product, code)
 				table.insert(env.refused, product.key .. ":" .. code)
+			end,
+			onGranted = function(_, product)
+				table.insert(env.granted, product.key)
 			end,
 			setAttribute = function(userId, name, value)
 				env.attributes[userId .. ":" .. name] = value
@@ -417,6 +421,48 @@ return function(t)
 		expect.equal(shop(env, OTHER_USER + 1, "Shop.Catalog", {}).errorCode, "RateLimited")
 	end)
 
+	-- CM2-SHOPAPPEAL-a: an offer shows only what Shop.Prompt would prompt (and never the VIP guest).
+	t.test("offerable mirrors prompt", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.owns[USER .. ":" .. IDS.PassVip] = true
+		env.monetization:onPlayerJoined(USER)
+		local function code(productKey: string): string?
+			return shop(env, USER, "Shop.Prompt", { productKey = productKey }).errorCode
+		end
+		expect.falsy(env.monetization:offerable(USER, "Nope"))
+		expect.falsy(env.monetization:offerable(USER, "TreeFrostcrown"))
+		expect.equal(code("TreeFrostcrown"), "ComingSoon")
+		expect.falsy(env.monetization:offerable(USER, "PassVip"))
+		expect.equal(code("PassVip"), "AlreadyOwned")
+		state.purchases.boosts.CashX2 = ShopConfig.BoostCapSeconds - 100
+		expect.falsy(env.monetization:offerable(USER, "BoostCashX2"))
+		expect.equal(code("BoostCashX2"), "BoostFull")
+		env.vipPromptable = true
+		expect.falsy(env.monetization:offerable(USER, "VipGuest"))
+		expect.equal(env.prompts, 0)
+		expect.truthy(env.monetization:offerable(USER, "CashPinecone"))
+		expect.truthy(env.monetization:offerable(USER, "PassCashX2"))
+		expect.truthy(env.monetization:offerable(USER, "StarterPack"))
+		expect.falsy(env.monetization:offerable(OTHER_USER, "CashPinecone"))
+		expect.equal(shop(env, OTHER_USER, "Shop.Prompt", { productKey = "CashPinecone" }).errorCode, "NoActiveSave")
+		expect.equal(code("Nope"), "UnknownProduct")
+		-- offerable never prompts.
+		expect.equal(env.prompts, 0)
+		expect.equal(env.monetization:promptCountForTest(), 0)
+	end)
+
+	t.test("handle rejects offer actions", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		expect.equal(shop(env, USER, "Shop.OfferAsk", { trigger = "Busy" }).errorCode, "UnknownAction")
+		expect.equal(
+			shop(env, USER, "Shop.OfferAnswer", { trigger = "Busy", answer = "Tapped" }).errorCode,
+			"UnknownAction"
+		)
+		expect.equal(env.prompts, 0)
+	end)
+
 	t.test("applies pass perks while a holder plays the save", function()
 		local env = setup()
 		play(env, COMPANY_A)
@@ -470,6 +516,34 @@ return function(t)
 		expect.equal(response.data.robuxSpent, 199 + 79)
 		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "StarterPack" }).errorCode, "AlreadyOwned")
 	end)
+	-- CM2-SHOPAPPEAL-b: the catalog carries the active save's session stats read only, nil without the dep.
+	t.test("catalog stats", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		local stats =
+			{ sessionSeconds = 300, windowSeconds = 300, windowCash = 900, sessionCash = 900, waitSeconds = 0 }
+		local asked: string? = nil
+		env.monetization._deps.sessionStatsOf = function(companyId)
+			asked = companyId
+			return stats
+		end
+		local response = shop(env, USER, "Shop.Catalog", {})
+		expect.truthy(response.ok)
+		expect.equal(type(response.data.stats), "table")
+		expect.equal(response.data.stats.windowCash, 900)
+		expect.equal(response.data.stats.sessionSeconds, 300)
+		expect.equal(asked, COMPANY_A)
+		env.monetization._deps.sessionStatsOf = function()
+			return "bad"
+		end
+		expect.equal(shop(env, USER, "Shop.Catalog", {}).data.stats, nil)
+		env.monetization._deps.sessionStatsOf = nil
+		local plain = shop(env, USER, "Shop.Catalog", {})
+		expect.truthy(plain.ok)
+		expect.equal(plain.data.stats, nil)
+		expect.equal(#plain.data.products, 28)
+	end)
+
 	-- CM2-VIP: the VIP guest product (test ID; the shipped ID is the PC-39 one, CM2-VIPID).
 	t.test("the VIP prompt needs a waiting VIP", function()
 		local env = setup()
@@ -938,5 +1012,98 @@ return function(t)
 		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
 		expect.equal(code("EventTreeCandlelight"), "AlreadyOwned")
 		expect.equal(env.prompts, 1)
+	end)
+
+	-- CM2-SHOPAPPEAL-c: onGranted runs once per real grant, after the ledger finished it.
+	t.test("announce once per receipt", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		local info = receipt("toast-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+		expect.equal(env.granted[1], "DecorToyTrain")
+		-- The Done replay announces nothing.
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+	end)
+
+	t.test("announce after a retry", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		local info = receipt("toast-1", IDS.DecorToyTrain, 99)
+		env.companyStore.failCount = 3
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(#env.granted, 0)
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+		expect.equal(env.granted[1], "DecorToyTrain")
+	end)
+
+	t.test("no announce when refused or by hook", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		env.config.byKey("DecorToyTrain").ready = true
+		-- A full crate refuses the receipt: no announce until it is granted.
+		state.decorInventory.DecorToyTrain = 999
+		local info = receipt("deco-1", IDS.DecorToyTrain, 99)
+		expect.equal(env.monetization:processReceipt(info), "NotProcessedYet")
+		expect.equal(#env.granted, 0)
+		state.decorInventory.DecorToyTrain = 998
+		expect.equal(env.monetization:processReceipt(info), "PurchaseGranted")
+		expect.equal(#env.granted, 1)
+		-- The Studio hook path (options set) never announces.
+		expect.equal(
+			env.monetization:processReceiptByKey(
+				"CashPinecone",
+				{ PlayerId = USER, ProductId = 0, PurchaseId = "hook-1", CurrencySpent = 19 },
+				{ present = true }
+			),
+			"PurchaseGranted"
+		)
+		expect.equal(#env.granted, 1)
+		-- Filtering is the toast service's job: a cash receipt still calls the hook once.
+		expect.equal(env.monetization:processReceipt(receipt("cash-1")), "PurchaseGranted")
+		expect.equal(#env.granted, 2)
+		expect.equal(env.granted[2], "CashPinecone")
+
+		-- The Other/Applied branch (finished in another save) stays silent.
+		local other = setup()
+		play(other, COMPANY_A)
+		local product = other.config.byKey("CashPinecone")
+		expect.equal(
+			other.ledger:bind(
+				USER,
+				{ purchaseId = "r1", productKey = "CashPinecone", saveId = SAVE_A, robux = 29, at = 1 }
+			),
+			"Bound"
+		)
+		expect.truthy(other.companies:grantPurchase(COMPANY_A, "r1", product))
+		expect.truthy(other.companies:unloadCompany(COMPANY_A))
+		play(other, COMPANY_B)
+		expect.equal(other.monetization:processReceipt(receipt("r1")), "PurchaseGranted")
+		expect.equal(#other.granted, 0)
+	end)
+
+	t.test("pass announce once", function()
+		local env = setup()
+		play(env, COMPANY_A)
+		env.monetization:onPassPurchaseFinished(USER, IDS.PassVip, true)
+		expect.equal(#env.granted, 1)
+		expect.equal(env.granted[1], "PassVip")
+		env.monetization:onPassPurchaseFinished(USER, IDS.PassVip, true)
+		expect.equal(#env.granted, 1)
+		env.monetization:onPassPurchaseFinished(USER, IDS.PassCashX2, false)
+		env.monetization:onPassPurchaseFinished(USER, 9999, true)
+		expect.equal(#env.granted, 1)
+		-- Owned already (join-time check): buying again announces nothing.
+		local owner = setup()
+		play(owner, COMPANY_A)
+		owner.owns[USER .. ":" .. IDS.PassCashX2] = true
+		owner.monetization:refreshPasses(USER)
+		expect.equal(#owner.granted, 0)
+		owner.monetization:onPassPurchaseFinished(USER, IDS.PassCashX2, true)
+		expect.equal(#owner.granted, 0)
 	end)
 end

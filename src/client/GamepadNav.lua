@@ -301,12 +301,19 @@ local function shortcutState(): GamepadFocus.ShortcutState
 		barShown = barFrame() ~= nil,
 		railShown = hud.rail ~= nil and shown(hud.rail),
 		tilesShown = hud.tiles ~= nil and shown(hud.tiles),
+		cashPlusShown = hud.cashPlus ~= nil and shown(hud.cashPlus), -- CM2-SHOPAPPEAL-b
+		modeBound = next(modes) ~= nil,
 	}
 end
 
 local function runShortcut(keyName: string): boolean
 	if not GamepadNav.isGamepad() or not GamepadFocus.shortcutAllowed(keyName, shortcutState()) then
 		return false
+	end
+	if keyName == GamepadFocus.Shortcuts.Cash then
+		-- CM2-SHOPAPPEAL-b: the HUD "+" opens the shop on the Cash tab.
+		UiKit.requestShop("Cash")
+		return true
 	end
 	local hud = UiKit.hudFrames()
 	local frame: GuiObject? = nil
@@ -531,6 +538,8 @@ local function studioRun(arg: string): { [string]: any }
 		performed = runShortcut(GamepadFocus.Shortcuts.Tiles)
 	elseif command == "bar" then
 		performed = runShortcut(GamepadFocus.Shortcuts.Bar)
+	elseif command == "cash" then
+		performed = runShortcut(GamepadFocus.Shortcuts.Cash) -- CM2-SHOPAPPEAL-b
 	elseif command == "press" then
 		ran = false
 		if GamepadNav.isGamepad() and playerSelection() == nil then
@@ -608,6 +617,7 @@ function GamepadNav.start()
 			key == GamepadFocus.Shortcuts.Bar
 			or key == GamepadFocus.Shortcuts.Rail
 			or key == GamepadFocus.Shortcuts.Tiles
+			or key == GamepadFocus.Shortcuts.Cash -- CM2-SHOPAPPEAL-b
 		then
 			runShortcut(key)
 		end

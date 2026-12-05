@@ -170,7 +170,34 @@ ShopConfig.LedgerPendingCap = 20
 ShopConfig.BoostTickSeconds = 5
 ShopConfig.ShopLimit = { limit = 10, window = 10 }
 -- CM2-OFFERPOP (OWNER DECIDED 2026-11-30): one buyable product pops up every 5 minutes for 20 seconds.
-ShopConfig.Offer = { intervalSeconds = 300, showSeconds = 20 }
+-- CM2-SHOPAPPEAL-a: offers come at the moment of need, at most one per budgetSeconds across all sources
+-- (240 OWNER DECIDED 2026-12-05); the rotation only fills gaps. The rest is design/PROVISIONAL.
+-- Server triggers: Shortfall, Busy, Tired, Starter. Once per session: Starter, OrderList.
+-- shortfallByHq: the Shortfall pack per HQ level (index = level; PROVISIONAL, base chat, Amendment 1).
+ShopConfig.Offer = {
+	intervalSeconds = 300,
+	showSeconds = 20,
+	budgetSeconds = 240,
+	rotationSeconds = 300,
+	afterPurchaseSeconds = 60,
+	pendingSeconds = 30,
+	busyQueue = 6,
+	pollSeconds = 10,
+	getCashSeconds = 6,
+	triggers = { "Shortfall", "Busy", "Tired", "Starter", "OrderList", "Rotation" },
+	shortfallByHq = { "CashPinecone", "CashSleigh", "CashCabin" },
+}
+-- CM2-SHOPAPPEAL-c: the server-wide purchase toast. categories, gapSeconds and showSeconds from the design
+-- (OWNER DECIDED scope); the rest PROVISIONAL. Starter, Cash, Boosts and VipGuest are excluded by omission.
+ShopConfig.SocialToast = {
+	categories = { "PremiumDecor", "SpecialTrees", "Event", "Passes" },
+	gapSeconds = 20,
+	showSeconds = 4,
+	queueMax = 5,
+	maxAgeSeconds = 120,
+	tickSeconds = 1,
+	nameMaxBytes = 32,
+}
 
 function ShopConfig.byKey(key: unknown): Product?
 	for _, entry in ipairs(ShopConfig.Products) do

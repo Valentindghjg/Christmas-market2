@@ -12,6 +12,7 @@ GamepadFocus.Shortcuts = table.freeze({
 	Rail = "DPadLeft",
 	Tiles = "DPadDown",
 	Back = "ButtonB",
+	Cash = "DPadRight", -- CM2-SHOPAPPEAL-b: the HUD "+", the shop on the Cash tab
 })
 
 GamepadFocus.ModeKeys = table.freeze({
@@ -108,6 +109,8 @@ export type ShortcutState = {
 	barShown: boolean,
 	railShown: boolean,
 	tilesShown: boolean,
+	cashPlusShown: boolean?, -- CM2-SHOPAPPEAL-b: the HUD "+" is on screen
+	modeBound: boolean?, -- CM2-SHOPAPPEAL-b: a GamepadNav.bindMode binding is active
 }
 
 function GamepadFocus.shortcutAllowed(key: string, state: ShortcutState): boolean
@@ -122,6 +125,10 @@ function GamepadFocus.shortcutAllowed(key: string, state: ShortcutState): boolea
 	end
 	if state.selected then
 		return false
+	end
+	if key == GamepadFocus.Shortcuts.Cash then
+		-- CM2-SHOPAPPEAL-b: never while a window is held or a mode binds the pad (stocking takes DPadRight).
+		return state.held == nil and state.cashPlusShown == true and state.modeBound ~= true
 	end
 	if key == GamepadFocus.Shortcuts.Bar then
 		return state.held ~= nil and state.barShown

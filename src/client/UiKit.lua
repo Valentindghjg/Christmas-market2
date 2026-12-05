@@ -1960,6 +1960,28 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 	end
 end
 
+-- CM2-SHOPAPPEAL-b Amendment 3: a glyph-only "X" with a ready close icon shows the icon alone, centred.
+-- Shared by cornerClose (phones) and UiKit.glyphClose (CM2-SHOPAPPEAL-c Amendment 2).
+local function applyGlyphOnly(button: TextButton, text: string)
+	local glyphOnly = text == UiKit.localized("closeGlyph") and iconContent("close") ~= nil
+	button:SetAttribute("IconCenter", if glyphOnly then true else nil)
+	layoutIcon(button)
+	setTextShown(button, not glyphOnly)
+end
+
+-- a close-kind button outside a window: the ready close icon alone, centred; the glyph until then (SHOPAPPEAL-b A4).
+-- Call after UiKit.setButtonKind(button, "close") and UiKit.setIcon(button, "close", "left").
+function UiKit.glyphClose(button: TextButton)
+	local function apply()
+		if button.Parent == nil then
+			return
+		end
+		applyGlyphOnly(button, button.Text)
+	end
+	task.defer(apply)
+	UiSkins.onReady(apply, button)
+end
+
 -- Close button on the window's top-right corner (desktop): a closeSize square closeOut px outside the frame,
 -- showing the close icon (the glyph "X" until the icon is ready). Phones keep the button's own layout box and text.
 -- Call after UiKit.setButtonKind(button, "close"), UiKit.setIcon(button, "close", "left") and the dialog layout.
@@ -1994,8 +2016,7 @@ function UiKit.cornerClose(button: TextButton)
 			end
 			cornerPosition, cornerSize = nil, nil
 			button.Text = originalText
-			button:SetAttribute("IconCenter", nil)
-			setTextShown(button, true)
+			applyGlyphOnly(button, originalText)
 			return
 		end
 		local padL, _, padT = paddingOf(window)
@@ -2887,6 +2908,25 @@ end
 
 -- Requests ----------------------------------------------------------------------------------
 
+-- CM2-SHOPAPPEAL-a: client signals of the offer popup. Each list holds its listeners; a listener runs in its
+-- own thread, so an error in one never breaks the caller.
+local shortfallListeners: { () -> () } = {}
+local shopRequestListeners: { (category: string?) -> () } = {}
+local offerMomentListeners: { (trigger: string) -> () } = {}
+-- CM2-SHOPAPPEAL-c: the purchase celebration's "Place it now" and "Order it now".
+local decorPlaceListeners: { (itemId: string?) -> () } = {}
+local supplierListeners: { () -> () } = {}
+
+local function addListener<T>(list: { T }, listener: T): () -> ()
+	table.insert(list, listener)
+	return function()
+		local index = table.find(list, listener)
+		if index then
+			table.remove(list, index)
+		end
+	end
+end
+
 -- InvokeServer can throw (server error, disconnect); the UI must stay usable.
 function UiKit.request(remote: RemoteFunction, action: string, payload: { [string]: any }): any
 	local called, response = pcall(remote.InvokeServer, remote, {
@@ -2898,7 +2938,62 @@ function UiKit.request(remote: RemoteFunction, action: string, payload: { [strin
 	if not called or type(response) ~= "table" then
 		return { ok = false, errorCode = "ConnectionError" }
 	end
+	-- CM2-SHOPAPPEAL-a: every "Not enough cash" tells the Get cash button.
+	if response.errorCode == "InsufficientFunds" then
+		for _, listener in ipairs(table.clone(shortfallListeners)) do
+			task.spawn(listener)
+		end
+	end
 	return response
+end
+
+-- Called after any request answered InsufficientFunds; returns its remover.
+function UiKit.onShortfall(fn: () -> ()): () -> ()
+	return addListener(shortfallListeners, fn)
+end
+
+-- Asks the Robux shop to open (or, when open, to jump) on `category`.
+function UiKit.requestShop(category: string?)
+	for _, listener in ipairs(table.clone(shopRequestListeners)) do
+		task.spawn(listener, category)
+	end
+end
+
+function UiKit.onShopRequested(fn: (category: string?) -> ()): () -> ()
+	return addListener(shopRequestListeners, fn)
+end
+
+-- A client-noted offer moment (for example OrderList) for the offer popup.
+function UiKit.noteOfferMoment(trigger: string)
+	for _, listener in ipairs(table.clone(offerMomentListeners)) do
+		task.spawn(listener, trigger)
+	end
+end
+
+function UiKit.onOfferMoment(fn: (trigger: string) -> ()): () -> ()
+	return addListener(offerMomentListeners, fn)
+end
+
+-- CM2-SHOPAPPEAL-c: asks the decor crate to place `itemId` (nil: open the crate).
+function UiKit.requestDecorPlace(itemId: string?)
+	for _, listener in ipairs(table.clone(decorPlaceListeners)) do
+		task.spawn(listener, itemId)
+	end
+end
+
+function UiKit.onDecorPlaceRequested(fn: (string?) -> ()): () -> ()
+	return addListener(decorPlaceListeners, fn)
+end
+
+-- CM2-SHOPAPPEAL-c: asks the lot manager to open the Tree Supplier (only while at the computer).
+function UiKit.requestSupplier()
+	for _, listener in ipairs(table.clone(supplierListeners)) do
+		task.spawn(listener)
+	end
+end
+
+function UiKit.onSupplierRequested(fn: () -> ()): () -> ()
+	return addListener(supplierListeners, fn)
 end
 
 -- Layout ------------------------------------------------------------------------------------
@@ -3663,9 +3758,16 @@ local function showComputerPage(page: string)
 	applyRail()
 end
 
--- CM2-GAMEPAD: the rail, the action tiles and the computer tray (nil until the rail is built).
-function UiKit.hudFrames(): { rail: GuiObject?, tiles: GuiObject?, tray: GuiObject? }
-	return { rail = railFrame, tiles = actionFrame, tray = computerTray }
+-- CM2-SHOPAPPEAL-b: the HUD "+" next to the cash pill (UiController creates it).
+local cashPlusButton: GuiObject? = nil
+function UiKit.setCashPlus(button: GuiObject?)
+	cashPlusButton = button
+end
+
+-- CM2-GAMEPAD: the rail, the action tiles and the computer tray (nil until the rail is built);
+-- CM2-SHOPAPPEAL-b: and the HUD "+" (nil until UiController sets it).
+function UiKit.hudFrames(): { rail: GuiObject?, tiles: GuiObject?, tray: GuiObject?, cashPlus: GuiObject? }
+	return { rail = railFrame, tiles = actionFrame, tray = computerTray, cashPlus = cashPlusButton }
 end
 
 -- CM2-GAMEPAD Amendment 2: the screen rect of the visible action tiles (min corner, max corner); nil when none.

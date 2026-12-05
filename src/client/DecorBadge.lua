@@ -2,7 +2,8 @@
 -- The "+X% customers" badge on a decor card (CM2-DECORECON-a, docs/plans/CM2-DECORECON-a.md).
 -- Display only: the share comes from the shared config (DecorAppeal.customerPercent); the server
 -- keeps prices and the real appeal. Sits at the bottom of the picture, below the Limited pill
--- (Amendment 1), inside the cell, so the layout never shifts.
+-- (Amendment 1), inside the cell, so the layout never shifts; on shop cards it sits in the perk row
+-- (SHOPAPPEAL-b A4).
 -- CM2-DECORBADGE (docs/plans/CM2-DECORBADGE.md): a glowing, gently pulsing gold pill with bold
 -- outlined text; the plate shows the owner's picture once `art_decor_badge` is ready.
 local GuiService = game:GetService("GuiService")
@@ -32,7 +33,9 @@ local function addCorner(target: GuiObject)
 	corner.Parent = target
 end
 
-function DecorBadge.attach(cell: Frame, id: string): Frame?
+-- opts (CM2-SHOPAPPEAL-b): bottomPx puts the badge's bottom at that Y offset of the cell (no scale), height
+-- replaces the badge height; no opts = the decor shop grid's place and height.
+function DecorBadge.attach(cell: Frame, id: string, opts: { bottomPx: number?, height: number? }?): Frame?
 	local pct = DecorAppeal.customerPercent(id)
 	if pct <= 0 then
 		return nil
@@ -54,8 +57,12 @@ function DecorBadge.attach(cell: Frame, id: string): Frame?
 	badge.Name = BADGE_NAME
 	badge.BackgroundTransparency = 1
 	badge.AnchorPoint = Vector2.new(0, 1)
-	badge.Position = UDim2.new(0, B.inset, UiTheme.DecorShopGrid.pictureShare, -B.bottomGap)
-	badge.Size = UDim2.new(1, -2 * B.inset, 0, B.height)
+	local bottomPx = if opts ~= nil then opts.bottomPx else nil
+	local height = if opts ~= nil and opts.height ~= nil then opts.height else B.height
+	badge.Position = if bottomPx ~= nil
+		then UDim2.fromOffset(B.inset, bottomPx)
+		else UDim2.new(0, B.inset, UiTheme.DecorShopGrid.pictureShare, -B.bottomGap)
+	badge.Size = UDim2.new(1, -2 * B.inset, 0, height)
 	badge.ZIndex = z + 3
 	local pulse = Instance.new("UIScale")
 	pulse.Name = "Pulse"

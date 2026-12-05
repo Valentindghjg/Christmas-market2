@@ -112,6 +112,28 @@ return function(t)
 		end
 	end)
 
+	-- CM2-SHOPART15: the 14 SHOPAPPEAL pictures (Batches 15-16, first 4 Batch-17 products) are generated into UiAssets.
+	t.test("Batch 15-17 keys (CM2-SHOPART15)", function()
+		for _, key in ipairs({
+			"art_btn_cash_plus",
+			"art_offer_cash",
+			"art_chip_clock",
+			"art_chip_trend",
+			"art_chip_multiplier",
+			"art_toast_star",
+			"art_toast_plate",
+			"art_fx_confetti",
+			"art_fx_sparkle",
+			"art_fx_burst",
+			"art_product_DecorLanternBoardwalk",
+			"art_product_DecorFarmTruck",
+			"art_product_DecorSnowGlobe",
+			"art_product_DecorWorkshopElf",
+		}) do
+			expect.truthy(UiAssets.Pieces[key], key)
+		end
+	end)
+
 	-- CM2-UIREF-ICONS3: the nine later-feature icons are uploaded but not wired (no ArtIcons entry).
 	t.test("later feature art", function()
 		for _, stem in ipairs({

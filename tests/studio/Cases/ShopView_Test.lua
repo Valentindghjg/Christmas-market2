@@ -103,8 +103,43 @@ return function(t)
 	t.test("layout: columns and card height", function()
 		expect.equal(ShopView.columns(504, false), 3)
 		expect.equal(ShopView.columns(100, true), 1)
-		expect.equal(ShopView.cardHeight(false), 192)
-		expect.equal(ShopView.cardHeight(true), 130)
+		expect.equal(ShopView.cardHeight(false), 212) -- CM2-SHOPAPPEAL-b: + the value line
+		expect.equal(ShopView.cardHeight(true), 146)
+	end)
+
+	-- CM2-SHOPAPPEAL-b A4: the PremiumDecor "+X% customers" badge sits in the empty perk row, clear of the picture.
+	t.test("decor badge in the perk row", function()
+		local L = ShopView.Layout
+		for _, c in ipairs({ false, true }) do
+			local picture = if c then L.compactPicture else L.picture
+			local name = if c then L.compactName else L.name
+			local perk = if c then L.compactPerk else L.perk
+			local bottom, h = ShopView.decorBadgeRow(c, 30)
+			local top = bottom - h
+			expect.truthy(top >= picture + name)
+			expect.truthy(bottom <= picture + name + perk)
+			if c then
+				expect.equal(bottom, 74)
+				expect.equal(h, 14)
+			else
+				expect.equal(bottom, 135)
+				expect.equal(h, 30)
+			end
+		end
+	end)
+
+	-- CM2-SHOPAPPEAL-b: the 15 Batch 17 products get art_product_<Key>, icon and model kept.
+	t.test("product art: the 15 Batch 17 keys", function()
+		expect.equal(#ShopView.ProductArt, 15)
+		for _, key in ipairs(ShopView.ProductArt) do
+			expect.truthy(find(key) ~= nil)
+			local info = ShopView.picture(key)
+			expect.equal(info.art, "art_product_" .. key)
+			expect.equal(type(info.icon), "string")
+		end
+		expect.equal(ShopView.picture("TreeFrostcrown").model, "Trees/FrostcrownFir/Large")
+		expect.equal(ShopView.picture("CashPinecone").art, "art_cash_pinecone")
+		expect.equal(ShopView.picture("VipGuest").art, nil)
 	end)
 
 	t.test("sections: order and contents", function()

@@ -234,6 +234,33 @@ function CompanyPurchases.install(CompanyStateService)
 		end
 		return true, ticked, 0
 	end
+
+	-- CM2-SHOPAPPEAL-b, read only: the save's revenue and the wait (dueAt - createdAt, at least 0)
+	-- of each pending supplier order by requestId, for SessionStatsService. nil without a
+	-- healthy session.
+	function CompanyStateService:valueProbe(companyId: string): { revenue: number, waits: { [string]: number } }?
+		local session = self._sessions[companyId]
+		if not session or not session.healthy then
+			return nil
+		end
+		local state = session.state
+		local waits: { [string]: number } = {}
+		if type(state.pendingOrders) == "table" then
+			for _, order in pairs(state.pendingOrders) do
+				if
+					type(order) == "table"
+					and type(order.requestId) == "string"
+					and type(order.dueAt) == "number"
+					and type(order.createdAt) == "number"
+				then
+					local wait = math.max(0, order.dueAt - order.createdAt)
+					local known = waits[order.requestId]
+					waits[order.requestId] = if known == nil then wait else math.max(known, wait)
+				end
+			end
+		end
+		return { revenue = state.revenue, waits = waits }
+	end
 end
 
 return CompanyPurchases

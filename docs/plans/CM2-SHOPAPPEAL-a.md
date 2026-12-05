@@ -93,7 +93,7 @@ Runner step **110 OFFER_MOMENTS** (`Steps/Offers.lua`, full mode, after Shop; `o
 3. `shopReceipt CashPinecone`; tutorialSet Order then Done → moment; OfferAsk Starter within 60 s → `OfferAfterPurchase`.
 4. `shopPasses {PassCashX2}`: OfferAsk results never name it; `shopSetBoost` at cap → Busy pick nil.
 5. Hire with cash below the price (`businessAction EmployeeHire` after spending) → `pending.Shortfall`; OfferAsk → a Cash key with grant ≥ cash.
-Real-click (desktop + phone 666x374, `probe "OfferUI"` 0): M1 Tired offer shows "Your team is tired" + Hot Cider; M2 Shop open during a moment → shows after closing (≤ 30 s); layout bar open → `OfferState` "Mode"; M3 Not now hides and mutes, X hides only; M4 Get cash under "Not enough cash" opens Shop on Cash; M5 no analytics error in Output. Dark monitor: real-click items go to "Studio-Test ausstehend".
+Real-click (desktop + phone 666x374, `probe "OfferUI"` 0): M1 Tired offer shows "Your team is tired" + Hot Cider; M2 Shop open during a moment → shows after closing (≤ 30 s); layout bar open → `OfferState` "Modal"; M3 Not now hides and mutes, X hides only; M4 Get cash under "Not enough cash" opens Shop on Cash; M5 no analytics error in Output. Dark monitor: real-click items go to "Studio-Test ausstehend".
 
 ## Acceptance
 - `lune run tools/check.luau` green (stylua, selene, tests 1673/1673 on main or base + 22, rojo).
@@ -119,3 +119,5 @@ R1 "smallest pack ≥ current cash" is replaced by an HQ-level proxy. No "$X mor
 | Playtest step 5 | Fresh save at HQ 1: OfferAsk Shortfall → `CashPinecone`; then `setProgression {userId = R, hqLevel = 4}`, `advanceClock 241`, a new Shortfall moment → OfferAsk Shortfall → `ShopView.bestValueKey` (CashMountain today); restore `hqLevel = 1`. |
 
 Test count unchanged (no new test functions). Card text unchanged: "Need more cash?" (`offerWhyShortfall`), no amount.
+
+Clarification (2026-12-05, reviewer, dispatcher ruling): an `hqLevel` below 1 counts as level 1 in `OfferBudget.pick` (`Progression.hqLevel` is always >= 1). The live check "shopSetBoost at cap -> Busy pick nil" is not in step 110 (no hook creates a checkout queue of 6; the headless tests cover the pick); it stays a residual in the Studio queue.

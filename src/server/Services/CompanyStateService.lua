@@ -249,6 +249,15 @@ function CompanyStateService:isAvailable(companyId: string): boolean
 	return session ~= nil and session.healthy and not session.unloading
 end
 
+-- CM2-SHOPAPPEAL-a (Amendment 1): the save's HQ level; nil without a healthy session.
+function CompanyStateService:hqLevelOf(companyId: string): number?
+	local session = self._sessions[companyId]
+	if not session or not session.healthy then
+		return nil
+	end
+	return Progression.hqLevel(session.state)
+end
+
 function CompanyStateService:isDirty(companyId: string): boolean
 	local session = self._sessions[companyId]
 	return session ~= nil and session.dirty

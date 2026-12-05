@@ -1568,6 +1568,98 @@ function StudioTestService.install(context)
 	-- Robux shop (CM2-46a). Nothing here prompts or charges: receipts are simulated.
 	local monetization = context.monetization
 	local ledger = context.ledger
+	local offers = context.offers -- CM2-SHOPAPPEAL-a
+
+	-- A Shop.* request into the handler the ShopAction remote uses (offer actions: OfferService).
+	local function shopHandle(userId: number, request: any): any
+		if
+			offers ~= nil
+			and type(request) == "table"
+			and (request.action == Protocol.ShopActions.OfferAsk or request.action == Protocol.ShopActions.OfferAnswer)
+		then
+			return offers:handle(userId, request)
+		end
+		return monetization:handle(userId, request)
+	end
+
+	-- CM2-SHOPAPPEAL-a: a copy of the user's offer session ({userId}), {} without one.
+	function commands.offerSession(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		if offers == nil then
+			return failure("NoOffers")
+		end
+		return success(offers:sessionForTest(arg.userId) or {})
+	end
+
+	-- CM2-SHOPAPPEAL-a: gives the user a fresh offer session ({userId}).
+	function commands.offerReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		if offers == nil then
+			return failure("NoOffers")
+		end
+		offers:resetForTest(arg.userId)
+		return success()
+	end
+
+	-- CM2-SHOPAPPEAL-b: the session stats of the user's active save ({userId}), read only.
+	local sessionStats = context.sessionStats
+	function commands.sessionStats(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		local stats = if companyId ~= nil and sessionStats ~= nil then sessionStats:statsOf(companyId) else nil
+		if stats == nil then
+			return failure("NoActiveSave")
+		end
+		return success(stats)
+	end
+
+	-- CM2-SHOPAPPEAL-b: one session stats poll now (instead of waiting for the next one).
+	function commands.sessionStatsPoll()
+		if sessionStats ~= nil then
+			sessionStats:poll()
+		end
+		return success(true)
+	end
+
+	-- CM2-SHOPAPPEAL-c: the purchase toast queue. The Studio grant hooks (shopReceipt, vipGrant, shopPasses)
+	-- never announce; socialToastPreview is the only Studio entry, goes through the same queue and gap and
+	-- grants nothing.
+	local toasts = context.toasts
+	function commands.socialToastState()
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		return success(toasts:stateForTest())
+	end
+
+	function commands.socialToastReset()
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		toasts:resetForTest()
+		return success(true)
+	end
+
+	-- {userId, productKey}: announces the product as if granted (display only); returns the announce result.
+	function commands.socialToastPreview(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local product = ShopConfig.byKey(arg.productKey)
+		if product == nil then
+			return failure("BadArgument")
+		end
+		if toasts == nil then
+			return failure("NoToasts")
+		end
+		return success(toasts:announce(arg.userId, product))
+	end
 
 	-- One simulated developer-product receipt through the real receipt path.
 	function commands.shopReceipt(arg)
@@ -1710,7 +1802,7 @@ function StudioTestService.install(context)
 		if not player then
 			return failure("NoPlayer")
 		end
-		return monetization:handle(player.UserId, {
+		return shopHandle(player.UserId, {
 			version = Protocol.VERSION,
 			requestId = "studio_" .. HttpService:GenerateGUID(false),
 			action = arg.action,
@@ -1737,7 +1829,7 @@ function StudioTestService.install(context)
 		elseif arg.remote == "Save" then
 			return context.handleSaveAction(player, arg.request)
 		end
-		return monetization:handle(player.UserId, arg.request)
+		return shopHandle(player.UserId, arg.request)
 	end
 
 	function commands.shopPrompts()
