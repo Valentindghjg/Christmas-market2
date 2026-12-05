@@ -772,7 +772,7 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 		local shown = player:GetAttribute("CompanyReady") == true and type(player:GetAttribute("PlotId")) == "string"
 		tile.Visible = shown and not GamepadNav.isGamepad() -- CM2-GAMEPAD
 	end
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(update)
+	GamepadNav.onModeChanged(update) -- CM2-GAMEPAD Amendment 2: force and PreferredInput changes
 	player:GetAttributeChangedSignal("CompanyReady"):Connect(update)
 	player:GetAttributeChangedSignal("PlotId"):Connect(update)
 	update()

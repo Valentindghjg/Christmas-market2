@@ -4,6 +4,12 @@ Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 
+## 2026-12-05 CM2-GAMEPAD Amendment 2 reviewed (reviewer, branch `wip/CM2-GAMEPAD`, not on `main`; plan `docs/plans/CM2-GAMEPAD.md`)
+- Fixes the Studio failures at 69169eb (client only, no remote, save or money change): B1/B2 a selection inside a light panel no longer blocks Tiles or TilesHint (`selectedInLight`, `selectionInLight()`); B3 edge jump of D-pad down after GUI navigation consumed it (settle 0.1 s); B4 `UiKit.actionTilesRect` anchors TilesHint on the visible tiles; B5 `GamepadNav.onModeChanged` drives the LayoutTile.
+- Own decisions accepted as minor (task.spawn listeners, local names, key read before the processed check: no other binding changes, the key was only moved up).
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests=1612/1612 (plan expects 1612); 4 asserts in `GamepadFocus_Test`, 2 needles in `run.luau`.
+- Studio: not run (wip branch); re-test of GP2b, Quests hint, hint position, LayoutTile plus smoke queued before the merge; 1920x1080 and real-controller checks moved to the RC10 live check (8).
+
 ## 2026-12-05 CM2-GAMEPAD merged with main and Amendment 2026-12-05 reviewed (reviewer, branch `wip/CM2-GAMEPAD`, not on `main`; plan `docs/plans/CM2-GAMEPAD.md`)
 - `main` 09b950f merged into the branch (conflicts in StockingMode: gamepad aim via `PlaceGhost.lotHit(plot, GamepadNav.aimRay(), false)`, mouse path and PLACEGHOST hold kept; docs: main's side plus the branch entries); check after the merge PASS 1612/1612.
 - Amendment (client only, no remote, save or money change): A1 DecorPlaceMode centre reticle with a gamepad aim branch; A2 BreakAreaMode skips `mouseOverGui` on a gamepad; A3 `ShortcutState.heldLight`, tiles reachable and TilesHint shown under a light panel; 2 assertions in `GamepadFocus_Test`, one `run.luau` needle. Own decisions (local `held`, a comment, line splits) accepted as minor.

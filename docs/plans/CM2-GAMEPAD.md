@@ -108,3 +108,19 @@ Tier stays M. Ruling: option (a), the Stocking/BreakArea pattern (centre reticle
 4. Hints: `force on`, no modal, no selection, 1920x1080 and 1564x730: RailHint/TilesHint visible; each hint's bottom = its frame's top − 4 px (±1), left = frame left; neither covers a rail or tile button. With Quests open: TilesHint visible, RailHint hidden.
 5. GP4 as above.
 Acceptance adds: decor ghost follows the reticle on gamepad; mouse decor behaviour unchanged; check PASS at 1612.
+
+## Amendment 2 (2026-12-05, Studio run at 69169eb)
+Tier M. Ruling: a light-panel selection does not block Tiles/TilesHint; hint on the visible tiles; LayoutTile on a mode signal.
+- B1 **GamepadFocus**: `ShortcutState` gets `selectedInLight: boolean?`. `shortcutAllowed`: `textBox` → false first; Tiles → `tilesShown and (held == nil or heldLight == true) and (not selected or (heldLight == true and selectedInLight == true))`; then `selected` → false; Bar/Rail unchanged.
+- B2 **GamepadNav** local `selectionInLight(): boolean` = held ~= nil, `ModalCoordinator.Light[held]`, `ownerKind == "window"`, and the selection is `inGroup` of `owner`. `shortcutState()` sets `selectedInLight = selectionInLight()`. `updateGui()` TilesHint condition: `gamepad and ModalCoordinator.tilesShown(held) and (playerSelection() == nil or selectionInLight())`.
+- B3 **Real pad edge jump**: GUI navigation sets `processed` on the D-pad; in `InputBegan`, when `processed` and the key is `Shortcuts.Tiles` and `isGamepad()` and `selectionInLight()`: on `RunService.Heartbeat:Once` run `runShortcut(key)` only if `os.clock() - selectionChangedAt >= EDGE_SETTLE_S` (local `EDGE_SETTLE_S = 0.1`; `selectionChangedAt` = `os.clock()` on each `GuiService.SelectedObject` change, start 0).
+- B4 **Hint anchor**: `UiKit.actionTilesRect(): (Vector2?, Vector2?)` = min AbsolutePosition and max corner over `actionTiles` whose button is `Visible` (nil when none). `placeHint(hint, topLeft: Vector2?, visible)`: rail passes `hud.rail.AbsolutePosition` when shown; tiles pass the rect's min when `hud.tiles` is shown. Formula unchanged.
+- B5 **LayoutTile**: `GamepadNav.onModeChanged(listener: () -> ())` (listener list); fired by `force` and on PreferredInput change. LayoutMode `update` connects to it instead of the PreferredInput signal.
+- Tests: in "shortcutAllowed gates the D-pad shortcuts" add: `DPadDown {held="LotManager", heldLight=true, selected=true, selectedInLight=true}` → true; same without `selectedInLight` → false; `DPadLeft` same state → false; `DPadDown {selected=true, selectedInLight=true}` → false. run.luau "client > gamepad nav" adds `has("src/client/GamepadNav.lua", {"actionTilesRect", "onModeChanged", "selectionInLight"})` and `has("src/client/LayoutMode.lua", {"GamepadNav.onModeChanged("})`. No new test: **1612**.
+
+### Studio re-test (smoke run + only these, 1564x730)
+1. GP2b: `force on`; `openmanager Supplier`, 1 s → `tiles` → ok, `area` "tiles"; `back` → `held` nil.
+2. Quests: `force on`, open Quests → TilesHint visible, RailHint hidden.
+3. Hint position, no modal: TilesHint left = first tile left ±1 (712), bottom = tiles top − 4 ±1 (586); RailHint unchanged (bottom 180).
+4. LayoutTile: company ready, `force on` → `LayoutTile.Visible` false; `force off` → true.
+Owner live-check, not blockers: 1920x1080 readings; real pad R2/L1/B; D-pad down at the Lot Manager's bottom edge jumps to the tiles, mid-panel it only moves.

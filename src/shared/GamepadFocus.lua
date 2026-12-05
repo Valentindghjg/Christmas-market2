@@ -102,6 +102,7 @@ end
 export type ShortcutState = {
 	held: string?,
 	heldLight: boolean?, -- CM2-GAMEPAD Amendment 2026-12-05: the held modal is a light panel
+	selectedInLight: boolean?, -- CM2-GAMEPAD Amendment 2: the selection sits in that light panel
 	selected: boolean,
 	textBox: boolean,
 	barShown: boolean,
@@ -110,15 +111,22 @@ export type ShortcutState = {
 }
 
 function GamepadFocus.shortcutAllowed(key: string, state: ShortcutState): boolean
-	if state.selected or state.textBox then
+	if state.textBox then
+		return false
+	end
+	if key == GamepadFocus.Shortcuts.Tiles then
+		-- Amendment 2: a selection inside a light panel does not block the tiles.
+		return state.tilesShown
+			and (state.held == nil or state.heldLight == true)
+			and (not state.selected or (state.heldLight == true and state.selectedInLight == true))
+	end
+	if state.selected then
 		return false
 	end
 	if key == GamepadFocus.Shortcuts.Bar then
 		return state.held ~= nil and state.barShown
 	elseif key == GamepadFocus.Shortcuts.Rail then
 		return state.held == nil and state.railShown
-	elseif key == GamepadFocus.Shortcuts.Tiles then
-		return (state.held == nil or state.heldLight == true) and state.tilesShown
 	end
 	return false
 end

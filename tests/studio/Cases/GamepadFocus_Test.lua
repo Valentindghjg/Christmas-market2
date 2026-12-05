@@ -93,6 +93,12 @@ return function(t)
 		expect.equal(allowed("DPadDown", { held = "Manager" }), false)
 		expect.equal(allowed("DPadDown", { held = "Quests", heldLight = true }), true)
 		expect.equal(allowed("DPadLeft", { held = "Quests", heldLight = true }), false)
+		-- Amendment 2: a selection inside the light panel does not block the tiles.
+		local inLight = { held = "LotManager", heldLight = true, selected = true, selectedInLight = true }
+		expect.equal(allowed("DPadDown", inLight), true)
+		expect.equal(allowed("DPadDown", { held = "LotManager", heldLight = true, selected = true }), false)
+		expect.equal(allowed("DPadLeft", inLight), false)
+		expect.equal(allowed("DPadDown", { selected = true, selectedInLight = true }), false)
 		expect.equal(allowed("DPadLeft", { railShown = false }), false)
 		expect.equal(allowed("DPadDown", { tilesShown = false }), false)
 		expect.equal(allowed("DPadLeft", { selected = true }), false)

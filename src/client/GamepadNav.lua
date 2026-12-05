@@ -18,6 +18,8 @@ local GamepadNav = {}
 
 local HINT_GAP_PX = 4
 local BACK_ACTION = "CM2PadBack"
+-- Amendment 2: a D-pad press that moved the selection within this time was a move, not an edge.
+local EDGE_SETTLE_S = 0.1
 
 type WindowInfo = { frame: Frame, shownAt: number }
 type Mode = { actions: { [Enum.KeyCode]: () -> () }, reticle: boolean }
@@ -34,6 +36,8 @@ local reticleCount = 0
 local reticle: Frame? = nil
 local railHint: ImageLabel? = nil
 local tilesHint: ImageLabel? = nil
+local selectionChangedAt = 0
+local modeListeners: { () -> () } = {}
 
 local function playerGui(): Instance?
 	local player = Players.LocalPlayer
@@ -81,6 +85,17 @@ end
 
 local function inGroup(object: GuiObject, frame: GuiObject?): boolean
 	return frame ~= nil and (object == frame or object:IsDescendantOf(frame))
+end
+
+-- Amendment 2: the selection sits in the window owner while that owner is a light panel.
+local function selectionInLight(): boolean
+	local held = UiKit.heldModal()
+	local selected = playerSelection()
+	return held ~= nil
+		and ModalCoordinator.Light[held] == true
+		and ownerKind == "window"
+		and selected ~= nil
+		and inGroup(selected, owner)
 end
 
 local function inAnyWindow(object: GuiObject): boolean
@@ -280,6 +295,7 @@ local function shortcutState(): GamepadFocus.ShortcutState
 		held = held,
 		-- Amendment 2026-12-05: the action tiles stay reachable under a light panel.
 		heldLight = held ~= nil and ModalCoordinator.Light[held] == true,
+		selectedInLight = selectionInLight(),
 		selected = playerSelection() ~= nil,
 		textBox = UserInputService:GetFocusedTextBox() ~= nil,
 		barShown = barFrame() ~= nil,
@@ -414,13 +430,13 @@ local function buildGui()
 	tilesHint = newHint("TilesHint", Enum.KeyCode.DPadDown)
 end
 
-local function placeHint(hint: ImageLabel?, frame: GuiObject?, visible: boolean)
+local function placeHint(hint: ImageLabel?, topLeft: Vector2?, visible: boolean)
 	if hint == nil then
 		return
 	end
-	if visible and frame ~= nil and shown(frame) then
+	if visible and topLeft ~= nil then
 		local inset = GuiService:GetGuiInset()
-		local position = frame.AbsolutePosition + inset
+		local position = topLeft + inset
 		hint.Position = UDim2.fromOffset(position.X, position.Y - HINT_GAP_PX)
 		hint.Visible = true
 	else
@@ -434,13 +450,33 @@ local function updateGui()
 		reticle.Visible = gamepad and reticleCount > 0
 	end
 	local hud = UiKit.hudFrames()
-	local idle = gamepad and UiKit.heldModal() == nil and playerSelection() == nil
-	placeHint(railHint, hud.rail, idle)
+	local held = UiKit.heldModal()
+	local idle = gamepad and held == nil and playerSelection() == nil
+	local railTopLeft = if hud.rail ~= nil and shown(hud.rail) then hud.rail.AbsolutePosition else nil
+	placeHint(railHint, railTopLeft, idle)
+	-- Amendment 2: anchored on the visible tiles; a selection inside a light panel keeps the hint.
+	local tilesTopLeft: Vector2? = nil
+	if hud.tiles ~= nil and shown(hud.tiles) then
+		tilesTopLeft = UiKit.actionTilesRect()
+	end
 	placeHint(
 		tilesHint,
-		hud.tiles,
-		gamepad and playerSelection() == nil and ModalCoordinator.tilesShown(UiKit.heldModal())
+		tilesTopLeft,
+		gamepad and ModalCoordinator.tilesShown(held) and (playerSelection() == nil or selectionInLight())
 	)
+end
+
+-- Mode signal ---------------------------------------------------------------------------------
+
+-- Amendment 2: listeners run when the gamepad mode may have changed (Studio force, PreferredInput).
+function GamepadNav.onModeChanged(listener: () -> ())
+	table.insert(modeListeners, listener)
+end
+
+local function fireModeChanged()
+	for _, listener in ipairs(modeListeners) do
+		task.spawn(listener)
+	end
 end
 
 -- Studio hook -------------------------------------------------------------------------------
@@ -484,6 +520,7 @@ local function studioRun(arg: string): { [string]: any }
 	if command == "force" then
 		forced = rest == "on"
 		refocus()
+		fireModeChanged()
 		updateGui()
 	elseif command == "back" then
 		runBack()
@@ -529,7 +566,13 @@ function GamepadNav.start()
 	UiKit.onWindow(registerWindow)
 	UiKit.onModalsChanged(scheduleRefocus)
 	UiKit.onComputerToggled(scheduleRefocus)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(scheduleRefocus)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		scheduleRefocus()
+		fireModeChanged()
+	end)
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+		selectionChangedAt = os.clock()
+	end)
 
 	ContextActionService:BindActionAtPriority(
 		BACK_ACTION,
@@ -548,10 +591,19 @@ function GamepadNav.start()
 	)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local key = input.KeyCode.Name
 		if processed then
+			-- Amendment 2: GUI navigation processes the D-pad; at a light panel's bottom edge the selection does
+			-- not move, so D-pad down then jumps to the tiles.
+			if key == GamepadFocus.Shortcuts.Tiles and GamepadNav.isGamepad() and selectionInLight() then
+				RunService.Heartbeat:Once(function()
+					if os.clock() - selectionChangedAt >= EDGE_SETTLE_S then
+						runShortcut(key)
+					end
+				end)
+			end
 			return
 		end
-		local key = input.KeyCode.Name
 		if
 			key == GamepadFocus.Shortcuts.Bar
 			or key == GamepadFocus.Shortcuts.Rail

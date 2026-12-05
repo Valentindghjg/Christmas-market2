@@ -3661,6 +3661,22 @@ function UiKit.hudFrames(): { rail: GuiObject?, tiles: GuiObject?, tray: GuiObje
 	return { rail = railFrame, tiles = actionFrame, tray = computerTray }
 end
 
+-- CM2-GAMEPAD Amendment 2: the screen rect of the visible action tiles (min corner, max corner); nil when none.
+function UiKit.actionTilesRect(): (Vector2?, Vector2?)
+	local low: Vector2? = nil
+	local high: Vector2? = nil
+	for _, tile in ipairs(actionTiles) do
+		local button = tile.button
+		if button.Visible then
+			local position = button.AbsolutePosition
+			local corner = position + button.AbsoluteSize
+			low = if low then low:Min(position) else position
+			high = if high then high:Max(corner) else corner
+		end
+	end
+	return low, high
+end
+
 local function ensureRail(): ScrollingFrame
 	if railFrame then
 		return railFrame
