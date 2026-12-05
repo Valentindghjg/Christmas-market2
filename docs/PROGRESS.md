@@ -91,3 +91,8 @@ Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entr
 - Phone toast over "Free bay": ruled a 3D world label, no layout change; `UiTheme_Test` "social toast row" now uses real sizes plus top bar and asserts the toast never covers the "+".
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755 (1754 + "decor badge in the perk row").
 - Studio: deferred (batch), queued with the a+b+c run: product pictures visible with the badge below the name, celebration close only the red X, phone toast clear of `Hud` and `CashPlus`. Not run.
+
+## 2026-12-05 CM2-SHOPART17B-gen committed on wip/CM2-SHOPART17B-gen (reviewer, tier S, Studio pending; not on main)
+- `ui_assets generate` wired 4 product pictures in `UiAssets.lua` (DecorToyTrain, DecorSnowMaker, DecorFatherChristmas, DecorPhotoCorner); ids match the `imageId` entries in `assets/ui/uploads.json`; `UiAssets_Test` "Batch 15-17 keys" extended with the 4 keys.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755; `ui_assets check` PASS (152, per the implementer).
+- Studio: deferred (batch), queued: the 4 decor shop cards show their pictures on desktop and phone, plus smoke. Not run.
