@@ -319,7 +319,7 @@ return function(t)
 		expect.truthy(service:npcSettle(COMPANY, "visit:1", "douglas_1"))
 		expect.equal(state.cash, cash + 140)
 		expect.equal(state.sales, sales + 1)
-		expect.equal(state.tutorial.step, "Order")
+		expect.equal(state.tutorial.step, "Net") -- CM2-TUT5
 		douglas(state, "douglas_2", -14)
 		expect.truthy(service:npcArrive(COMPANY, "visit:2"))
 		-- profile 5's budget (99 %) is below every benchmark price (CM2-SALE2 soft preferences)

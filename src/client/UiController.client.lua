@@ -251,6 +251,12 @@ local goalBox: UiTheme.Box? = nil
 local goalShown = false
 local slideToken = 0
 
+local function tutorialActive(): boolean
+	local step = player:GetAttribute("TutorialStep")
+	return step ~= "Done" and step ~= "Skipped"
+end
+
+-- CM2-TUT5: the card waits for the tutorial to end, not only for the hint bar to hide.
 local function canPop(): boolean
 	return player:GetAttribute("CompanyReady") == true
 		and goalLine ~= nil
@@ -260,6 +266,7 @@ local function canPop(): boolean
 		and not UiKit.isComputerOpen()
 		and hud.Visible
 		and not (toastLabel ~= nil and toastLabel.Visible)
+		and not tutorialActive()
 end
 
 local slideTween: Tween? = nil
@@ -341,10 +348,6 @@ local goalClaiming = false
 -- It waits while the tutorial is active and fires when that ends; the flag is set before the call.
 local favoritePrompted = false
 local favoritePending = false
-local function tutorialActive(): boolean
-	local step = player:GetAttribute("TutorialStep")
-	return step ~= "Done" and step ~= "Skipped"
-end
 local function tryFavoritePrompt()
 	if not favoritePending or favoritePrompted or tutorialActive() then
 		return
@@ -355,6 +358,7 @@ local function tryFavoritePrompt()
 end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
 	task.delay(3, tryFavoritePrompt)
+	updateGoal() -- CM2-TUT5: the goal card may pop once the tutorial ends
 end)
 
 local function computeGoal()

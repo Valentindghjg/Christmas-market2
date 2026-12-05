@@ -168,6 +168,7 @@ local sourcePaths = {
 	TrafficPath = "src/shared/TrafficPath.lua", -- CM2-TRAFFIC
 	TrafficSim = "src/shared/TrafficSim.lua", -- CM2-TRAFFIC
 	Tutorial = "src/shared/Tutorial.lua",
+	TutorialHint = "src/shared/TutorialHint.lua", -- CM2-TUT5
 	UiAssets = "src/shared/UiAssets.lua",
 	UiStyle = "src/shared/UiStyle.lua",
 	UiTheme = "src/shared/UiTheme.lua",
@@ -341,7 +342,9 @@ do
 		assert(not string.find(stocking, "firstStockPrompt", 1, true), "firstStockPrompt still present")
 		local tutorial = fs.readFile("src/client/Tutorial.client.lua")
 		assert(not string.find(tutorial, "LayoutTile", 1, true), "Tutorial still names LayoutTile")
-		assert(string.find(tutorial, '"tutorialStockPrompt"', 1, true), "tutorialStockPrompt missing")
+		-- CM2-TUT5: the hint key lives in the pure TutorialHint table
+		local hint = fs.readFile("src/shared/TutorialHint.lua")
+		assert(string.find(hint, '"tutorialStockPrompt"', 1, true), "tutorialStockPrompt missing")
 		assert(string.find(tutorial, "nearStockPrompt(", 1, true), "nearStockPrompt missing")
 	end)
 	if ok then
