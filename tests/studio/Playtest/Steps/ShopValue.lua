@@ -13,8 +13,8 @@
 -- (4) `Supplier.PlaceOrder` (one tree): `waitSeconds` grew by 0 or `GameConfig.DeliverySeconds`.
 -- (5) `advanceClock 601`: `windowCash` 0, `sessionCash` unchanged.
 -- Real-click checks (playtester, desktop and phone 666x374): the HUD "+" and `gamepad force on` + `gamepad cash`
--- open the Shop on Cash; on 666x374 `CashPlus.AbsolutePosition.Y >= 0` and `CashPlus.AbsoluteSize` 44x44
--- (Amendment 2); cash cards show "≈ N min of sales" after sales; a buyable special tree shows
+-- open the Shop on Cash; on 666x374 `CashPlus.AbsolutePosition.Y >= -TopbarInset.Max.Y`, `CashPlus.AbsoluteSize`
+-- 44x44 and the Face inside CashPlus (Amendment 3); cash cards show "≈ N min of sales" after sales; a buyable special tree shows
 -- "Sells ≈ $1,740 (12× Douglas Fir)"; the decor chip on the card and on a decor offer. Phone, decor offer, Buy
 -- refused (Amendment 1 A2): the error shows in the From line and the chip hides; the next offer
 -- shows the chip again (unreachable in Studio: a note in the step report, not a failure).

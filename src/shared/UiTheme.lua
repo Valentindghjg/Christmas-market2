@@ -1949,9 +1949,10 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 	end
 	-- CM2-SHOPAPPEAL-b: the "+" that opens the shop on Cash, a cash-pill-high square left of it (Hud-relative).
 	local cashPlus = box(-(p.cash + p.gap), 0, p.cash, p.cash)
-	-- Its tap area (hitBox) moved down only as far as needed to keep its top on screen (Amendment 2).
+	-- Its tap area (hitBox) moved down only as far as needed to keep its top on screen, i.e. gui y >= -topbar rise
+	-- (Amendment 3; the Hud may sit raised into the top bar).
 	local plusHit = UiTheme.hitBox(cashPlus)
-	local cashPlusHit = box(plusHit.x, math.max(plusHit.y, -hud.y), plusHit.w, plusHit.h)
+	local cashPlusHit = box(plusHit.x, math.max(plusHit.y, -(hud.y + m.topbar.rise)), plusHit.w, plusHit.h)
 
 	local squares: { string } = {}
 	for index = 1, math.max(0, math.floor(railButtons)) do
@@ -2321,7 +2322,8 @@ UiTheme.PurchaseCelebration = {
 	confetti = 24,
 	pieceSize = { 10, 18 },
 	seconds = 1.6,
-	showSeconds = 6,
+	showSeconds = 10,
+	holdMaxSeconds = 10, -- Amendment 1: hover holds the card at most this much longer
 	hintSeconds = 3,
 	displayOrder = 26,
 	colorNames = { "Red", "Primary", "Valid", "Cream", "Pine" },
