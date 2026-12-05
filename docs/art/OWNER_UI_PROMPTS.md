@@ -68,3 +68,52 @@ Prompt (copy as one block):
 
 For the agents (English)
 - Cutting and wiring: CM2-DECORBADGE-ART in `docs/CLAUDE_BACKLOG.md` (`cut_raw.py` SOURCES row 1×1 `names = ["decor_badge"]`, `LAYOUTS["decor_badge"] = ("slice", (600, 200), (100, 60, 500, 140))`); art key `art_decor_badge`; no code change, `UiTheme.decorBadgeSkin` picks it once ready. Raw sheet stays an untracked owner file; upload is owner-only (PC-46, then the chat sends the upload command).
+
+## Batches 15-17: CM2-SHOPAPPEAL and the 15 new Robux products (owner 2026-12-05 ~16:00, base chat)
+Owner, verbatim: „Bevor aber für die neuen Sachen, die jetzt hinzukommen, Claude wieder eigene UI erstellt, mache ich Fotos für ChatGPT. Ist egal, ob es 30 Fotos sein müssen. Gib mir nur die Prompts.“
+Kurz für dich (Deutsch): Alles im alten Icon-Chat machen. Jedes Bild als PNG mit transparentem Hintergrund in `assets\ui\raw\` speichern, unter dem Dateinamen aus der Tabelle. Prüfen: kein Text, keine Zahlen; sonst „Redo, keep everything else identical“. Danach im Chat: „Batch 15-17 liegen in assets/ui/raw“. Abgabe für RC10 bis **So 2026-12-06 10:00**; was später kommt, geht ins erste Update.
+
+### Batch 15: shop-appeal pieces (one sheet, 3×2, 1536×1024, cells 512×512) → `icon_sheet_15.png`
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `btn_cash_plus` | round glossy green button, thin gold rim, chunky cream plus symbol | the "+" next to the HUD cash (SHOPAPPEAL-b) |
+| 2 | `offer_cash` | open red velvet coin purse overflowing with gold coins, sparkle | the "Need more cash?" offer and the "Get cash" button (SHOPAPPEAL-a) |
+| 3 | `chip_clock` | small gold stopwatch with a holly sprig | the "≈ N min of sales" line (b) |
+| 4 | `chip_trend` | stack of gold coins with a chunky green up arrow | the "+$X today" line (b) |
+| 5 | `chip_multiplier` | a big sparkling golden fir next to a small plain green fir | the "Y× a Douglas Fir" line (b) |
+| 6 | `toast_star` | a gold star medal with a red ribbon and confetti | the icon of the server-wide purchase toast (c) |
+
+### Batch 16: toast plate and celebration effects (one sheet, 2×2, 1024×1024, cells 512×512) → `icon_sheet_16.png`
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `toast_plate` | wide festive banner plate, cream middle, gold frame, holly at both ends, plain middle (9-slice) | the background of the purchase toast (c) |
+| 2 | `fx_sparkle` | a single four-point white-gold star sparkle with soft glow | particle texture of the celebration (c) |
+| 3 | `fx_confetti` | one curly ribbon of red and gold confetti | particle texture of the celebration (c) |
+| 4 | `fx_burst` | a soft round burst of golden light rays, transparent centre | behind the product picture in the celebration (c) |
+
+### Batch 17: product pictures, one image each (1024×1024) → `product_<Key>.png`
+Each one uses the attached render of our own 3D model as the design reference, so the picture matches the game.
+| # | File | Reference render to attach |
+|---|---|---|
+| 1 | `product_DecorLanternBoardwalk.png` | `assets\art\previews\Decor\DecorLanternBoardwalk.png` |
+| 2 | `product_DecorFarmTruck.png` | `assets\art\previews\Decor\DecorFarmTruck.png` |
+| 3 | `product_DecorSnowGlobe.png` | `assets\art\previews\Decor\DecorSnowGlobe.png` |
+| 4 | `product_DecorWorkshopElf.png` | `assets\art\previews\Decor\DecorWorkshopElf.png` |
+| 5 | `product_DecorToyTrain.png` | `assets\art\previews\Decor\DecorToyTrain.png` |
+| 6 | `product_DecorSnowMaker.png` | `assets\art\previews\Decor\DecorSnowMaker.png` |
+| 7 | `product_DecorFatherChristmas.png` | `assets\art\previews\Decor\DecorFatherChristmas.png` |
+| 8 | `product_DecorPhotoCorner.png` | `assets\art\previews\Decor\DecorPhotoCorner.png` |
+| 9 | `product_DecorVillageExpress.png` | `assets\art\previews\Decor\DecorVillageExpress.png` |
+| 10 | `product_TreeFrostcrown.png` | `assets\art\previews\Trees\FrostcrownFir\Large.png` |
+| 11 | `product_TreeHollyberry.png` | `assets\art\previews\Trees\HollyberrySpruce\Large.png` |
+| 12 | `product_EventTreeCandlelight.png` | `wt-evm\assets\art\previews\Trees\CandlelightFir\Large.png` (branch wip/CM2-EVENTROBUX-m) |
+| 13 | `product_EventTreeStarlight.png` | `wt-evm\assets\art\previews\Trees\StarlightSpruce\Large.png` |
+| 14 | `product_EventTreeSnowberry.png` | `wt-evm\assets\art\previews\Trees\SnowberryPine\Large.png` |
+| 15 | `product_EventDecorPack.png` | none (no model): a wooden gift crate with Advent candle decorations peeking out |
+
+For the agents (English)
+- Cutting: `tools/ui` pipeline. Batch 15 is a 3×2 icon sheet and Batch 16 a 2×2 sheet; cut both with `cut_raw.py` as for Batch 13. `toast_plate` is a 9-slice like `btn_owned`. Batch 17 files are single pictures, resized to 512×512.
+- Art keys: `art_<file name>`. The `product_<Key>` pictures replace the missing card pictures of those 15 products in the shop, the offer pop-up and the toast.
+- Raw files stay untracked owner files. Upload is owner-only: a PC entry with the upload command.
+- These pictures may also become the product images in the Creator Hub, which makes the Roblox purchase dialog show them. That is an owner step in the Hub.
+- **No Claude-drawn art for SHOPAPPEAL** (owner): code builds the layouts with these art keys. Until the art is uploaded, every new piece falls back to today's UiKit look (tinted icon or plain plate), never a new self-drawn picture.
