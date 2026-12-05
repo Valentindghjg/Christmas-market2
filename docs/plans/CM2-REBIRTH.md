@@ -121,3 +121,27 @@ Then `lune run tools/check.luau` (new base + 24).
 
 ## Out of scope
 Rebirth leaderboard, badge or rewards; rising requirement; HUD multiplier; any Robux product; EconomySim retuning.
+
+## Amendment 1 (2026-12-05): review findings
+| # | Decision (overrides the sections above) |
+|---|---|
+| A1 | RB10 exact: `_awaitSave` polls `isAvailable` up to `ShopConfig.ReceiptWaitSeconds` (60); a receipt during the reload grants after it in the same call; past 60 s `NotProcessedYet`, Roblox retries. Both count in `paidCash`. |
+| A2 | `data.reloaded == false`: the rebirth is done (saved or retried in memory). Panel body `rebirthReloadFailed`, state `Done`, hide after 3 s, `onDone()`. Pure `Rebirth.doneKey(data) -> string` (`reloaded == false` → `rebirthReloadFailed`, else `rebirthDoneToast`) used by the panel. |
+| A3 | Backfill kept, PROVISIONAL for the owner. Effective rule for old and new paid cash alike: keep `min(cash, paidCash)`; spending never lowers `paidCash`. Max advantage: once, at the first rebirth, up to Σ cash bought with Robux before schema 33, capped by cash on hand; never more than was paid. |
+| A4 | `validate` bounds cash only to finite integer ≥ 0 (no top), so earned cash never fails a save. `summaryOf` returns nil over `SaveSummary.MAX_CASH` (1e12; a stale card): change to `cash = math.min(state.cash, SaveSummary.MAX_CASH)`. |
+| A5 | `rebirthAsk` en `Market starts new. Money x%s forever.` / de `Markt startet neu. Geld x%s für immer.`. |
+| A6 | `TEST_FIELDS.rebirths` is reached only by `setProgressionForTest` ← `StudioTestService` `commands.setProgression` ← `StudioTestHook` (ServerStorage BindableFunction), installed only when `RunService:IsStudio()` and the module exists (release build omits it). No `Protocol` action reaches it. |
+
+**New key** (step 8 table, default class ≤ 8 words): `rebirthReloadFailed` en `Done! Join again to see it.` / de `Fertig! Komm wieder rein zum Anschauen.`; add it to the "rebirth keys" list. Also changed: `MonetizationService_Test.lua`.
+
+**New tests (+5):**
+| File | Test (asserts) |
+|---|---|
+| Rebirth_Test | "done key" (`{reloaded = true}`, `{}`, nil fields → `rebirthDoneToast`; `{reloaded = false}` → `rebirthReloadFailed`) |
+| BusinessState_Test | "huge cash stays valid" (cash 2e12 validates; `summaryOf(...).cash == 1e12`) |
+| CompanyRebirth_Test | "a rebirth without reload saves" (after success `saveCompany` ok; `unloadCompany` + `loadCompany` → count 1, cash as returned) |
+| MonetizationService_Test | "a receipt during a rebirth reload waits and counts" (state.rebirth `{1, 0}`, `unloadCompany(A)`, `env.onWait` replays A at wait 2 → `PurchaseGranted`; reloaded cash +1200, `paidCash` 1200) |
+| MonetizationService_Test | "a receipt with no save after a rebirth retries" (unloaded, no onWait → `NotProcessedYet`, waits 30; `play` A, retry → `PurchaseGranted`, `paidCash` 1200, cash +1200 once) |
+
+**Count:** 29 new tests, **1606/1606** on d291704 (moved base: base + 29); Acceptance and Rebase lines read +29.
+**Playtest:** step 3a after step 3: `shopReceipt` CashPinecone `studio-rb2-<clock>` → granted; `snapshot` cash 2484, `rebirth.paidCash` 1200.
