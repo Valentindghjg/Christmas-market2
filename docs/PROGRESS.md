@@ -46,3 +46,20 @@ Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entr
 - Own doc fix: `CM2-SHOPAPPEAL-a.md` M2 expectation "Mode" to "Modal" (OfferRotation checks Modal first; the layout bar holds one).
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1752/1752.
 - Studio: deferred (batch), queued: smoke, phone "+" tap on the visible "+", the three texts fit, `OfferState` "Modal", -c step 112 and C1-C5 on this head. Not run.
+
+## 2026-12-05 CM2-SHOPART15 Phase A: Batches 15-16 and 4 product pictures cut (reviewer, tier S, plan `docs/plans/CM2-SHOPART15.md`, commit 4973cf02)
+- `tools/ui/cut_raw.py`: `CM2_RAW_DIR`, a `fit` mode in `finish`, 7 `SOURCES` and 5 `LAYOUTS` rows; 14 new PNGs in `assets/ui/png/art/` and 14 `art_` manifest entries; existing PNGs byte-identical; raw files untouched and not staged.
+- Looked at btn_cash_plus, fx_burst (soft glow, empty centre), toast_plate (holly outside the 9-slice centre 120..480) and product_DecorSnowGlobe: one clean motif each, no text.
+- Checks (implementer, re-run in the worktree): `ui_assets.luau check` ok (152 required pieces), `lune run tools/check.luau` PASS tests 1701/1701 (count unchanged, art/tooling only).
+- Docs: PC-55 (upload of the 14 keys; owner runs `lune run tools/ui/ui_assets.luau upload; lune run tools/ui/ui_assets.luau status`) filed, PC-46 file-name rule fixed (not icon_sheet_14/15), row 38h status Phase A done, row 38h2 CM2-SHOPART17B filed; index 55 rows.
+- Studio: not run (art only); Phase B (`generate`, Studio case) waits on PC-55.
+
+## 2026-12-05 PC-55 done: 14 SHOPAPPEAL pictures uploaded (reviewer, docs, commit 2203d895)
+- Owner ran the upload ("PC-55 erledigt"); diff checked: only `assets/ui/uploads.json`, +14 entries with `decalId` and `imageId` for the 14 keys of PC-55. No code changed, so no check re-run; Studio: not run. CM2-SHOPART15 Phase B (`generate`, Studio case, queue line) is next; backlog, index and PC-55 Erledigt updated.
+
+## 2026-12-05 CM2-SHOPART15 Phase B committed and merged into wip/CM2-SHOPAPPEAL-c (reviewer, tier S)
+- `wip/CM2-SHOPART15-B` 09311370 (from `origin/main` 6f5118fe): `generate` added 14 `art_` lines to `src/shared/UiAssets.lua`; the 14 ids match `assets/ui/uploads.json` (imageId per key, checked); new test "Batch 15-17 keys (CM2-SHOPART15)" in `UiAssets_Test`.
+- Check on the branch: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1702/1702; `ui_assets.luau check` ok (152 pieces).
+- Merged into `wip/CM2-SHOPAPPEAL-c` (8bc6e88f); doc conflicts (BACKLOG_INDEX, CLAUDE_BACKLOG, PROGRESS) kept both sides.
+- Merged-head checks: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1753/1753; `ui_assets.luau check` ok (152 pieces).
+- Studio: deferred (batch), SHOPART15 look check queued with the a+b+c re-test (new art shows).
