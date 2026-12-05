@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Goods/WoolScarf",
+	"displayName": "Wool Scarf",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1400,
+	"maxMeshParts": 8,
+	"requiredAttachments": [],
+	"upload": {}
+}

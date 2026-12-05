@@ -99,6 +99,9 @@ local ArtPalette: { [string]: PaletteEntry } = {
 	NeedleLushGiantNoble = { rgb = { 64, 128, 118 }, material = "SmoothPlastic" },
 	NeedleLushGiantNobleShade = { rgb = { 40, 94, 86 }, material = "SmoothPlastic" },
 	ConeViolet = { rgb = { 96, 70, 140 }, material = "SmoothPlastic" },
+	-- Winter goods (CM2-SEASON2-b1, PROVISIONAL)
+	WoolBlue = { rgb = { 64, 100, 168 }, material = "SmoothPlastic" },
+	WrapRibbon = { rgb = { 210, 40, 90 }, material = "SmoothPlastic" },
 }
 
 return ArtPalette
