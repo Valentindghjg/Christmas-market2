@@ -13,6 +13,11 @@ Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM 
 Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md)
 
+## 2026-12-05 Merges into wip/CM2-RC10-FINAL: POLISH Amendment 1 and SHOPART17B-gen (reviewer, merges only)
+- `wip/CM2-POLISH` b2890d7e merged (0aa798fc) and `wip/CM2-SHOPART17B-gen` ee63f2fd merged (15298f30); doc conflicts only (BACKLOG_INDEX, CLAUDE_BACKLOG, PROGRESS), both sides kept, index 52 rows = 52 open entries.
+- Check on the merged head: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1826/1826 (1825 + 1); `ui_assets.luau check` ok (152 required pieces).
+- Studio: not run. Studio target for part 2 is the head of `wip/CM2-RC10-FINAL` (this entry's commit or later): the POLISH phone checks incl. the Layout + Decor tile art, D1-D10, the 4 new product cards (Toy Train, Snow Maker, Father Christmas, Photo Corner), forced Winter on the phone.
+
 ## 2026-12-05 CM2-POLISH Amendment 1: Decor action tile shows the wreath art (reviewer; `wip/CM2-POLISH`)
 - Owner finding: the bottom Decor tile showed no ChatGPT picture. Fix: `DecorCratePanel.lua` DecorateTile icon `"decor"` -> `"decorate"` (maps to `art_tile_decorate`); no `ArtIcons.decor` entry, so the header band, cell fallback, `DecorPlaceMode` header and `AdventReveal` keep the tinted icon (diff: one source line).
 - Tests: headless block "Decor action tile shows the wreath art (CM2-POLISH A1)", `UiTheme_Test` iconPieces asserts (Studio case, not run).
