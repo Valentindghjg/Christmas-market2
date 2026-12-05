@@ -90,3 +90,8 @@ Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entr
 - Phone toast over "Free bay": ruled a 3D world label, no layout change; `UiTheme_Test` "social toast row" now uses real sizes plus top bar and asserts the toast never covers the "+".
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755 (1754 + "decor badge in the perk row").
 - Studio: deferred (batch), queued with the a+b+c run: product pictures visible with the badge below the name, celebration close only the red X, phone toast clear of `Hud` and `CashPlus`. Not run.
+
+## 2026-12-05 Merge origin/main bc7421c9 into wip/CM2-REBIRTH (CM2-REBIRTH, tier L, schema 33; reviewer, merge commit faccbc5d)
+- Only doc conflicts (BACKLOG_INDEX, CLAUDE_BACKLOG, PROGRESS); code and art merged cleanly; steps 104-107 and 110-112 present, REBIRTH is step 107.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1788/1788; ui_assets check ok (implementer).
+- Studio: not run on this head. Needed before the merge to `main`: smoke + step 107 incl. 1a/3b + a full run (backlog Launch order (7), index row 6).
