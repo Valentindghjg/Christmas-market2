@@ -67,3 +67,10 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 - Review: no defect, no plan change; no money path touched. Own decisions A1-A8 confirmed in Amendment 1 (H11: load-time decor checks use the saved HQ spot).
 - Studio: not run (wip branch, stacked on wip/CM2-G9d-b); step 105 and full run after RC10 and the G9d-b merge.
 - Backlog: 32/33b status wip (entry, index row, queue entry); nothing ticked. PROGRESS: the CM2-BUS entry archived.
+
+## 2026-12-05 CM2-32/33b merged with G9d-b and Amendment 2 reviewed on wip/CM2-32-33b (reviewer; plan `docs/plans/CM2-32-33b.md` Amendment 2, tier L; not merged to main)
+- Merge: `wip/CM2-G9d-b` 40270ad (contains main cf7f9e3) merged in 7890b2f, both sides kept in code conflicts, DecorPlaceMode HQ ghost and LayoutMode HQ select on LAYOUT5's select-first bar; schema chain 29 to 31 to 32 intact.
+- Amendment 2 (rulings H12-H16) in a72806a: HQ and counters selectable (Own "hq") and glowing, counter pickup spot/approach/gap and `Staff.orderApproach` follow the HQ frame, pickup tree `HqSpot` rebuild plus resync after a move, HqMove checks every counter approach.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1650/1650 (plan: 1647 + 3); HqMove "valid" still passes.
+- Review: no defect, no plan change; own decisions (loadsOldestOnce hq arg, private glow loops, HqSpot stamped on all pickup trees) accepted. Fix by reviewer: stale LayoutMode header comment (HQ stays fixed) updated to H10/H12.
+- Studio: not run (wip branch). Queued before the merge to main, after G9d-b: step 105 plus 4b/5b/6 by hand through StudioTestHook/StudioUiHook (no runner code), then a full run.
