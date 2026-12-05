@@ -496,6 +496,9 @@ Localization.Strings = {
 		breakAreaTrees = "Trees are in the way.",
 		-- Robux shop notices (CM2-46a).
 		shopThanks = "Thanks! Added to your lot.",
+		-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.
+		shopReceiptWaitBoost = "Cash Rush full! Boost comes on rejoin.",
+		shopReceiptWaitVip = "VIP line full! Guest comes on rejoin.",
 		shopPassActive = "Thanks! Pass active.",
 		shopNameStarterPack = "Tree Lot Starter Kit",
 		shopNamePassCashX2 = "Golden Till",
@@ -1351,6 +1354,9 @@ Localization.Strings = {
 		breakAreaMoved = "Pausenplatz verschoben.",
 		breakAreaTrees = "Hier stehen Bäume im Weg.",
 		shopThanks = "Danke! Auf deinem Platz.",
+		-- CM2-RECEIPTCAP
+		shopReceiptWaitBoost = "Cash Rush voll! Boost kommt nächstes Mal.",
+		shopReceiptWaitVip = "VIP-Schlange voll! VIP-Gast kommt nächstes Mal.",
 		shopPassActive = "Danke! Pass aktiv.",
 		shopNameStarterPack = "Tree Lot Starter Kit",
 		shopNamePassCashX2 = "Golden Till",

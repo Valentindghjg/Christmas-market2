@@ -362,6 +362,13 @@ local monetization = MonetizationService.new({
 			tell(player, if vipGuest then "vipThanks" else "shopThanks")
 		end
 	end,
+	-- CM2-RECEIPTCAP: the full grant did not fit the save; the receipt waits for the next join.
+	onRefused = function(userId: number, _companyId: string, _product, errorCode: string)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(player, if errorCode == "VipFull" then "shopReceiptWaitVip" else "shopReceiptWaitBoost")
+		end
+	end,
 	vipPromptable = function(companyId: string): boolean
 		return vip:promptable(companyId)
 	end,
