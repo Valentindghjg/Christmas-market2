@@ -241,7 +241,7 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 ### PC-53 Vier Winter-Deko-Modelle hochladen (CM2-SEASON2-m)
 - Status: offen (jederzeit, wenn es dir passt, vor dem SEASON2-Merge; SEASON2 kommt als Letztes der RC10-Merge-Reihenfolge und zeigt sich erst ab 2026-12-26; Upload bis Do 2026-12-17)
 - Art: zugriff
-- Problem: Die 4 Winter-Dekos (Schneelaterne, Eisschwan, Neujahrsuhr, Schneeburg) liegen als Quelle auf `wip/CM2-SEASON2` (Laterne und Schwan `e50ab93`, Uhr und Burg im folgenden m2-Commit); den Upload führen die Agenten nicht aus (DECISION_LOG 2026-12-03, wie PC-51 und PC-52). Ohne Upload bleibt der Winter-Deko-Shop ab 2026-12-26 aus.
+- Problem: Die 4 Winter-Dekos (Schneelaterne, Eisschwan, Neujahrsuhr, Schneeburg) liegen als Quelle auf `wip/CM2-SEASON2` (Laterne und Schwan `e50ab93`, Uhr und Burg `38e22fe`); den Upload führen die Agenten nicht aus (DECISION_LOG 2026-12-03, wie PC-51 und PC-52). Ohne Upload bleibt der Winter-Deko-Shop ab 2026-12-26 aus.
 - Deine Schritte:
   1. PowerShell öffnen (gern direkt nach PC-52).
   2. Diese Zeile einfügen und ausführen:
