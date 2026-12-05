@@ -461,7 +461,14 @@ local function showToast(text: string, isError: boolean?, key: string?)
 	end)
 end
 
-local ERROR_TOAST_KEYS = { handsFull = true, wrongCar = true, outOfReach = true, alreadyCarried = true }
+local ERROR_TOAST_KEYS = {
+	handsFull = true,
+	wrongCar = true,
+	outOfReach = true,
+	alreadyCarried = true,
+	shopReceiptWaitBoost = true,
+	shopReceiptWaitVip = true,
+} -- CM2-RECEIPTCAP: receipt waits for room
 local notify = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notify") :: RemoteEvent
 notify.OnClientEvent:Connect(function(message)
 	if type(message) ~= "table" or type(message.key) ~= "string" then

@@ -3,6 +3,7 @@
 -- services over fake DataStores and a mutable clock. No test touches a real DataStore.
 return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local BusinessState = require(Shared:WaitForChild("BusinessState"))
 	local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 	local AdventService = require(Services:WaitForChild("AdventService"))
@@ -322,6 +323,18 @@ return function(t)
 		expect.equal(after.revision, before.revision)
 		expect.equal(after.purchases.boosts.CashX2, before.purchases.boosts.CashX2)
 		expect.equal(next(after.decorInventory), nil)
+	end)
+
+	-- CM2-RECEIPTCAP: a paid boost over the soft cap is never lowered by a reward boost.
+	t.test("a reward boost never lowers a paid boost", function()
+		local env = setup(true)
+		local state = env.companies._sessions[env.companyId].state
+		state.purchases.boosts.CashX2 = 23400
+		local ok, result = env.companies:grantReward(env.companyId, USER, "AdventReward", 0, 0, { boostSeconds = 1800 })
+		expect.truthy(ok)
+		expect.equal(result.boostSeconds, 0)
+		expect.equal(state.purchases.boosts.CashX2, 23400)
+		expect.truthy(BusinessState.validate(state))
 	end)
 
 	-- CM2-ONB6: the welcome gift is a reward kind; unknown kinds stay refused.
