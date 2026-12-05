@@ -1,0 +1,89 @@
+# CM2-DECORECON-m — Nine premium decor models (Robux decor)
+
+Implementer `modeler`; stop on gaps. **Art lane only** (files below); no `src/`, `.rbxm`, upload or **Studio**. Branch `wip/CM2-DECORECON-b` (shared with -b); never on `main` before Thu 2026-12-10 09:00 CET.
+
+## Goal
+Nine original static models at `Decor/<id>`, clearly richer than the cash decor, ready for the owner upload and -b.
+
+## Source of truth
+Backlog entry (`docs/BACKLOG_LATER.md`, CM2-DECORECON-m); `CM2-DECORECON-b.md` "Data and config" (ids, binding envelopes); `CM2-DECO2b.md` (contract, file set); `CM2-DECO2c.md` (`star` helper); `CM2-DECO4b.md` (notation, "rd"); quality-reference README; DECISION_LOG 2026-12-03 (owner uploads in batches).
+
+## Implementer tier
+Tier: MODEL. Reason: Blender models only. Quality: **all nine A** (sold for Robux, placed on the own lot, seen close up and in the shop picture; README "if in doubt, higher").
+
+**Split (plan budget):** geometry is in three sub-plans, three modeler runs in this order on the branch; this file binds all three:
+| Sub-plan | Models |
+|---|---|
+| `CM2-DECORECON-m1.md` | DecorFarmTruck, DecorToyTrain, DecorVillageExpress |
+| `CM2-DECORECON-m2.md` | DecorWorkshopElf, DecorFatherChristmas, DecorSnowMaker |
+| `CM2-DECORECON-m3.md` | DecorLanternBoardwalk, DecorSnowGlobe, DecorPhotoCorner |
+
+## Skill checks
+- cm2-modeling: do not open `cm2_kit.py` (interface in the skill); flat shading, 6-10 sides, bevel 0.03-0.06 wood / 0.08-0.12 snow; key plus `…Shade` where listed; no textures, text, logos; ≤ 3 render rounds per model.
+- roblox-building: no gaps, floating parts or z-fighting (≤ 0.1 embedded is fine); 5-stud player scale; read back pivot, bounds, collider.
+- roblox-lighting: no light objects; `LightWarm` (Neon) is the only glow; no `Bulb*` keys.
+- Original only, provenance "original, cm2 kit, <date>"; no Toolbox, no generated or third-party mesh; no palette or kit change.
+- A value that leaves a gap or the envelope is fixed in the render loop and listed as a deviation (as DECO4a/4b); anything else stops the run.
+
+## Contract (all nine)
+Origin = footprint centre on the ground; front -Y. Whole model inside the envelope: Blender x ±X/2, y ±Z/2, z 0..H. One collider `Body` (`K.collider`), no attachments, `requiredAttachments` []. `sys.path[:0] = ["tools/art/kit"]`; end with `K.run(build, tier="A")`. Static: nothing animated, no scripts. At most 10 palette keys per model (= MeshParts). Notation as DECO4b plus: "b" bevel, "n" sides, `K.ball` detail 1 unless "d0". `star(...)` = the DECO2c helper, copied into each build.py that uses it.
+
+## asset.json (schema 1, version 1, `upload` {}, `requiredAttachments` [])
+| artPath | displayName | tier | maxTriangles | maxMeshParts | X x Z x H | `K.seed` |
+|---|---|---|---|---|---|---|
+| Decor/DecorLanternBoardwalk | Lantern Boardwalk | A | 3200 | 10 | 10 x 3 x 7 | 76 |
+| Decor/DecorFarmTruck | Farm Truck | A | 3600 | 10 | 6 x 12 x 7 | 70 |
+| Decor/DecorSnowGlobe | Giant Snow Globe | A | 3000 | 10 | 5 x 5 x 8 | 77 |
+| Decor/DecorWorkshopElf | Workshop Elf | A | 2800 | 10 | 4 x 4 x 6 | 73 |
+| Decor/DecorToyTrain | Toy Train | A | 3600 | 10 | 6 x 12 x 5 | 71 |
+| Decor/DecorSnowMaker | Snow Maker | A | 2600 | 10 | 4 x 4 x 8 | 75 |
+| Decor/DecorFatherChristmas | Father Christmas | A | 3000 | 10 | 4 x 4 x 9 | 74 |
+| Decor/DecorPhotoCorner | Photo Corner | A | 4000 | 10 | 10 x 6 x 10 | 78 |
+| Decor/DecorVillageExpress | Village Express | A | 4000 | 10 | 6 x 18 x 8 | 72 |
+
+**Richer than cash decor (measurable):** each model ≥ 1500 triangles and ≥ 8 MeshParts, at least one `LightWarm` glow group, snow on its upward surfaces, three levels of shape (main mass, secondary forms, accents). (Cash decor: 468-2816 tris, 4-10 MP.)
+
+**Snow globe (planner ruling):** `ArtPalette` has no transparent key and stays unchanged, so the globe is a solid `GlassBlue` back half-shell with open ribs in front; the scene stays visible.
+
+## Files
+| File | New/Change | Purpose |
+|---|---|---|
+| `assets/art/source/Decor/<id>/{build.py,model.blend,asset.json}` (9) | New | sources |
+| `assets/art/previews/Decor/<id>.png`, `<id>_front.png` (9 + 9) | New | copies of `_build/.../preview_34.png` and `preview_front.png` |
+| `docs/MODEL_INTEGRATION.md` | Change | section "Decor art (CM2-DECORECON-m)" after DECO4c's, extended per sub-plan |
+| `docs/PROGRESS.md` | Change | evidence per sub-plan |
+
+## Steps (per model, every sub-plan)
+1. Write `build.py` (geometry from the sub-plan) and `asset.json` (table above).
+2. `blender -b --factory-startup --python assets/art/source/Decor/<id>/build.py -- --out assets/art/source/Decor/<id>/model.blend` → `CM2_KIT_OK triangles=… meshparts=…`.
+3. `lune run tools/art/art.luau export Decor/<id>` (contract: pivot, bounds inside the envelope, `Collider_Body`), then `lune run tools/art/art.luau render Decor/<id>` (Blender; no Studio). Check `_build/Decor/<id>/preview_34.png` (`preview_front.png` for the front) against README checklist 1-7; once per sub-plan compare with `previews/Decor/MarketChristmasPyramid.png` (must look richer).
+4. Over budget → drop hidden-face bevels first, then the sub-plan's named reductions. Fix gaps from the render, list them as deviations.
+5. Copy the two previews to `assets/art/previews/Decor/`. **Never** run `art.luau build`, `upload` or `normalize` (owner batch, PC entry below).
+6. After the sub-plan's three models: `rojo build release.project.json -o release.rbxlx`, `lune run tools/art/art.luau verify release.rbxlx` (expect 0 failed; the new models count as pending until the upload), `lune run tools/check.luau`.
+7. MODEL_INTEGRATION in the DECO4c format (paths, tier, envelopes, tris, MP, budgets, seeds, bounds, "asset id: pending PC upload", deviations); PROGRESS: tris/MP, rounds, fixes. Stage own files by path.
+
+## Tests (headless)
+None new; `lune run tools/check.luau` PASS, count unchanged.
+
+## Playtest (Studio, via playtester)
+None (no `.rbxm` before the upload). Look check on a lot in -b's step 51c after the upload; the reviewer adds one "Studio-Test ausstehend" line per sub-plan.
+
+## Acceptance
+- Per model: `CM2_KIT_OK` in budget; export contract green (bounds, `Collider_Body`); checklist 1-7 PASS with renders; "richer" numbers met; `_front.png` reads as the named object.
+- Per sub-plan: `art.luau verify` 0 failed (pending = not yet uploaded, BLOCKED by the PC entry); check PASS.
+- After the owner upload: `art.luau verify` 0 pending, 0 failed; no premium cell appears without its `.rbxm` (-b's rule, unchanged).
+
+## Owner upload (PC entry draft, filed by the planner when m3 is reviewed; next free number at filing, now PC-50)
+### PC-50 Neun Premium-Deko-Modelle hochladen (CM2-DECORECON-m L1)
+- Status: offen · Art: zugriff
+- Problem: Die 9 Robux-Dekos liegen als Quelle auf `wip/CM2-DECORECON-b` (`<SHA>`); Uploads machst du (DECISION_LOG 2026-12-03). Erst nach dem RC10-Publish; live mit CM2-DECORECON-b nach der Werbung.
+- Deine Schritte: 1. PowerShell öffnen. 2. Ausführen:
+  `cd "C:\Users\valen\OneDrive\Dokumente\ChatGPT\Christmas Market"; git worktree add .claude\worktrees\decorecon-b wip/CM2-DECORECON-b; cd .claude\worktrees\decorecon-b; foreach ($d in "LanternBoardwalk","FarmTruck","SnowGlobe","WorkshopElf","ToyTrain","SnowMaker","FatherChristmas","PhotoCorner","VillageExpress") { lune run tools/art/art.luau build "Decor/Decor$d" }`
+  Zweig schon anderswo ausgecheckt: dorthin `cd`, nur die `foreach`-Schleife. 3. Im Chat: „PC-50 hochgeladen“ (bei Fehler die letzte Meldung dazu).
+- Prüfen: 9 Dateien `assets/art/rbxm/Decor/Decor*.rbxm`; jede der 9 `asset.json` hat `upload.modelAssetId` und `"version": 2`.
+- Blockiert: CM2-DECORECON-m L1, danach -b Studio-Schritt 51c.
+- Danach: Reviewer committet `.rbxm` und `upload`-Blöcke auf dem Zweig (`art.luau verify` 0 pending, 0 failed), Asset-IDs in MODEL_INTEGRATION, push.
+- WIP-Branch: wip/CM2-DECORECON-b · Seit: <Datum>, planner
+
+## Out of scope
+`src/` (-b), animation, sound, particles, uploads, product IDs (PC-44), Studio.
