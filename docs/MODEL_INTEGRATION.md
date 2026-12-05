@@ -193,6 +193,7 @@ Detail: `docs/archive/MODEL_INTEGRATION_2026-11-30.md`, same heading.
 
 ## Break area art (CM2-BREAKART)
 - Art path `Props/BreakCampfire` (tier A, one Blender model: ground patch, stone-ring fire pit, logs, two benches, log stool; `ArtRoot` at identity). `StaffNpcWorld.syncBreakArea` clones it via `ArtLibrary` into the `BreakArea` model when the template has a descendant `Embers` BasePart and an `ArtRoot` attachment `Stool`; the model is turned about Y so the `Stool` attachment points at `GameConfig.Staff.BreakArea.Logs[1]`, moved to the break spot, every part Anchored, `CanTouch` off, collision group Structure; `Fire` and the one `PointLight` (Range 12, Brightness 1.2) sit on `Embers`; attribute `BreakArt = true`.
+- Upload (CM2-BREAKART2 L1, PC-41, owner 2026-12-05): version 3 with the fourth seat (second log stool at `Logs[4]`), `upload.modelAssetId` `88871275134477` (was `117017445235487` in version 2); `art.luau verify` 137 integrated, 0 pending, 0 failed. Lives on `wip/CM2-BREAKART2` until the post-ad merge; Studio step 45 (L3) is open.
 - Fallback: a missing or incomplete template builds today's procedural pad, ring, embers and seats (`buildProcedural`), same `Fire` and light. `GameConfig.Staff.BreakArea` is unchanged.
 
 ## Netting machine art (CM2-NET2)

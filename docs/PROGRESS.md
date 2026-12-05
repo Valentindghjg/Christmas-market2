@@ -4,6 +4,11 @@ Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 
+## 2026-12-05 CM2-BREAKART2 L1/L2: BreakCampfire version 3 uploaded, PC-41 done (reviewer, wip/CM2-BREAKART2; tier M art, no code change)
+- Owner ran the upload (PC-41): `asset.json` version 3, `upload.modelAssetId` 88871275134477, `.rbxm` updated; recorded in MODEL_INTEGRATION; PC-41 moved to Erledigt, BREAKART2 entry and index row adjusted.
+- `rojo build release.project.json` + `art.luau verify release.rbxlx`: 137 integrated, 0 pending, 0 failed. `tools/check.luau`: CHECK PASS, tests=1599/1599.
+- Studio: not run (L3 step 45 `STAFF_BREAK` and the Netter seated at rest point 4 still open); merge into `main` only after the ad (Launch order item 3).
+
 ## 2026-12-05 CM2-DECORPLACE, CM2-PLACEGHOST and CM2-LAYOUT5 merged to main on hook evidence (reviewer, main; base-chat ruling, owner delegation 2026-12-05)
 - Merges (no fast-forward, pushed): DECORPLACE 7be5c30 as 7d3da0e, PLACEGHOST 458375d as 9f0d0ea, LAYOUT5 0129752 as 40dc691. One conflict, at the LAYOUT5 merge: `docs/TEST_PLAN.md` (both sides kept) and `docs/plans/CM2-LAYOUT5.md` (branch version with Amendments 1 and 2). Backlog and index keep main's slimmed state.
 - Check after each merge: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1586/1586, 1590/1590, 1599/1599 (1577 + 8 DECORPLACE + 1 A2 + 4 PLACEGHOST + 9 LAYOUT5). `git diff origin/test/batch4 -- src tests` empty (main equals batch4 7bd0b5d except docs).
