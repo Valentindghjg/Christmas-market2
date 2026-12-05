@@ -108,12 +108,12 @@ IDs der ersten 12 stehen schon im Code (`ShopConfig.lua:96-109`). „Später“-
 | Entwicklerprodukt | CashMountain | Mountain Treasury | 699 | Adds $90,000 to the save you are playing. | ja |
 | Entwicklerprodukt | BoostCashX2 | Cash Rush | 9 | Double cash from tree sales for 30 minutes of play on this save. Stacks with Golden Till. | ja |
 | Entwicklerprodukt | BoostRested | Hot Cider Round | 5 | All your staff are fully rested at once. | ja |
-| Entwicklerprodukt | TreeFrostcrown | Frostcrown Fir | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | angelegt, ID 3740076988; nicht im Code bis zum Owner-OK im Dispatcher-Chat (CM2-ROBUXID) |
-| Entwicklerprodukt | TreeHollyberry | Hollyberry Spruce | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | angelegt, ID 3740077120; nicht im Code bis zum Owner-OK im Dispatcher-Chat (CM2-ROBUXID) |
-| Entwicklerprodukt | EventTreeCandlelight | Candlelight Fir | 199 | An Advent event tree, unlocked forever on every save. | mit dem Advent-Event (CM2-45) |
-| Entwicklerprodukt | EventTreeStarlight | Starlight Spruce | 199 | An Advent event tree, unlocked forever on every save. | mit dem Advent-Event (CM2-45) |
-| Entwicklerprodukt | EventTreeSnowberry | Snowberry Pine | 199 | An Advent event tree, unlocked forever on every save. | mit dem Advent-Event (CM2-45) |
-| Entwicklerprodukt | EventDecorPack | Advent Decor Crate | 29 | Five Advent decorations, three of each, for your lot. | mit dem Advent-Event (CM2-45) |
+| Entwicklerprodukt | TreeFrostcrown | Frostcrown Fir | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | ja, ID 3740076988 (CM2-ROBUXID) |
+| Entwicklerprodukt | TreeHollyberry | Hollyberry Spruce | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | ja, ID 3740077120 (CM2-ROBUXID) |
+| Entwicklerprodukt | EventTreeCandlelight | Candlelight Fir | 199 | An Advent event tree, unlocked forever on every save. | ja, ID 3740077239 (CM2-ROBUXID) |
+| Entwicklerprodukt | EventTreeStarlight | Starlight Spruce | 199 | An Advent event tree, unlocked forever on every save. | ja, ID 3740077353 (CM2-ROBUXID) |
+| Entwicklerprodukt | EventTreeSnowberry | Snowberry Pine | 199 | An Advent event tree, unlocked forever on every save. | ja, ID 3740077450 (CM2-ROBUXID) |
+| Entwicklerprodukt | EventDecorPack | Advent Decor Crate | 29 | Five Advent decorations, three of each, for your lot. | ja, ID 3740077550 (CM2-ROBUXID) |
 | Entwicklerprodukt | DecorLanternBoardwalk | Lantern Boardwalk ×25 | 49 | An animated, lit premium decoration for your lot. | wenn Deko fertig ist |
 | Entwicklerprodukt | DecorFarmTruck | Classic Farm Truck | 75 | An animated, lit premium decoration for your lot. | wenn Deko fertig ist |
 | Entwicklerprodukt | DecorSnowGlobe | Giant Snow Globe | 79 | An animated, lit premium decoration for your lot. | wenn Deko fertig ist |
