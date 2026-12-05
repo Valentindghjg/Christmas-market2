@@ -2,6 +2,8 @@
 -- CM2-DECORPLACE (docs/plans/CM2-DECORPLACE.md): the client half of the place modes, shared by
 -- trees (StockingMode), decor (DecorPlaceMode) and later CM2-PLACEGHOST: camera rays, the hit on
 -- the own lot and the half-transparent model ghost. Preview only; the server checks every spot.
+-- CM2-PLACEGHOST (docs/plans/CM2-PLACEGHOST.md): the pooled tree ghost: strip effects, count
+-- parts, record the base colours, tint, pose and show without redundant writes.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -11,6 +13,8 @@ local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local PlacePointer = require(Shared:WaitForChild("PlacePointer"))
 
 local PlaceGhost = {}
+
+export type Ghost = { model: Model, parts: { BasePart }, base: { Color3 }, tint: string, pivot: CFrame? }
 
 local DEFAULT_TRANSPARENCY = 0.5
 local RAY_LENGTH = 500
@@ -105,6 +109,98 @@ function PlaceGhost.modelGhost(template: Model, parent: Instance, name: string, 
 	model.Name = name
 	model.Parent = parent
 	return model
+end
+
+-- CM2-PLACEGHOST: the effect classes a ghost clone loses (scripts, sounds, particles, lights,
+-- prompts, GUIs).
+local EFFECT_CLASSES = {
+	"LuaSourceContainer",
+	"Sound",
+	"ParticleEmitter",
+	"Fire",
+	"Smoke",
+	"Sparkles",
+	"Light",
+	"Beam",
+	"Trail",
+	"ProximityPrompt",
+	"ClickDetector",
+	"LayerCollector",
+	"Highlight",
+}
+
+local function isEffect(instance: Instance): boolean
+	for _, className in EFFECT_CLASSES do
+		if instance:IsA(className) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Destroys every effect descendant of `model` (collected first, then destroyed).
+function PlaceGhost.stripEffects(model: Model)
+	local doomed: { Instance } = {}
+	for _, descendant in model:GetDescendants() do
+		if isEffect(descendant) then
+			table.insert(doomed, descendant)
+		end
+	end
+	for _, instance in doomed do
+		instance:Destroy()
+	end
+end
+
+-- The number of BasePart descendants of `model`.
+function PlaceGhost.partCount(model: Model): number
+	local n = 0
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- A pool entry for `model`: its visible parts and their base colours, untinted and unposed.
+function PlaceGhost.record(model: Model): Ghost
+	local parts: { BasePart } = {}
+	local base: { Color3 } = {}
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.Transparency < 1 then
+			table.insert(parts, descendant)
+			table.insert(base, descendant.Color)
+		end
+	end
+	return { model = model, parts = parts, base = base, tint = "", pivot = nil }
+end
+
+-- Lerps every part's base colour toward `color` by `amount`; skipped when `name` is already set.
+function PlaceGhost.tint(ghost: Ghost, name: string, color: Color3, amount: number)
+	if ghost.tint == name then
+		return
+	end
+	for index, part in ghost.parts do
+		part.Color = ghost.base[index]:Lerp(color, amount)
+	end
+	ghost.tint = name
+end
+
+-- Pivots the ghost to `foot`, turned `yawDegrees` about Y; skipped when the pivot is unchanged.
+function PlaceGhost.pose(ghost: Ghost, foot: Vector3, yawDegrees: number)
+	local cf = CFrame.new(foot) * CFrame.Angles(0, math.rad(yawDegrees), 0)
+	if ghost.pivot == cf then
+		return
+	end
+	ghost.model:PivotTo(cf)
+	ghost.pivot = cf
+end
+
+-- Parents the ghost to `parent` (nil hides it); skipped when already there.
+function PlaceGhost.show(ghost: Ghost, parent: Instance?)
+	if ghost.model.Parent ~= parent then
+		ghost.model.Parent = parent
+	end
 end
 
 return PlaceGhost
