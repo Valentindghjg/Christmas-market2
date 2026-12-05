@@ -182,6 +182,11 @@ end
 
 -- Schema 22: { [DecorItems id]: integer 1..DecorMaxCount }.
 -- CM2-DECO1: + GameConfig.DecorShop ids, no bump.
+-- CM2-SAVETOLERANT: public for SaveTolerance (the crate ids this build knows).
+function AdventCalendar.isDecorItem(value: unknown): boolean
+	return isDecorItem(value)
+end
+
 function AdventCalendar.isDecorInventory(value: unknown): boolean
 	if type(value) ~= "table" then
 		return false

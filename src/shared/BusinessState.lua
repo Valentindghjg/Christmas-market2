@@ -18,6 +18,7 @@ local Reviews = require(script.Parent.Reviews)
 local SalesStats = require(script.Parent.SalesStats) -- CM2-35a
 local SaveProfile = require(script.Parent.SaveProfile)
 local SaveSummary = require(script.Parent.SaveSummary)
+local SaveTolerance = require(script.Parent.SaveTolerance) -- CM2-SAVETOLERANT
 local Staff = require(script.Parent.Staff)
 local Stocking = require(script.Parent.Stocking)
 local SupplierCart = require(script.Parent.SupplierCart)
@@ -401,6 +402,17 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	if type(state) ~= "table" then
 		return nil, "InvalidState"
 	end
+	-- CM2-SAVETOLERANT: unknown ids of a newer build move into unknownHeld before the chain steps
+	-- (so clearCheckoutBoxes never meets an unknown decor id). A higher schemaVersion reaches
+	-- neither hold nor restore: it stays "UnsupportedSchema", load errors inside UpdateAsync and
+	-- nothing is written (LoadFailed:MigrationFailed:UnsupportedSchema).
+	if
+		isFiniteInteger(state.schemaVersion)
+		and state.schemaVersion >= SaveTolerance.MIN_SCHEMA
+		and state.schemaVersion < BusinessState.SCHEMA_VERSION
+	then
+		SaveTolerance.hold(state)
+	end
 	if state.schemaVersion ~= 1 then
 		backfillMediumPrices(state)
 		backfillSupplierStock(state)
@@ -582,6 +594,9 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		state.hqPlacement = HqFrame.default()
 	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
+		-- CM2-SAVETOLERANT: put back what this build knows again, then hold what it does not.
+		SaveTolerance.restore(state)
+		SaveTolerance.hold(state)
 		if type(state.pendingOrders) == "table" then
 			BusinessState.pruneCompletedOrders(state)
 		end
@@ -1091,6 +1106,9 @@ function BusinessState.validate(state)
 		return false
 	end
 	if not EventCalendar.isPurchases(state.eventPurchases) then
+		return false
+	end
+	if not SaveTolerance.isValid(state.unknownHeld) then -- CM2-SAVETOLERANT
 		return false
 	end
 	for placementId, reservation in pairs(state.reservations) do
