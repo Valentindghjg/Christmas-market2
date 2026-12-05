@@ -3,6 +3,12 @@
 Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_<first date>_to_<last date>[_<task ID>].md`, from 2026-11-19. Find an ID with `grep -rn <ID> docs/archive/`; read them only when a task needs that history.
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 
+## 2026-12-05 CM2-SEASON2-b1b Winter goods 5-8 built (modeler, wip/CM2-SEASON2; tier MODEL, quality A, post-ad, not committed)
+- New: `assets/art/source/Goods/{KnitMittens,SnowBoots,IceSkates,Snowshoes}/{build.py,asset.json,model.blend}`, 12 previews in `assets/art/previews/Goods/`; MODEL_INTEGRATION "Goods art (CM2-SEASON2-b1)" b1b lines.
+- `CM2_KIT_OK` (final, with the ribbon): KnitMittens 1268 tris / 8 MP, SnowBoots 1000 / 8, IceSkates 1164 / 8, Snowshoes 876 / 6 (without the ribbon 1076 / 808 / 972 / 684). All inside the plan envelopes, max horizontal radius 1.95 / 2.05 / 1.66 / 1.42 (limit 2.6); `TreeBase` at the origin, one `COL_Body` each, `WrapOverlay__WrapRibbon` in each export report; export PASS for all four; island read-back: 0 floating parts.
+- Render rounds: KnitMittens 1, SnowBoots 1, IceSkates 1, Snowshoes 2 (read-back gaps: post cap 0.16 high at z 4.775, shoes at y 0.30 / 0.20 so they lean on the post and each other). README checklist 1-7 PASS on the final renders.
+- `rojo build release.project.json` + `art.luau verify release.rbxlx`: 137 integrated, 8 pending (all eight goods, BLOCKED until the PC upload), 0 failed; `lune run tools/check.luau`: CHECK PASS, tests 1591/1591 (unchanged). Studio: not run (plan: none before the upload).
+
 ## 2026-12-05 CM2-SEASON2-b1a Winter goods 1-4 built (modeler, wip/CM2-SEASON2; tier MODEL, quality A, post-ad, not committed)
 - New: `assets/art/source/Goods/{FirewoodBundle,WoolScarf,SnowShovel,WoodenSled}/{build.py,asset.json,model.blend}`, 12 previews in `assets/art/previews/Goods/`; `ArtPalette` keys `WoolBlue`, `WrapRibbon`; MODEL_INTEGRATION "Goods art (CM2-SEASON2-b1)".
 - `CM2_KIT_OK` (final, with the ribbon): FirewoodBundle 1232 tris / 7 MP, WoolScarf 1160 / 8, SnowShovel 1104 / 7, WoodenSled 860 / 6 (without the ribbon 1040 / 968 / 912 / 668). All inside the plan envelopes, max horizontal radius 2.30 / 1.54 / 1.75 / 1.68 (limit 2.6); `TreeBase` at the origin, one `COL_Body` each; export PASS for all four.
