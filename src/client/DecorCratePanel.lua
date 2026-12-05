@@ -70,7 +70,7 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 	-- Layout --------------------------------------------------------------------------------
 
 	local gui = UiKit.screenGui("DecorCrateUI", 15)
-	local tile = UiKit.addActionTile("DecorateTile", "decorateTile", 20, "decor", Enum.KeyCode.B)
+	local tile = UiKit.addActionTile("DecorateTile", "decorateTile", 20, "decorate", Enum.KeyCode.B)
 
 	local panel = Instance.new("Frame")
 	panel.Name = "DecorCratePanel"

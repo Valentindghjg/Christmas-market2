@@ -13,6 +13,13 @@ Archived 2026-12-04 to 2026-12-05 (SEASON2-a, PLACEBAR-CLOSE, DECORECON-a, SLIM 
 Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md)
 
+## 2026-12-05 CM2-POLISH Amendment 1: Decor action tile shows the wreath art (reviewer; `wip/CM2-POLISH`)
+- Owner finding: the bottom Decor tile showed no ChatGPT picture. Fix: `DecorCratePanel.lua` DecorateTile icon `"decor"` -> `"decorate"` (maps to `art_tile_decorate`); no `ArtIcons.decor` entry, so the header band, cell fallback, `DecorPlaceMode` header and `AdventReveal` keep the tinted icon (diff: one source line).
+- Tests: headless block "Decor action tile shows the wreath art (CM2-POLISH A1)", `UiTheme_Test` iconPieces asserts (Studio case, not run).
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1758/1758 (plan expected 1758).
+- Studio: deferred (batch): Layout + Decor tiles show their own art on desktop 1920x1080 and phone 666x374, labels on one line, header bands keep the tinted icon; queued in "Studio-Test ausstehend" (CM2-POLISH Part 1).
+
+
 ## 2026-12-05 CM2-SHOPAPPEAL-c Amendment 1 committed on wip/CM2-SHOPAPPEAL-c (reviewer, tier L, Studio pending; not on main)
 - Fixes the intermittent silent "Place it now" (Studio at 55079984): the card auto-hid after 6 s, so a late click hit nothing; now `showSeconds` 10, hover on card or button holds it up to 10 s more (`holdMaxSeconds`, re-check every 0.5 s, token-guarded).
 - `SocialToast.placeChoice` returns Place only with an itemId, a crate with room and an item with count > 0; the listener refreshes the summary at most once (`refreshed` true can never return Refresh, and `context.refresh` does not fire the listener), then places or opens the crate; the server still checks Decor.Place. A missing item never places. Catalog case is not a bug (the modal closes the tray, hint shows).
