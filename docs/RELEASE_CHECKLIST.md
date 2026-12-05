@@ -108,8 +108,8 @@ IDs der ersten 12 stehen schon im Code (`ShopConfig.lua:96-109`). „Später“-
 | Entwicklerprodukt | CashMountain | Mountain Treasury | 699 | Adds $90,000 to the save you are playing. | ja |
 | Entwicklerprodukt | BoostCashX2 | Cash Rush | 9 | Double cash from tree sales for 30 minutes of play on this save. Stacks with Golden Till. | ja |
 | Entwicklerprodukt | BoostRested | Hot Cider Round | 5 | All your staff are fully rested at once. | ja |
-| Entwicklerprodukt | TreeFrostcrown | Frostcrown Fir | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | nach Spezialbäumen |
-| Entwicklerprodukt | TreeHollyberry | Hollyberry Spruce | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | nach Spezialbäumen |
+| Entwicklerprodukt | TreeFrostcrown | Frostcrown Fir | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | angelegt, ID 3740076988 (CM2-V2-SPT-ID) |
+| Entwicklerprodukt | TreeHollyberry | Hollyberry Spruce | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | angelegt, ID 3740077120 (CM2-V2-SPT-ID) |
 | Entwicklerprodukt | EventTreeCandlelight | Candlelight Fir | 199 | An Advent event tree, unlocked forever on every save. | mit dem Advent-Event (CM2-45) |
 | Entwicklerprodukt | EventTreeStarlight | Starlight Spruce | 199 | An Advent event tree, unlocked forever on every save. | mit dem Advent-Event (CM2-45) |
 | Entwicklerprodukt | EventTreeSnowberry | Snowberry Pine | 199 | An Advent event tree, unlocked forever on every save. | mit dem Advent-Event (CM2-45) |

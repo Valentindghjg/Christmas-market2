@@ -70,6 +70,8 @@ return function(t)
 			"CashMountain",
 			"BoostCashX2",
 			"BoostRested",
+			"TreeFrostcrown",
+			"TreeHollyberry",
 		}
 		local found = OfferRotation.candidates(ShopConfig.Products, catalog)
 		expect.equal(table.concat(found, ","), table.concat(expected, ","))
@@ -90,7 +92,7 @@ return function(t)
 			table.insert(withFake, product)
 		end
 		table.insert(catalog, { key = "FakeZeroId", state = "Buy" })
-		expect.equal(#OfferRotation.candidates(withFake, catalog), 12)
+		expect.equal(#OfferRotation.candidates(withFake, catalog), 14)
 
 		-- Owned and Coming soon are not buyable.
 		local partial: { any } = {

@@ -3,7 +3,7 @@
 -- the VIP guest (CM2-VIP, docs/plans/CM2-VIP.md Amendment 2) and the special trees (CM2-V2-SPT, docs/plans/CM2-V2-SPT.md).
 -- Installed by RunPlaytest.execute after Steps/Staff. Receipts are simulated through the real
 -- receipt path (StudioTestHook shopReceipt); nothing prompts or charges. The owner's product IDs
--- exist for 12 products (ShopConfig CREATED_IDS); step 53 never prompts one of them, so real test
+-- exist for 15 products (ShopConfig CREATED_IDS); step 53 never prompts one of them, so real test
 -- purchases stay a manual PC-10 check.
 -- Step details (moved from docs/TEST_PLAN.md, CM2-FAST):
 -- `51 SHOP_RECEIPT` (CM2-46a: `shopReceipt {R, CashPinecone, pt51-<clock>, 29}` is
@@ -16,8 +16,8 @@
 -- `setStaff Cashier 1`, `setStaffEnergy Cashier 21`, a Hot Cider Round receipt brings the Cashier's
 -- energy to ≥ 99 within 3 s, `setStaff Cashier 0`; with `shopPasses {PassInstantDelivery}` an order
 -- of 1 Douglas Small is in its bay within 3 s without a clock advance; passes cleared, open orders
--- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 13 products with an ID are
--- `Buy` or `Owned`, the other 15 `ComingSoon` (CM2-VIPID: VipGuest has its PC-39 ID); `Shop.Prompt DecorFatherChristmas` is `ComingSoon`,
+-- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 15 products with an ID are
+-- `Buy` or `Owned`, the other 13 `ComingSoon` (CM2-VIPID: VipGuest has its PC-39 ID; CM2-V2-SPT-ID: the two special trees); `Shop.Prompt DecorFatherChristmas` is `ComingSoon`,
 -- `Nope` is `UnknownProduct`; a receipt for user 999000123 (no player, no save) is
 -- `NotProcessedYet` at once; `shopPrompts` = 0), `102 VIP_GUEST` (needs 03, customers paused, live VIP offers off since shadowJoin,
 -- traffic `direct`: one normal sale gives P; (a) `vipSpawn {paid = false}`: the VIP avatar with
@@ -38,7 +38,7 @@
 -- `51s SHOP_SPECIAL_TREE` (CM2-V2-SPT, needs 03, all on R, `shopUnlockReset {R, TreeFrostcrown}` at the start
 -- and the end, also on failure; boosts and open orders as in step 52: (a) R's summary `specials` lacks FrostcrownFir,
 -- `Supplier.PlaceOrder` FrostcrownFir Medium x1 is `SpecialLocked`, cash unchanged; (b) `Shop.Prompt
--- TreeFrostcrown` is `ComingSoon`, `shopPrompts` unchanged; (c) `shopReceipt {R, TreeFrostcrown,
+-- EventTreeCandlelight` (still ID 0; TreeFrostcrown has its ID since CM2-V2-SPT-ID) is `ComingSoon`, `shopPrompts` unchanged; (c) `shopReceipt {R, TreeFrostcrown,
 -- pt51s-<clock>, 149}` is `PurchaseGranted`: ledger unlock, ID in `done`, `robuxSpent` +149, summary
 -- `specials` {FrostcrownFir}, pricing row `typicalMedium` 1740, `owned.TreeFrostcrown` +1; the same call
 -- again changes nothing; (d) FrostcrownFir Medium x1 ordered (cash -80), delivered, placed; up to 6 `visit 8`
@@ -268,7 +268,7 @@ return function(ctx: any)
 				soon += 1
 			end
 		end
-		check(live == 13 and soon == 15, string.format("%d live and %d ComingSoon, expected 13 and 15", live, soon))
+		check(live == 15 and soon == 13, string.format("%d live and %d ComingSoon, expected 15 and 13", live, soon))
 		local function promptCode(productKey: string): string?
 			local response = invoke("shopAction", {
 				userId = R.userId,
@@ -287,7 +287,7 @@ return function(ctx: any)
 		check(os.clock() - started < 2, "receipt for an absent buyer waited")
 		local prompts = call("shopPrompts", nil)
 		check(prompts == 0, prompts .. " purchase prompt(s) shown, expected 0")
-		return "13 live (Buy/Owned), 15 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
+		return "15 live (Buy/Owned), 13 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
 	end
 
 	-- Step 102 (CM2-VIP): the VIP guest waits, is paid through a simulated receipt and buys at 10x.
@@ -588,6 +588,8 @@ return function(ctx: any)
 	-- placed and sold at its own price.
 	local SPECIAL = "FrostcrownFir"
 	local SPECIAL_KEY = "TreeFrostcrown"
+	-- CM2-V2-SPT-ID: SPECIAL_KEY has its ID, so the ComingSoon probe uses a product still at ID 0.
+	local PROBE_KEY = "EventTreeCandlelight"
 	local SPECIAL_VISITS = 6
 
 	local function summaryOf(userId: number): any
@@ -629,11 +631,11 @@ return function(ctx: any)
 		local prompt = invoke("shopAction", {
 			userId = R.userId,
 			action = "Shop.Prompt",
-			payload = { productKey = SPECIAL_KEY },
+			payload = { productKey = PROBE_KEY },
 		})
 		local promptCode = if type(prompt) == "table" then prompt.errorCode else tostring(prompt)
-		check(promptCode == "ComingSoon", "Shop.Prompt " .. SPECIAL_KEY .. " returned " .. tostring(promptCode))
-		check(call("shopPrompts", nil) == promptsBefore, "a purchase prompt was shown for " .. SPECIAL_KEY)
+		check(promptCode == "ComingSoon", "Shop.Prompt " .. PROBE_KEY .. " returned " .. tostring(promptCode))
+		check(call("shopPrompts", nil) == promptsBefore, "a purchase prompt was shown for " .. PROBE_KEY)
 
 		-- (c) The receipt unlocks the species once.
 		local id = purchaseId("51s")

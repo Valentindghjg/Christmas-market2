@@ -28,7 +28,7 @@ return function(t)
 	local COMPANY_B = "save:" .. SAVE_B
 	local NOW = 1000
 
-	-- Test-only IDs; the shipped config keeps every ID 0.
+	-- Test-only IDs in place of the shipped ones.
 	local IDS = {
 		CashPinecone = 1001,
 		StarterPack = 1002,
@@ -47,6 +47,11 @@ return function(t)
 		for _, product in ipairs(ShopConfig.Products) do
 			local copy = table.clone(product)
 			copy.id = IDS[product.key] or 0
+			-- CM2-V2-SPT-ID: the shipped special trees are ready with their IDs; here they start not ready
+			-- (like DecorSnowGlobe), and the tests that need them ready set it.
+			if copy.category == "SpecialTrees" then
+				copy.ready = false
+			end
 			table.insert(products, copy)
 		end
 		config.Products = products
