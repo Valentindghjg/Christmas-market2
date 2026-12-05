@@ -6,6 +6,11 @@ Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verba
 Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, verbatim): [archive/PROGRESS_2026-12-05_to_2026-12-05_A3REVIEW.md](archive/PROGRESS_2026-12-05_to_2026-12-05_A3REVIEW.md) (reviewer, size rule 20 KB).
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 
+## 2026-12-05 CM2-SPT-MERGE: Robux IDs 0 and the 51s window committed, `main` merged into `wip/CM2-SPT-EVENT` (reviewer, tier L; not yet on `main`)
+- Commit 6b760d4 (plan, ShopConfig: TreeFrostcrown/TreeHollyberry ID 0, tests ShopConfig/ShopView/OfferRotation/MonetizationService, step 53 expects 22 live / 6 ComingSoon, step 51s window = R's `placementCount` after placing the special, docs). Review: the real IDs 3740076988/3740077120 appear only in docs (CM2-ROBUXID entry, RELEASE_CHECKLIST, PROGRESS history), `git grep` in `src` and `tests` is empty; `ready` follows `id > 0`, so the 6 unconfirmed products are never prompted. The reviewer corrected the stale TEST_PLAN 51s wording (window, 22/6).
+- Check at 6b760d4: PASS stylua, selene, rojo, tests 1642/1642. Merge of `origin/main` (0cd2e50, GAMEPAD merged; docs conflicts only, backlog and index re-based on main with entries 38c/38d and rows 28/54 kept, index 54 rows = 54 open entries): `lune run tools/check.luau --fix` PASS tests 1651/1651 (1642 + 9 GAMEPAD); `art.luau verify release.rbxlx` 150 integrated, 0 pending, 0 failed.
+- Studio: not run. Pending before the merge to `main`: run A `{smoke, only = 53, 51s, 51e, 64}` and run B (fresh Play) `{smoke, only = 51s}`, both must PASS (plan CM2-SPT-MERGE, steps 11-12); the ticks follow after the merge (step 13).
+
 ## 2026-12-05 CM2-EVENTROBUX committed on wip/CM2-EVENTROBUX (reviewer, tier L, Studio pending; not merged to main)
 - Three event trees (CandlelightFir, StarlightSpruce, SnowberryPine, special species, 199 R$) and `EventDecorPack` (29 R$, 5 Candle ids x3 into the crate, refused whole as `DecorFull` over 999) per plan: `Purchases.fits`/`apply`/`decorSetOf`, `MonetizationService._prompt` check. All four IDs stay 0 ("Coming soon"); no schema bump (save 29, ledger 1); no product created.
 - Base: `wip/CM2-DECORECON-b` merged into the V2-SPT line (merge commit 4768bfc); extra test-file edits (SupplierCatalog, SupplierStockService, TreeArt, ShopView) are count fixes for 21 species only.
@@ -26,6 +31,12 @@ Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and
 - Studio: deferred (batch): steps 51s, 51r, 52, 53, 64 with FIRSMALL-B in "Studio-Test ausstehend" (RC10 merge chain wip branches). Not run.
 - No product created or enabled; IDs follow with CM2-V2-SPT-ID after the owner's direct OK.
 
+## 2026-12-05 CM2-GAMEPAD: origin/main (cf7f9e3) merged into `wip/CM2-GAMEPAD`, Amendment 2 Studio re-test PASS (reviewer, wip branch; not on `main`)
+- Merge: no code conflicts (DecorPlaceMode, LayoutMode, Localization auto-merged with both sides: `DecorShop.nameKey` plus the gamepad aim and reticle, LayoutTile hidden plus `onModeChanged`); docs: main's structure plus the branch's GAMEPAD status.
+- `lune run tools/check.luau --fix`: CHECK PASS stylua ok, selene ok, tests 1622/1622 (1612 + main's 10), rojo ok.
+- Studio (Amendment 2 re-test at bde1975, 1564x730, before the merge): 4/4 PASS. GP2b: Lot Manager open, `tiles` lands on DecorateTile, held LotManager, `back` gives held nil. Quests: TilesHint visible, RailHint hidden. Hint position: TilesHint left 750, bottom 586 (= tile top 590 - 4); the plan's 712 was LayoutTile, hidden on a gamepad, so the first visible tile is DecorateTile at 750 (expectation corrected in the plan); RailHint unchanged (left 18, bottom 180). LayoutTile visible with `force off`, hidden with `force on`, visible again.
+- Smoke BLOCKED at bde1975: that build lacked DECORECON-b while the runner's save "Playtest A" holds DecorSnowGlobe. The smoke run on the merged build is still queued, before the merge to `main`.
+
 ## 2026-12-05 CM2-DECORECON-b Amendment 3 fixes the Studio FAILs (reviewer, `wip/CM2-DECORECON-b`; tier L, post-ad, not on `main`)
 - A3 fixes the two Studio FAILs at 58a5bc2: the decor shop "Own" count read the missing `summary.decorInventory` (now `DecorShop.crateCounts(summary.decorCrate)`), and four client sites built a raw `decorName<id>` key for premium ids (now `DecorShop.nameKey`: crate panel, place bar, layout mode, world prompt).
 - Review: diff matches the amendment (no server change, schema 29); AdventPanel/AdventReveal unchanged on purpose (advent ids only).
@@ -36,6 +47,18 @@ Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and
 - Owner confirmation for the 9 products, directly in the dispatcher chat (verbatim): "Die 9 Deko-Produkte sind ok, einbauen." (DECISION_LOG 2026-12-05).
 - Conflicts: docs (index, backlog, PROGRESS) and the receipt path. Receipt gates unified: `Purchases.fits` also returns "DecorFull" (the separate `Purchases.refusal` is gone); `grantPurchase` has one refusal path; `onRefused(userId, companyId, product, errorCode)` toasts `shopReceiptWaitBoost`, `shopReceiptWaitVip` or `shopDecorFullPending` (also in WorldLabels `ERROR_TOAST_KEYS`); Shop step 53 stays 22 live / 6 ComingSoon.
 - `lune run tools/check.luau --fix`: CHECK PASS stylua ok, selene ok, tests 1611/1611 (main 1603 + the branch's 8 new tests), rojo ok. Studio: not run (queued for the merge into `main`: 51c, 51, 51r, 53, 91, 100, GetProductInfo of the 9 IDs).
+
+## 2026-12-05 CM2-GAMEPAD Amendment 2 reviewed (reviewer, branch `wip/CM2-GAMEPAD`, not on `main`; plan `docs/plans/CM2-GAMEPAD.md`)
+- Fixes the Studio failures at 69169eb (client only, no remote, save or money change): B1/B2 a selection inside a light panel no longer blocks Tiles or TilesHint (`selectedInLight`, `selectionInLight()`); B3 edge jump of D-pad down after GUI navigation consumed it (settle 0.1 s); B4 `UiKit.actionTilesRect` anchors TilesHint on the visible tiles; B5 `GamepadNav.onModeChanged` drives the LayoutTile.
+- Own decisions accepted as minor (task.spawn listeners, local names, key read before the processed check: no other binding changes, the key was only moved up).
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests=1612/1612 (plan expects 1612); 4 asserts in `GamepadFocus_Test`, 2 needles in `run.luau`.
+- Studio: not run (wip branch); re-test of GP2b, Quests hint, hint position, LayoutTile plus smoke queued before the merge; 1920x1080 and real-controller checks moved to the RC10 live check (8).
+
+## 2026-12-05 CM2-GAMEPAD merged with main and Amendment 2026-12-05 reviewed (reviewer, branch `wip/CM2-GAMEPAD`, not on `main`; plan `docs/plans/CM2-GAMEPAD.md`)
+- `main` 09b950f merged into the branch (conflicts in StockingMode: gamepad aim via `PlaceGhost.lotHit(plot, GamepadNav.aimRay(), false)`, mouse path and PLACEGHOST hold kept; docs: main's side plus the branch entries); check after the merge PASS 1612/1612.
+- Amendment (client only, no remote, save or money change): A1 DecorPlaceMode centre reticle with a gamepad aim branch; A2 BreakAreaMode skips `mouseOverGui` on a gamepad; A3 `ShortcutState.heldLight`, tiles reachable and TilesHint shown under a light panel; 2 assertions in `GamepadFocus_Test`, one `run.luau` needle. Own decisions (local `held`, a comment, line splits) accepted as minor.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests=1612/1612 (plan expects 1612).
+- Studio: not run (wip branch); GP1, GP2, GP2b, GP3, GP3b, hints, GP4 queued in "Studio-Test ausstehend", needed before the merge to `main`.
 
 ## 2026-12-05 CM2-LAYOUT5 A3 and CM2-DECORPLACE A3 merged to main (reviewer, main; fast-forward `fix/layout5-a3` 9893bbc, pushed; branch kept on origin)
 - Check after the merge: `lune run tools/check.luau` PASS stylua, selene, rojo, tests=1601/1601 (1599 + 2 A3 tests).
@@ -49,9 +72,36 @@ Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and
 - Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1601/1601 (1599 + 2 A3 tests), after merging origin/main cff8bb7 (docs only).
 - Studio: not run (no Studio in this run); the Studio steps of both A3 amendments stay in the render/real-click batch.
 
+## 2026-12-05 CM2-DECORPLACE, CM2-PLACEGHOST and CM2-LAYOUT5 merged to main on hook evidence (reviewer, main; base-chat ruling, owner delegation 2026-12-05)
+- Merges (no fast-forward, pushed): DECORPLACE 7be5c30 as 7d3da0e, PLACEGHOST 458375d as 9f0d0ea, LAYOUT5 0129752 as 40dc691. One conflict, at the LAYOUT5 merge: `docs/TEST_PLAN.md` (both sides kept) and `docs/plans/CM2-LAYOUT5.md` (branch version with Amendments 1 and 2). Backlog and index keep main's slimmed state.
+- Check after each merge: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1586/1586, 1590/1590, 1599/1599 (1577 + 8 DECORPLACE + 1 A2 + 4 PLACEGHOST + 9 LAYOUT5). `git diff origin/test/batch4 -- src tests` empty (main equals batch4 7bd0b5d except docs).
+- Studio (hooks only, monitor off, earlier runs): batch3 846c561 DECORPLACE A1/A2 and PLACEGHOST logic and art PASS, runner 22/22; run d974984 DECORPLACE 9 PASS, bar hover FAIL fixed by A2 (logic verified, real hover pending); batch4 7bd0b5d runner 25/25, LAYOUT5 A2 PASS. BLOCKED: LAYOUT5 save-picker case (no hook). Not run: real clicks, touch, screenshots, phone 844x390.
+- Studio: deferred (batch) as "Render/real-click batch on main" in "Studio-Test ausstehend" (LAYOUT5 real taps first); unchecked at Sun 2026-12-06 11:00 goes to the RC10 live check (8). Backlog: the three tasks ticked, index rows 1-3 removed (51 rows). DECISION_LOG: base-chat ruling.
+
+## 2026-12-05 CM2-SLIM run 22 reviewed and committed (reviewer, main; tier S, standing plan `docs/plans/CM2-SLIM.md`; docs only)
+- Review: only `docs/CLAUDE_BACKLOG.md` changed, plus the new archive `docs/archive/BACKLOG_DONE_2026-12-04_to_2026-12-05_SLIM22.md`; a line comparison of all 19 removed lines against the archive found 0 missing. "Für den Owner am PC" is byte-identical, the 54 open stubs, the open Studio items, Launch order and CM2-RC10 (49 mentions) are unchanged.
+- Check: tests=1577/1577 as reported for the run (docs only, no code changed); open tasks 54 = index rows 54.
+- Sizes: backlog 80,691 to 77,931 bytes. Studio: not run (docs only).
+
+
+## 2026-12-04 CM2-GAMEPAD reviewed and committed (reviewer, branch `wip/CM2-GAMEPAD`, not merged before RC10; plan `docs/plans/CM2-GAMEPAD.md`, tier M)
+- New: `GamepadFocus` (shared rules and key maps), `GamepadNav` (client focus, B/D-pad, mode bindings, centre reticle, hints), 9 new headless tests; changed: UiKit, UiController, StockingMode, BreakAreaMode, DecorPlaceMode, LayoutMode, PlotPicker, 2 Localization keys. Client-only: no remote, save, money or server change.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1528/1528 (1519 + 9; run by the reviewer in the worktree).
+- Own decisions accepted (minor detail, local helpers and wiring inside the plan's files): `padKey` with an `(Enum.KeyCode :: any)` cast, `GamepadBar` also on LayoutMode, opt-out re-checked at each refocus, public `isGamepad()`, tray owner only when no window is open, `bindMode` sinks all states while nothing is selected, B on non-modal windows only clears the selection, key-name test patterns in the headless runner. The hint positions add `GetGuiInset()`; this needs a Studio look.
+- Studio: not run (wip branch, Rojo blocked); GP1-GP4 queued in "Studio-Test ausstehend". Backlog status line and index row 23 set to `wip`; task not ticked.
+- Proposed follow-up CM2-GAMEPAD2 (not filed): gamepad cursor for layout mode (the Layout tile is hidden on a gamepad until then).
+
 ## 2026-12-05 CM2-DECORECON-m, -b and -ID merged to main (reviewer, main; merge chain step 1; owner confirmed the 9 products in the dispatcher chat: "Die 9 Deko-Produkte sind ok, einbauen.")
 - Merge (no fast-forward, no conflicts): `wip/CM2-DECORECON-b` @ 89e1fbc (models, code, A2 full-crate refusal, A3 UI fixes, the 9 IDs in `CREATED_IDS`); schema unchanged.
 - Check after the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1613/1613.
 - Studio PASS at 58a5bc2: receipt path (grant once, replay no-op, full crate NotProcessedYet with toast, retry grants once), `GetProductInfo` of the 9, placing with the uploaded meshes, runner 20/20. A3 re-test PASS at 89e1fbc: smoke 13/13, crate names "Giant Snow Globe" x999 / "Toy Train Loop" x1 with no raw keys in 137 labels, shop "Own: 999"/"Own: 1", place bar, pick-up text and layout header localized, no [ChristmasMarket2] errors.
 - Studio SKIPPED: step 5 (manual purchase dialog cancel, needs a real click), moved to the RC10 live check (8) together with the owner's live test purchase (PC-44).
 - Backlog: DECORECON-m, -b, -ID ticked, PC-44 done, queue entries removed; index rows 5-7 removed, rows renumbered (52 rows), KITBALL `ready`.
+
+## 2026-12-05 CM2-GAMEPAD merged to main (reviewer, main; merge chain step 4)
+- Merge (no fast-forward, no conflicts): `wip/CM2-GAMEPAD` @ 203beb8 (69169eb, Amendment 2 bde1975, `main` cf7f9e3 already merged in); no schema change, client-only.
+- Check after the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1622/1622.
+- Studio PASS at 203beb8 (1564x730): smoke 13/13 ("Playtest A" loads, no MigrationFailed), GP2b (Lot Manager tiles land on DecorateTile, back leaves held nil), LayoutTile hidden with force on and visible with force off, mouse decor placing (ghost follows, hover rule holds), place-bar title "Giant Snow Globe", no console errors. Earlier PASS: GP1, GP2, GP3, GP3b, DECORPLACE/BARPATH mouse checks at 69169eb; Amendment 2 items 1-4 at bde1975.
+- Note: one cleanup call (hook `key Q` to close the placing session) was blocked by the permission classifier; stopping Play ended the client state. The Studio save "Playtest A" crate DecorSnowGlobe is now 1 (test data only).
+- Studio not run: the 1920x1080 readings and the real controller (R2, L1, B, D-pad at the Lot Manager's bottom edge) stay in the RC10 live check (8).
+- Backlog: CM2-GAMEPAD ticked, merge chain step (4) DONE, queue entries removed; index row 9 removed, rows renumbered (52 rows).

@@ -1957,6 +1957,7 @@ end
 -- showing the close icon (the glyph "X" until the icon is ready). Phones keep the button's own layout box and text.
 -- Call after UiKit.setButtonKind(button, "close"), UiKit.setIcon(button, "close", "left") and the dialog layout.
 function UiKit.cornerClose(button: TextButton)
+	button:SetAttribute("CornerClose", true)
 	local window = findWindow(button)
 	if not window then
 		return
@@ -2121,7 +2122,22 @@ end
 
 -- Window chrome: kit decorations, a shadow (and optionally a dim layer) that follows the frame's
 -- Visible, and the open motion. The frame itself hides at once.
+-- CM2-GAMEPAD: every window frame, for the gamepad focus; listeners get the existing frames at once.
+local windowFrames: { Frame } = {}
+local windowListeners: { (Frame) -> () } = {}
+
+function UiKit.onWindow(listener: (Frame) -> ())
+	table.insert(windowListeners, listener)
+	for _, existing in ipairs(table.clone(windowFrames)) do
+		listener(existing)
+	end
+end
+
 function UiKit.window(frame: Frame, options: { dim: boolean?, garland: boolean? }?)
+	table.insert(windowFrames, frame)
+	for _, listener in ipairs(table.clone(windowListeners)) do
+		listener(frame)
+	end
 	UiKit.decorate(frame, "window")
 	local open = frame:FindFirstChild("Open") :: UIScale
 	local parent = frame.Parent :: Instance
@@ -3638,6 +3654,27 @@ end
 local function showComputerPage(page: string)
 	computerPage = page
 	applyRail()
+end
+
+-- CM2-GAMEPAD: the rail, the action tiles and the computer tray (nil until the rail is built).
+function UiKit.hudFrames(): { rail: GuiObject?, tiles: GuiObject?, tray: GuiObject? }
+	return { rail = railFrame, tiles = actionFrame, tray = computerTray }
+end
+
+-- CM2-GAMEPAD Amendment 2: the screen rect of the visible action tiles (min corner, max corner); nil when none.
+function UiKit.actionTilesRect(): (Vector2?, Vector2?)
+	local low: Vector2? = nil
+	local high: Vector2? = nil
+	for _, tile in ipairs(actionTiles) do
+		local button = tile.button
+		if button.Visible then
+			local position = button.AbsolutePosition
+			local corner = position + button.AbsoluteSize
+			low = if low then low:Min(position) else position
+			high = if high then high:Max(corner) else corner
+		end
+	end
+	return low, high
 end
 
 local function ensureRail(): ScrollingFrame
