@@ -12,8 +12,10 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-DECORPLACE
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 local player = Players.LocalPlayer :: Player
@@ -27,8 +29,6 @@ local INVALID_COLOR = UiKit.Colors.Red
 local TREE_HEIGHT = 7 -- studs of needles at display scale 1.0
 local SIZE_SCALES = { Small = 0.6, Medium = 0.8, Large = 1.0 }
 local PREVIEW_SECONDS = 0.25
-local TAP_SECONDS = 0.3
-local TAP_PIXELS = 12
 local STORE_PICK_DISTANCE = 4
 local RESULT_SECONDS = 2
 local BAY_CHANGED_SECONDS = 1.5
@@ -100,10 +100,6 @@ local function plotFacing(plot: Model): number
 	return Stocking.facing(plotCenter(plot).Z)
 end
 
-local function snapHalf(value: number): number
-	return math.floor(value * 2 + 0.5) / 2
-end
-
 local function count(bay: BasePart, sizeId: string): number
 	local value = bay:GetAttribute("Count" .. sizeId)
 	return if type(value) == "number" then value else 0
@@ -141,22 +137,8 @@ local function worldPoint(plot: Model, x: number, z: number): Vector3
 end
 
 local function toLotFrame(plot: Model, hit: Vector3): { x: number, z: number }
-	local center = plotCenter(plot)
-	return { x = snapHalf(hit.X - center.X), z = snapHalf((hit.Z - center.Z) * plotFacing(plot)) }
-end
-
-local function raycastLot(plot: Model, ray: Ray): Vector3?
-	local include: { Instance } = { plot.PrimaryPart :: BasePart }
-	local visuals = plot:FindFirstChild("ProgressionVisuals")
-	local pad = visuals and visuals:FindFirstChild("LotExpansionPad")
-	if pad then
-		table.insert(include, pad)
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = include
-	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * 500, params)
-	return if result then result.Position else nil
+	local x, z = PlacePointer.lotSpot(plotCenter(plot), plotFacing(plot), hit, 0.5)
+	return { x = x, z = z }
 end
 
 -- Ghost ----------------------------------------------------------------------------------------
@@ -899,11 +881,11 @@ local function start(prompt: ProximityPrompt)
 			return
 		end
 		local moved = (input.Position - began.position).Magnitude
-		if os.clock() - began.at >= TAP_SECONDS or moved >= TAP_PIXELS then
+		if not PlacePointer.isTap(os.clock() - began.at, moved) then
 			return
 		end
 		local camera = workspace.CurrentCamera
-		local hit = raycastLot(plot, camera:ScreenPointToRay(input.Position.X, input.Position.Y))
+		local hit = PlaceGhost.lotHit(plot, camera:ScreenPointToRay(input.Position.X, input.Position.Y), false)
 		if hit then
 			current.pointer = toLotFrame(plot, hit)
 			render(current)
@@ -920,7 +902,7 @@ local function start(prompt: ProximityPrompt)
 		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
 			local camera = workspace.CurrentCamera
 			local mouse = UserInputService:GetMouseLocation()
-			local hit = raycastLot(plot, camera:ViewportPointToRay(mouse.X, mouse.Y))
+			local hit = PlaceGhost.lotHit(plot, camera:ViewportPointToRay(mouse.X, mouse.Y), false)
 			if hit then
 				current.pointer = toLotFrame(plot, hit)
 			end
