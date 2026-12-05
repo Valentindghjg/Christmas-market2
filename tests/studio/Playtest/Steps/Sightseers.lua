@@ -5,9 +5,9 @@
 -- sightseer spawned with `sightseerVisit`, the counters read with `decorStats`.
 -- `100 DECOR_SIGHTSEERS` (needs 03, 92): (1) customers paused, `npcReset`, `cocoaOwned {owned =
 -- false}`, `decorClear`, `decorGate {open = true}`, crate LightArch x1, placed on a free spot at yaw
--- 0: percent 16, extra 2. (2) Decor.Move to another free spot: percent still 16. (3) `decorTipRoll
+-- 0: percent 12, extra 10 (CM2-DECORECON-a). (2) Decor.Move to another free spot: percent still 12. (3) `decorTipRoll
 -- {mode = "tip"}`, a sightseer: within 60 s ViewingDecor, the root within 3 studs (XZ) of the moved
--- entry's stand; within 2 s cash +tipFor(16) exactly; tipsToday, sightseersToday and visitsToday
+-- entry's stand; within 2 s cash +tipFor(12) exactly; tipsToday, sightseersToday and visitsToday
 -- up. (4) within 60 s the visit is gone, no WalkingToTree or Queued; sales, customerVisits and
 -- walkedOut unchanged. (5) `decorTipRoll {mode = "none"}`, a second sightseer: a look, cash
 -- unchanged 3 s later, visitsToday +1, tipsToday unchanged. (6) flush + rejoin: tipsTotal,
@@ -158,8 +158,8 @@ return function(ctx: any)
 		check(type(placed) == "table" and placed.ok == true, "LightArch place failed: " .. codeOf(placed))
 		local archId = placed.data.placementId :: string
 		local first = stats()
-		check(first.percent == 16, "percent " .. tostring(first.percent) .. ", expected 16")
-		check(first.extraStoppingPercent == 2, "extra " .. tostring(first.extraStoppingPercent) .. ", expected 2")
+		check(first.percent == 12, "percent " .. tostring(first.percent) .. ", expected 12")
+		check(first.extraStoppingPercent == 10, "extra " .. tostring(first.extraStoppingPercent) .. ", expected 10")
 
 		-- (2) moved: the percent stays.
 		local data = snap(R.userId)
@@ -169,12 +169,12 @@ return function(ctx: any)
 		check(mx ~= nil, "no second spot for the LightArch")
 		local moved = moveDecor(archId, mx :: number, mz :: number, 0)
 		check(type(moved) == "table" and moved.ok == true, "Decor.Move failed: " .. codeOf(moved))
-		check(stats().percent == 16, "percent changed after the move")
+		check(stats().percent == 12, "percent changed after the move")
 		local entry = entryOf(archId)
 		check(entry ~= nil and entry.x == mx and entry.z == mz, "moved entry not at the new spot")
 
 		-- (3) a tipping sightseer at the moved stand.
-		local tip = DecorAppeal.tipFor(16)
+		local tip = DecorAppeal.tipFor(12)
 		call("decorTipRoll", { mode = "tip" })
 		local before = snap(R.userId)
 		local beforeStats = stats()
@@ -252,7 +252,7 @@ return function(ctx: any)
 		check(kept.sightseersToday == second.sightseersToday, "sightseersToday after rejoin")
 		check(kept.visitsToday == second.visitsToday, "visitsToday after rejoin")
 		return string.format(
-			"16%% after place and move; sightseer %.2f studs from the moved stand, tip +$%d once; no shopping; "
+			"12%% after place and move; sightseer %.2f studs from the moved stand, tip +$%d once; no shopping; "
 				.. "no-tip visit counted; counters kept after rejoin",
 			distance,
 			tip

@@ -181,15 +181,15 @@ GameConfig.DecorShop = {
 	Enabled = true, -- R2: CM2-DECO3 sets true (CM2-DECO3 R6)
 	ArtFolder = "Decor",
 	Items = {
-		{ id = "MarketGiftPile", price = 250, sizeX = 4, sizeZ = 4, height = 3 },
-		{ id = "MarketSnowyBench", price = 400, sizeX = 6, sizeZ = 3, height = 4 },
-		{ id = "MarketFirewoodStack", price = 600, sizeX = 5, sizeZ = 3, height = 4 },
-		{ id = "MarketSkateSign", price = 900, sizeX = 3, sizeZ = 2, height = 8 },
-		{ id = "MarketSantaMailbox", price = 1400, sizeX = 3, sizeZ = 3, height = 6 },
-		{ id = "MarketLanternRow", price = 2000, sizeX = 10, sizeZ = 2, height = 7 },
-		{ id = "MarketLightArch", price = 3000, sizeX = 10, sizeZ = 3, height = 12 },
-		{ id = "MarketCarouselHorse", price = 4500, sizeX = 4, sizeZ = 6, height = 8 },
-		{ id = "MarketChristmasPyramid", price = 7500, sizeX = 6, sizeZ = 6, height = 12 },
+		{ id = "MarketGiftPile", price = 2000, sizeX = 4, sizeZ = 4, height = 3 },
+		{ id = "MarketSnowyBench", price = 3500, sizeX = 6, sizeZ = 3, height = 4 },
+		{ id = "MarketFirewoodStack", price = 6000, sizeX = 5, sizeZ = 3, height = 4 },
+		{ id = "MarketSkateSign", price = 10000, sizeX = 3, sizeZ = 2, height = 8 },
+		{ id = "MarketSantaMailbox", price = 15000, sizeX = 3, sizeZ = 3, height = 6 },
+		{ id = "MarketLanternRow", price = 25000, sizeX = 10, sizeZ = 2, height = 7 },
+		{ id = "MarketLightArch", price = 40000, sizeX = 10, sizeZ = 3, height = 12 },
+		{ id = "MarketCarouselHorse", price = 60000, sizeX = 4, sizeZ = 6, height = 8 },
+		{ id = "MarketChristmasPyramid", price = 90000, sizeX = 6, sizeZ = 6, height = 12 },
 	},
 }
 -- CM2-DECO3: placing decor from the crate on the own lot (docs/plans/CM2-DECO3.md,
@@ -1128,13 +1128,25 @@ GameConfig.Appeal = {
 GameConfig.SalesStats = { MaxDays = 30, MaxSpecies = 32, BestSellers = 5, ChartDays = 7 }
 
 -- Decor appeal (CM2-35c, docs/plans/CM2-35c.md; shared/DecorAppeal.lua). All PROVISIONAL (CM2-28).
+-- CM2-DECORECON-a: 1 point = 1 % more customers; the 10 strongest placed items count, capped at Cap.
 GameConfig.DecorAppeal = {
-	Cap = 60,
-	PointsDivisor = 12,
+	Cap = 80,
+	PointsDivisor = 40,
 	MinPoints = 1,
-	MaxPoints = 10,
-	Overrides = {} :: { [string]: number },
-	MaxExtraStopping = 0.15, -- extra customer arrivals per pass at 100 %
+	MaxPoints = 3,
+	Overrides = {
+		MarketGiftPile = 2,
+		MarketSnowyBench = 3,
+		MarketFirewoodStack = 4,
+		MarketSkateSign = 5,
+		MarketSantaMailbox = 6,
+		MarketLanternRow = 8,
+		MarketLightArch = 10,
+		MarketCarouselHorse = 12,
+		MarketChristmasPyramid = 15,
+	} :: { [string]: number },
+	CustomerPercentPerPoint = 1,
+	CountedItems = 10,
 	MaxSightseerRate = 0.25, -- sightseer arrivals per pass at 100 %
 	SightseersEnabled = true, -- R7 kill switch
 	Stops = 2,
