@@ -24,9 +24,9 @@
 -- `setStaff Cashier 1`, `setStaffEnergy Cashier 21`, a Hot Cider Round receipt brings the Cashier's
 -- energy to ≥ 99 within 3 s, `setStaff Cashier 0`; with `shopPasses {PassInstantDelivery}` an order
 -- of 1 Douglas Small is in its bay within 3 s without a clock advance; passes cleared, open orders
--- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 24 products with an ID are
--- `Buy` or `Owned`, the other 4 `ComingSoon` (CM2-VIPID: VipGuest has its PC-39 ID; CM2-DECORECON-ID:
--- the 9 premium decor their PC-44 IDs; CM2-V2-SPT-ID: the two special trees); `Shop.Prompt EventTreeCandlelight` is `ComingSoon`,
+-- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 22 products with an ID are
+-- `Buy` or `Owned`, the other 6 `ComingSoon` (CM2-VIPID: VipGuest has its PC-39 ID; CM2-DECORECON-ID:
+-- the 9 premium decor their PC-44 IDs; the 2 special trees and 4 event products stay ID 0 until CM2-ROBUXID); `Shop.Prompt EventTreeCandlelight` is `ComingSoon`,
 -- `Nope` is `UnknownProduct`; a receipt for user 999000123 (no player, no save) is
 -- `NotProcessedYet` at once; `shopPrompts` unchanged during the step), `102 VIP_GUEST` (needs 03, customers paused, live VIP offers off since shadowJoin,
 -- traffic `direct`: one normal sale gives P; (a) `vipSpawn {paid = false}`: the VIP avatar with
@@ -47,10 +47,10 @@
 -- `51s SHOP_SPECIAL_TREE` (CM2-V2-SPT, needs 03, all on R, `shopUnlockReset {R, TreeFrostcrown}` at the start
 -- and the end, also on failure; boosts and open orders as in step 52: (a) R's summary `specials` lacks FrostcrownFir,
 -- `Supplier.PlaceOrder` FrostcrownFir Medium x1 is `SpecialLocked`, cash unchanged; (b) `Shop.Prompt
--- EventTreeCandlelight` (still ID 0; TreeFrostcrown has its ID since CM2-V2-SPT-ID) is `ComingSoon`, `shopPrompts` unchanged; (c) `shopReceipt {R, TreeFrostcrown,
+-- EventTreeCandlelight` (ID 0) is `ComingSoon`, `shopPrompts` unchanged; (c) `shopReceipt {R, TreeFrostcrown,
 -- pt51s-<clock>, 149}` is `PurchaseGranted`: ledger unlock, ID in `done`, `robuxSpent` +149, summary
 -- `specials` {FrostcrownFir}, pricing row `typicalMedium` 1740, `owned.TreeFrostcrown` +1; the same call
--- again changes nothing; (d) FrostcrownFir Medium x1 ordered (cash -80), delivered, placed; up to 6 `visit 8`
+-- again changes nothing; (d) FrostcrownFir Medium x1 ordered (cash -80), delivered, placed; up to one `visit 8` per tree on R's lot (the lot's `placementCount` after placing the special)
 -- until the `customerOrders` row of the returned order number is FrostcrownFir: sizeId Medium, salePrice =
 -- its Medium price, the visit's cash delta > 0 and a whole multiple of salePrice (R may carry a paid
 -- multiplier, step 102); (e) after `shopUnlockReset` the summary `specials` is empty),
@@ -422,7 +422,7 @@ return function(ctx: any)
 				soon += 1
 			end
 		end
-		check(live == 24 and soon == 4, string.format("%d live and %d ComingSoon, expected 24 and 4", live, soon))
+		check(live == 22 and soon == 6, string.format("%d live and %d ComingSoon, expected 22 and 6", live, soon))
 		local function promptCode(productKey: string): string?
 			local response = invoke("shopAction", {
 				userId = R.userId,
@@ -441,7 +441,7 @@ return function(ctx: any)
 		check(os.clock() - started < 2, "receipt for an absent buyer waited")
 		local prompts = call("shopPrompts", nil) - promptsBefore
 		check(prompts == 0, prompts .. " purchase prompt(s) shown, expected 0")
-		return "24 live (Buy/Owned), 4 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
+		return "22 live (Buy/Owned), 6 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
 	end
 
 	-- Step 102 (CM2-VIP): the VIP guest waits, is paid through a simulated receipt and buys at 10x.
@@ -742,9 +742,8 @@ return function(ctx: any)
 	-- placed and sold at its own price.
 	local SPECIAL = "FrostcrownFir"
 	local SPECIAL_KEY = "TreeFrostcrown"
-	-- CM2-V2-SPT-ID: SPECIAL_KEY has its ID, so the ComingSoon probe uses a product still at ID 0.
+	-- The ComingSoon probe uses an event product; it keeps ID 0 until CM2-ROBUXID.
 	local PROBE_KEY = "EventTreeCandlelight"
-	local SPECIAL_VISITS = 6
 
 	local function summaryOf(userId: number): any
 		return actOk(userId, "Company.GetSummary", {})
@@ -841,23 +840,29 @@ return function(ctx: any)
 		payload.speciesId = SPECIAL
 		payload.sizeId = "Medium"
 		actOk(R.userId, "Stock.Place", payload)
+		-- CM2-SPT-MERGE: every visit sells exactly one tree, and the special ranks like an exact match (V2-SPT R4),
+		-- so it sells within as many visits as there are trees on the lot.
+		local window = snap(R.userId).placementCount
+		check(type(window) == "number" and window >= 1, "placementCount missing after placing the special tree")
 		local price = Economy.priceForSize(snap(R.userId).mediumPrices[SPECIAL], "Medium")
 		-- Amendment 1: the sale is found by its order row; R may carry a paid multiplier (step 102),
 		-- so the cash delta only has to be a whole multiple of the sale price.
 		local sold: any = nil
+		local soldOn = 0
 		local delta = 0
-		for _ = 1, SPECIAL_VISITS do
+		for visitIndex = 1, window do
 			local before = snap(R.userId).cash
 			local orderNumber = visit(R.userId, 8)
 			local saleRow = orderRow(orderNumber)
 			if saleRow ~= nil and saleRow.speciesId == SPECIAL then
 				sold = saleRow
+				soldOn = visitIndex
 				delta = snap(R.userId).cash - before
 				break
 			end
 			clearOrdersOf(R.userId, "R")
 		end
-		check(sold ~= nil, string.format("%s not sold within %d visits", SPECIAL, SPECIAL_VISITS))
+		check(sold ~= nil, string.format("%s not sold within %d visits (%d trees on the lot)", SPECIAL, window, window))
 		check(sold.sizeId == "Medium", "special sale size " .. tostring(sold.sizeId) .. ", expected Medium")
 		check(
 			sold.salePrice == price,
@@ -869,10 +874,12 @@ return function(ctx: any)
 		)
 		clearOrdersOf(R.userId, "R")
 		return string.format(
-			"%s locked, ComingSoon, granted once (+149), ordered -80, sold %d x%d",
+			"%s locked, ComingSoon, granted once (+149), ordered -80, sold %d x%d on visit %d of %d",
 			SPECIAL,
 			sold.salePrice,
-			delta // sold.salePrice
+			delta // sold.salePrice,
+			soldOn,
+			window
 		)
 	end
 
