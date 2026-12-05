@@ -26,7 +26,18 @@ function DecorShop.isItem(id: unknown): boolean
 	return DecorShop.item(id) ~= nil
 end
 
+-- CM2-DECORECON-b: Robux decor (GameConfig.PremiumDecor.Ids), granted by a receipt; never isItem.
+function DecorShop.isPremium(id: unknown): boolean
+	if type(id) ~= "string" then
+		return false
+	end
+	return table.find(GameConfig.PremiumDecor.Ids, id) ~= nil
+end
+
 function DecorShop.nameKey(id: string): string
+	if DecorShop.isPremium(id) then
+		return "shopName" .. id
+	end
 	return "decorName" .. id
 end
 

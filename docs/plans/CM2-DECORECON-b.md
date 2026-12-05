@@ -102,3 +102,22 @@ Studio now (purchases and inventory). Smoke run plus new step `51c PREMIUM_DECOR
 
 ## Out of scope
 The 9 models (CM2-DECORECON-m); animations (V2-PDC "animated" dropped; glow parts only, per -m); product creation (PC-44); entering IDs (CM2-DECORECON-ID, tier S); Robux price changes; Offer pop-up rules (a ready premium decor may appear there like any ready product, unchanged code).
+
+## Amendment 1 (2026-12-05)
+Rulings on the implementer's open points.
+
+| # | Ruling |
+|---|---|
+| 1 | Confirmed. DecorPlacement_Test footprint ids 26 → 35 (premium ids accepted in "every crate id"), GameConfig_Test and UiAssets_Test footprints 16 → 25 are in scope; only the fixed counts change. |
+| 2 | Confirmed. Step 51c (3) forces `decorGate {open = true}` only when `Decor/DecorToyTrain` is missing (as step 96) and always runs `decorGate {clear = true}` in the cleanup `pcall`, with `decorClear`. |
+| 3 | No new key: reuse the existing `decorErrorFull` ("Crate is full" / "Kiste ist voll"). Add `DecorFull = "decorErrorFull",` to `ERROR_KEYS` in `src/client/ShopPanel.client.lua` and `src/client/OfferPopup.client.lua` (after `BoostFull`). No Localization change. |
+| 4 | Switch the product: in Purchases_Test "stores products without an effect as owned only" use `ShopConfig.byKey("EventDecorPack")` (grant `{}`), receipt id `"pack-1"`, assert `state.purchases.owned.EventDecorPack == 1`, and add `expect.equal(applied.decor, 0)`. Name unchanged. |
+| 5a | `decorCrateCount` returns nil when unavailable: confirmed (step 5; the prompt treats nil as full). |
+| 5b | MonetizationService requires GameConfig for `DecorMaxCount`: confirmed. |
+| 5c | Robux tag layout details (helper, text size Small): confirmed as minor, within step 7's colours, inset and height. |
+| 5d | Corrected: a successful premium prompt sets the status to `localized("shopPromptOpen")` with `UiKit.setStatusError(status, false)`, as in ShopPanel. |
+| 5e | ShopAction looked up lazily on the first premium buy: confirmed. |
+| 5f | "DecorFull and ComingSoon" using the real CompanyStateService: confirmed, provided the test stays headless and sets the crate through the service's state (no DataStore). |
+| 5g | Step 51c copying step 96's free-spot search: confirmed (a local copy in `Steps/Shop.lua` is fine). |
+
+Expected headless count after these changes: 1576/1576 (no test added or removed).

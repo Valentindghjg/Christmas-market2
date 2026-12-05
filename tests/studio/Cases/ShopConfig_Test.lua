@@ -129,6 +129,21 @@ return function(t)
 		end
 	end)
 
+	-- CM2-DECORECON-b: a premium decor grants its own crate id and is ready exactly with an ID.
+	t.test("premium decor ready follows id", function()
+		local count = 0
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				count += 1
+				local grant = product.grant :: ShopConfig.Grant
+				expect.equal(grant.decor, product.key)
+				expect.equal(product.perPlayer, false)
+				expect.equal(product.ready, product.id > 0)
+			end
+		end
+		expect.equal(count, 9)
+	end)
+
 	t.test("names and describes every product", function()
 		local Localization =
 			require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Localization"))

@@ -19,6 +19,7 @@ local UiAssets = require(Shared:WaitForChild("UiAssets"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
+local DecorBadge = require(script.Parent:WaitForChild("DecorBadge") :: ModuleScript) -- CM2-DECORECON-b
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local shopAction = remotes:WaitForChild("ShopAction") :: RemoteFunction
 local businessAction = remotes:WaitForChild("BusinessAction") :: RemoteFunction
@@ -43,6 +44,7 @@ local ERROR_KEYS: { [string]: string } = {
 	AlreadyOwned = "shopErrorOwned",
 	NoActiveSave = "shopErrorNoSave",
 	BoostFull = "shopErrorBoostFull",
+	DecorFull = "decorErrorFull", -- CM2-DECORECON-b
 	RateLimited = "shopErrorBusy",
 }
 
@@ -642,6 +644,9 @@ local function buildCard(
 	if badge == "BestValue" then
 		addShine(card)
 	end
+	if product.category == "PremiumDecor" then
+		DecorBadge.attach(card, product.key) -- CM2-DECORECON-b: "+X% customers"
+	end
 	card.Parent = parent
 end
 
@@ -727,6 +732,9 @@ local function buildSoon(parent: Frame, order: number, product: ShopConfig.Produ
 	chip.Position = UDim2.fromScale(0, 1)
 	chip.Size = UDim2.new(1, 0, 0, chipHeight)
 	chip.TextXAlignment = Enum.TextXAlignment.Center
+	if product.category == "PremiumDecor" then
+		DecorBadge.attach(card, product.key) -- CM2-DECORECON-b: "+X% customers"
+	end
 	card.Parent = parent
 end
 

@@ -13,6 +13,7 @@
 -- Engineering creates or publishes nothing on Roblox: with every ID 0 nothing is prompted.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
@@ -440,6 +441,13 @@ function MonetizationService:_prompt(userId: number, productKey: string)
 			local current = self._companies:boostSeconds(companyId) or 0
 			if current + grant.boostSeconds > config.BoostCapSeconds then
 				return { ok = false, errorCode = "BoostFull" }
+			end
+		end
+		-- CM2-DECORECON-b: no prompt while the crate cannot take one more (unknown count: refused).
+		if grant ~= nil and type(grant.decor) == "string" then
+			local count = self._companies:decorCrateCount(companyId, grant.decor) or GameConfig.Advent.DecorMaxCount
+			if count >= GameConfig.Advent.DecorMaxCount then
+				return { ok = false, errorCode = "DecorFull" }
 			end
 		end
 	end

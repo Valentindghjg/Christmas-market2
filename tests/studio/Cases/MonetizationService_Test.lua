@@ -28,6 +28,7 @@ return function(t)
 		PassCashX2 = 2001,
 		PassVip = 2002,
 		VipGuest = 1010, -- CM2-VIP
+		DecorToyTrain = 1011, -- CM2-DECORECON-b: made ready per test
 	}
 
 	local function configWithIds()
@@ -460,6 +461,23 @@ return function(t)
 		expect.equal(env.monetization:promptKey(USER, "VipGuest").errorCode, "ComingSoon")
 		expect.equal(env.prompts, 1)
 		expect.equal(ShopConfig.byKey("VipGuest").id, 3739643915)
+	end)
+
+	-- CM2-DECORECON-b: a premium decor is never prompted into a full crate or without an ID.
+	t.test("DecorFull and ComingSoon", function()
+		local env = setup()
+		local state = play(env, COMPANY_A)
+		local train = env.config.byKey("DecorToyTrain")
+		train.ready = true
+		state.decorInventory.DecorToyTrain = 999
+		expect.equal(env.companies:decorCrateCount(COMPANY_A, "DecorToyTrain"), 999)
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "DecorFull")
+		expect.equal(env.prompts, 0)
+		train.id = 0
+		train.ready = false
+		expect.equal(shop(env, USER, "Shop.Prompt", { productKey = "DecorToyTrain" }).errorCode, "ComingSoon")
+		expect.equal(env.prompts, 0)
+		expect.equal(ShopConfig.byKey("DecorToyTrain").id, 0)
 	end)
 
 	t.test("a VIP receipt grants once into the save", function()

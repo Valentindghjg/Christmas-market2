@@ -32,6 +32,7 @@ local ERROR_KEYS: { [string]: string } = {
 	AlreadyOwned = "shopErrorOwned",
 	NoActiveSave = "shopErrorNoSave",
 	BoostFull = "shopErrorBoostFull",
+	DecorFull = "decorErrorFull", -- CM2-DECORECON-b
 	RateLimited = "shopErrorBusy",
 }
 

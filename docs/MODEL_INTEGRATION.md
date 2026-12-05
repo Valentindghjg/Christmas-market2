@@ -261,6 +261,7 @@ Detail: `docs/archive/MODEL_INTEGRATION_2026-11-30.md`, same heading.
 - DECO3: placement as DECO2a. Not wired yet; the Studio look check on a lot runs in DECO3's Studio playtest.
 
 ## Decor art (CM2-DECORECON-m)
+Envelopes of all nine (X x Z x H studs, binding): the table under "Data and config" in `docs/plans/CM2-DECORECON-b.md` (same values in `GameConfig.DecorPlacement.Footprints`).
 Premium (Robux) decor, plans `docs/plans/CM2-DECORECON-m.md` and sub-plans m1-m3. All tier A, version 1, asset id: pending PC upload (owner batch, PC entry filed when m3 is reviewed).
 - m1 paths: `Decor/DecorFarmTruck` (Farm Truck, 2336 triangles, 9 MeshParts, budget 3600, seed 70), `Decor/DecorToyTrain` (Toy Train, 3576, 9, budget 3600, seed 71), `Decor/DecorVillageExpress` (Village Express, 3888, 9, budget 4000, seed 72); 10 MeshParts allowed. Sources `assets/art/source/Decor/<id>/build.py`, previews `assets/art/previews/Decor/<id>.png` and `<id>_front.png`.
 - Envelopes (X x Z x H, studs, binding, from CM2-DECORECON-b): DecorFarmTruck 6 x 12 x 7, DecorToyTrain 6 x 12 x 5, DecorVillageExpress 6 x 18 x 8.

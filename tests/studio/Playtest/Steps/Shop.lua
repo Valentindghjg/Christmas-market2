@@ -1,6 +1,7 @@
 --!strict
--- Playtest steps 51-53 and 102 (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md)
--- and the VIP guest (CM2-VIP, docs/plans/CM2-VIP.md Amendment 2).
+-- Playtest steps 51-53, 51c and 102 (full mode): the Robux shop server (CM2-46a, docs/archive/plans/CM2-46a.md),
+-- the premium decor grant (CM2-DECORECON-b, docs/plans/CM2-DECORECON-b.md) and the VIP guest (CM2-VIP,
+-- docs/plans/CM2-VIP.md Amendment 2).
 -- Installed by RunPlaytest.execute after Steps/Staff. Receipts are simulated through the real
 -- receipt path (StudioTestHook shopReceipt); nothing prompts or charges. The owner's product IDs
 -- exist for 12 products (ShopConfig CREATED_IDS); step 53 never prompts one of them, so real test
@@ -10,7 +11,13 @@
 -- `PurchaseGranted`, cash +1200, the save's last receipt is the ID, `owned.CashPinecone` +1; the
 -- same call again is `PurchaseGranted` with cash unchanged; `shopLedger` `robuxSpent` +29 over both
 -- calls, the ID in `done`, not in `pending`; after `rejoin` the receipt is still in the save and
--- cash is equal), `52 SHOP_PERKS` (`shopClearBoosts` first; S places 2 Douglas Medium; with
+-- cash is equal), `51c PREMIUM_DECOR` (CM2-DECORECON-b, needs 03: `decorClear`; `shopReceipt
+-- {R, DecorToyTrain, pt51c-<clock>, 99}` is `PurchaseGranted`, crate DecorToyTrain 1, `owned` +1,
+-- cash unchanged; the same call again leaves the crate at 1; Decor.Place on a free spot (gate forced
+-- open while the model is not uploaded), `decorStats`
+-- `extraStoppingPercent` 16; `Shop.Prompt DecorToyTrain` is `ComingSoon`, `shopPrompts` unchanged;
+-- flush + rejoin keep the placement and `owned`; always `decorClear` and `decorGate {clear = true}`),
+-- `52 SHOP_PERKS` (`shopClearBoosts` first; S places 2 Douglas Medium; with
 -- `shopPasses {PassCashX2}` and a Cash Rush receipt (`boosts.CashX2` 1795–1800) `visit {S, 8}` pays
 -- 4 × the Douglas Medium price, without the pass 2 ×; `shopClearBoosts` leaves `boosts.CashX2` 0;
 -- `setStaff Cashier 1`, `setStaffEnergy Cashier 21`, a Hot Cider Round receipt brings the Cashier's
@@ -49,6 +56,8 @@ return function(ctx: any)
 	local staffSnapshot = ctx.staffSnapshot
 	local visit = ctx.visit
 	local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy")) :: any
+	local DecorFootprint = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorFootprint")) :: any
+	local DecorPlacement = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorPlacement")) :: any
 	local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig")) :: any
 
 	local NO_PLAYER_USER_ID = 999000123
@@ -138,6 +147,137 @@ return function(ctx: any)
 			string.format("cash %d after the rejoin, expected %d", rejoined.cash, granted.cash)
 		)
 		return string.format("%s granted once (+1200), robuxSpent +29, kept after rejoin", id)
+	end
+
+	-- Step 51c (CM2-DECORECON-b): a premium decor receipt puts one item into R's crate once; it is
+	-- placed, brings +16 % customers, and its prompt stays ComingSoon while its ID is 0.
+	local PREMIUM_ID = "DecorToyTrain"
+	local PREMIUM_PERCENT = 16
+
+	local function premiumCodeOf(response: any): string
+		return tostring(type(response) == "table" and response.errorCode or response)
+	end
+
+	-- The first free spot for the premium decor at yaw 0: back area first, then the front lot
+	-- (step 96 freeSpot pattern), or nil.
+	local function premiumSpot(data: any): (number?, number?)
+		local GameConfig = ctx.GameConfig
+		local trees = {}
+		for _, placement in ipairs(data.placements or {}) do
+			if type(placement.x) == "number" and type(placement.z) == "number" then
+				table.insert(trees, { x = placement.x, z = placement.z, sizeId = placement.sizeId })
+			end
+		end
+		local progression = data.progression
+		local area = data.breakArea
+		local input = {
+			lotExpansion = if type(progression) == "table" then progression.lotExpansion else 0,
+			trees = trees,
+			breakArea = if type(area) == "table" then { x = area.x, z = area.z } else nil,
+			decor = DecorPlacement.boxes(data.decorPlacements or {}),
+		}
+		local grid = GameConfig.DecorPlacement.Grid
+		local half = GameConfig.Placement.LotHalfWidth
+		local back = -(GameConfig.Placement.LotHalfDepth + 1)
+		local deepest = -(
+			GameConfig.Placement.LotHalfDepth + GameConfig.Placement.BackDepthPerLevel * (input.lotExpansion or 0)
+		)
+		local function scan(zFrom: number, zTo: number): (number?, number?)
+			for z = zFrom, zTo, -1 do
+				for x = -half, half, 1 do
+					local sx = math.floor(x / grid + 0.5) * grid
+					local sz = math.floor(z / grid + 0.5) * grid
+					if DecorPlacement.check(input, PREMIUM_ID, sx, sz, 0) then
+						return sx, sz
+					end
+				end
+			end
+			return nil, nil
+		end
+		local x, z = scan(back, deepest)
+		if x ~= nil then
+			return x, z
+		end
+		return scan(26, -26)
+	end
+
+	local function premiumStep(): string
+		call("decorClear", { userId = R.userId })
+		call("decorGate", { clear = true })
+		local ArtLibrary = ctx.ArtLibrary
+		local hasArt = ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), DecorFootprint.artPath(PREMIUM_ID)) ~= nil
+
+		-- (1) granted once into the crate.
+		local id = purchaseId("51c")
+		local before = snap(R.userId)
+		local ownedBefore = before.purchases.owned[PREMIUM_ID] or 0
+		local first = receipt(R.userId, PREMIUM_ID, id, 99)
+		check(first == "PurchaseGranted", "first premium receipt returned " .. tostring(first))
+		local granted = snap(R.userId)
+		check(
+			granted.decorInventory[PREMIUM_ID] == 1,
+			"crate " .. PREMIUM_ID .. " " .. tostring(granted.decorInventory[PREMIUM_ID]) .. ", expected 1"
+		)
+		check(
+			granted.purchases.owned[PREMIUM_ID] == ownedBefore + 1,
+			string.format("owned.%s %d -> %s", PREMIUM_ID, ownedBefore, tostring(granted.purchases.owned[PREMIUM_ID]))
+		)
+		check(granted.cash == before.cash, string.format("cash %d -> %d on a decor receipt", before.cash, granted.cash))
+
+		-- (2) the same receipt again grants nothing.
+		local second = receipt(R.userId, PREMIUM_ID, id, 99)
+		check(second == "PurchaseGranted", "replayed premium receipt returned " .. tostring(second))
+		local replayed = snap(R.userId)
+		check(
+			replayed.decorInventory[PREMIUM_ID] == 1,
+			"crate " .. PREMIUM_ID .. " " .. tostring(replayed.decorInventory[PREMIUM_ID]) .. " after the replay"
+		)
+
+		-- (3) placed, +16 % customers.
+		if not hasArt then
+			check(call("decorGate", { open = true }) == true, "decorGate open")
+		end
+		local x, z = premiumSpot(replayed)
+		check(x ~= nil, "no free spot for " .. PREMIUM_ID)
+		local placed = act(R.userId, "Decor.Place", { itemId = PREMIUM_ID, x = x, z = z, yaw = 0 })
+		check(type(placed) == "table" and placed.ok == true, "Decor.Place failed: " .. premiumCodeOf(placed))
+		local placementId = placed.data.placementId :: string
+		local stats = call("decorStats", { userId = R.userId })
+		check(
+			type(stats) == "table" and stats.extraStoppingPercent == PREMIUM_PERCENT,
+			"extraStoppingPercent "
+				.. tostring(type(stats) == "table" and stats.extraStoppingPercent or stats)
+				.. ", expected "
+				.. PREMIUM_PERCENT
+		)
+
+		-- (4) never prompted while its ID is 0.
+		local promptsBefore = call("shopPrompts", nil)
+		local response = invoke("shopAction", {
+			userId = R.userId,
+			action = "Shop.Prompt",
+			payload = { productKey = PREMIUM_ID },
+		})
+		local coming = if type(response) == "table" then response.errorCode else tostring(response)
+		check(coming == "ComingSoon", "Shop.Prompt " .. PREMIUM_ID .. " returned " .. tostring(coming))
+		check(call("shopPrompts", nil) == promptsBefore, "a purchase prompt was shown for " .. PREMIUM_ID)
+
+		-- (5) kept after flush and rejoin.
+		call("flush", nil)
+		rejoin(R.userId)
+		local rejoined = snap(R.userId)
+		local kept = false
+		for _, entry in ipairs(rejoined.decorPlacements or {}) do
+			if entry.id == placementId and entry.itemId == PREMIUM_ID then
+				kept = true
+			end
+		end
+		check(kept, placementId .. " not placed after the rejoin")
+		check(
+			rejoined.purchases.owned[PREMIUM_ID] == ownedBefore + 1,
+			"owned." .. PREMIUM_ID .. " " .. tostring(rejoined.purchases.owned[PREMIUM_ID]) .. " after the rejoin"
+		)
+		return string.format("premium decor granted once, placed, +%d %%, prompt ComingSoon", PREMIUM_PERCENT)
 	end
 
 	-- Step 52: Golden Till and Cash Rush multiply S's sale cash; Hot Cider Round rests the
@@ -452,6 +592,15 @@ return function(ctx: any)
 	end
 
 	addStep("51", "SHOP_RECEIPT", { "02a" }, receiptStep)
+	addStep("51c", "PREMIUM_DECOR", { "03" }, function(): string
+		local ok, result = pcall(premiumStep)
+		pcall(call, "decorClear", { userId = R.userId })
+		pcall(call, "decorGate", { clear = true })
+		if not ok then
+			error(result, 0)
+		end
+		return result
+	end)
 	addStep("52", "SHOP_PERKS", { "03" }, perksStep)
 	addStep("53", "SHOP_GUARD", { "02a" }, guardStep)
 	addStep(

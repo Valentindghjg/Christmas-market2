@@ -36,6 +36,7 @@ local function isDecorItem(value: unknown): boolean
 	return type(value) == "string" and table.find(Config.DecorItems, value) ~= nil
 		or EventConfig.isDecorItem(value)
 		or DecorShop.isItem(value) -- CM2-DECO1: cash shop decor shares the crate
+		or DecorShop.isPremium(value) -- CM2-DECORECON-b: Robux decor shares the crate
 end
 
 local function doorBit(door: number): number
