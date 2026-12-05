@@ -21,7 +21,10 @@ return function(t)
 	end
 
 	t.test("tabs: ready categories in order, then Soon", function()
-		expect.equal(table.concat(ShopView.tabs(products), ","), "Starter,Passes,Cash,Boosts,PremiumDecor,Soon")
+		expect.equal(
+			table.concat(ShopView.tabs(products), ","),
+			"Starter,Passes,Cash,Boosts,SpecialTrees,Event,PremiumDecor,Soon"
+		)
 		-- CM2-VIP: the VIP guest is in no tab, section or Soon card.
 		for _, section in ipairs(ShopView.sections(products)) do
 			for _, entry in ipairs(section.items) do
@@ -32,8 +35,8 @@ return function(t)
 
 	t.test("soon items: the not-ready products, Cash in order", function()
 		local soon = ShopView.items(products, ShopView.SOON)
-		expect.equal(#soon, 6) -- CM2-DECORECON-ID: the 9 premium decor are ready; special trees and event products ID 0 (CM2-SPT-MERGE)
-		expect.equal(soon[1].key, "TreeFrostcrown")
+		expect.equal(#soon, 3) -- CM2-ROBUXID: the 3 event trees keep ID 0 until part B
+		expect.equal(soon[1].key, "EventTreeCandlelight")
 		expect.equal(
 			table.concat(keysOf(ShopView.items(products, "Cash")), ","),
 			"CashPinecone,CashSleigh,CashCabin,CashVillage,CashMountain"
@@ -116,9 +119,9 @@ return function(t)
 			)
 			expect.truthy(Localization.get("en", "shopCategory" .. section.id) ~= "shopCategory" .. section.id)
 		end
-		expect.equal(table.concat(ids, ","), "Starter,Passes,Cash,Boosts,PremiumDecor,Soon")
+		expect.equal(table.concat(ids, ","), "Starter,Passes,Cash,Boosts,SpecialTrees,Event,PremiumDecor,Soon")
 		expect.equal(table.concat(keysOf(sections[1].items), ","), "StarterPack")
-		expect.equal(#sections[#sections].items, 6)
+		expect.equal(#sections[#sections].items, 3)
 	end)
 
 	t.test("activeSection: the header in view, the last at the end", function()

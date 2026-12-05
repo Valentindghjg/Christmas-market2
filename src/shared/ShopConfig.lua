@@ -129,7 +129,10 @@ local CREATED_IDS: { [string]: number } = {
 	BoostCashX2 = 3735805526,
 	BoostRested = 3735805549,
 	VipGuest = 3739643915, -- CM2-VIPID (PC-39)
-	-- TreeFrostcrown, TreeHollyberry and the event products: ID 0 until the owner confirms them (CM2-ROBUXID).
+	TreeFrostcrown = 3740076988, -- CM2-ROBUXID (owner 2026-12-05)
+	TreeHollyberry = 3740077120,
+	EventDecorPack = 3740077550,
+	-- The 3 event trees: ID 0 until CM2-EVENTROBUX-m (PC-54) is on main (CM2-ROBUXID part B).
 	DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID (PC-44)
 	DecorFarmTruck = 3740064279,
 	DecorSnowGlobe = 3740064413,

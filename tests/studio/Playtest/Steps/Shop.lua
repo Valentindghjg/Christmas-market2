@@ -4,7 +4,7 @@
 -- the VIP guest (CM2-VIP, docs/plans/CM2-VIP.md Amendment 2), the special trees (CM2-V2-SPT, docs/plans/CM2-V2-SPT.md)
 -- and the event Robux items (CM2-EVENTROBUX, docs/plans/CM2-EVENTROBUX.md).
 -- Installed by RunPlaytest.execute after Steps/Staff. Receipts are simulated through the real
--- receipt path (StudioTestHook shopReceipt); nothing charges. The owner's product IDs exist for 24
+-- receipt path (StudioTestHook shopReceipt); nothing charges. The owner's product IDs exist for 25
 -- products (ShopConfig CREATED_IDS); only step 51c (4) prompts one of them (a Studio test purchase
 -- dialog, never confirmed), so real test purchases stay a manual PC-10 check.
 -- Step details (moved from docs/TEST_PLAN.md, CM2-FAST):
@@ -24,9 +24,9 @@
 -- `setStaff Cashier 1`, `setStaffEnergy Cashier 21`, a Hot Cider Round receipt brings the Cashier's
 -- energy to ≥ 99 within 3 s, `setStaff Cashier 0`; with `shopPasses {PassInstantDelivery}` an order
 -- of 1 Douglas Small is in its bay within 3 s without a clock advance; passes cleared, open orders
--- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 22 products with an ID are
--- `Buy` or `Owned`, the other 6 `ComingSoon` (CM2-VIPID: VipGuest has its PC-39 ID; CM2-DECORECON-ID:
--- the 9 premium decor their PC-44 IDs; the 2 special trees and 4 event products stay ID 0 until CM2-ROBUXID); `Shop.Prompt EventTreeCandlelight` is `ComingSoon`,
+-- expired), `53 SHOP_GUARD` (R's `Shop.Catalog` lists 28 products: the 25 products with an ID are
+-- `Buy` or `Owned`, the other 3 `ComingSoon` (the 3 event trees until CM2-ROBUXID part B; CM2-VIPID: VipGuest
+-- has its PC-39 ID; CM2-DECORECON-ID: the 9 premium decor their PC-44 IDs); `Shop.Prompt EventTreeCandlelight` is `ComingSoon`,
 -- `Nope` is `UnknownProduct`; a receipt for user 999000123 (no player, no save) is
 -- `NotProcessedYet` at once; `shopPrompts` unchanged during the step), `102 VIP_GUEST` (needs 03, customers paused, live VIP offers off since shadowJoin,
 -- traffic `direct`: one normal sale gives P; (a) `vipSpawn {paid = false}`: the VIP avatar with
@@ -55,8 +55,8 @@
 -- its Medium price, the visit's cash delta > 0 and a whole multiple of salePrice (R may carry a paid
 -- multiplier, step 102); (e) after `shopUnlockReset` the summary `specials` is empty),
 -- `51e SHOP_EVENT_ITEMS` (CM2-EVENTROBUX, needs 03, all on R, `shopUnlockReset {R, EventTreeStarlight}` and
--- `decorClear` at the start, the end and on failure: (a) `Shop.Prompt` EventTreeStarlight and EventDecorPack are
--- `ComingSoon` (ID 0), `shopPrompts` unchanged; (b) `shopReceipt {R, EventTreeStarlight, pt51e-t-<clock>, 199}` is
+-- `decorClear` at the start, the end and on failure: (a) `Shop.Prompt` EventTreeStarlight is `ComingSoon` (ID 0),
+-- R's `Shop.Catalog` lists EventDecorPack as `Buy` (CM2-ROBUXID; never prompted), `shopPrompts` unchanged; (b) `shopReceipt {R, EventTreeStarlight, pt51e-t-<clock>, 199}` is
 -- `PurchaseGranted`: ledger unlock, `robuxSpent` +199, summary `specials` contains StarlightSpruce, pricing row
 -- `typicalMedium` 2090; the same call again changes nothing; (c) `shopReceipt {R, EventDecorPack, pt51e-p-<clock>, 29}`
 -- is `PurchaseGranted`: crate +3 for each Candle id (3 on a fresh crate), `owned.EventDecorPack` +1, cash unchanged;
@@ -422,7 +422,7 @@ return function(ctx: any)
 				soon += 1
 			end
 		end
-		check(live == 22 and soon == 6, string.format("%d live and %d ComingSoon, expected 22 and 6", live, soon))
+		check(live == 25 and soon == 3, string.format("%d live and %d ComingSoon, expected 25 and 3", live, soon))
 		local function promptCode(productKey: string): string?
 			local response = invoke("shopAction", {
 				userId = R.userId,
@@ -441,7 +441,7 @@ return function(ctx: any)
 		check(os.clock() - started < 2, "receipt for an absent buyer waited")
 		local prompts = call("shopPrompts", nil) - promptsBefore
 		check(prompts == 0, prompts .. " purchase prompt(s) shown, expected 0")
-		return "22 live (Buy/Owned), 6 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
+		return "25 live (Buy/Owned), 3 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"
 	end
 
 	-- Step 102 (CM2-VIP): the VIP guest waits, is paid through a simulated receipt and buys at 10x.
@@ -742,7 +742,7 @@ return function(ctx: any)
 	-- placed and sold at its own price.
 	local SPECIAL = "FrostcrownFir"
 	local SPECIAL_KEY = "TreeFrostcrown"
-	-- The ComingSoon probe uses an event product; it keeps ID 0 until CM2-ROBUXID.
+	-- The ComingSoon probe uses an event tree; it keeps ID 0 until CM2-ROBUXID part B.
 	local PROBE_KEY = "EventTreeCandlelight"
 
 	local function summaryOf(userId: number): any
@@ -884,7 +884,7 @@ return function(ctx: any)
 	end
 
 	-- Step 51e (CM2-EVENTROBUX): the event tree unlock and the event decor pack, granted once and
-	-- kept after a rejoin; both "Coming soon" while their ID is 0.
+	-- kept after a rejoin; the tree is Coming soon while its ID is 0; the pack is live (CM2-ROBUXID).
 	local EVENT_TREE_KEY = "EventTreeStarlight"
 	local EVENT_SPECIES = "StarlightSpruce"
 	local EVENT_PACK_KEY = "EventDecorPack"
@@ -913,17 +913,24 @@ return function(ctx: any)
 	end
 
 	local function eventStep(): string
-		-- (a) ID 0: both prompts are refused, nothing is prompted.
+		-- (a) The tree (ID 0) prompt is refused; the pack is listed as Buy and never prompted (a real
+		-- purchase dialog); nothing is prompted.
 		local promptsBefore = call("shopPrompts", nil)
-		for _, key in { EVENT_TREE_KEY, EVENT_PACK_KEY } do
-			local response = invoke("shopAction", {
-				userId = R.userId,
-				action = "Shop.Prompt",
-				payload = { productKey = key },
-			})
-			local code = if type(response) == "table" then response.errorCode else tostring(response)
-			check(code == "ComingSoon", "Shop.Prompt " .. key .. " returned " .. tostring(code))
+		local response = invoke("shopAction", {
+			userId = R.userId,
+			action = "Shop.Prompt",
+			payload = { productKey = EVENT_TREE_KEY },
+		})
+		local code = if type(response) == "table" then response.errorCode else tostring(response)
+		check(code == "ComingSoon", "Shop.Prompt " .. EVENT_TREE_KEY .. " returned " .. tostring(code))
+		local catalog = call("shopAction", { userId = R.userId, action = "Shop.Catalog", payload = {} })
+		local packState = nil
+		for _, entry in catalog.products do
+			if entry.key == EVENT_PACK_KEY then
+				packState = entry.state
+			end
 		end
+		check(packState == "Buy", "EventDecorPack is " .. tostring(packState) .. ", expected Buy")
 		check(call("shopPrompts", nil) == promptsBefore, "a purchase prompt was shown for an event item")
 
 		-- (b) The tree receipt unlocks the species once.
