@@ -1686,6 +1686,21 @@ function StudioTestService.install(context)
 		return success(record)
 	end
 
+	-- CM2-V2-SPT: removes one per-player unlock from the user's ledger ({userId, productKey}), re-reads
+	-- the ledger and refreshes the perks and specials of his save (step 51s cleanup).
+	function commands.shopUnlockReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.productKey) ~= "string" then
+			return failure("BadArgument")
+		end
+		local record, clearError = ledger:clearUnlockForTest(arg.userId, arg.productKey)
+		if record == nil then
+			return failure(tostring(clearError))
+		end
+		monetization:reloadForTest(arg.userId)
+		monetization:refreshPerks(companyIdFor(arg.userId))
+		return success()
+	end
+
 	-- One Shop.* request for the real player, like the ShopAction remote.
 	function commands.shopAction(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" then

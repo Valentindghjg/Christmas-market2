@@ -96,10 +96,11 @@ function PricingService.marginPercent(price: number, wholesale: number): number
 end
 
 -- Presentation-safe pricing table for Company.GetSummary (CM2-G7). Reads the state only.
--- Lists only the species unlocked at the company's HQ level (CM2-G9d).
-function PricingService.summary(state)
+-- Lists only the species unlocked at the company's HQ level (CM2-G9d) and the special tree species in
+-- specials, the save's runtime unlock set (CM2-V2-SPT).
+function PricingService.summary(state, specials: { [string]: boolean }?)
 	local species = {}
-	for _, speciesId in ipairs(GameConfig.unlockedSpecies(Progression.hqLevel(state))) do
+	for _, speciesId in ipairs(GameConfig.unlockedSpecies(Progression.hqLevel(state), specials)) do
 		local mediumPrice = state.mediumPrices[speciesId]
 		local typicalMedium = GameConfig.typicalMediumFor(speciesId) :: number
 		local wholesaleMedium = GameConfig.wholesaleFor(speciesId, "Medium") :: number

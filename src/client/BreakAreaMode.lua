@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GamepadFocus = require(Shared:WaitForChild("GamepadFocus")) -- CM2-GAMEPAD
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local Staff = require(Shared:WaitForChild("Staff"))
@@ -16,6 +17,7 @@ local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-DECORPLACE Amendment 2
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 
 local BreakAreaMode = {}
 
@@ -71,6 +73,11 @@ type Session = {
 }
 
 local session: Session? = nil
+local unbindPad: (() -> ())? = nil -- CM2-GAMEPAD
+
+local function padKey(name: string): Enum.KeyCode
+	return (Enum.KeyCode :: any)[name]
+end
 
 -- Lot frame helpers (same code as StockingMode) ------------------------------------------------
 
@@ -145,6 +152,10 @@ local function exit(reason: string)
 	session = nil
 	for _, connection in current.connections do
 		connection:Disconnect()
+	end
+	if unbindPad then
+		unbindPad()
+		unbindPad = nil
 	end
 	UiKit.releaseModal(MODAL_ID)
 	current.ghostFolder:Destroy()
@@ -222,7 +233,10 @@ local function render(current: Session)
 	ghost.Color = if valid then VALID_COLOR else INVALID_COLOR
 
 	current.header.Text = UiKit.localized("breakAreaMove")
-	local text = if valid then UiKit.localized("breakAreaHint") else reasonText(code)
+	local validText = if GamepadNav.isGamepad()
+		then UiKit.localizedFormat("breakAreaHintGamepad", GamepadNav.keyText(Enum.KeyCode.ButtonR2))
+		else UiKit.localized("breakAreaHint")
+	local text = if valid then validText else reasonText(code)
 	if current.result and (current.done or os.clock() - current.resultAt < RESULT_SECONDS) then
 		text = current.result :: string
 	end
@@ -292,6 +306,8 @@ local function buildBar(current: Session)
 	local gui = current.gui
 	local frame = Instance.new("Frame")
 	frame.Name = "BreakAreaBar"
+	frame:SetAttribute("GamepadFocus", false) -- CM2-GAMEPAD: the bar is reached with the D-pad up shortcut
+	frame:SetAttribute("GamepadBar", true)
 	frame.BackgroundColor3 = UiKit.Colors.Panel
 	frame.BackgroundTransparency = 0.05
 	frame.Active = true
@@ -417,6 +433,13 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 	end)
 	buildBar(current)
 	refreshTrees(current)
+	local keys = GamepadFocus.ModeKeys.BreakArea
+	unbindPad = GamepadNav.bindMode("BreakArea", {
+		[padKey(keys.Place)] = place,
+		[padKey(keys.Turn)] = function()
+			rotate(current)
+		end,
+	}, true)
 
 	local function track(connection: RBXScriptConnection)
 		table.insert(current.connections, connection)
@@ -483,13 +506,19 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 		-- frame), so its buttons can be used.
 		if
 			UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
-			and not PlaceGhost.mouseOverGui(current.bar)
+			and (GamepadNav.isGamepad() or not PlaceGhost.mouseOverGui(current.bar))
 			and not current.done
 			and not current.inFlight
 		then
 			local camera = workspace.CurrentCamera
-			local mouse = UserInputService:GetMouseLocation()
-			local hit = raycastLot(plot, camera:ViewportPointToRay(mouse.X, mouse.Y))
+			local ray: Ray
+			if GamepadNav.isGamepad() then
+				ray = GamepadNav.aimRay() -- CM2-GAMEPAD: the centre reticle
+			else
+				local mouse = UserInputService:GetMouseLocation()
+				ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+			end
+			local hit = raycastLot(plot, ray)
 			if hit then
 				current.pointer = toLotFrame(plot, hit)
 			end

@@ -485,6 +485,7 @@ local function buildScreen(withBack: boolean): Parts
 	card.BorderSizePixel = 0
 	card.Active = true
 	card.Parent = gui
+	card:SetAttribute("GamepadFocus", false) -- CM2-GAMEPAD: the card has its own gamepad keys
 	UiKit.window(card)
 	local status = centered(card, "Status", "", textPx(CONFIG.statusText), PINE)
 	local line = centered(card, "Line", "", textPx(CONFIG.lineText), Colors.Muted)

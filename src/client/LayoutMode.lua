@@ -30,6 +30,7 @@ local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-LAYOUT5
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-LAYOUT5
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 local LayoutCamera = require(script.Parent:WaitForChild("LayoutCamera") :: ModuleScript)
 
 local LayoutMode = {}
@@ -563,6 +564,8 @@ local function buildBar(current: Mode)
 	local gui = current.gui
 	local frame = Instance.new("Frame")
 	frame.Name = "LayoutBar"
+	frame:SetAttribute("GamepadFocus", false) -- CM2-GAMEPAD: layout mode is out of scope on a gamepad (R6)
+	frame:SetAttribute("GamepadBar", true)
 	frame.BackgroundColor3 = UiKit.Colors.Panel
 	frame.BackgroundTransparency = 0.05
 	frame.Active = true
@@ -892,8 +895,9 @@ function LayoutMode.bind(requestFn: Request, refreshFn: () -> ())
 
 	local function update()
 		local shown = player:GetAttribute("CompanyReady") == true and type(player:GetAttribute("PlotId")) == "string"
-		tile.Visible = shown
+		tile.Visible = shown and not GamepadNav.isGamepad() -- CM2-GAMEPAD
 	end
+	GamepadNav.onModeChanged(update) -- CM2-GAMEPAD Amendment 2: force and PreferredInput changes
 	player:GetAttributeChangedSignal("CompanyReady"):Connect(update)
 	player:GetAttributeChangedSignal("PlotId"):Connect(update)
 	update()

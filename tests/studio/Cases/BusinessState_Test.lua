@@ -1281,4 +1281,68 @@ return function(t)
 		bad.hqPlacement = nil
 		expect.falsy(BusinessState.validate(bad))
 	end)
+
+	-- CM2-V2-SPT: a special tree is refused without the save's runtime unlock set.
+	t.test("placeCart refuses a special without the unlock", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 1000
+		local stock = state.supplier.stock["FrostcrownFir:Medium"]
+		local revision = state.revision
+		local lines = { { speciesId = "FrostcrownFir", sizeId = "Medium", quantity = 1 } }
+		local ok, code = BusinessState.placeCart(state, "special_0001", lines, 100)
+		expect.falsy(ok)
+		expect.equal(code, "SpecialLocked")
+		local okEmpty, codeEmpty = BusinessState.placeCart(state, "special_0002", lines, 100, nil, {})
+		expect.falsy(okEmpty)
+		expect.equal(codeEmpty, "SpecialLocked")
+		local okLegacy, codeLegacy = BusinessState.placeOrder(state, "special_0003", "FrostcrownFir", "Medium", 1, 100)
+		expect.falsy(okLegacy)
+		expect.equal(codeLegacy, "SpecialLocked")
+		expect.equal(state.cash, 1000)
+		expect.equal(state.supplier.stock["FrostcrownFir:Medium"], stock)
+		expect.equal(next(state.pendingOrders), nil)
+		expect.equal(state.revision, revision)
+		local placed = BusinessState.placeCart(state, "special_0004", lines, 100, nil, { FrostcrownFir = true })
+		expect.truthy(placed)
+		expect.equal(state.cash, 1000 - 80)
+		expect.equal(state.supplier.stock["FrostcrownFir:Medium"], stock - 1)
+	end)
+
+	-- CM2-V2-SPT: no schema bump; an old save gets the special species' price and stock on load.
+	t.test("an old save gets the specials on load", function()
+		local state = BusinessState.new("personal:42", 42)
+		for _, speciesId in ipairs({ "FrostcrownFir", "HollyberrySpruce" }) do
+			state.mediumPrices[speciesId] = nil
+			for _, sizeId in ipairs(GameConfig.SizeIds) do
+				state.supplier.stock[speciesId .. ":" .. sizeId] = nil
+			end
+		end
+		expect.equal(state.schemaVersion, BusinessState.SCHEMA_VERSION)
+		local migrated, err = BusinessState.migrate(state, "personal:42", 42)
+		expect.equal(err, nil)
+		expect.truthy(migrated)
+		expect.equal(migrated.schemaVersion, BusinessState.SCHEMA_VERSION)
+		expect.equal(BusinessState.SCHEMA_VERSION, 32)
+		expect.truthy(BusinessState.validate(migrated))
+		expect.equal(migrated.mediumPrices.FrostcrownFir, 1740)
+		expect.equal(migrated.mediumPrices.HollyberrySpruce, 1740)
+		expect.equal(migrated.supplier.stock["FrostcrownFir:Large"], GameConfig.Supplier.BaseStock.Large)
+		for _, sizeId in ipairs(GameConfig.SizeIds) do
+			expect.equal(migrated.supplier.stock["HollyberrySpruce:" .. sizeId], GameConfig.Supplier.BaseStock[sizeId])
+		end
+	end)
+
+	-- CM2-EVENTROBUX E1: an event tree needs the unlock like every special.
+	t.test("placeCart refuses an event tree without the unlock", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.cash = 1000
+		local lines = { { speciesId = "SnowberryPine", sizeId = "Medium", quantity = 1 } }
+		local ok, code = BusinessState.placeCart(state, "event_0001", lines, 100, nil, {})
+		expect.falsy(ok)
+		expect.equal(code, "SpecialLocked")
+		expect.equal(state.cash, 1000)
+		local placed = BusinessState.placeCart(state, "event_0002", lines, 100, nil, { SnowberryPine = true })
+		expect.truthy(placed)
+		expect.equal(state.cash, 1000 - 95)
+	end)
 end

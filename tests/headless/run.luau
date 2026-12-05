@@ -116,6 +116,7 @@ local sourcePaths = {
 	EventCalendar = "src/shared/EventCalendar.lua",
 	EventConfig = "src/shared/EventConfig.lua",
 	FavoritePrompt = "src/shared/FavoritePrompt.lua", -- CM2-FAVPROMPT
+	GamepadFocus = "src/shared/GamepadFocus.lua", -- CM2-GAMEPAD
 	GameConfig = "src/shared/GameConfig.lua",
 	GoalLadder = "src/shared/GoalLadder.lua",
 	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
@@ -384,6 +385,42 @@ do
 	else
 		failures += 1
 		warn("[FAIL] client > Layout tile (CM2-32/33a) | " .. tostring(err))
+	end
+end
+-- CM2-GAMEPAD: focus owner, B back, mode bindings with the centre reticle, hook.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
+			end
+		end
+		has("src/client/GamepadNav.lua", {
+			"SelectionGroup",
+			"SelectionBehaviorUp",
+			"GuiService.SelectedObject",
+			'"PreferredInput"',
+			'setStudioAction("gamepad"',
+		})
+		for _, path in ipairs({
+			"src/client/StockingMode.client.lua",
+			"src/client/BreakAreaMode.lua",
+			"src/client/DecorPlaceMode.lua",
+		}) do
+			has(path, { "GamepadNav.bindMode(" })
+		end
+		has("src/client/DecorPlaceMode.lua", { "GamepadNav.aimRay()" })
+		has("src/client/GamepadNav.lua", { "actionTilesRect", "onModeChanged", "selectionInLight" })
+		has("src/client/LayoutMode.lua", { "GamepadNav.onModeChanged(" })
+		has("src/client/UiController.client.lua", { "GamepadNav.start()" })
+	end)
+	if ok then
+		print("[PASS] client > gamepad nav (CM2-GAMEPAD)")
+	else
+		failures += 1
+		warn("[FAIL] client > gamepad nav (CM2-GAMEPAD) | " .. tostring(err))
 	end
 end
 -- CM2-LAYOUTCAM: layout mode swings the camera over the own lot and moves with the pointer.

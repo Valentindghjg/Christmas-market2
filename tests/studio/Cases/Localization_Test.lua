@@ -609,6 +609,7 @@ return function(t)
 			orderAcceptedTruck = true,
 			soldBackToast = true,
 			shopThanks = true,
+			shopSpecialThanks = true, -- CM2-V2-SPT
 			shopPassActive = true,
 			likeSent = true,
 			plotPickerTakenToast = true,

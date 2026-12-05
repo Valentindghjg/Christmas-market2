@@ -95,6 +95,7 @@ local ERROR_KEYS = {
 	DuplicateLine = "orderUnavailable",
 	TooManyOpenOrders = "orderUnavailable",
 	SpeciesLocked = "supplierSpeciesLocked", -- CM2-G9d
+	SpecialLocked = "supplierSpecialLocked", -- CM2-V2-SPT
 }
 
 function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandle
@@ -583,7 +584,8 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		local progression = summaryPart("progression")
 		local hq = if type(progression) == "table" then progression.hq else nil
 		local level = if type(hq) == "table" and type(hq.level) == "number" then hq.level else 1
-		local unlocked = GameConfig.unlockedSpecies(level)
+		-- CM2-V2-SPT: special trees only while the save holds their unlock (the server re-checks it).
+		local unlocked = GameConfig.unlockedSpecies(level, GameConfig.specialSet(summaryPart("specials")))
 		local shownCards: { Card } = {}
 		for _, card in ipairs(cards) do
 			local visible = if buy then table.find(unlocked, card.speciesId) ~= nil else cardHasSellable(card)
