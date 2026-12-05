@@ -10,8 +10,6 @@ local MarketSeason = {}
 MarketSeason.SEASONS = { "Christmas", "Winter" }
 
 local override: string? = nil
-local cached: string? = nil
-local connected = false
 
 local function isSeason(value: unknown): boolean
 	for _, season in MarketSeason.SEASONS do
@@ -71,27 +69,17 @@ function MarketSeason.setCurrent(season: unknown)
 	override = if isSeason(season) then season :: string else nil
 end
 
--- The local season: the set value, else the replicated attribute, else the default.
+-- The local season: the set value, else the replicated attribute (read on every call, so a
+-- change shows at once), else the default.
 function MarketSeason.current(): string
 	if override ~= nil then
 		return override
-	end
-	if cached ~= nil then
-		return cached
 	end
 	local storage: any = game:GetService("ReplicatedStorage")
 	if type(storage.GetAttribute) ~= "function" then
 		return GameConfig.MarketSeason.Default
 	end
-	if not connected then
-		connected = true
-		storage:GetAttributeChangedSignal("MarketSeason"):Connect(function()
-			cached = MarketSeason.normalize(storage:GetAttribute("MarketSeason"))
-		end)
-	end
-	local season = MarketSeason.normalize(storage:GetAttribute("MarketSeason"))
-	cached = season
-	return season
+	return MarketSeason.normalize(storage:GetAttribute("MarketSeason"))
 end
 
 return MarketSeason

@@ -2470,7 +2470,9 @@ end
 -- CM2-49: the hint bar sits top-centre below the toast row, between the rail columns.
 -- CM2-UVF10: with `docked` on a compact screen (stocking mode open) the bar shrinks to the Skip
 -- button, top-right below the HUD, clear of the stocking bar and the toast row.
-function UiTheme.tutorialBarLayout(m: Metrics, docked: boolean?): TutorialBarLayout
+-- CM2-POLISH A2 (F4): with `low` on a compact screen (computer menu open) the undocked bar sits at
+-- the bottom, clear of the menu's tiles.
+function UiTheme.tutorialBarLayout(m: Metrics, docked: boolean?, low: boolean?): TutorialBarLayout
 	local config = UiTheme.TutorialBar
 	local p = config.padding
 	local hud = UiTheme.hudLayout(m, 0).hud
@@ -2484,8 +2486,12 @@ function UiTheme.tutorialBarLayout(m: Metrics, docked: boolean?): TutorialBarLay
 		}
 	end
 	local w = math.min(config.maxWidth, m.width - 2 * hudSide(m))
+	local y = m.margin + HUD_HEIGHT + GAP + BUTTON_HEIGHT + GAP
+	if low == true and m.compact then
+		y = m.height - m.margin - config.height
+	end
 	return {
-		frame = box(math.floor((m.width - w) / 2), m.margin + HUD_HEIGHT + GAP + BUTTON_HEIGHT + GAP, w, config.height),
+		frame = box(math.floor((m.width - w) / 2), y, w, config.height),
 		text = box(p, p, w - 3 * p - config.skipWidth, BUTTON_HEIGHT),
 		skip = box(w - p - config.skipWidth, p, config.skipWidth, BUTTON_HEIGHT),
 		showText = true,

@@ -2941,11 +2941,17 @@ function UiKit.request(remote: RemoteFunction, action: string, payload: { [strin
 	end
 	-- CM2-SHOPAPPEAL-a: every "Not enough cash" tells the Get cash button.
 	if response.errorCode == "InsufficientFunds" then
-		for _, listener in ipairs(table.clone(shortfallListeners)) do
-			task.spawn(listener)
-		end
+		UiKit.noteShortfall()
 	end
 	return response
+end
+
+-- CM2-POLISH A2 (F3a): a "Not enough cash" seen on the client (a cash-locked tap or an
+-- InsufficientFunds answer) shows the Get cash button.
+function UiKit.noteShortfall()
+	for _, listener in ipairs(table.clone(shortfallListeners)) do
+		task.spawn(listener)
+	end
 end
 
 -- Called after any request answered InsufficientFunds; returns its remover.

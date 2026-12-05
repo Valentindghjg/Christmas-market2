@@ -419,6 +419,58 @@ do
 		warn("[FAIL] client > Decor action tile shows the wreath art (CM2-POLISH A1) | " .. tostring(err))
 	end
 end
+-- CM2-POLISH A2 (F1): the client reads the season attribute on every call (no cache).
+total += 1
+do
+	local ok, err = pcall(function()
+		local season = fs.readFile("src/shared/MarketSeason.lua")
+		assert(not string.find(season, "cached", 1, true), "MarketSeason still caches the season")
+		assert(not string.find(season, "connected", 1, true), "MarketSeason still connects a listener")
+		assert(
+			string.find(season, 'MarketSeason.normalize(storage:GetAttribute("MarketSeason"))', 1, true),
+			"MarketSeason.current misses the attribute read"
+		)
+	end)
+	if ok then
+		print("[PASS] shared > MarketSeason reads the attribute each call (CM2-POLISH A2)")
+	else
+		failures += 1
+		warn("[FAIL] shared > MarketSeason reads the attribute each call (CM2-POLISH A2) | " .. tostring(err))
+	end
+end
+-- CM2-POLISH A2 (F2, F3, F5): cash-locked taps show Get cash, the live Event Robux row opens the Shop,
+-- the CustomersBadge text outline is a kit outline.
+total += 1
+do
+	local ok, err = pcall(function()
+		local kit = fs.readFile("src/client/UiKit.lua")
+		assert(string.find(kit, "function UiKit.noteShortfall()", 1, true), "UiKit misses noteShortfall")
+		local _, calls = string.gsub(kit, "UiKit%.noteShortfall%(%)", "")
+		assert(calls >= 2, "UiKit.request does not call noteShortfall")
+		for _, path in
+			{
+				"src/client/LotManagerTabs/SupplierTab.lua",
+				"src/client/DecorShopPanel.lua",
+				"src/client/LotManagerTabs/EmployeesTab.lua",
+			}
+		do
+			assert(string.find(fs.readFile(path), "UiKit.noteShortfall()", 1, true), path .. " misses noteShortfall")
+		end
+		local event = fs.readFile("src/client/EventShopPanel.lua")
+		assert(string.find(event, 'UiKit.requestShop("Event")', 1, true), "EventShopPanel misses the Shop request")
+		assert(string.find(event, "item.ready == true", 1, true), "EventShopPanel ignores item.ready")
+		local badge = fs.readFile("src/client/DecorBadge.lua")
+		assert(string.find(badge, '"KitTextOutline", true', 1, true), "DecorBadge stroke is no kit outline")
+	end)
+	if ok then
+		print("[PASS] client > Get cash on cash-locked taps, Event Buy, badge outline (CM2-POLISH A2)")
+	else
+		failures += 1
+		warn(
+			"[FAIL] client > Get cash on cash-locked taps, Event Buy, badge outline (CM2-POLISH A2) | " .. tostring(err)
+		)
+	end
+end
 -- CM2-GAMEPAD: focus owner, B back, mode bindings with the centre reticle, hook.
 total += 1
 do

@@ -100,7 +100,7 @@ GameConfig.Goals = {
 -- returning save, the notification opt-in after a save's first sale. All PROVISIONAL.
 GameConfig.ReturnHooks = {
 	WelcomeDelaySeconds = 2,
-	WelcomeWaitSeconds = 20,
+	WelcomeWaitSeconds = 120,
 	NotifyDelaySeconds = 4,
 }
 

@@ -2469,6 +2469,28 @@ return function(t)
 		end
 	end)
 
+	-- CM2-POLISH A2 (F4): on phones, with the computer menu open, the tutorial bar sits at the bottom, clear of the
+	-- menu's tiles.
+	t.test("phone tutorial bar below the computer tiles (CM2-POLISH A2)", function()
+		local pad = UiTheme.ComputerMenu.compact.pad
+		for _, size in ipairs(PHONES) do
+			local m = UiTheme.metrics(size[1], size[2])
+			expect.truthy(m.compact)
+			local b = UiTheme.tutorialBarLayout(m, false, true).frame
+			expect.equal(b.y + b.h, m.height - m.margin)
+			for n = 2, 4 do
+				local menu = UiTheme.computerMenuLayout(m, n)
+				for index, tile in ipairs(menu.tiles) do
+					local screenTile =
+						{ x = menu.panel.x + pad + tile.x, y = menu.panel.y + pad + tile.y, w = tile.w, h = tile.h }
+					if UiTheme.overlaps(b, screenTile) then
+						error(string.format("%dx%d count %d tile %d under the bar", size[1], size[2], n, index))
+					end
+				end
+			end
+		end
+	end)
+
 	t.test("plaque clears header rows and the plot picker", function()
 		local f = UiTheme.Festive
 		expect.truthy(f.plaqueHeight / 2 - f.plaqueOverhang + f.plaqueClear >= 0)

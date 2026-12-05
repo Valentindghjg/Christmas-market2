@@ -239,6 +239,8 @@ function EmployeesTab.create(page: ScrollingFrame, context: TabContext): TabHand
 			setButton(card.button, localized("staffHired"), enabled)
 		elseif state == "NoFunds" then
 			setButton(card.button, localized("insufficientFunds"), enabled)
+			-- CM2-POLISH A2 (F3d): the tap reaches `hire`, which shows the Get cash button.
+			card.button.Active = true
 		elseif state == "Confirm" then
 			setButton(card.button, fmt("staffHireConfirm", UiTheme.formatMoney(entry.hireCost)), enabled)
 		else
@@ -358,6 +360,11 @@ function EmployeesTab.create(page: ScrollingFrame, context: TabContext): TabHand
 
 	local function hire(role: string)
 		local entry = entries[role]
+		-- CM2-POLISH A2 (F3d): a hire locked only by cash shows the Get cash button.
+		if not busy and type(entry) == "table" and StaffView.buttonState(entry, cash, false, false) == "NoFunds" then
+			UiKit.noteShortfall()
+			return
+		end
 		if busy or type(entry) ~= "table" or not StaffView.hireable(entry, cash) then
 			return
 		end

@@ -76,13 +76,14 @@ stroke.Parent = highlight
 
 local currentMetrics: UiTheme.Metrics? = nil
 local docked = false
+local low = false -- CM2-POLISH A2 (F4): the computer menu is open, so the phone bar sits at the bottom
 local textShown = true
 
 local function applyLayout()
 	if currentMetrics == nil then
 		return
 	end
-	local layout = UiTheme.tutorialBarLayout(currentMetrics, docked)
+	local layout = UiTheme.tutorialBarLayout(currentMetrics, docked, low)
 	bar.Position = UDim2.fromOffset(layout.frame.x, layout.frame.y)
 	bar.Size = UDim2.fromOffset(layout.frame.w, layout.frame.h)
 	hintText.Position = UDim2.fromOffset(layout.text.x, layout.text.y)
@@ -99,6 +100,13 @@ end
 local function setDocked(value: boolean)
 	if docked ~= value then
 		docked = value
+		applyLayout()
+	end
+end
+
+local function setLow(value: boolean)
+	if low ~= value then
+		low = value
 		applyLayout()
 	end
 end
@@ -502,6 +510,7 @@ local function refresh()
 		return
 	end
 	setDocked(UiKit.heldModal() == "Stocking")
+	setLow(UiKit.isComputerOpen())
 	local now = os.clock()
 	if doneUntil ~= nil then
 		if now < doneUntil then

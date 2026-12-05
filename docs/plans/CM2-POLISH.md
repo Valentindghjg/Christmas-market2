@@ -105,3 +105,22 @@ Steps:
 Studio (fold into the pending POLISH Studio items; real render, not only properties): desktop 1920x1080 and phone 666x374, both bottom tiles visible: `LayoutTile` and `DecorateTile` each show their illustrated art (badge image = the `art_tile_layout` / `art_tile_decorate` asset id, not the tinted glyph), labels "Layout" and "Decor" on one line, art above the text without overlap. Screenshot each screen. Header bands of the Decor crate and the placement bar still show the tinted `decor` icon (unchanged).
 
 Acceptance: check 1758/1758 green; Studio item PASS on both screens.
+
+## Amendment 2 (2026-12-05): RC10 fixes from Part 2
+Client only; no server, save or purchase-path change; tier M.
+
+| # | File | Change |
+|---|---|---|
+| F1 | `shared/MarketSeason.lua` | `current()`: `override`, else read the attribute every call; drop `cached`/`connected` |
+| F2 | `client/EventShopPanel.lua` `buildRow` | Robux row, `item.ready == true`: `shopBuy`, PRIMARY, active, tap → `UiKit.requestShop("Event")`; else "Coming soon" |
+| F3a | `client/UiKit.lua` | `UiKit.noteShortfall()` fires the shortfall listeners (used by `request`) |
+| F3b | `SupplierTab.lua` | disabled `row.plus`/`row.max` in Buy: `l = limits(); l.cash = math.huge`; `maxAdd(cart, row.speciesId, row.sizeId, l) >= 1` → `noteShortfall()`. Disabled `recommendButton` with `recommended.reason == "InsufficientFunds"` → same |
+| F3c | `DecorShopPanel.lua` | cash/cocoa cells: `short = not inFlight and cash < price` (cocoa: and not owned); `Active = enabled or short`; attribute `CashShort = short or nil` (premium nil); handler: `CashShort` → `noteShortfall()`, elseif `Active` → `buy(id)` |
+| F3d | `EmployeesTab.lua` | "NoFunds" card: `Active = true` after `setButton`; `hire` starts: not busy and `StaffView.buttonState(entry, cash, false, false) == "NoFunds"` → `noteShortfall()`, return |
+| F4 | `UiTheme.lua`, `Tutorial.client.lua` | `tutorialBarLayout(m, docked, low?)`: not docked, `low and m.compact` → `y = m.height - m.margin - height`; Tutorial passes `low = UiKit.isComputerOpen()` per `refresh` |
+| F5 | `client/DecorBadge.lua` | `textStroke:SetAttribute("KitTextOutline", true)` |
+| F6 | `shared/GameConfig.lua` | `ReturnHooks.WelcomeWaitSeconds` 20 → 120 |
+
+Tests (+3): UiTheme_Test "phone tutorial bar below the computer tiles (CM2-POLISH A2)": each `PHONES`, n 2-4: `b = tutorialBarLayout(m, false, true).frame`, bottom = `m.height - m.margin`, no overlap with `computerMenuLayout(m, n)` tiles. `run.luau`, 2 source blocks after A1: no `cached` in MarketSeason; `UiKit.noteShortfall()` in UiKit and the 3 F3 files, `requestShop("Event")`, `"KitTextOutline", true`. Check **1829/1829**.
+
+Studio (smoke; 1920x1080 and 666x374): S1 `marketSeason` Winter/clear ×3: AdventButton hides/shows ≤ 1 s. S2 Event shop open, `eventNow` 1796515199 → 1796515201: Advent1 → Advent2 rows; 1797119999 → 1797120001: Advent3; `adventNow` 1796515199 → 1796515201: AdventToday 5 → 6. S3 Advent1: tree "Buy" → Shop Event. S4 `setProgression {cash=50}`: locked Supplier "+", suggested order, decor Buy, Hire → GetCash → Shop Cash. S5 phone "Tap Lot Manager!": bar at the bottom, clear of tray tiles, text shown. S6 `probe` Shop/Decor/EventUI 0. S7 offer: clear OfferUI Studio attributes, `offer`, screenshots 0.5/2/5 s, read Visible, Absolute box, ancestors, DisplayOrder ≥ 14 guis; not drawn → MUST, readings to the planner. S8 rejoin a Done save: close Quests at once, and once after 40 s: Welcome ≤ 2 s after closing.
