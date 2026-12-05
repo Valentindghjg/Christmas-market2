@@ -951,6 +951,13 @@ GameConfig.Customers = {
 	-- Server-side reach check for carry/load interactions, in studs.
 	InteractDistance = 16,
 	MaxOpenCustomerOrders = 8,
+	-- CM2-CHECKOUTCARRY (OWNER DECIDED 2026-12-05): false = today's pickup row and the handsFull refusal
+	CheckoutCarry = true,
+	-- PROVISIONAL: lot-frame spots per parking space next to the counter (inside KeepClear Checkout)
+	CounterPickup = {
+		Spots = { { x = -9.5, z = 14.5 }, { x = -9.5, z = 18 }, { x = -6.5, z = 14.5 }, { x = -6.5, z = 18 } },
+		Approach = { { x = -7.5, z = 14.5 }, { x = -7.5, z = 18 }, { x = -4.5, z = 14.5 }, { x = -4.5, z = 18 } },
+	},
 	-- Walking customer NPCs (CM2-N1). All values are PROVISIONAL unless marked. Every point
 	-- is in the lot frame (x from the plot centre, z toward the road).
 	Npc = {

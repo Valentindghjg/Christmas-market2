@@ -19,6 +19,7 @@ return function(ctx: any)
 	local check = ctx.check
 	local deleteLeftover = ctx.deleteLeftover
 	local findOrder = ctx.findOrder
+	local heldByR = ctx.heldByR
 	local net = ctx.net
 	local npcSnapshot = ctx.npcSnapshot
 	local orderPart = ctx.orderPart
@@ -78,12 +79,15 @@ return function(ctx: any)
 		end
 		check(number ~= nil, "no new customer order after the counter sale")
 		local n = number :: number
-		local ready = poll(function()
-			return orderPart(R.plotId, "PickupTree_" .. n) ~= nil
-		end, 3)
-		check(ready, string.format("PickupTree_%d missing after the sale", n))
-		teleport(orderPart(R.plotId, "PickupTree_" .. n))
-		prompt("carry", n)
+		-- CM2-CHECKOUTCARRY: the checkout may already have put the tree in R's hands.
+		if not heldByR(n) then
+			local ready = poll(function()
+				return orderPart(R.plotId, "PickupTree_" .. n) ~= nil
+			end, 3)
+			check(ready, string.format("PickupTree_%d missing after the sale", n))
+			teleport(orderPart(R.plotId, "PickupTree_" .. n))
+			prompt("carry", n)
+		end
 		net(n)
 		teleport(orderPart(R.plotId, "CustomerCar_" .. n))
 		prompt("load", n)

@@ -4,6 +4,7 @@
 -- to. Pure and deterministic; every point is in the lot frame (x from the plot centre, z the
 -- depth toward the road).
 local GameConfig = require(script.Parent.GameConfig)
+local NpcPath = require(script.Parent.NpcPath)
 local Stocking = require(script.Parent.Stocking)
 
 local Staff = {}
@@ -144,6 +145,15 @@ end
 function Staff.pickupApproach(space: number): Point
 	local pickup = config().Pickup
 	return { x = pickup.FirstX + pickup.Step * (math.clamp(space, 1, 4) - 1), z = pickup.ApproachZ }
+end
+
+-- CM2-CHECKOUTCARRY: where staff stand to take the tree of parking space `space` (the counter
+-- spot with Customers.CheckoutCarry on, today's pickup row off).
+function Staff.orderApproach(space: number): Point
+	if GameConfig.Customers.CheckoutCarry then
+		return NpcPath.counterApproach(space)
+	end
+	return Staff.pickupApproach(space)
 end
 
 -- Where the Lot Worker stands to take a tree from receiving bay `bay`.
