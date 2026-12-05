@@ -119,3 +119,5 @@ R1 "smallest pack ≥ current cash" is replaced by an HQ-level proxy. No "$X mor
 | Playtest step 5 | Fresh save at HQ 1: OfferAsk Shortfall → `CashPinecone`; then `setProgression {userId = R, hqLevel = 4}`, `advanceClock 241`, a new Shortfall moment → OfferAsk Shortfall → `ShopView.bestValueKey` (CashMountain today); restore `hqLevel = 1`. |
 
 Test count unchanged (no new test functions). Card text unchanged: "Need more cash?" (`offerWhyShortfall`), no amount.
+
+Clarification (2026-12-05, reviewer, dispatcher ruling): an `hqLevel` below 1 counts as level 1 in `OfferBudget.pick` (`Progression.hqLevel` is always >= 1). The live check "shopSetBoost at cap -> Busy pick nil" is not in step 110 (no hook creates a checkout queue of 6; the headless tests cover the pick); it stays a residual in the Studio queue.

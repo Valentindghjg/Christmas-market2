@@ -7,6 +7,13 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD to the CM2-GAMEPAD merge (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_SHOPAPPEAL-a-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_SHOPAPPEAL-a-move.md)
 
+## 2026-12-05 CM2-SHOPAPPEAL-a committed on wip/CM2-SHOPAPPEAL-a (reviewer, tier L, Studio deferred; not merged to main)
+- Branch `wip/CM2-SHOPAPPEAL-a` @ 70639fe9 from `main` e1c215b8; plan `docs/plans/CM2-SHOPAPPEAL-a.md` incl. Amendment 1. Merges after SAVETOLERANT (merge `main` in first; conflict list in the plan).
+- `lune run tools/check.luau --fix`: PASS stylua, selene, rojo, tests 1672/1672 (1651 + 21 new test functions; the plan's 22 counted the extended OfferRotation config test).
+- Reviewed: Shop.OfferAsk/OfferAnswer validated (exact keys, trigger and answer sets), own limiter 6/10 s, the client never names a product, server picks among MonetizationService:offerable (same checks as Shop.Prompt), one offer per 240 s across all sources, 60 s after a purchase; no grant, receipt or save change; texts only as Localization keys; analytics in pcall.
+- Plan clarification: hq level < 1 counts as 1. Residual: "shopSetBoost at cap -> Busy pick nil" not in step 110 (headless covers the pick).
+- Studio: deferred (batch): step 110 + smoke + real-click M1-M5 (desktop and phone) on the build merged after SAVETOLERANT, queued in "Studio-Test ausstehend". Not run.
+
 ## 2026-12-05 CM2-SPT-MERGE: V2-SPT, FIRSMALL-B and EVENTROBUX merged to `main` with Robux IDs 0 (reviewer, tier L)
 - Merge 915eadf of `wip/CM2-SPT-EVENT` @ 85e6b33 (already contains `main` 0cd2e50) into `main`, no conflicts. `lune run tools/check.luau --fix` on the merge: PASS stylua, selene, rojo, tests 1651/1651. `git grep` for the 6 unconfirmed product IDs (3740076988 ... 3740077550) in `src` and `tests`: empty, so TreeFrostcrown, TreeHollyberry, the 3 event trees and EventDecorPack have ID 0, `ready` false ("Coming soon"); live sale waits on the owner's direct confirmation (CM2-ROBUXID).
 - Studio at 79e2c75: 51, 51r, 51c, 52 PASS and the manual 51e DecorFull path PASS (NotProcessedYet, toast, retry grants); 51s was intermittent there, then 6b760d4 moved its sale window to the per-lot-tree count.
