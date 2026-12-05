@@ -34,4 +34,24 @@ function SocialToast.action(product: ShopConfig.Product): (string?, string?)
 	return nil, nil
 end
 
+-- Amendment 1: what "Place it now" does with the client's crate. "Place" when the crate lists the item
+-- with count > 0 and has room; "Refresh" once (a stale summary) when an item was asked for; else "Open".
+function SocialToast.placeChoice(
+	crate: { items: { any }, placed: number, max: number }?,
+	itemId: string?,
+	refreshed: boolean
+): string
+	if itemId ~= nil and crate ~= nil and crate.placed < crate.max then
+		for _, item in ipairs(crate.items) do
+			if item.id == itemId and item.count > 0 then
+				return "Place"
+			end
+		end
+	end
+	if not refreshed and itemId ~= nil then
+		return "Refresh"
+	end
+	return "Open"
+end
+
 return SocialToast

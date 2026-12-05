@@ -224,13 +224,37 @@ end
 
 -- Card --------------------------------------------------------------------------------------
 
+-- Amendment 1: the pointer on the card or its action button holds the card open, for at most
+-- holdMaxSeconds past its own time.
+local cardHovered = false
+local actionHovered = false
+card.MouseEnter:Connect(function()
+	cardHovered = true
+end)
+card.MouseLeave:Connect(function()
+	cardHovered = false
+end)
+actionButton.MouseEnter:Connect(function()
+	actionHovered = true
+end)
+actionButton.MouseLeave:Connect(function()
+	actionHovered = false
+end)
+
 local function hideLater(seconds: number)
 	local mine = token
-	task.delay(seconds, function()
-		if token == mine then
+	local deadline = os.clock() + seconds + CONFIG.holdMaxSeconds
+	local function check()
+		if token ~= mine then
+			return
+		end
+		if (cardHovered or actionHovered) and os.clock() < deadline then
+			task.delay(0.5, check)
+		else
 			hide()
 		end
-	end)
+	end
+	task.delay(seconds, check)
 end
 
 -- The sound, the pieces and (where the card has room) the card; a new play replaces the shown card.

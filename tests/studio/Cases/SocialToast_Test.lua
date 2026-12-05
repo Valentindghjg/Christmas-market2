@@ -53,4 +53,17 @@ return function(t)
 		expect.equal(kind, nil)
 		expect.equal(item, nil)
 	end)
+
+	t.test("place choice", function()
+		local crate = { items = { { id = "DecorToyTrain", count = 1 } }, placed = 0, max = 40 }
+		expect.equal(SocialToast.placeChoice(crate, "DecorToyTrain", false), "Place")
+		expect.equal(SocialToast.placeChoice(crate, "DecorVillageExpress", false), "Refresh")
+		expect.equal(SocialToast.placeChoice(crate, "DecorVillageExpress", true), "Open")
+		expect.equal(SocialToast.placeChoice(crate, nil, false), "Open")
+		local full = { items = { { id = "DecorToyTrain", count = 1 } }, placed = 40, max = 40 }
+		expect.equal(SocialToast.placeChoice(full, "DecorToyTrain", true), "Open")
+		local spent = { items = { { id = "DecorToyTrain", count = 0 } }, placed = 0, max = 40 }
+		expect.equal(SocialToast.placeChoice(spent, "DecorToyTrain", false), "Refresh")
+		expect.equal(SocialToast.placeChoice(nil, "DecorToyTrain", false), "Refresh")
+	end)
 end

@@ -5,6 +5,7 @@
 -- spot). The greyed Place button is not an authority boundary.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
@@ -12,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local DecorShop = require(Shared:WaitForChild("DecorShop")) -- CM2-DECORECON-b A3: nameKey
+local SocialToast = require(Shared:WaitForChild("SocialToast")) -- CM2-SHOPAPPEAL-c Amendment 1
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
@@ -286,20 +288,22 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 
 	-- CM2-SHOPAPPEAL-c: "Place it now" on the purchase celebration places the decor when the crate can
 	-- take it, else opens the crate. The server checks Decor.Place again.
+	-- Amendment 1: a missing item refreshes the summary once (stale crate) and decides again.
 	UiKit.onDecorPlaceRequested(function(itemId: string?)
+		local choice = SocialToast.placeChoice(crate, itemId, false)
+		if choice == "Refresh" then
+			context.refresh()
+			choice = SocialToast.placeChoice(crate, itemId, true)
+		end
+		if RunService:IsStudio() then
+			print("[DECOR] celebrate place " .. choice .. " " .. tostring(itemId))
+		end
 		if not tile.Visible then
 			return
 		end
-		local current = crate
-		if itemId ~= nil and current ~= nil and current.placed < current.max then
-			for _, item in ipairs(current.items) do
-				if item.id == itemId and item.count > 0 then
-					place(itemId)
-					return
-				end
-			end
-		end
-		if not panel.Visible then
+		if choice == "Place" then
+			place(itemId :: string)
+		elseif not panel.Visible then
 			open()
 		end
 	end)
