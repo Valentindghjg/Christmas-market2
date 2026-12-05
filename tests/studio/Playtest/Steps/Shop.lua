@@ -608,6 +608,7 @@ return function(ctx: any)
 		check(vipAvatarCount() <= 1, "a new VIP avatar appeared after the replayed grant")
 
 		-- (d) An unpaid VIP walks out after WaitSeconds.
+		ctx.releaseHeld() -- A1: (b)'s counter sale put the VIP tree in R's hands
 		placeTree()
 		local leaveCash = snap(R.userId).cash
 		local leaveId = call("vipSpawn", { userId = R.userId, paid = false }).visitId

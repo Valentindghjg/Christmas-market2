@@ -564,6 +564,25 @@ do
 		warn("[FAIL] client > layout by tile only, press carry (CM2-LAYOUTFIX) | " .. tostring(err))
 	end
 end
+-- RC10-FULLFIX A1: updateSlice ignores nested AbsoluteSize calls, and VIP step (d) empties R's hands
+-- before it places a tree.
+total += 1
+do
+	local ok, err = pcall(function()
+		local kit = fs.readFile("src/client/UiKit.lua")
+		for _, needle in ipairs({ "local sliceBusy = false", "if sliceBusy then" }) do
+			assert(string.find(kit, needle, 1, true), "UiKit misses " .. needle)
+		end
+		local shop = fs.readFile("tests/studio/Playtest/Steps/Shop.lua")
+		assert(string.find(shop, "ctx.releaseHeld()", 1, true), "Shop step misses ctx.releaseHeld()")
+	end)
+	if ok then
+		print("[PASS] UiKit updateSlice re-entrancy guard (RC10-FULLFIX A1)")
+	else
+		failures += 1
+		warn("[FAIL] UiKit updateSlice re-entrancy guard (RC10-FULLFIX A1) | " .. tostring(err))
+	end
+end
 -- CM2-LAYOUT5: light panels keep the action tiles, an outside tap closes them, and the layout bar
 -- names the action and Done with a big Done button.
 total += 1
