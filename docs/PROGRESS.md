@@ -5,6 +5,13 @@ Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [arc
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 
+## 2026-12-05 CM2-EVENTROBUX committed on wip/CM2-EVENTROBUX (reviewer, tier L, Studio pending; not merged to main)
+- Three event trees (CandlelightFir, StarlightSpruce, SnowberryPine, special species, 199 R$) and `EventDecorPack` (29 R$, 5 Candle ids x3 into the crate, refused whole as `DecorFull` over 999) per plan: `Purchases.fits`/`apply`/`decorSetOf`, `MonetizationService._prompt` check. All four IDs stay 0 ("Coming soon"); no schema bump (save 29, ledger 1); no product created.
+- Base: `wip/CM2-DECORECON-b` merged into the V2-SPT line (merge commit 4768bfc); extra test-file edits (SupplierCatalog, SupplierStockService, TreeArt, ShopView) are count fixes for 21 species only.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1640/1640 (merge baseline 1628 + 12).
+- Studio: deferred (batch), steps 51e, 51c, 51s, 52, 53; needed before any merge to `main`. Not run.
+- Open: tree models (CM2-EVENTROBUX-m) and the IDs (CM2-EVENTROBUX-ID, owner confirmation) before the trees go live; V2-SPT tree IDs and event products are not owner-confirmed for `main`.
+
 ## 2026-12-05 CM2-V2-SPT-ID committed on wip/CM2-V2-SPT (reviewer, tier S, Studio pending; not merged to main)
 - TreeFrostcrown 3740076988 and TreeHollyberry 3740077120 entered in `ShopConfig.CREATED_IDS` (checked byte-exact); no other product, no other src change; tests, step 53 (15 live, 13 ComingSoon), step 51s probe (EventTreeCandlelight), RELEASE_CHECKLIST and TEST_PLAN follow.
 - Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1616/1616.
