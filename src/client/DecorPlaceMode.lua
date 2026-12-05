@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
+local DecorShop = require(Shared:WaitForChild("DecorShop")) -- CM2-DECORECON-b A3: nameKey
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
 local Stocking = require(Shared:WaitForChild("Stocking"))
@@ -385,7 +386,7 @@ local function render(current: Session)
 		footprint.CFrame = CFrame.new(base + Vector3.new(0, FOOTPRINT_HEIGHT / 2, 0))
 		footprint.Color = if current.valid then VALID_COLOR else INVALID_COLOR
 	end
-	current.header.Text = UiKit.localized("decorName" .. current.itemId)
+	current.header.Text = UiKit.localized(DecorShop.nameKey(current.itemId))
 	current.reason.Text = current.result or reasonText(current)
 	local buttons = current.buttons
 	buttons.TurnButton.Text = UiKit.localized("decorTurn")
