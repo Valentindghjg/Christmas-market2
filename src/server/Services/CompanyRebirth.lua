@@ -10,6 +10,7 @@ local Appeal = require(Shared:WaitForChild("Appeal"))
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local CocoaMachine = require(Shared:WaitForChild("CocoaMachine"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqFrame = require(Shared:WaitForChild("HqFrame"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Rebirth = require(Shared:WaitForChild("Rebirth"))
 local Receiving = require(Shared:WaitForChild("Receiving"))
@@ -92,6 +93,7 @@ function CompanyRebirth.install(CompanyStateService)
 		state.cash = GameConfig.StartingCash + keptPaidCash
 		state.progression = Progression.new()
 		state.layout = { placements = {} }
+		state.hqPlacement = HqFrame.default() -- CM2-32/33b: the HQ back at today's spot, before the break area
 		state.reservations = {}
 		state.pendingOrders = {}
 		state.customerOrders = {}

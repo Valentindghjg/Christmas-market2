@@ -379,6 +379,12 @@ return function(t)
 			"staffLotManagerRole",
 			"staffLotWorker2", -- CM2-STAFF2
 			"staffLotWorker2Role",
+			"staffCashier2", -- CM2-G9d-b
+			"staffCashier3",
+			"staffCashier2Role",
+			"staffCashier3Role",
+			"staffLockedHq2",
+			"landUnlockCheckoutStations",
 			"staffCost",
 			"staffHire",
 			"staffHireConfirm",
@@ -603,6 +609,7 @@ return function(t)
 			orderAcceptedTruck = true,
 			soldBackToast = true,
 			shopThanks = true,
+			shopSpecialThanks = true, -- CM2-V2-SPT
 			shopPassActive = true,
 			likeSent = true,
 			plotPickerTakenToast = true,
@@ -907,5 +914,43 @@ return function(t)
 		end
 		expect.equal(Localization.format("en", "rebirthAsk", "1.5"), "Market starts new. Money x1.5 forever.")
 		expect.equal(Localization.format("en", "rebirthCount", 1, 10), "Restarts: 1 of 10")
+	end)
+
+	-- CM2-32/33b: the HQ texts of layout mode.
+	t.test("hq move keys", function()
+		local expected = {
+			layoutHqTitle = { "Headquarters", "Hauptquartier" },
+			layoutHintHq = { "Move or turn. Then Done.", "Verschieben oder drehen. Dann Fertig." },
+			hqMovedToast = { "HQ moved!", "HQ verschoben!" },
+			hqBusy = { "Wait until the checkout is free", "Warte, bis die Kasse frei ist" },
+			hqUnreachable = { "Customers could not reach the checkout", "Kunden kämen nicht zur Kasse" },
+		}
+		for key, texts in pairs(expected) do
+			expect.equal(Localization.Strings.en[key], texts[1])
+			expect.equal(Localization.Strings.de[key], texts[2])
+		end
+	end)
+
+	-- CM2-LAYOUT5: the layout hints and pick reasons fit the bar (en <= 49 characters).
+	t.test("has the LAYOUT5 keys", function()
+		local keys = {
+			"layoutHintClick",
+			"layoutHintTap",
+			"layoutHintSelected",
+			"layoutHintHq",
+			"layoutReasonFixed",
+			"layoutReasonNotYours",
+			"layoutReasonOutside",
+			"layoutReasonGround",
+			"layoutReasonBusy",
+		}
+		for _, key in ipairs(keys) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.truthy(#text > 0)
+			end
+			expect.truthy(#(Localization.Strings.en[key] :: string) <= 49)
+		end
 	end)
 end

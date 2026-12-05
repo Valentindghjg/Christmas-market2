@@ -14,6 +14,9 @@ export type Grant = {
 	boostSeconds: number?,
 	rested: boolean?,
 	vipGuest: number?, -- CM2-VIP: one paid VIP guest
+	species: string?, -- CM2-V2-SPT: a special tree species the per-player unlock lets the buyer's saves order
+	decor: string?, -- CM2-DECORECON-b: one premium decor id into the save's decor crate
+	decorSet: { { id: string, count: number } }?, -- CM2-EVENTROBUX: event decor into the crate
 }
 
 export type Product = {
@@ -67,8 +70,10 @@ local function product(
 	}
 end
 
--- `ready = false`: the target system (special trees, events CM2-45, decor) does not exist yet;
--- "Coming soon", never prompted. A stray receipt only stores the owned count.
+-- `ready = false`: the target system does not exist yet; "Coming soon", never prompted. A stray
+-- receipt only stores the owned count. Special trees (CM2-V2-SPT), premium decor (CM2-DECORECON-b)
+-- and the Event items (CM2-EVENTROBUX) wait only for their IDs: ready once the ID is set (below).
+-- The event tree IDs are entered only after their CM2-EVENTROBUX-m models are uploaded.
 ShopConfig.Products = {
 	product("StarterPack", "Starter", 49, true, true, { cash = 20000, reputation = 750 }),
 	pass("PassCashX2", 99, "cashX2"),
@@ -82,21 +87,29 @@ ShopConfig.Products = {
 	product("CashMountain", "Cash", 699, true, false, { cash = 90000 }),
 	product("BoostCashX2", "Boosts", 9, true, false, { boostSeconds = 1800 }),
 	product("BoostRested", "Boosts", 5, true, false, { rested = true }),
-	product("TreeFrostcrown", "SpecialTrees", 149, false, true, {}),
-	product("TreeHollyberry", "SpecialTrees", 149, false, true, {}),
-	product("EventTreeCandlelight", "Event", 199, false, true, {}),
-	product("EventTreeStarlight", "Event", 199, false, true, {}),
-	product("EventTreeSnowberry", "Event", 199, false, true, {}),
-	product("EventDecorPack", "Event", 29, false, false, {}),
-	product("DecorLanternBoardwalk", "PremiumDecor", 49, false, false, {}),
-	product("DecorFarmTruck", "PremiumDecor", 75, false, false, {}),
-	product("DecorSnowGlobe", "PremiumDecor", 79, false, false, {}),
-	product("DecorWorkshopElf", "PremiumDecor", 79, false, false, {}),
-	product("DecorToyTrain", "PremiumDecor", 99, false, false, {}),
-	product("DecorSnowMaker", "PremiumDecor", 99, false, false, {}),
-	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, {}),
-	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, {}),
-	product("DecorVillageExpress", "PremiumDecor", 149, false, false, {}),
+	product("TreeFrostcrown", "SpecialTrees", 149, false, true, { species = "FrostcrownFir" }),
+	product("TreeHollyberry", "SpecialTrees", 149, false, true, { species = "HollyberrySpruce" }),
+	product("EventTreeCandlelight", "Event", 199, false, true, { species = "CandlelightFir" }),
+	product("EventTreeStarlight", "Event", 199, false, true, { species = "StarlightSpruce" }),
+	product("EventTreeSnowberry", "Event", 199, false, true, { species = "SnowberryPine" }),
+	product("EventDecorPack", "Event", 29, false, false, {
+		decorSet = {
+			{ id = "CandleArch", count = 3 },
+			{ id = "CandleLanternPost", count = 3 },
+			{ id = "CandleWreathStand", count = 3 },
+			{ id = "CandleMiniFir", count = 3 },
+			{ id = "CandleStarSled", count = 3 },
+		},
+	}),
+	product("DecorLanternBoardwalk", "PremiumDecor", 49, false, false, { decor = "DecorLanternBoardwalk" }),
+	product("DecorFarmTruck", "PremiumDecor", 75, false, false, { decor = "DecorFarmTruck" }),
+	product("DecorSnowGlobe", "PremiumDecor", 79, false, false, { decor = "DecorSnowGlobe" }),
+	product("DecorWorkshopElf", "PremiumDecor", 79, false, false, { decor = "DecorWorkshopElf" }),
+	product("DecorToyTrain", "PremiumDecor", 99, false, false, { decor = "DecorToyTrain" }),
+	product("DecorSnowMaker", "PremiumDecor", 99, false, false, { decor = "DecorSnowMaker" }),
+	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, { decor = "DecorFatherChristmas" }),
+	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, { decor = "DecorPhotoCorner" }),
+	product("DecorVillageExpress", "PremiumDecor", 149, false, false, { decor = "DecorVillageExpress" }),
 	-- CM2-VIP: bought at the VIP's prompt only; category VipGuest is in no shop tab. ID from PC-39 (CM2-VIPID).
 	product("VipGuest", "VipGuest", 5, true, false, { vipGuest = 1 }),
 }
@@ -116,9 +129,23 @@ local CREATED_IDS: { [string]: number } = {
 	BoostCashX2 = 3735805526,
 	BoostRested = 3735805549,
 	VipGuest = 3739643915, -- CM2-VIPID (PC-39)
+	-- TreeFrostcrown, TreeHollyberry and the event products: ID 0 until the owner confirms them (CM2-ROBUXID).
+	DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID (PC-44)
+	DecorFarmTruck = 3740064279,
+	DecorSnowGlobe = 3740064413,
+	DecorWorkshopElf = 3740064519,
+	DecorToyTrain = 3740064611,
+	DecorSnowMaker = 3740064789,
+	DecorFatherChristmas = 3740064877,
+	DecorPhotoCorner = 3740064984,
+	DecorVillageExpress = 3740065083,
 }
 for _, entry in ipairs(ShopConfig.Products) do
 	entry.id = CREATED_IDS[entry.key] or 0
+	-- CM2-DECORECON-b: premium decor is ready exactly when its ID exists (no ID = "Coming soon").
+	if entry.category == "SpecialTrees" or entry.category == "PremiumDecor" or entry.category == "Event" then
+		entry.ready = entry.id > 0
+	end
 end
 
 -- Caps and timings (PROVISIONAL unless marked).

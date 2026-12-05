@@ -1,7 +1,7 @@
 --!strict
--- Playtest step 106 (full mode): rebirth (CM2-REBIRTH, docs/plans/CM2-REBIRTH.md "Playtest").
+-- Playtest step 107 (full mode): rebirth (CM2-REBIRTH, docs/plans/CM2-REBIRTH.md "Playtest").
 -- Installed last by RunPlaytest.execute (after Steps/Exploit; it uses ensureDouglas from Steps/Npc).
--- `106 REBIRTH` (needs 02a, 03) on its own save "Playtest Rb": (1) a fresh save: Rebirth.Confirm
+-- `107 REBIRTH` (needs 02a, 03) on its own save "Playtest Rb": (1) a fresh save: Rebirth.Confirm
 -- {rebirths = 0} `NotEligible`. (2) `setProgression` HQ 4, lot 5, parking 4, cash 500000, reputation
 -- 3000; a CashPinecone receipt granted; `shopClearBoosts`. (3) Confirm ok: rebirths 1, multiplier
 -- 1.5, reloaded true; CompanyReady within 30 s; snapshot HQ 1, lot 0, cash 1284, count 1, reputation
@@ -174,7 +174,7 @@ return function(ctx: any)
 		)
 	end
 
-	addStep("106", "REBIRTH", { "02a", "03" }, function()
+	addStep("107", "REBIRTH", { "02a", "03" }, function()
 		local paused = call("customersPaused") == true
 		call("pauseCustomers", true)
 		call("stormNow", { mode = "calm" })

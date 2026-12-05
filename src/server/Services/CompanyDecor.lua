@@ -74,6 +74,14 @@ function CompanyDecor.install(CompanyStateService)
 		end)
 	end
 
+	-- CM2-DECORECON-b: the save's crate count of one decor id; nil while the session is unavailable.
+	function CompanyStateService:decorCrateCount(companyId: string, itemId: string): number?
+		if not self:isAvailable(companyId) then
+			return nil
+		end
+		return self._sessions[companyId].state.decorInventory[itemId] or 0
+	end
+
 	-- Studio test instrument only (StudioTestService decorGate): true/false forces the gate;
 	-- nil restores config + art.
 	function CompanyStateService:setDecorGateForTest(open: boolean?)

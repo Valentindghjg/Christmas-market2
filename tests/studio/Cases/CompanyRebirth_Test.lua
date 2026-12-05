@@ -178,7 +178,8 @@ return function(t)
 		state.customerOrders["1"] = { orderNumber = 1, carriedBy = OWNER }
 		expect.truthy(Receiving.add(state, 1, "BlueSpruce", "Large", 4))
 		state.supplier.stock["DouglasFir:Medium"] = 0
-		state.staff = { Cashier = 1, LotWorker = 1, LotManager = 1 }
+		state.staff = { Cashier = 1, LotWorker = 1, LotManager = 1, Cashier2 = 1, Cashier3 = 1 } -- CM2-G9d-b stations
+		state.hqPlacement = { x = -8, z = -12, yaw = 0 } -- CM2-32/33b: a moved HQ
 		for role in pairs(state.staffEnergy) do
 			state.staffEnergy[role] = 5
 		end
@@ -203,6 +204,7 @@ return function(t)
 		expectSame(state.staff, { Cashier = 0, LotWorker = 0, LotManager = 0 }, "staff")
 		expectSame(state.staffEnergy, Staff.newEnergy(), "staffEnergy")
 		expectSame(state.breakArea, BusinessState.new(COMPANY, OWNER).breakArea, "breakArea")
+		expectSame(state.hqPlacement, BusinessState.new(COMPANY, OWNER).hqPlacement, "hqPlacement")
 		expectSame(state.appeal, Appeal.new(), "appeal")
 		expectSame(state.decorPlacements, {}, "decorPlacements")
 		-- The starter trees wait in a bay; the first order arrives at once.

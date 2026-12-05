@@ -26,8 +26,48 @@ function DecorShop.isItem(id: unknown): boolean
 	return DecorShop.item(id) ~= nil
 end
 
+-- CM2-DECORECON-b: Robux decor (GameConfig.PremiumDecor.Ids), granted by a receipt; never isItem.
+function DecorShop.isPremium(id: unknown): boolean
+	if type(id) ~= "string" then
+		return false
+	end
+	return table.find(GameConfig.PremiumDecor.Ids, id) ~= nil
+end
+
 function DecorShop.nameKey(id: string): string
+	if DecorShop.isPremium(id) then
+		return "shopName" .. id
+	end
 	return "decorName" .. id
+end
+
+-- CM2-DECORECON-b A3: id -> count from a crate view ({ items = {{ id, count }} }, the client
+-- summary's decorCrate). Keeps only string ids with a finite count >= 0; anything else is skipped.
+function DecorShop.crateCounts(crate: unknown): { [string]: number }
+	local counts: { [string]: number } = {}
+	if type(crate) ~= "table" then
+		return counts
+	end
+	local items = (crate :: any).items
+	if type(items) ~= "table" then
+		return counts
+	end
+	for _, entry in ipairs(items) do
+		if type(entry) == "table" then
+			local id = entry.id
+			local count = entry.count
+			if
+				type(id) == "string"
+				and type(count) == "number"
+				and count == count
+				and count >= 0
+				and count < math.huge
+			then
+				counts[id] = count
+			end
+		end
+	end
+	return counts
 end
 
 function DecorShop.artPath(id: string): string

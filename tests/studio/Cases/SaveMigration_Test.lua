@@ -544,7 +544,7 @@ return function(t)
 		record.decorPlacements = {
 			{ id = "decor:a_000001", itemId = "MarketGiftPile", x = -30, z = 0, yaw = 0 },
 			{ id = "decor:b_000001", itemId = "AdventSnowman", x = -30, z = 6, yaw = 45 },
-			{ id = "decor:c_000001", itemId = "FrostIgloo", x = -30, z = 20.5, yaw = 270 },
+			{ id = "decor:c_000001", itemId = "FrostIgloo", x = -36.5, z = 20.5, yaw = 270 }, -- CM2-G9d-b: outside Checkout3
 		}
 		expect.truthy(BusinessState.validate(record))
 		local migrated = BusinessState.migrate(deepCopy(record), "save:" .. SAVE_ID, 42)

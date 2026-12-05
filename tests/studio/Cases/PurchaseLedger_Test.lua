@@ -140,4 +140,33 @@ return function(t)
 		expect.equal(third.passesCounted.PassVip, true)
 		expect.equal(third.passesCounted.PassCashX2, true)
 	end)
+
+	-- CM2-V2-SPT: the Studio instrument removes one unlock and writes only when it was set.
+	t.test("clearUnlockForTest removes one unlock", function()
+		local store = fakeStore()
+		local ledger = PurchaseLedgerService.new(store, noWait)
+		local function special(purchaseId: string, productKey: string)
+			return { purchaseId = purchaseId, productKey = productKey, saveId = SAVE_A, robux = 149, at = 100 }
+		end
+		expect.equal(ledger:bind(USER, special("t1", "TreeFrostcrown")), "Bound")
+		expect.truthy(ledger:finish(USER, special("t1", "TreeFrostcrown"), true))
+		expect.equal(ledger:bind(USER, special("t2", "TreeHollyberry")), "Bound")
+		local before = ledger:finish(USER, special("t2", "TreeHollyberry"), true)
+		expect.equal(before.unlocks.TreeFrostcrown, true)
+		expect.equal(before.unlocks.TreeHollyberry, true)
+		local cleared = ledger:clearUnlockForTest(USER, "TreeFrostcrown")
+		expect.truthy(cleared)
+		expect.equal(cleared.unlocks.TreeFrostcrown, nil)
+		expect.equal(cleared.unlocks.TreeHollyberry, true)
+		expect.equal(cleared.robuxSpent, before.robuxSpent)
+		expect.equal(#cleared.done, #before.done)
+		local stored = store.records[PurchaseLedgerService.keyFor(USER)]
+		expect.equal(stored.unlocks.TreeFrostcrown, nil)
+		expect.equal(stored.unlocks.TreeHollyberry, true)
+		local writes = store.writes
+		local again = ledger:clearUnlockForTest(USER, "TreeFrostcrown")
+		expect.truthy(again)
+		expect.equal(again.unlocks.TreeHollyberry, true)
+		expect.equal(store.writes, writes)
+	end)
 end

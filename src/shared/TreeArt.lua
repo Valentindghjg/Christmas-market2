@@ -1,7 +1,8 @@
 --!strict
 -- Tree art in the world (CM2-12W, docs/archive/plans/CM2-12W.md): which CM2-12 Blender tree
 -- (Trees/<Species>/<Size>) a world role shows, how the primitive fallback is scaled and where a
--- label sits. Pure data and maths; WorldService clones the models.
+-- label sits. Pure data and maths; WorldService clones the models. CM2-PLACEGHOST
+-- (docs/plans/CM2-PLACEGHOST.md): the tree-shaped placement ghost's template, scale and tint.
 local TreeArt = {}
 
 export type Choice = {
@@ -102,6 +103,41 @@ function TreeArt.choose(
 		code = code or "MissingArtAsset",
 		primitiveScale = scale,
 	}
+end
+
+-- CM2-PLACEGHOST: a tree ghost with more parts than this falls back to the cylinder (phone
+-- budget, PROVISIONAL); GHOST_TINT is how far its colours lerp toward the tint (PROVISIONAL).
+TreeArt.GHOST_MAX_PARTS = 16
+TreeArt.GHOST_TINT = 0.6
+
+-- The UiKit.Colors name of the ghost tint on a valid or an invalid spot.
+function TreeArt.ghostColorName(valid: boolean): string
+	return if valid then "Valid" else "Red"
+end
+
+-- The ghost shows the tree as it will stand: the Display role's scale.
+function TreeArt.ghostScale(sizeId: any, artHeight: number): number
+	return TreeArt.artScale("Display", sizeId, artHeight)
+end
+
+-- The Display template for the ghost, or nil when the art is missing or has fewer than 1 or more
+-- than GHOST_MAX_PARTS parts (the caller then shows the cylinder).
+function TreeArt.ghostTemplate(
+	root: any,
+	find: (any, string) -> (any, string?),
+	speciesId: any,
+	sizeId: any,
+	partCount: (any) -> number
+): any?
+	local choice = TreeArt.choose(root, find, "Display", speciesId, sizeId)
+	if choice.template == nil then
+		return nil
+	end
+	local n = partCount(choice.template)
+	if n < 1 or n > TreeArt.GHOST_MAX_PARTS then
+		return nil
+	end
+	return choice.template
 end
 
 -- Billboard offset above the adornee so the label sits `clearance` (+ stagger) above the tree

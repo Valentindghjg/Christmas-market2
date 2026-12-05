@@ -138,12 +138,24 @@ return function(t)
 	t.test("stores products without an effect as owned only", function()
 		local state = fresh()
 		local cash, reputation = state.cash, state.reputation
-		local applied = Purchases.apply(state, ShopConfig.byKey("DecorSnowGlobe") :: any, "decor-1")
+		-- CM2-EVENTROBUX: no catalog product keeps grant {}; a local product without an effect.
+		local unknown = {
+			key = "Unknown1",
+			category = "Starter",
+			kind = "Product",
+			id = 0,
+			price = 1,
+			ready = false,
+			perPlayer = false,
+			grant = {},
+		}
+		local applied = Purchases.apply(state, unknown :: any, "pack-1")
 		expect.equal(applied.cash, 0)
 		expect.equal(applied.reputation, 0)
+		expect.equal(applied.decor, 0)
 		expect.equal(state.cash, cash)
 		expect.equal(state.reputation, reputation)
-		expect.equal(state.purchases.owned.DecorSnowGlobe, 1)
+		expect.equal(state.purchases.owned.Unknown1, 1)
 		expect.truthy(BusinessState.validate(state))
 	end)
 
@@ -207,6 +219,34 @@ return function(t)
 		expect.equal(low.purchases.vipGuests, 0)
 	end)
 
+	-- CM2-DECORECON-b: a premium decor receipt puts one item into the save's decor crate.
+	t.test("premium decor grant", function()
+		local state = fresh()
+		local cash = state.cash
+		local product = ShopConfig.byKey("DecorToyTrain") :: ShopConfig.Product
+		local applied = Purchases.apply(state, product, "decor-train-1")
+		expect.equal(state.decorInventory.DecorToyTrain, 1)
+		expect.equal(applied.decor, 1)
+		expect.equal(Purchases.fits(state, product), true)
+		expect.equal(state.cash, cash)
+		expect.truthy(Purchases.hasReceipt(state, "decor-train-1"))
+		expect.truthy(BusinessState.validate(state))
+		state.decorInventory.DecorToyTrain = GameConfig.Advent.DecorMaxCount
+		local fitsFull, fullCode = Purchases.fits(state, product)
+		expect.equal(fitsFull, false)
+		expect.equal(fullCode, "DecorFull")
+		local full = Purchases.apply(state, product, "decor-train-2")
+		expect.equal(state.decorInventory.DecorToyTrain, 999)
+		expect.equal(full.decor, 0)
+		local plain = fresh()
+		local stray: ShopConfig.Product = table.clone(product)
+		stray.grant = { decor = "MarketGiftPile" }
+		expect.equal(Purchases.fits(plain, stray), true)
+		local none = Purchases.apply(plain, stray, "decor-stray-1")
+		expect.equal(plain.decorInventory.MarketGiftPile, nil)
+		expect.equal(none.decor, 0)
+	end)
+
 	t.test("consumeVip uses one pending", function()
 		local state = fresh()
 		state.purchases.vipGuests = 1
@@ -238,5 +278,38 @@ return function(t)
 		Purchases.apply(state, ShopConfig.byKey("BoostCashX2") :: ShopConfig.Product, "rb-2")
 		expect.equal(state.rebirth.paidCash, 1200)
 		expect.equal(state.cash, cash + 1200)
+	end)
+
+	-- CM2-EVENTROBUX E4, E5: the event decor pack adds its set whole or not at all.
+	t.test("event decor pack grant and fit", function()
+		local state = fresh()
+		local cash = state.cash
+		local product = ShopConfig.byKey("EventDecorPack") :: ShopConfig.Product
+		local ids = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
+		expect.equal(Purchases.fits(state, product), true)
+		local applied = Purchases.apply(state, product, "pack-1")
+		for _, id in ipairs(ids) do
+			expect.equal(state.decorInventory[id], 3)
+		end
+		expect.equal(applied.decor, 15)
+		expect.equal(state.cash, cash)
+		expect.truthy(BusinessState.validate(state))
+		local edge = fresh()
+		edge.decorInventory.CandleArch = 996
+		expect.equal(Purchases.fits(edge, product), true)
+		edge.decorInventory.CandleArch = 997
+		local fitsFull, fullCode = Purchases.fits(edge, product)
+		expect.equal(fitsFull, false)
+		expect.equal(fullCode, "DecorFull")
+		for _, bad in ipairs({ { id = "NotADecor", count = 3 }, { id = "CandleArch", count = 0 } }) do
+			local plain = fresh()
+			local stray: ShopConfig.Product = table.clone(product)
+			stray.grant = { decorSet = { bad } }
+			expect.equal(Purchases.fits(plain, stray), true)
+			local none = Purchases.apply(plain, stray, "pack-stray")
+			expect.equal(plain.decorInventory.NotADecor, nil)
+			expect.equal(plain.decorInventory.CandleArch, nil)
+			expect.equal(none.decor, 0)
+		end
 	end)
 end

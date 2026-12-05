@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorVillageExpress",
+	"displayName": "Village Express",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 4000,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "139749325857482",
+		"sourceSha256": "5fb28a591a4ce9699f36d81603234f68ff60a4940135c4f419c1c1774153c14c",
+		"uploadedAt": "2026-12-05T10:18:22Z"
+	}
+}

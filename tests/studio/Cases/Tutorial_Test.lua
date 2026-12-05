@@ -129,7 +129,7 @@ return function(t)
 	t.test("legacy steps load unchanged and resume (CM2-TUT5)", function()
 		for _, step in ipairs({ "Stock", "Checkout", "Order", "Done" }) do
 			local record = withStep(step)
-			expect.equal(record.schemaVersion, 33)
+			expect.equal(record.schemaVersion, BusinessState.SCHEMA_VERSION)
 			local first = BusinessState.migrate(deepCopy(record), COMPANY, 42)
 			expect.truthy(first)
 			expect.equal(first.tutorial.step, step)

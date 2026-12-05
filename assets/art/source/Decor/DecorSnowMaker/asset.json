@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/DecorSnowMaker",
+	"displayName": "Snow Maker",
+	"tier": "A",
+	"version": 2,
+	"maxTriangles": 2600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {
+		"modelAssetId": "72290691066963",
+		"sourceSha256": "02c17912f22818e61af4efd98a7fde1adca3d95ab76e79853dcbf05ff57291b1",
+		"uploadedAt": "2026-12-05T10:17:41Z"
+	}
+}

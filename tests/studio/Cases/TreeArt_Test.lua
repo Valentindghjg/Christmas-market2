@@ -80,7 +80,7 @@ return function(t)
 				end
 			end
 		end
-		expect.equal(checked, 5 * 48)
+		expect.equal(checked, 5 * 63) -- CM2-V2-SPT: was 5 * 48, 18 species; CM2-EVENTROBUX: 21 species
 	end)
 
 	t.test("falls back to the primitive for every role without art", function()
@@ -167,5 +167,36 @@ return function(t)
 	t.test("drops the art foot to the primitive's foot when carried", function()
 		near(TreeArt.pivotDrop("Carried", "Large"), 1.0)
 		near(TreeArt.pivotDrop("NpcCarried", "Small"), 0.875)
+	end)
+
+	-- CM2-PLACEGHOST: the tree-shaped placement ghost.
+	t.test("ghost tint name", function()
+		expect.equal(TreeArt.ghostColorName(true), "Valid")
+		expect.equal(TreeArt.ghostColorName(false), "Red")
+		expect.truthy(TreeArt.GHOST_TINT > 0 and TreeArt.GHOST_TINT < 1)
+	end)
+
+	t.test("ghost scale per size", function()
+		for _, sizeId in ipairs(TreeArt.SIZES) do
+			expect.equal(TreeArt.ghostScale(sizeId, 5), 1)
+			expect.equal(TreeArt.ghostScale(sizeId, 9), 1)
+		end
+		expect.equal(TreeArt.ghostScale("Medium", 0), 1)
+	end)
+
+	t.test("ghost template and fallback", function()
+		local root, leaves = rootWith({ "Trees/BlueSpruce/Small" })
+		local leaf = leaves["Trees/BlueSpruce/Small"]
+		local function parts(n)
+			return function()
+				return n
+			end
+		end
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(7)), leaf)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(0)), nil)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(17)), nil)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Small", parts(16)), leaf)
+		expect.equal(TreeArt.ghostTemplate(root, ArtLibrary.find, "BlueSpruce", "Large", parts(7)), nil)
+		expect.equal(TreeArt.ghostTemplate(nil, ArtLibrary.find, "BlueSpruce", "Small", parts(7)), nil)
 	end)
 end

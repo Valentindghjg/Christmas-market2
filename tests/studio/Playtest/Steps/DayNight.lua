@@ -8,7 +8,8 @@
 -- (`CarPark_Lamp_<k>`, 2 per occupied plot: plots whose ProgressionVisuals hold `CarPark_DriveL`),
 -- so 63 with R and S; plus (CM2-VIBE3W) one light per `StringLights.LitRuns` entry on every plot
 -- whose `LotFence` holds a `StringLights` model (2 per plot whose LotFence holds StringLights, at every
--- expansion level; the Part fallback fence has none).
+-- expansion level; the Part fallback fence has none); plus (CM2-G9d-b) one light per extra checkout
+-- counter (`CheckoutCounter_2`/`_3`, as many per plot as its HQ level has stations beyond the first).
 return function(ctx: any)
 	local R = ctx.R
 	local actOk = ctx.actOk
@@ -110,7 +111,38 @@ return function(ctx: any)
 		local plots = world and world:FindFirstChild("Plots")
 		local carParks = 0
 		local stringLightPlots = 0
+		local counterLights = 0
 		for _, plot in (if plots then plots:GetChildren() else {}) do
+			-- CM2-G9d-b: checkout stations 2 and 3 each add a counter with one light.
+			local extra = 0
+			for station = 2, 3 do
+				local counter = plot:FindFirstChild("CheckoutCounter_" .. station)
+				if counter then
+					local own = 0
+					for _, inner in counter:GetDescendants() do
+						if inner:IsA("Light") and CollectionService:HasTag(inner, TAG) then
+							own += 1
+						end
+					end
+					check(own == 1, string.format("%s holds %d night lights", counter:GetFullName(), own))
+					extra += 1
+				end
+			end
+			local level = plot:GetAttribute("HqLevel")
+			local stations = if type(level) == "number"
+				then ctx.GameConfig.Progression.HQ.tiers[level].checkoutStations
+				else 1
+			check(
+				extra == stations - 1,
+				string.format(
+					"%s has %d extra checkout counters, HQ level %s expects %d",
+					plot.Name,
+					extra,
+					tostring(level),
+					stations - 1
+				)
+			)
+			counterLights += extra
 			local visuals = plot:FindFirstChild("ProgressionVisuals")
 			local fence = visuals and visuals:FindFirstChild("LotFence")
 			if fence and fence:FindFirstChild("StringLights") then
@@ -140,6 +172,7 @@ return function(ctx: any)
 			+ GATE_LIGHTS
 			+ parkingLights
 			+ stringLights
+			+ counterLights
 		check(lights == expected, string.format("%d night lights, expected %d", lights, expected))
 
 		local map = world and world:FindFirstChild("Map")
@@ -211,12 +244,13 @@ return function(ctx: any)
 			string.format("%d infrastructure lights, expected %d", infraLights, INFRA_LIGHTS)
 		)
 		return string.format(
-			"%d night lights off on the server, %d lamps and %d dressing lamps with one each, %d infrastructure lights, %d car park lights",
+			"%d night lights off on the server, %d lamps and %d dressing lamps with one each, %d infrastructure lights, %d car park lights, %d extra counter lights",
 			lights,
 			lamps,
 			dressingLamps,
 			infraLights,
-			parkingLights
+			parkingLights,
+			counterLights
 		)
 	end)
 end

@@ -21,7 +21,7 @@ return function(t)
 	end
 
 	t.test("tabs: ready categories in order, then Soon", function()
-		expect.equal(table.concat(ShopView.tabs(products), ","), "Starter,Passes,Cash,Boosts,Soon")
+		expect.equal(table.concat(ShopView.tabs(products), ","), "Starter,Passes,Cash,Boosts,PremiumDecor,Soon")
 		-- CM2-VIP: the VIP guest is in no tab, section or Soon card.
 		for _, section in ipairs(ShopView.sections(products)) do
 			for _, entry in ipairs(section.items) do
@@ -32,7 +32,7 @@ return function(t)
 
 	t.test("soon items: the not-ready products, Cash in order", function()
 		local soon = ShopView.items(products, ShopView.SOON)
-		expect.equal(#soon, 15)
+		expect.equal(#soon, 6) -- CM2-DECORECON-ID: the 9 premium decor are ready; special trees and event products ID 0 (CM2-SPT-MERGE)
 		expect.equal(soon[1].key, "TreeFrostcrown")
 		expect.equal(
 			table.concat(keysOf(ShopView.items(products, "Cash")), ","),
@@ -92,7 +92,9 @@ return function(t)
 			last = scale
 		end
 		expect.equal(ShopView.picture("DecorToyTrain").icon, "decorshop")
-		expect.equal(ShopView.picture("EventTreeStarlight").icon, "adventspecial")
+		expect.equal(ShopView.picture("EventTreeStarlight").icon, "treespruce") -- CM2-EVENTROBUX
+		expect.equal(ShopView.picture("EventTreeStarlight").model, "Trees/StarlightSpruce/Large")
+		expect.equal(ShopView.picture("EventDecorPack").icon, "adventspecial")
 		expect.equal(ShopView.picture("TreeFrostcrown").model, "Trees/FrostcrownFir/Large")
 	end)
 
@@ -114,9 +116,9 @@ return function(t)
 			)
 			expect.truthy(Localization.get("en", "shopCategory" .. section.id) ~= "shopCategory" .. section.id)
 		end
-		expect.equal(table.concat(ids, ","), "Starter,Passes,Cash,Boosts,Soon")
+		expect.equal(table.concat(ids, ","), "Starter,Passes,Cash,Boosts,PremiumDecor,Soon")
 		expect.equal(table.concat(keysOf(sections[1].items), ","), "StarterPack")
-		expect.equal(#sections[#sections].items, 15)
+		expect.equal(#sections[#sections].items, 6)
 	end)
 
 	t.test("activeSection: the header in view, the last at the end", function()

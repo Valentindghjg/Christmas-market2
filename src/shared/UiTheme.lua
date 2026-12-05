@@ -51,6 +51,8 @@ export type DialogSpec = {
 	plaque: boolean?,
 	-- CM2-WBCARD: phone-only height cap of the frame (only specs that set it change).
 	compactMaxHeight: number?,
+	-- CM2-LAYOUT5 A3 D3: a light panel that ends above the action tile row (moved up, on desktop also shrunk).
+	keepTiles: boolean?,
 }
 
 export type TabDef = { id: string, labelKey: string, module: string, icon: string? }
@@ -877,6 +879,11 @@ UiTheme.SpeciesIcons = {
 	FrasierFir = "treefraser",
 	NobleFir = "treenoble",
 	BlueSpruce = "treespruce",
+	FrostcrownFir = "treespruce", -- CM2-V2-SPT
+	HollyberrySpruce = "treespruce", -- CM2-V2-SPT
+	CandlelightFir = "treespruce", -- CM2-EVENTROBUX
+	StarlightSpruce = "treespruce", -- CM2-EVENTROBUX
+	SnowberryPine = "treespruce", -- CM2-EVENTROBUX
 } :: { [string]: string }
 
 UiTheme.TeamSizeIcons = {
@@ -893,6 +900,8 @@ UiTheme.StaffIcons = {
 	LotManager = "staffmanager",
 	Netter = "staffworker", -- CM2-NET3: reuses the worker icon
 	LotWorker2 = "staffworker", -- CM2-STAFF2
+	Cashier2 = "staffcashier", -- CM2-G9d-b
+	Cashier3 = "staffcashier", -- CM2-G9d-b
 } :: { [string]: string }
 
 -- CM2-LMSTYLE-c: Land card kind -> its picture icon.
@@ -1100,6 +1109,7 @@ UiTheme.Dialogs = {
 	},
 	Team = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 120,
 		footerHeight = 148,
 		minList = 56,
@@ -1112,6 +1122,7 @@ UiTheme.Dialogs = {
 	-- Shop and Event minList 100 (22a3b, PROVISIONAL): one 96 px product row fits on the 780x281 phone.
 	Shop = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 92,
 		footerHeight = 0,
 		compactFooterHeight = 52,
@@ -1137,6 +1148,7 @@ UiTheme.Dialogs = {
 	-- Daily rewards and quests panel (CM2-G11).
 	Quests = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 120,
@@ -1160,6 +1172,7 @@ UiTheme.Dialogs = {
 	-- Advent calendar panel (CM2-A1): the Quests dialog with room for title and hint.
 	Advent = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 64,
 		footerHeight = 52,
 		minList = 120,
@@ -1171,6 +1184,7 @@ UiTheme.Dialogs = {
 	-- Event shop panel (CM2-45): title, countdown and hint above the item list.
 	Event = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 92,
 		footerHeight = 52,
 		minList = 100,
@@ -1182,6 +1196,7 @@ UiTheme.Dialogs = {
 	-- CM2-DECO1: decor shop panel, title only above the grid (PROVISIONAL).
 	Decor = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 120,
@@ -1193,6 +1208,7 @@ UiTheme.Dialogs = {
 	-- Sound panel (CM2-MUSIC, CM2-G18): title, a Music row and an Effects row (value line plus buttons each).
 	Music = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 158,
@@ -1204,6 +1220,7 @@ UiTheme.Dialogs = {
 	-- HQ radio picker (CM2-RADIO1): title, one row of five choice buttons.
 	Radio = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 84,
@@ -1827,6 +1844,13 @@ function UiTheme.actionTileLayout(m: Metrics, count: number): { Box }
 		)
 	end
 	return boxes
+end
+
+-- CM2-LAYOUT5 A3 D3: the top of the action tile row's hit area (a tile lower than HitMin grows its tap area
+-- evenly above and below).
+function UiTheme.actionRowTop(m: Metrics): number
+	local c = hudTiles(m)
+	return m.height - c.actionBottom - c.actionHeight - math.max(0, math.ceil((UiTheme.HitMin - c.actionHeight) / 2))
 end
 
 -- Px the festive frame reaches outside a window on this screen.
@@ -2899,6 +2923,17 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 		local w = math.min(spec.maxWidth, math.floor(m.width * spec.widthScale), m.width - 2 * m.margin)
 		local h = math.min(spec.maxHeight, math.floor(m.height * spec.heightScale), m.height - 2 * m.margin - over)
 		frame = box(math.floor((m.width - w) / 2), over + math.floor((m.height - over - h) / 2), w, h)
+	end
+	if spec.keepTiles then
+		-- CM2-LAYOUT5 A3 D3: a light panel (festive frame included) ends above the action tiles: moved up,
+		-- on desktop also shrunk; the phone keeps its height.
+		local limit = UiTheme.actionRowTop(m) - UiTheme.festiveOutset(m) - 4
+		local minTop = m.margin + (if spec.plaque then UiTheme.Festive.plaqueOverhang else 0)
+		if frame.y + frame.h > limit then
+			local y = math.max(minTop, limit - frame.h)
+			local h = if m.compact then frame.h else math.max(0, math.min(frame.h, limit - y))
+			frame = box(frame.x, y, frame.w, h)
+		end
 	end
 	local iw = math.max(0, frame.w - 24)
 	local ih = math.max(0, frame.h - 24)

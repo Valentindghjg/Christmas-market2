@@ -60,7 +60,7 @@ return function(t)
 		expect.equal(staff.breakArea.x, state.breakArea.x)
 		expect.equal(staff.breakArea.z, state.breakArea.z)
 		expect.equal(staff.breakArea.rotation, state.breakArea.rotation)
-		expect.equal(#staff.roles, 5) -- CM2-NET3, CM2-STAFF2
+		expect.equal(#staff.roles, 7) -- CM2-NET3, CM2-STAFF2, CM2-G9d-b
 		expect.equal(staff.roles[1].id, "Cashier")
 		expect.equal(staff.roles[2].id, "LotWorker")
 		expect.equal(staff.roles[3].id, "LotManager")

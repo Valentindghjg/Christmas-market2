@@ -3,6 +3,17 @@
 Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_<first date>_to_<last date>[_<task ID>].md`, from 2026-11-19. Find an ID with `grep -rn <ID> docs/archive/`; read them only when a task needs that history.
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
+Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, verbatim): [archive/PROGRESS_2026-12-05_to_2026-12-05_A3REVIEW.md](archive/PROGRESS_2026-12-05_to_2026-12-05_A3REVIEW.md) (reviewer, size rule 20 KB).
+Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
+Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
+
+## 2026-12-05 Merge of wip/CM2-32-33b (7a852a4) into wip/CM2-REBIRTH (reviewer, tier L; wip, Studio pending)
+- Merge of G9d-b, 32/33b, main cddb98c and RC10-FULLFIX into REBIRTH: 15 conflicts resolved. Schema 33 chain 29 to 31 to 32 to 33 (rebirth step keys on 32; both HqFrame and Rebirth fields in new and legacy-v1 saves, validated in that order); schema-only test conflicts go to 33.
+- Reset coverage: rebirth sets hqMoved, resets hqPlacement to HqFrame.default(), drops Cashier2/3 with HQ 1 and staff reset, keeps the DECORECON-b crate (placed decor back to the crate, full crate to DecorFull). Runtime-only unlocks, event pack decor and purchases untouched; GAMEPAD has no state.
+- `lune run tools/check.luau --fix`: PASS stylua, selene, rojo, tests 1717/1717.
+- Own decisions (hqMoved on rebirth, hqPlacement reset after layout, reset-set test extended, GAME_DESIGN bullet) are minor details.
+- Open: the Playtest step is 107 in code, but the plan (step 12), CLAUDE_BACKLOG and DECISION_LOG still say 106 and 107 collides with SEASON2-c, so the planner must renumber SEASON2-c, SEASON_FLIP and the SHOPAPPEAL steps. If REBIRTH misses the freeze, this merge needs a plan amendment to the optional-field variant.
+- Studio: not run (wip branch, deferred; step 107, smoke and full run stay in the merge chain).
 
 ## 2026-12-05 CM2-REBIRTH reviewed and committed on wip/CM2-REBIRTH (reviewer, tier L; wip, Studio pending)
 - Review: plan plus Amendment 1 (A1-A6) done. Schema 29 to 33 migration versioned and tested (old saves load, missing record becomes {0,0}, broken record refused); every check in `_rebirth` runs before the first change, a repeated Confirm hits StaleRebirth or the request record; own 2/60 s limiter plus the global one; `TEST_FIELDS.rebirths` only reachable through the Studio hook; `summaryOf` clamps cash to 1e12; paid cash kept as min(cash, paidCash); en and de keys; no product, no Creator Hub.
@@ -10,61 +21,43 @@ Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verba
 - Own decisions accepted as minor details. Existing tests changed only by the schema 29 to 33 expectation.
 - Studio: pending (wip branch, no merge before SEASON2-D and RC10; REBASE: the 29 to 33 step becomes 31 to 32 to 33 after the post-ad rebase). PROGRESS archiving (20 KB rule) happens on main at merge.
 
-## 2026-12-05 CM2-SLIM run 22 reviewed and committed (reviewer, main; tier S, standing plan `docs/plans/CM2-SLIM.md`; docs only)
-- Review: only `docs/CLAUDE_BACKLOG.md` changed, plus the new archive `docs/archive/BACKLOG_DONE_2026-12-04_to_2026-12-05_SLIM22.md`; a line comparison of all 19 removed lines against the archive found 0 missing. "Für den Owner am PC" is byte-identical, the 54 open stubs, the open Studio items, Launch order and CM2-RC10 (49 mentions) are unchanged.
-- Check: tests=1577/1577 as reported for the run (docs only, no code changed); open tasks 54 = index rows 54.
-- Sizes: backlog 80,691 to 77,931 bytes. Studio: not run (docs only).
+## 2026-12-05 CM2-RC10-FULLFIX committed on wip/CM2-32-33b (reviewer, tier S; plan `docs/plans/CM2-RC10-FULLFIX.md`; not on `main`)
+- Fixes the 9 full-run failures of 2026-12-05 at c62c559 (111/120): stale step expectations (48 Cashier2/3 roles, 97 schema constant, 61 checkout counter lights, 92b 34 decor ids, 72c/72d new pack prices), order-bound 101/102 (Douglas stock, tree before the unpaid VIP), step 21 is a Rojo resync issue (no code change)
+- Code: the only src change is the HQ layout hint (`LayoutView.hintKey` 4th argument, `LayoutMode` passes `isHq`, key `layoutHintHq` en/de); no save, money or remote change
+- `lune run tools/check.luau --fix`: PASS stylua, selene, rojo, tests 1688/1688 (as planned)
+- Own decisions of the implementer (step 61 logic in `syncStations`, comment placement) are minor details; no re-plan
+- Studio: deferred (batch): clean resync, `runPlaytest {mode="full", only={"21","48","61","72c","72d","92b","97","101","102","104","105"}}` and the HQ hint by hand are in "Studio-Test ausstehend"; needed before the G9d-b + 32/33b main merge
+- Housekeeping: PROGRESS entries over 20 KB moved to `docs/archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md` (99a67a9)
 
-## 2026-12-05 CM2-RECEIPTCAP merged to main (reviewer, tier L, Studio PASS)
-- Merge of `wip/CM2-RECEIPTCAP` (6cb2e3b, based on 7e1058c, trivial merge). `lune run tools/check.luau` on `main`: CHECK PASS (stylua, selene, rojo ok), tests 1577/1577.
-- Studio (playtester, wip @ 6cb2e3b, hooks only): `SUMMARY mode=smoke steps=19 pass=19 fail=0 result=PASS` (02a, 03, 51, 51r, 52, 53, 102, 102r). Cash Rush 21600 + receipt = 23395 granted; at 57600 `NotProcessedYet` with boost, revision, cash and receipts unchanged, ledger pending, toast `shopReceiptWaitBoost` once; after `shopClearBoosts` the replay is granted once, a second replay is a no-op. VIP 20 -> `NotProcessedYet` + toast, 19 -> 20, replay no-op. 2 concurrent receipts both granted (VIP and boost). Cash packs, StarterPack, BoostRested unchanged; rejoin keeps 57600; `shopSetBoost` 57601 refused with BadArgument.
-- BLOCKED: the red toast badge look (no rendering): in the RC10 live check (8). Roll-forward only (older build clamps boosts over 21600 s on load): noted in RC10 (f) and RELEASE_CHECKLIST B6b.
+## 2026-12-05 CM2-SPT-MERGE: V2-SPT, FIRSMALL-B and EVENTROBUX merged to `main` with Robux IDs 0 (reviewer, tier L)
+- Merge 915eadf of `wip/CM2-SPT-EVENT` @ 85e6b33 (already contains `main` 0cd2e50) into `main`, no conflicts. `lune run tools/check.luau --fix` on the merge: PASS stylua, selene, rojo, tests 1651/1651. `git grep` for the 6 unconfirmed product IDs (3740076988 ... 3740077550) in `src` and `tests`: empty, so TreeFrostcrown, TreeHollyberry, the 3 event trees and EventDecorPack have ID 0, `ready` false ("Coming soon"); live sale waits on the owner's direct confirmation (CM2-ROBUXID).
+- Studio at 79e2c75: 51, 51r, 51c, 52 PASS and the manual 51e DecorFull path PASS (NotProcessedYet, toast, retry grants); 51s was intermittent there, then 6b760d4 moved its sale window to the per-lot-tree count.
+- Studio run A at 85e6b33 ("Playtest A"): smoke 17/17 PASS; 53 "22 live (Buy/Owned), 6 ComingSoon, prompts refused, absent buyer NotProcessedYet, 0 prompts"; 51s "FrostcrownFir locked, ComingSoon, granted once (+149), ordered -80, sold 1740 x2 on visit 1 of 2"; 51e "EventTreeStarlight ComingSoon, unlocked once (+199, typical 2090), pack +3 x5 once, kept after rejoin"; 64 "display 54, pickup 54, roof 54, carried 54, npc 54 art; fallback primitive ok; forest fallback 0".
+- Studio run B (fresh Play): smoke 14/14 PASS; 51s PASS "sold 1740 x2 on visit 1 of 2". Server VM reading: the 6 unconfirmed products id 0, ready=false. No console errors.
+- Not checked: the "Coming soon" labels were not screenshotted (added to the RC10 live check). CM2-EVENTROBUX-m (PC-54) and CM2-ROBUXID stay open.
+- Docs: CM2-V2-SPT, CM2-FIRSMALL-B, CM2-EVENTROBUX ticked, merge chain steps (2) and (3) marked DONE, index rows 5-7 removed (51 rows).
 
-## 2026-12-05 CM2-RECEIPTCAP committed on wip/CM2-RECEIPTCAP (reviewer, tier L, Studio pending; not merged to main)
-- Base `origin/main` 7e1058c. `lune run tools/check.luau`: CHECK PASS (stylua, selene, rojo ok), tests 1577/1577 (1570 + 7 as planned).
-- Reviewed: `Purchases.fits` runs after `hasReceipt` and before any write; a refused receipt writes nothing (no save, no revision, ledger stays pending, `NotProcessedYet`, toast via `onRefused`). `apply` has no `math.min` left; BoostCashX2 grants in full up to `BoostHardCapSeconds` 57600 (validator and `normalize` bound; an old save <= 21600 loads); VIP refuses at 20 pending, +1 below; `grantReward` never lowers a paid boost. Cash, StarterPack, BoostRested and idempotency unchanged; schema 29; Studio hooks only in `StudioTestService`; toasts 7 and 6 words (en/de), error style in `WorldLabels`.
-- Studio: not run (no Studio in this review). Queued in "Studio-Test ausstehend": smoke plus 51, 51r, 52, 53, 102, 102r before the merge.
+## 2026-12-05 CM2-SPT-MERGE: Robux IDs 0 and the 51s window committed, `main` merged into `wip/CM2-SPT-EVENT` (reviewer, tier L; not yet on `main`)
+- Commit 6b760d4 (plan, ShopConfig: TreeFrostcrown/TreeHollyberry ID 0, tests ShopConfig/ShopView/OfferRotation/MonetizationService, step 53 expects 22 live / 6 ComingSoon, step 51s window = R's `placementCount` after placing the special, docs). Review: the real IDs 3740076988/3740077120 appear only in docs (CM2-ROBUXID entry, RELEASE_CHECKLIST, PROGRESS history), `git grep` in `src` and `tests` is empty; `ready` follows `id > 0`, so the 6 unconfirmed products are never prompted. The reviewer corrected the stale TEST_PLAN 51s wording (window, 22/6).
+- Check at 6b760d4: PASS stylua, selene, rojo, tests 1642/1642. Merge of `origin/main` (0cd2e50, GAMEPAD merged; docs conflicts only, backlog and index re-based on main with entries 38c/38d and rows 28/54 kept, index 54 rows = 54 open entries): `lune run tools/check.luau --fix` PASS tests 1651/1651 (1642 + 9 GAMEPAD); `art.luau verify release.rbxlx` 150 integrated, 0 pending, 0 failed.
+- Studio: not run. Pending before the merge to `main`: run A `{smoke, only = 53, 51s, 51e, 64}` and run B (fresh Play) `{smoke, only = 51s}`, both must PASS (plan CM2-SPT-MERGE, steps 11-12); the ticks follow after the merge (step 13).
 
-## 2026-12-05 CM2-PLACEBAR-CLOSE and CM2-STORMPLUS committed, CM2-DECORBADGE Studio batch PASS (reviewer, main; all tier S)
-- Commits on `main`: CM2-PLACEBAR-CLOSE 7e40d70 (client bar auto-close plus `Stocking.shouldAutoClose`), CM2-STORMPLUS in the next commit (storm values and `stormSnowRate`: q 1-3 light, 0 and 4-6 mid 160, 7+ 300). `lune run tools/check.luau`: PASS, tests 1551/1551 with both, and PLACEBAR-CLOSE alone.
-- Studio (place 92354134900807, playtester, both changes synced): `SUMMARY mode=smoke steps=19 pass=19 fail=0 result=PASS` (smoke + 36/86/91/92/100).
-- PLACEBAR-CLOSE: 2 trees, place 1 -> bar stays, "1 trees waiting"; place the last -> bar gone 0.83 s after the count hit 0, camera Custom, no ghost, no stale "This bay is empty now."; Row places the last 3 -> closes; Store works at a bay with 1 tree. "Empty bay shows the bar": N/A (an empty bay loses `SpeciesId` and its StockBay prompt is disabled, existing behaviour). Follow-up candidate: "1 trees waiting" is a plural on 1 (pre-existing).
-- STORMPLUS: emitter rate follows `stormSnowRate` (160 at Automatic; 300 at quality 7+ BLOCKED, the tool cannot set it); `StormWind` in Effects at Volume 0.55, muted by effects volume 0; storm Density 0.57 (cap 0.6), Haze 4.2; after the end 0.25/1.2/0.02 restored. UNRESOLVED: the visual look (haze, flakes) is not visible in the screenshots; goes to the RC10 live check (8) as an owner look check with the phone frame time.
-- CM2-DECORBADGE (73fb418) Studio batch PASS: desktop 10/10 gold pills with pulse; crate 6 Limited cells, 0 overlaps; phone 844x390 23 badges, 0 clipped, 0 overlaps (cosmetic: at 120 px cells the text wraps to 2 lines and "customers" touches the plate edge).
-- Full run: not run (RC10's).
+## 2026-12-05 CM2-EVENTROBUX committed on wip/CM2-EVENTROBUX (reviewer, tier L, Studio pending; not merged to main)
+- Three event trees (CandlelightFir, StarlightSpruce, SnowberryPine, special species, 199 R$) and `EventDecorPack` (29 R$, 5 Candle ids x3 into the crate, refused whole as `DecorFull` over 999) per plan: `Purchases.fits`/`apply`/`decorSetOf`, `MonetizationService._prompt` check. All four IDs stay 0 ("Coming soon"); no schema bump (save 29, ledger 1); no product created.
+- Base: `wip/CM2-DECORECON-b` merged into the V2-SPT line (merge commit 4768bfc); extra test-file edits (SupplierCatalog, SupplierStockService, TreeArt, ShopView) are count fixes for 21 species only.
+- Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1640/1640 (merge baseline 1628 + 12).
+- Studio: deferred (batch), steps 51e, 51c, 51s, 52, 53; needed before any merge to `main`. Not run.
+- Open: tree models (CM2-EVENTROBUX-m) and the IDs (CM2-EVENTROBUX-ID, owner confirmation) before the trees go live; V2-SPT tree IDs and event products are not owner-confirmed for `main`.
 
-## 2026-12-05 CM2-DECORECON-a and CM2-PRICES merged to main and ticked (reviewer; DECORECON-a tier M, PRICES tier S)
-- Merges on `main`: `wip/CM2-DECORECON-a` (87e94fd), `wip/CM2-PRICES` (9be89a7), clean; `lune run tools/check.luau` on `main`: PASS, tests 1548/1548.
-- Studio (place 92354134900807, combined run on `test/predeploy-0105`, faster mode): `SUMMARY mode=smoke steps=17 pass=17 fail=0 skip=0 result=PASS` incl. 53 ("0 prompts"), 91, 100 ("12% after place and move; tip +$6 once"). Crate badge PASS (AdventSnowman: Limited pill top-left, "+1% customers" at the picture bottom, no overlap; Gift Pile +2 %, Pyramid +15 %).
-- BLOCKED: decor shop cells (shop panel unreachable from the HUD) and phone 120 px cells (no emulation); to the RC10 live check (8).
-- CM2-PRICES: client `ShopConfig` 49/19/79/199/499/699/9, Hot Cider 5, "6x" correct. The cards show the live Marketplace price (still 29/99/249/599/1499/10 until the Hub prices change at the RC10 publish): owner check after the Hub change, not a FAIL; Starter showed "Owned", its 49 not read.
-- Full run: not run (owner speed decision, the one full run is CM2-RC10's).
+## 2026-12-05 CM2-V2-SPT-ID committed on wip/CM2-V2-SPT (reviewer, tier S, Studio pending; not merged to main)
+- TreeFrostcrown 3740076988 and TreeHollyberry 3740077120 entered in `ShopConfig.CREATED_IDS` (checked byte-exact); no other product, no other src change; tests, step 53 (15 live, 13 ComingSoon), step 51s probe (EventTreeCandlelight), RELEASE_CHECKLIST and TEST_PLAN follow.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1616/1616.
+- Studio: deferred (batch), with CM2-V2-SPT (steps 51s, 51r, 52, 53, 64). Not run.
+- Enabling on main waits for the owner's direct confirmation of the 6 products; branch only.
 
-## 2026-12-05 CM2-VIPID merged to main, CM2-PRICES committed on wip (reviewer; both tier S)
-- CM2-VIPID: `wip/CM2-VIPID` (8552dff) merged to `main`; `lune run tools/check.luau` on `main`: PASS, tests 1545/1545. PC-45 resolved (Rojo live).
-- Studio (place 92354134900807, playtester): combined run of 102, 37 and 22 `SUMMARY mode=smoke steps=15 pass=15 fail=0 result=PASS`, 102 `x1 vip=700 art=Art walk=5.2`; 22 and 37 PASS singly; full run aborted at the owner's request after step 101 with every step PASS up to it (01 1531/1531, 37, 53 with 0 prompts, 102), no FAIL; step 103 not seen (datamodel unreachable during the abort). Test-isolation note: step 102 alone failed once with `vipSpawn failed: NoStock`. Full regression: CM2-RC10 run (watch step 103).
-- CM2-PRICES: committed on `wip/CM2-PRICES` (042d0d5), 7 prices 49/19/79/199/499/699/9, tests and RELEASE_CHECKLIST table updated; `bonusPercent` nil/nil/3/7/103, `bestValueKey` CashMountain, `starterMultiple` 6 covered by tests; check PASS, tests 1545/1545. Studio: not run (smoke, step 53 and the shop cards 49/19/79/199/499/699/9 and "6x" open); not ticked, not on `main`.
-
-## 2026-12-05 CM2-SLIM run 20 reviewed and committed (reviewer, main; tier S, standing plan `docs/plans/CM2-SLIM.md`; docs only)
-- Review: only `docs/CLAUDE_BACKLOG.md` and `docs/DECISION_LOG.md` changed, plus 2 new archives; a line comparison of all removed lines against the archives found 0 missing (114 decision log, 5 backlog); no owner entry moved, the 18 moved entries are engineering and planner rulings of 2026-12-03 with a pointer section left behind.
-- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests=1548/1548; open tasks 47 = index rows 47.
-- Sizes: backlog 80,741 to ~73.3 KB, decision log 89,204 to 71,288 bytes (still over the 60 KB budget; the 2026-12-03 owner entries, ~33 KB, can move once the planner rules them superseded). Read text per task 150,243 to 142,698 bytes. Studio: not run (docs only).
-
-## 2026-12-05 CM2-DECORBADGE reviewed and committed (reviewer, main; tier S, plan `docs/plans/CM2-DECORBADGE.md`; client UI only)
-- Review: diff touches only `src/shared/UiTheme.lua` (`DecorBadge`, `decorBadgeSkin`), `src/client/DecorBadge.lua` (glow, gold plate with outline and gradient, outlined text, pulse off under reduced motion, tween cancelled on `Destroying`) and 2 tests in `UiTheme_Test.lua`; no new string, no server, save, money or remote change. Implementer's own decisions (helper names `addCorner` and `applySkin`, `BorderSizePixel` 0, parent after children, no tween at all under reduced motion) are minor details.
-- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests=1550/1550 (plan: 1548 + 2); `ui_assets` check ok. Known, outside the plan: `tests/tools/ui_assets.luau` "art pieces are required" expects 138 pieces vs 152 in the manifest (not touched).
-- Studio: deferred (batch); steps 1-3 (desktop shop cells, crate vs Limited pill by `AbsolutePosition`, phone 844x390 text fit) are in "Studio-Test ausstehend"; task not ticked, index row 2 stays `wip`. RC10 live check (8) DECORECON-a item now says "gold" badge.
-
-## 2026-12-05 CM2-TUT5 and CM2-CHECKOUTCARRY merged to main (reviewer, main; plans `docs/plans/CM2-TUT5.md` and `docs/plans/CM2-CHECKOUTCARRY.md`, tier L each)
-- Merges, no conflicts: `wip/CM2-TUT5` 3452403 as c124120, `wip/CM2-CHECKOUTCARRY` efe33e3 as 34cc030; both pushed to `origin/main` one after the other.
-- Checks: `lune run tools/check.luau` PASS after each merge: stylua, selene, rojo, tests=1562/1562 after TUT5 (1551 + 11), tests=1570/1570 after CHECKOUTCARRY (+ 8).
-- Studio (batch2 on `test/batch2` @ 6246794 = main + DECORPLACE + LAYOUT5 + TUT5 + CHECKOUTCARRY, playtester, 2026-12-05 ~04:00-05:00 CET): runner smoke 32/32 PASS. No frames rendered (client RenderStepped 0/s; `screen_capture` and `user_mouse_input` timed out), so hooks only, no screenshots, no real clicks.
-- CHECKOUTCARRY steps 1-4 PASS (41b: tree in hand at load +$0, full hands put the tree at the counter spot, hold; fresh-save checkout by hook; switch-off run 16/16). Screenshot BLOCKED.
-- TUT5 runners 54, 55, 80, 85, 90 PASS (54 also with the carry switch off); fresh-save run by hook PASS (Order with arrow on the computer, goal card hidden, then to Done "You did it! Great job!"); skip, mid-tutorial resume and bus held until Done PASS. BLOCKED: <= 3:00 timing, phone, screenshots.
-- Flake: step 41 failed once in a separate setup pass ("visit:281 not CheckingOut within 15 s (Queued)"), passed in 4 other runs. Observation: the goal card stayed hidden 12 s after Done until `goalcard settle` (missing frames or a real bug): owner check in the RC10 live check (8) and a re-check in the next rendering batch.
-- Backlog: both tasks ticked, index rows 4-5 removed (54 rows); residuals in "Studio-Test ausstehend"; PC-12 and 49T now time the TUT5 tutorial. DECORPLACE and LAYOUT5 are not merged yet (only on `test/batch2`).
-
-## 2026-12-05 CM2-SLIM run 21 reviewed and committed (reviewer, main; tier S, standing plan `docs/plans/CM2-SLIM.md` with Amendment 1; docs only)
-- Review: only `docs/CLAUDE_BACKLOG.md` changed plus 2 new archives (`BACKLOG_DONE_2026-12-04_to_2026-12-05_SLIM21.md`, `BACKLOG_OPEN_2026-12-05_SLIM21.md`, the latter binding for the DECORPLACE, LAYOUT5 and PLACEGHOST stubs). All 59 removed lines were found verbatim in the two archives; "Für den Owner am PC", the open PC entries, CM2-RC10 and Launch order item 3 are unchanged. No DECISION_LOG entry moved (no 2026-12-03 owner entry wholly superseded).
-- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests=1570/1570; open tasks 54 = index rows 54. Studio: not run (docs only).
-- Sizes: backlog 97,774 to 79,547 B; decision log 82,397 B unchanged (over the 60 KB budget, ruling recorded); PROGRESS 19,982 to 9,566 B (7 entries of 2026-12-04 moved to `archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md`). Read text per task (CLAUDE.md 8,062 + backlog + constant 61,440 log tail) 167,276 to 149,049 B.
+## 2026-12-05 CM2-V2-SPT committed on wip/CM2-V2-SPT (reviewer, tier L, Studio pending; not merged to main)
+- Branch = wip/CM2-FIRSMALL-B d68bd33 + origin/main cff8bb7 (merge commit 4b15ded, then the implementation). Plan docs/plans/CM2-V2-SPT.md with Amendment 1.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1616/1616 (plan figure after Amendment 1).
+- Reviewed: per-player ledger unlock only (`unlocks[productKey]`), save records receipt and owned +1, SCHEMA_VERSION 29 and LEDGER_VERSION 1 unchanged, receipt order unchanged, IDs 0 stay "Coming soon" (`ready = id > 0`), `placeCart` re-checks (SpecialLocked), specials excluded from recommend, customer cycle and Lot Manager, texts per A1, R1-R6 PROVISIONAL in DECISION_LOG, Studio hooks only in StudioTestService (plus ForTest helpers).
+- Studio: deferred (batch): steps 51s, 51r, 52, 53, 64 with FIRSMALL-B in "Studio-Test ausstehend" (RC10 merge chain wip branches). Not run.
+- No product created or enabled; IDs follow with CM2-V2-SPT-ID after the owner's direct OK.

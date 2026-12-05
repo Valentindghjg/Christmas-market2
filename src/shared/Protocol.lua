@@ -2,6 +2,7 @@
 -- Shared validation for untrusted client actions. The server owns all prices and state changes.
 local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-DECO3
 local GameConfig = require(script.Parent.GameConfig)
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
 local MusicSettings = require(script.Parent.MusicSettings) -- CM2-RADIO1
 local SaveProfile = require(script.Parent.SaveProfile)
 local ShopConfig = require(script.Parent.ShopConfig)
@@ -30,6 +31,7 @@ Protocol.Actions = {
 	DecorPlace = "Decor.Place",
 	DecorPickUp = "Decor.PickUp",
 	DecorMove = "Decor.Move", -- CM2-32/33a (companies:handle)
+	HqMove = "Hq.Move", -- CM2-32/33b (companies:handle)
 	CocoaBuy = "Cocoa.Buy", -- CM2-COCOA1 (companies:handle)
 	RebirthConfirm = "Rebirth.Confirm", -- CM2-REBIRTH (companies:handle, owner only)
 	OrderCarry = "Order.Carry",
@@ -85,6 +87,7 @@ local actionSet = {
 	[Protocol.Actions.DecorPlace] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorPickUp] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
+	[Protocol.Actions.HqMove] = true, -- CM2-32/33b
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	[Protocol.Actions.RebirthConfirm] = true, -- CM2-REBIRTH
 	[Protocol.Actions.LotLike] = true,
@@ -441,6 +444,8 @@ function Protocol.validateRequest(request)
 				and request.payload.employeeId ~= "LotManager"
 				and request.payload.employeeId ~= "Netter" -- CM2-NET3
 				and request.payload.employeeId ~= "LotWorker2" -- CM2-STAFF2
+				and request.payload.employeeId ~= "Cashier2" -- CM2-G9d-b
+				and request.payload.employeeId ~= "Cashier3" -- CM2-G9d-b
 			)
 		then
 			return false, "UnknownEmployee"
@@ -638,6 +643,16 @@ function Protocol.validateRequest(request)
 			return false, "InvalidPlacementId"
 		end
 		if not validDecorSpot(request.payload.x, request.payload.z, request.payload.yaw) then
+			return false, "InvalidPlacement"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.HqMove then
+		-- CM2-32/33b: exactly { x, z, yaw } on the HQ grid; the spot is checked on the server.
+		if not hasExactKeys(request.payload, { x = true, z = true, yaw = true }) then
+			return false, "UnexpectedField"
+		end
+		if not HqFrame.isPlacement(request.payload) then
 			return false, "InvalidPlacement"
 		end
 		return true, nil
