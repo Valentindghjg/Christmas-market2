@@ -88,3 +88,10 @@ Entries of 2026-12-04 and 2026-12-05 (CM2-GAMEPAD to the GAMEPAD merge, 9 entrie
 - GetProductInfo: 3740076988 149, 3740077120 149, 3740077239 199, 3740077353 199, 3740077450 199, 3740077550 29, all IsForSale; 7 shop tabs fit at 1564x730; console clean.
 - Residuals (RC10 live check (8)): step 64 does not place the 3 event species in the world (display, pickup, roof, carried, NPC art unchecked); the owner's live test purchase of one tree product; the 3 event trees share one shop picture (CM2-UISTYLEAUDIT / Batch 17 input).
 - Backlog: CM2-ROBUXID, CM2-EVENTROBUX-m, CM2-SAVETOLERANT ticked; PC-54 erledigt; queue entries replaced by the residuals; index rows 5, 6, 57 removed and renumbered, 54 rows = 54 open entries; SHOPAPPEAL-a now `ready`.
+
+## 2026-12-05 CM2-SHOPART15 Phase A: Batches 15-16 and 4 product pictures cut (reviewer, tier S, plan `docs/plans/CM2-SHOPART15.md`, commit 4973cf02)
+- `tools/ui/cut_raw.py`: `CM2_RAW_DIR`, a `fit` mode in `finish`, 7 `SOURCES` and 5 `LAYOUTS` rows; 14 new PNGs in `assets/ui/png/art/` and 14 `art_` manifest entries; existing PNGs byte-identical; raw files untouched and not staged.
+- Looked at btn_cash_plus, fx_burst (soft glow, empty centre), toast_plate (holly outside the 9-slice centre 120..480) and product_DecorSnowGlobe: one clean motif each, no text.
+- Checks (implementer, re-run in the worktree): `ui_assets.luau check` ok (152 required pieces), `lune run tools/check.luau` PASS tests 1701/1701 (count unchanged, art/tooling only).
+- Docs: PC-55 (upload of the 14 keys; owner runs `lune run tools/ui/ui_assets.luau upload; lune run tools/ui/ui_assets.luau status`) filed, PC-46 file-name rule fixed (not icon_sheet_14/15), row 38h status Phase A done, row 38h2 CM2-SHOPART17B filed; index 55 rows.
+- Studio: not run (art only); Phase B (`generate`, Studio case) waits on PC-55.
