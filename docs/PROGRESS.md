@@ -71,3 +71,11 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 - Studio PASS at 58a5bc2: receipt path (grant once, replay no-op, full crate NotProcessedYet with toast, retry grants once), `GetProductInfo` of the 9, placing with the uploaded meshes, runner 20/20. A3 re-test PASS at 89e1fbc: smoke 13/13, crate names "Giant Snow Globe" x999 / "Toy Train Loop" x1 with no raw keys in 137 labels, shop "Own: 999"/"Own: 1", place bar, pick-up text and layout header localized, no [ChristmasMarket2] errors.
 - Studio SKIPPED: step 5 (manual purchase dialog cancel, needs a real click), moved to the RC10 live check (8) together with the owner's live test purchase (PC-44).
 - Backlog: DECORECON-m, -b, -ID ticked, PC-44 done, queue entries removed; index rows 5-7 removed, rows renumbered (52 rows), KITBALL `ready`.
+
+## 2026-12-05 CM2-GAMEPAD merged to main (reviewer, main; merge chain step 4)
+- Merge (no fast-forward, no conflicts): `wip/CM2-GAMEPAD` @ 203beb8 (69169eb, Amendment 2 bde1975, `main` cf7f9e3 already merged in); no schema change, client-only.
+- Check after the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1622/1622.
+- Studio PASS at 203beb8 (1564x730): smoke 13/13 ("Playtest A" loads, no MigrationFailed), GP2b (Lot Manager tiles land on DecorateTile, back leaves held nil), LayoutTile hidden with force on and visible with force off, mouse decor placing (ghost follows, hover rule holds), place-bar title "Giant Snow Globe", no console errors. Earlier PASS: GP1, GP2, GP3, GP3b, DECORPLACE/BARPATH mouse checks at 69169eb; Amendment 2 items 1-4 at bde1975.
+- Note: one cleanup call (hook `key Q` to close the placing session) was blocked by the permission classifier; stopping Play ended the client state. The Studio save "Playtest A" crate DecorSnowGlobe is now 1 (test data only).
+- Studio not run: the 1920x1080 readings and the real controller (R2, L1, B, D-pad at the Lot Manager's bottom edge) stay in the RC10 live check (8).
+- Backlog: CM2-GAMEPAD ticked, merge chain step (4) DONE, queue entries removed; index row 9 removed, rows renumbered (52 rows).
