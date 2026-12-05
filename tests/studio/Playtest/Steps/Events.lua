@@ -8,7 +8,7 @@
 -- CM2-45: `72 EVENT_SHOP` (needs 03): (1) customers paused, purchases cleared, Nov 28 12:00 UTC:
 -- `EventId` "", `EventEndsIn` 0, summary `event` nil, Event.Buy `EventClosed` with cash
 -- unchanged. (2) Nov 29 12:00: `EventId` "Advent1", `EventEndsIn` 561600; the summary has 4
--- items, CandlelightPack $2000 bought 0 and 3 Robux items not ready. (3) cash 1999:
+-- items, CandlelightPack $2000 bought 0 and 3 Robux items ready (CM2-ROBUXID). (3) cash 1999:
 -- `InsufficientFunds`; cash 5000: bought, cash 3000, each decor +3; the same request ID is
 -- `DuplicateRequest`, a new one `PurchaseLimit`, cash 3000. (4) a Robux item is `InvalidItem`,
 -- an extra `price` field `UnexpectedField`. (5) after `flush` and `rejoin` cash, decor and the
@@ -152,7 +152,7 @@ return function(ctx: any)
 		for index, key in ROBUX_KEYS do
 			local row = event.items[index + 1]
 			check(
-				row.key == key and row.kind == "Robux" and row.ready == false,
+				row.key == key and row.kind == "Robux" and row.ready == true,
 				string.format("Robux row %d is %s ready %s", index, tostring(row.key), tostring(row.ready))
 			)
 		end

@@ -10,6 +10,12 @@ Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD to the CM2-GAMEPAD merge (
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SHOPAPPEAL-b-A3move.md)
 
+## 2026-12-05 CM2-RC10-FULLFIX2 committed on wip/CM2-RC10-FULLFIX2 (reviewer, tier S, plan docs/plans/CM2-RC10-FULLFIX2.md; branch from main bc7421c9, not merged to main)
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755; no src/ change (tests/studio expectations and TEST_PLAN only).
+- Classification: the three playtest FAILs also occur on main bc7421c9: 72 expected Robux rows not ready (stale since ROBUXID), 51c crate pile-up left by step 112, 105 leftover trees on R's lot blocking V0/V90.
+- Fixes: 72 expects ready true; 51c measures the crate delta; 112 records and always restores the DecorToyTrain crate count (also on failure); 105 stores blocking trees first (batches of 8, 11 s pause, both passes) and names the single blocker.
+- Studio: covered by the REBIRTH full run (merged into wip/CM2-REBIRTH); not run on this branch.
+
 ## 2026-12-05 CM2-SHOPAPPEAL-a, -b, -c and CM2-SHOPART15 merged to main (reviewer; merge faefa5ee of `wip/CM2-SHOPAPPEAL-c` 8d97a612 onto main 6f5118fe, merge chain (6b)-(6d))
 - Check on the merge: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1755/1755; `ui_assets.luau check` ok (152 required pieces); no conflicts.
 - Studio 8d97a612 (final short run): smoke + 110/111/112 16/16 PASS; C2 5/5 "Place it now" clicks never silent; desktop "+" opens Cash; Tired offer shows and fits; phone 666x374: visible "+" opens Cash, 4 decor product pictures fully visible with the badge under the name, celebration close and offer close show only the red X, Starter "6x the value" fits, toast clear of HUD and "+"; console clean.
