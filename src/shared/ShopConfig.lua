@@ -3,7 +3,8 @@
 -- and events", REFERENCE_GAME_LIVE_TEST §7). Pure data plus lookups.
 -- Every `id` is 0: the owner creates the passes and developer products on Roblox and enters
 -- their IDs here later. A product with id 0 or `ready = false` is never prompted. Prices are
--- the OBSERVED Robux prices of the reference. No product grants a random reward (paid random
+-- the OBSERVED Robux prices of the reference, except StarterPack, the 5 Cash products and BoostCashX2
+-- (lowered, OWNER DECIDED 2026-12-04, CM2-PRICES). No product grants a random reward (paid random
 -- items only from version 2).
 local ShopConfig = {}
 
@@ -69,17 +70,17 @@ end
 -- `ready = false`: the target system (special trees, events CM2-45, decor) does not exist yet;
 -- "Coming soon", never prompted. A stray receipt only stores the owned count.
 ShopConfig.Products = {
-	product("StarterPack", "Starter", 79, true, true, { cash = 20000, reputation = 750 }),
+	product("StarterPack", "Starter", 49, true, true, { cash = 20000, reputation = 750 }),
 	pass("PassCashX2", 99, "cashX2"),
 	pass("PassReputationX2", 79, "reputationX2"),
 	pass("PassInstantDelivery", 149, "instantDelivery"),
 	pass("PassVip", 199, "vip"),
-	product("CashPinecone", "Cash", 29, true, false, { cash = 1200 }),
-	product("CashSleigh", "Cash", 99, true, false, { cash = 5000 }),
-	product("CashCabin", "Cash", 249, true, false, { cash = 13000 }),
-	product("CashVillage", "Cash", 599, true, false, { cash = 34000 }),
-	product("CashMountain", "Cash", 1499, true, false, { cash = 90000 }),
-	product("BoostCashX2", "Boosts", 10, true, false, { boostSeconds = 1800 }),
+	product("CashPinecone", "Cash", 19, true, false, { cash = 1200 }),
+	product("CashSleigh", "Cash", 79, true, false, { cash = 5000 }),
+	product("CashCabin", "Cash", 199, true, false, { cash = 13000 }),
+	product("CashVillage", "Cash", 499, true, false, { cash = 34000 }),
+	product("CashMountain", "Cash", 699, true, false, { cash = 90000 }),
+	product("BoostCashX2", "Boosts", 9, true, false, { boostSeconds = 1800 }),
 	product("BoostRested", "Boosts", 5, true, false, { rested = true }),
 	product("TreeFrostcrown", "SpecialTrees", 149, false, true, {}),
 	product("TreeHollyberry", "SpecialTrees", 149, false, true, {}),

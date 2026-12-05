@@ -36,17 +36,17 @@ return function(t)
 	}
 
 	local PRICES = {
-		StarterPack = 79,
+		StarterPack = 49, -- CM2-PRICES (OWNER DECIDED 2026-12-04)
 		PassCashX2 = 99,
 		PassReputationX2 = 79,
 		PassInstantDelivery = 149,
 		PassVip = 199,
-		CashPinecone = 29,
-		CashSleigh = 99,
-		CashCabin = 249,
-		CashVillage = 599,
-		CashMountain = 1499,
-		BoostCashX2 = 10,
+		CashPinecone = 19,
+		CashSleigh = 79,
+		CashCabin = 199,
+		CashVillage = 499,
+		CashMountain = 699,
+		BoostCashX2 = 9,
 		BoostRested = 5,
 		TreeFrostcrown = 149,
 		TreeHollyberry = 149,
@@ -148,7 +148,7 @@ return function(t)
 		expect.equal(packDesc, "shopDescEventDecorPack")
 	end)
 
-	t.test("keeps the observed prices", function()
+	t.test("keeps the set prices", function()
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.price, PRICES[product.key])
 		end

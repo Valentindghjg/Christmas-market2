@@ -42,15 +42,15 @@ return function(t)
 
 	t.test("base rate: the cheapest Cash product", function()
 		local base = ShopView.baseRate(products) :: number
-		expect.truthy(math.abs(base - 1200 / 29) < 1e-9)
+		expect.truthy(math.abs(base - 1200 / 19) < 1e-9)
 	end)
 
 	t.test("bonus percents are computed, not typed", function()
 		expect.equal(ShopView.bonusPercent(find("CashPinecone"), products), nil)
-		expect.equal(ShopView.bonusPercent(find("CashSleigh"), products), 22)
-		expect.equal(ShopView.bonusPercent(find("CashCabin"), products), 26)
-		expect.equal(ShopView.bonusPercent(find("CashVillage"), products), 37)
-		expect.equal(ShopView.bonusPercent(find("CashMountain"), products), 45)
+		expect.equal(ShopView.bonusPercent(find("CashSleigh"), products), nil)
+		expect.equal(ShopView.bonusPercent(find("CashCabin"), products), 3)
+		expect.equal(ShopView.bonusPercent(find("CashVillage"), products), 7)
+		expect.equal(ShopView.bonusPercent(find("CashMountain"), products), 103)
 		expect.equal(ShopView.bonusPercent(find("PassCashX2"), products), nil)
 	end)
 
