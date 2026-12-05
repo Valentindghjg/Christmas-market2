@@ -7,6 +7,12 @@ Entries of 2026-12-05 (CM2-RECEIPTCAP to CM2-TUT5/CHECKOUTCARRY, 17 entries, ver
 Entries of 2026-12-05 and 2026-12-04 from the CM2-RECEIPTCAP/DECORECON-b era and older (verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_EVENTROBUX-move.md)
 Entries of 2026-12-04 and 2026-12-05 from CM2-GAMEPAD (12-05 review) and older (16 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md](archive/PROGRESS_2026-12-04_to_2026-12-05_FULLFIX-move.md)
 
+## 2026-12-05 CM2-RC10-FULLFIX Amendment 1 committed on wip/CM2-32-33b (reviewer, tier S; plan `docs/plans/CM2-RC10-FULLFIX.md`; not on `main`)
+- Studio re-run at 7a852a4: 25/26, only step 102 failed (`Stock.Place failed: HandsFull`): test setup, (b)'s counter sale puts the VIP tree in R's hands (CheckoutCarry); fix `ctx.releaseHeld()` before `placeTree()` in Shop.lua (d); the game is right
+- Console: 343x "Maximum event re-entrancy depth exceeded for Object.AbsoluteSizeChanged ... updateSlice" is older than this branch (UiKit identical on main since VIBE4c/4d); fix: `sliceBusy` guard in UiKit `updateSlice` (nested call returns; the outer call still writes the final `SliceScale` from its own, already settled read; no save, money or remote change)
+- `lune run tools/check.luau --fix`: PASS stylua, selene, rojo, tests 1689/1689 (plan figure; 1688 + the A1 block)
+- Studio: deferred (batch): `runPlaytest {mode="full", only={"102"}}`, console check for zero updateSlice warnings, skins look unchanged; in "Studio-Test ausstehend". Not run.
+
 ## 2026-12-05 CM2-RC10-FULLFIX committed on wip/CM2-32-33b (reviewer, tier S; plan `docs/plans/CM2-RC10-FULLFIX.md`; not on `main`)
 - Fixes the 9 full-run failures of 2026-12-05 at c62c559 (111/120): stale step expectations (48 Cashier2/3 roles, 97 schema constant, 61 checkout counter lights, 92b 34 decor ids, 72c/72d new pack prices), order-bound 101/102 (Douglas stock, tree before the unpaid VIP), step 21 is a Rojo resync issue (no code change)
 - Code: the only src change is the HQ layout hint (`LayoutView.hintKey` 4th argument, `LayoutMode` passes `isHq`, key `layoutHintHq` en/de); no save, money or remote change
