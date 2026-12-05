@@ -1994,8 +1994,11 @@ function UiKit.cornerClose(button: TextButton)
 			end
 			cornerPosition, cornerSize = nil, nil
 			button.Text = originalText
-			button:SetAttribute("IconCenter", nil)
-			setTextShown(button, true)
+			-- CM2-SHOPAPPEAL-b Amendment 3: a glyph-only "X" with a ready close icon shows the icon alone, centred.
+			local glyphOnly = originalText == UiKit.localized("closeGlyph") and iconContent("close") ~= nil
+			button:SetAttribute("IconCenter", if glyphOnly then true else nil)
+			layoutIcon(button)
+			setTextShown(button, not glyphOnly)
 			return
 		end
 		local padL, _, padT = paddingOf(window)

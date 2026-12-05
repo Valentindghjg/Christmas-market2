@@ -766,7 +766,10 @@ local function buildHero(parent: Frame, order: number, entry: any, product: Shop
 		local value = textOf(
 			card,
 			"Value",
-			localizedFormat("shopHeroValue", multiple, localized("shopNameCashPinecone")),
+			-- Amendment 3: phones show the short value line (the long one does not fit there).
+			if compact
+				then localizedFormat("shopHeroValueShort", multiple)
+				else localizedFormat("shopHeroValue", multiple, localized("shopNameCashPinecone")),
 			if compact then 11 else 12,
 			UiKit.Colors.Muted
 		)

@@ -125,3 +125,26 @@ Rule: the tap area is `hitBox(cashPlus)` moved down only as far as needed to kee
 14a. The fix and the test change above; rerun headless.
 15. `Playtest/Steps/ShopValue.lua` step 111 + `RunPlaytest.lua` registration (after 110), as in "Playtest"; add to its "+" check: on 666x374, `CashPlus.AbsolutePosition.Y >= 0` and `CashPlus.AbsoluteSize` 44x44.
 16. Headless check: expected **1688** tests, 0 failures; selene/stylua clean.
+
+## Amendment 3 (2026-12-05)
+Built on the a+b+c head (`wip/CM2-SHOPAPPEAL-c`). Studio, phone 666x374 (gui 666x295, top bar rise 58): Hud raised to y = -50, so A2's clamp `-hud.y` pushed the tap area down 50 px and left the Face outside it.
+
+**R1, "+" rule** (supersedes A2's clamp and rule): keep the tap area's top at screen y ≥ 0 in gui-inset coordinates, i.e. gui y ≥ `-m.topbar.rise`. `UiTheme.hudLayout`: `local cashPlusHit = box(plusHit.x, math.max(plusHit.y, -(hud.y + m.topbar.rise)), plusHit.w, plusHit.h)`. Phone: hit Hud-relative y -8 (gui -58), Face at offset 8 inside it. `UiController` unchanged.
+
+**R1 test** (same test, no new test): add to `sizes` the real inputs `{ w = 666, h = 295, topbar = { rise = 58, left = 200, right = 666 }, pin = true }` and `{ w = 1564, h = 672, topbar = { rise = 58, left = 200, right = 1564 } }`; `UiTheme.metrics(size.w, size.h, size.topbar)`. Replace the `inside` assert by `assert(UiTheme.onScreen({ x = 0, y = 0, w = m.width, h = m.height }, m.topbar, hit, 0), label .. ": tap area off screen")`. When `size.pin`: `expect.equal(layout.hud.y, -50)`, `expect.equal(hit.y, -58)`, `expect.equal(plus.y - layout.cashPlusHit.y, 8)`.
+
+**R2, phone texts** (no new UI):
+| | Change |
+|---|---|
+| (a) close "X" | `UiKit.cornerClose`, compact branch: after `button.Text = originalText`, `local glyphOnly = originalText == UiKit.localized("closeGlyph") and iconContent("close") ~= nil`; `IconCenter = if glyphOnly then true else nil` (replaces the `nil`), then `layoutIcon(button)`; `setTextShown(button, not glyphOnly)`. Icon-only, centred; also fixes CommunityPopup; "Close"-text buttons unchanged. |
+| (b) Starter value | new key `shopHeroValueShort`: en `"%dx the value"`, de `"%dx mehr Wert"`; `ShopPanel` uses it when `compact` (wide keeps `shopHeroValue`). |
+| (c) busy error | `shopErrorBusy` en `"Please wait and try again."`, de `"Kurz warten, dann nochmal."` (all users of the key; ≤ 8 words). |
+
+**R3, wording**: with a layout bar open, `OfferState` reads `"Modal"` (the bar holds a modal; `OfferRotation.gate` checks Modal before Mode). Supersedes "Mode" in -a's real-click M2; build unchanged.
+
+**Steps**
+17. R1 in `UiTheme.lua` + test; `ShopValue.lua` comment: on 666x374 `CashPlus.AbsolutePosition.Y >= -TopbarInset.Max.Y`, 44x44, Face inside CashPlus.
+18. R2 (a) `UiKit.lua`, (b) `Localization.lua` + `ShopPanel.client.lua`, (c) `Localization.lua`.
+19. Headless: expected **1752** tests, 0 failures; selene/stylua clean.
+
+**Studio re-test** (a+b+c head, phone 666x374 + desktop): smoke; tap the visible "+" → Shop on Cash (Face inside CashPlus, CashPlus 44x44); offer close shows only the red X (no `KitText` TextFits=false); Starter card value "6x the value" TextFits; decor offer + fast double Buy → "Please wait and try again." fits in From; layout bar open → `OfferState` "Modal"; -c step 112 and its two-client real-click C1-C5. Unreachable items → "Studio-Test ausstehend".
