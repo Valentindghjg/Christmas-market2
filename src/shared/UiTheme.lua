@@ -61,6 +61,8 @@ export type HudLayout = {
 	hud: Box,
 	sign: Box,
 	pills: { { id: string, box: Box } },
+	cashPlus: Box, -- CM2-SHOPAPPEAL-b: the "+" left of the cash pill, Hud-relative
+	cashPlusHit: Box, -- CM2-SHOPAPPEAL-b: the "+" tap area, Hud-relative, kept on screen
 	rail: Box,
 	railButtons: { Box },
 	railScrolls: boolean,
@@ -356,7 +358,10 @@ export type OfferPopupLayout = {
 	price: Box,
 	buy: Box,
 	close: Box,
+	notNow: Box, -- CM2-SHOPAPPEAL-a
 	showDescription: boolean,
+	chip: Box, -- CM2-SHOPAPPEAL-b: the decor offer's "+X% customers" chip
+	chipInFrom: boolean, -- the chip takes the From line (true) or the description (false)
 }
 
 -- CM2-COMMBOOST: the community pop-up's boxes (close .. claim relative to the padded frame).
@@ -1942,6 +1947,11 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 			then { id = id, box = box(0, 0, p.width, p.cash) }
 			else { id = id, box = box(0, p.cash + p.gap + (index - 2) * (p.row + p.gap), p.width, p.row) }
 	end
+	-- CM2-SHOPAPPEAL-b: the "+" that opens the shop on Cash, a cash-pill-high square left of it (Hud-relative).
+	local cashPlus = box(-(p.cash + p.gap), 0, p.cash, p.cash)
+	-- Its tap area (hitBox) moved down only as far as needed to keep its top on screen (Amendment 2).
+	local plusHit = UiTheme.hitBox(cashPlus)
+	local cashPlusHit = box(plusHit.x, math.max(plusHit.y, -hud.y), plusHit.w, plusHit.h)
 
 	local squares: { string } = {}
 	for index = 1, math.max(0, math.floor(railButtons)) do
@@ -1975,6 +1985,8 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		hud = hud,
 		sign = hud,
 		pills = pills,
+		cashPlus = cashPlus,
+		cashPlusHit = cashPlusHit,
 		rail = rail,
 		railButtons = column.tiles,
 		railScrolls = false,
@@ -2199,6 +2211,8 @@ UiTheme.OfferPopup = {
 	picture = 56,
 	compactPicture = 40,
 	buyWidth = 140,
+	notNowWidth = 84, -- CM2-SHOPAPPEAL-a: the "Not now" button left in the bottom row
+	compactNotNowWidth = 76,
 }
 
 -- A popup frame of w x h under the toast row, centred. nil where the frame (grown by the festive outset)
@@ -2250,16 +2264,100 @@ function UiTheme.offerPopupLayout(m: Metrics): OfferPopupLayout?
 	local tx = pic + 8
 	local tw = cw - tx - UiTheme.MinTouch - 8
 	local description = box(tx, 44, cw - tx, ch - 44 - 44 - 6)
+	-- CM2-SHOPAPPEAL-a: bottom row Not now | price | Buy.
+	local nw = if m.compact then spec.compactNotNowWidth else spec.notNowWidth
+	local from = box(tx, 0, tw, 18)
+	-- CM2-SHOPAPPEAL-b: the decor chip takes the description where it is tall enough, else the From line.
+	local chipInFrom = description.h < 30
+	local chip = if chipInFrom then from else box(tx, 44, cw - tx, 30)
 	return {
 		frame = frame,
 		picture = box(0, 0, pic, pic),
 		close = box(cw - UiTheme.MinTouch, 0, UiTheme.MinTouch, UiTheme.MinTouch),
-		from = box(tx, 0, tw, 18),
+		from = from,
 		name = box(tx, 18, tw, 24),
 		description = description,
 		showDescription = description.h >= 18,
-		price = box(0, ch - 44, cw - spec.buyWidth - 8, 44),
+		chip = chip,
+		chipInFrom = chipInFrom,
+		notNow = box(0, ch - 44, nw, 44),
+		price = box(nw + 8, ch - 44, cw - spec.buyWidth - nw - 16, 44),
 		buy = box(cw - spec.buyWidth, ch - 44, spec.buyWidth, 44),
+	}
+end
+
+-- CM2-SHOPAPPEAL-a: the Get cash button (140 x 44) centred 4 px under the toast row. nil where it leaves the
+-- screen or touches the rail, the sign or the reminder cards. The offer popup hides it while it shows.
+function UiTheme.getCashBox(m: Metrics): Box?
+	local toast = UiTheme.hudLayout(m, 0).toast
+	local width, height = 140, 44
+	local placed = box(math.floor((m.width - width) / 2), toast.y + toast.h + 4, width, height)
+	if not UiTheme.inside(placed, m.width, m.height) then
+		return nil
+	end
+	local hud = UiTheme.hudLayout(m, 4)
+	if UiTheme.overlaps(placed, hud.rail) or UiTheme.overlaps(placed, hud.sign) then
+		return nil
+	end
+	for _, card in ipairs(UiTheme.miniCardBoxes(m, 3)) do
+		if UiTheme.overlaps(placed, card) then
+			return nil
+		end
+	end
+	return placed
+end
+
+-- CM2-SHOPAPPEAL-c: the buyer's purchase celebration card, placed like the offer popup (PROVISIONAL).
+UiTheme.PurchaseCelebration = {
+	width = 340,
+	height = 150,
+	compactWidth = 320,
+	compactHeight = 120,
+	pad = 10,
+	picture = 72,
+	compactPicture = 56,
+	burstScale = 1.6,
+	sparkles = 10,
+	confetti = 24,
+	pieceSize = { 10, 18 },
+	seconds = 1.6,
+	showSeconds = 6,
+	hintSeconds = 3,
+	displayOrder = 26,
+	colorNames = { "Red", "Primary", "Valid", "Cream", "Pine" },
+}
+
+export type CelebrationLayout = {
+	frame: Box,
+	picture: Box,
+	burst: Box,
+	title: Box,
+	close: Box,
+	action: Box,
+}
+
+-- CM2-SHOPAPPEAL-c: the celebration card under the toast row, centred: picture left with the burst behind it,
+-- the title, the X top-right and the action button along the bottom. nil where popupFrame finds no room.
+function UiTheme.celebrationLayout(m: Metrics): CelebrationLayout?
+	local spec = UiTheme.PurchaseCelebration
+	local w = if m.compact then spec.compactWidth else spec.width
+	local h = if m.compact then spec.compactHeight else spec.height
+	local pic = if m.compact then spec.compactPicture else spec.picture
+	local frame = popupFrame(m, w, h)
+	if frame == nil then
+		return nil
+	end
+	local cw = w - 2 * spec.pad
+	local ch = h - 2 * spec.pad
+	local burstSize = math.floor(pic * spec.burstScale)
+	local burstAt = math.floor((pic - burstSize) / 2)
+	return {
+		frame = frame,
+		picture = box(0, 0, pic, pic),
+		burst = box(burstAt, burstAt, burstSize, burstSize),
+		title = box(pic + 8, 0, cw - pic - 60, ch - 50),
+		close = box(cw - 44, 0, 44, 44),
+		action = box(pic + 8, ch - 44, cw - pic - 8, 44),
 	}
 end
 
@@ -2347,6 +2445,33 @@ function UiTheme.stormBannerLayout(m: Metrics): { frame: Box, text: Box }
 	return {
 		frame = box(math.floor((m.width - w) / 2), m.margin, w, h),
 		text = box(pad, 4, w - 2 * pad, h - 8),
+	}
+end
+
+-- CM2-SHOPAPPEAL-c: the server-wide purchase toast, in the storm banner's slot top-centre (PROVISIONAL).
+UiTheme.SocialToast = {
+	maxWidth = 340,
+	compactMaxWidth = 260,
+	height = 48,
+	compactHeight = 36,
+	textSize = 18,
+	compactTextSize = 14,
+	pad = 6,
+	displayOrder = 9,
+	waitSeconds = 8,
+}
+
+-- CM2-SHOPAPPEAL-c: the purchase toast top-centre between the tile column and the pill stack: icon left, text right.
+function UiTheme.socialToastLayout(m: Metrics): { frame: Box, icon: Box, text: Box }
+	local config = UiTheme.SocialToast
+	local maxWidth = if m.compact then config.compactMaxWidth else config.maxWidth
+	local h = if m.compact then config.compactHeight else config.height
+	local pad = config.pad
+	local w = math.min(maxWidth, m.width - 2 * hudSide(m))
+	return {
+		frame = box(math.floor((m.width - w) / 2), m.margin, w, h),
+		icon = box(pad, pad, h - 2 * pad, h - 2 * pad),
+		text = box(h, 4, w - h - pad, h - 8),
 	}
 end
 

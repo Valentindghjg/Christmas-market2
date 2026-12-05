@@ -109,6 +109,12 @@ return function(t)
 			BoostCashX2 = 3735805526,
 			BoostRested = 3735805549,
 			VipGuest = 3739643915, -- CM2-VIPID
+			TreeFrostcrown = 3740076988, -- CM2-ROBUXID (owner 2026-12-05)
+			TreeHollyberry = 3740077120,
+			EventTreeCandlelight = 3740077239,
+			EventTreeStarlight = 3740077353,
+			EventTreeSnowberry = 3740077450,
+			EventDecorPack = 3740077550,
 			DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID
 			DecorFarmTruck = 3740064279,
 			DecorSnowGlobe = 3740064413,
@@ -134,7 +140,14 @@ return function(t)
 
 	t.test("marks only products with a working effect as ready", function()
 		for index, product in ipairs(ShopConfig.Products) do
-			expect.equal(product.ready, index <= 12 or product.key == "VipGuest" or product.category == "PremiumDecor")
+			expect.equal(
+				product.ready,
+				index <= 12
+					or product.key == "VipGuest"
+					or product.category == "PremiumDecor"
+					or product.category == "SpecialTrees"
+					or product.category == "Event"
+			)
 		end
 	end)
 

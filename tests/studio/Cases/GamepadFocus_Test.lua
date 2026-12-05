@@ -107,6 +107,29 @@ return function(t)
 		expect.equal(allowed("ButtonB"), false)
 	end)
 
+	-- CM2-SHOPAPPEAL-b: DPadRight opens the shop on Cash only from a clear state.
+	t.test("cash shortcut: clear state only", function()
+		expect.equal(GamepadFocus.Shortcuts.Cash, "DPadRight")
+		local clear = { cashPlusShown = true, modeBound = false }
+		expect.equal(allowed("DPadRight", clear), true)
+		local blockers: { { [string]: any } } = {
+			{ textBox = true },
+			{ selected = true },
+			{ held = "Shop" },
+			{ held = "Quests", heldLight = true },
+			{ cashPlusShown = false },
+			{ modeBound = true },
+		}
+		for _, blocker in ipairs(blockers) do
+			local state = table.clone(clear)
+			for name, value in pairs(blocker) do
+				state[name] = value
+			end
+			expect.equal(allowed("DPadRight", state), false)
+		end
+		expect.equal(allowed("DPadRight"), false) -- the "+" not known as shown
+	end)
+
 	t.test("ModeKeys are unique per mode and never forbidden", function()
 		local count = 0
 		for modeName, keys in pairs(GamepadFocus.ModeKeys) do

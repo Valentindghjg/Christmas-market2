@@ -620,6 +620,24 @@ return function(t)
 			stockingPlacedOne = true,
 			questComplete = true,
 			rebirthDoneToast = true, -- CM2-REBIRTH
+			-- CM2-SHOPAPPEAL-a: the offer's top lines and buttons.
+			offerWhyShortfall = true,
+			offerWhyBusy = true,
+			offerWhyTired = true,
+			offerWhyStarter = true,
+			offerWhySpecial = true,
+			offerNotNow = true,
+			offerGetCash = true,
+			-- CM2-SHOPAPPEAL-b: the HUD "+" and the shop cards' value lines.
+			hudCashPlus = true,
+			shopValueMinutes = true,
+			shopValueHours = true,
+			shopValueCashX2 = true,
+			shopValueWait = true,
+			shopValueTree = true,
+			-- CM2-SHOPAPPEAL-c: the purchase toast and the celebration title.
+			socialToastGot = true,
+			celebrateGot = true,
 		}
 		local HINT_PREFIXES = { "stockingHint", "saveSize" }
 		local HINT_KEYS = {
@@ -768,6 +786,9 @@ return function(t)
 			rebirthButton = true,
 			rebirthYes = true,
 			rebirthNo = true,
+			-- CM2-SHOPAPPEAL-c: the celebration card's buttons.
+			celebratePlace = true,
+			celebrateOrder = true,
 		}
 		local DEFERRED = {}
 		-- Exempt keys (error or legal text only); each needs a reason.
@@ -836,7 +857,22 @@ return function(t)
 			"verpasse",
 			"endet",
 		}
-		local keys = { "offerFrom", "shopBuy", "shopPrice", "closeGlyph" }
+		local keys = {
+			"offerFrom",
+			"shopBuy",
+			"shopPrice",
+			"closeGlyph",
+			-- CM2-SHOPAPPEAL-a
+			"offerWhyShortfall",
+			"offerWhyBusy",
+			"offerWhyTired",
+			"offerWhyStarter",
+			"offerWhySpecial",
+			"offerNotNow",
+			"offerGetCash",
+		}
+		-- "Not now" is a refusal, not pressure: offerNotNow may use now / jetzt.
+		local exempt: { [string]: { string } } = { offerNotNow = { "now", "jetzt" } }
 		for _, product in ipairs(ShopConfig.Products) do
 			if product.id > 0 and product.ready then
 				local nameKey, descKey = ShopConfig.textKeys(product)
@@ -848,12 +884,60 @@ return function(t)
 			for _, key in ipairs(keys) do
 				local text = string.lower(Localization.Strings[language][key])
 				for word in string.gmatch(text, "[%a\128-\255]+") do
-					if table.find(banned, word) ~= nil then
+					local allowed = exempt[key] ~= nil and table.find(exempt[key], word) ~= nil
+					if table.find(banned, word) ~= nil and not allowed then
 						error(string.format("%s %s has the urgency word %s: %s", language, key, word, text))
 					end
 				end
 			end
 		end
+	end)
+
+	-- CM2-SHOPAPPEAL-a: the offer keys in both languages, at a glance (<= 5 words), no urgency words.
+	t.test("offer keys", function()
+		local expected = {
+			offerWhyShortfall = { "Need more cash?", "Mehr Geld nötig?" },
+			offerWhyBusy = { "Busy market!", "Viel los!" },
+			offerWhyTired = { "Your team is tired", "Dein Team ist müde" },
+			offerWhyStarter = { "Great start!", "Toller Start!" },
+			offerWhySpecial = { "Sells for about %s", "Bringt etwa %s" },
+			offerNotNow = { "Not now", "Nicht jetzt" },
+			offerGetCash = { "Get cash", "Geld holen" },
+		}
+		local urgent = { "hurry", "limited", "last", "chance", "only", "today", "left", "jetzt", "now", "nur", "heute" }
+		for key, texts in pairs(expected) do
+			for index, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(text, texts[index])
+				if words(text) > 5 then
+					error(string.format("%s %s has more than 5 words: %s", language, key, text))
+				end
+				if key ~= "offerNotNow" then
+					for word in string.gmatch(string.lower(text), "[%a\128-\255]+") do
+						if table.find(urgent, word) ~= nil then
+							error(string.format("%s %s has the urgency word %s: %s", language, key, word, text))
+						end
+					end
+				end
+			end
+		end
+		expect.equal(Localization.format("en", "offerWhySpecial", "$1,740"), "Sells for about $1,740")
+	end)
+
+	-- CM2-SHOPAPPEAL-c: the purchase toast and celebration keys in both languages with their %s slots.
+	t.test("social keys", function()
+		local slots = { socialToastGot = 2, celebrateGot = 1, celebratePlace = 0, celebrateOrder = 0 }
+		for key, count in pairs(slots) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				local _, found = string.gsub(text, "%%s", "")
+				if found ~= count then
+					error(string.format("%s %s has %d %%s, expected %d: %s", language, key, found, count, text))
+				end
+			end
+		end
+		expect.equal(Localization.format("en", "socialToastGot", "Ava", "Village Express"), "Ava got Village Express!")
 	end)
 
 	-- CM2-43: strings the UI used to build from fragments are single keys now.

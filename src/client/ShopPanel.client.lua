@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
+local ShopValue = require(Shared:WaitForChild("ShopValue")) -- CM2-SHOPAPPEAL-b
 local UiAssets = require(Shared:WaitForChild("UiAssets"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -188,6 +189,7 @@ end
 -- State -------------------------------------------------------------------------------------
 
 local catalog: { any }? = nil
+local stats: ShopValue.Stats? = nil -- CM2-SHOPAPPEAL-b: this session's numbers from the last fetch
 local boostLeft = 0
 local buyInFlight = false
 local openToken = 0
@@ -398,7 +400,9 @@ end
 -- The picture of a product in `frame`: the Batch 6 art once it is ready, a tree viewport, else the icon badge.
 local function fillPicture(frame: GuiObject, product: ShopConfig.Product, side: number)
 	local info = ShopView.picture(product.key)
-	if info.model ~= nil and not compactMode and viewportsUsed < viewLayout.maxViewports then
+	-- CM2-SHOPAPPEAL-b: an owner picture (art_product_<Key>) replaces the model viewport.
+	local hasArt = info.art ~= nil and UiAssets.Pieces[info.art] ~= nil
+	if info.model ~= nil and not hasArt and not compactMode and viewportsUsed < viewLayout.maxViewports then
 		if fillViewport(frame, info.model, not calm) then
 			viewportsUsed += 1
 			return
@@ -604,6 +608,69 @@ local function textOf(parent: GuiObject, name: string, text: string, size: numbe
 	return value
 end
 
+-- CM2-SHOPAPPEAL-b: the fallback icon of each value chip until its art_chip_<chip> is ready.
+local CHIP_ICONS: { [string]: string } = { clock = "timer", trend = "cash", multiplier = "treedouglas" }
+
+-- The value line of a card (ShopValue.line): a square chip and a Muted label, at y on the card.
+local function addValueRow(card: Frame, line: ShopValue.Line, y: number, height: number, compact: boolean)
+	local row = Instance.new("Frame")
+	row.Name = "Value"
+	row.BackgroundTransparency = 1
+	row.BorderSizePixel = 0
+	row.Position = UDim2.fromOffset(0, y)
+	row.Size = UDim2.new(1, 0, 0, height)
+	row.Parent = card
+
+	local chip = Instance.new("Frame")
+	chip.Name = "Chip"
+	chip.BackgroundTransparency = 1
+	chip.BorderSizePixel = 0
+	chip.Size = UDim2.fromOffset(height, height)
+	chip.Parent = row
+	local badge = UiKit.iconBadge(chip, CHIP_ICONS[line.chip] or "cash", height, "Header")
+	local art = "art_chip_" .. line.chip
+	if UiAssets.Pieces[art] ~= nil then
+		local function paint()
+			local content = UiSkins.content(art)
+			if content == nil or chip.Parent == nil then
+				return
+			end
+			local found = chip:FindFirstChild("Art")
+			local image: ImageLabel
+			if found ~= nil and found:IsA("ImageLabel") then
+				image = found
+			else
+				image = Instance.new("ImageLabel")
+				image.Name = "Art"
+				image.BackgroundTransparency = 1
+				image.BorderSizePixel = 0
+				image.ScaleType = Enum.ScaleType.Fit
+				image.Size = UDim2.fromScale(1, 1)
+				image.Parent = chip
+			end
+			image.Image = content
+			image.ImageColor3 = UiKit.Colors.ArtTint
+			badge.Visible = false
+		end
+		paint()
+		UiSkins.onReady(paint, chip)
+	end
+
+	local text: string
+	if line.money ~= nil and line.count ~= nil then
+		text = localizedFormat(line.key, UiTheme.formatMoney(line.money), line.count)
+	elseif line.money ~= nil then
+		text = localizedFormat(line.key, UiTheme.formatMoney(line.money))
+	else
+		text = localizedFormat(line.key, line.count or 0)
+	end
+	local left = height + 4
+	local label = textOf(row, "Text", text, if compact then 11 else 13, UiKit.Colors.Muted)
+	label.Position = UDim2.fromOffset(left, 0)
+	label.Size = UDim2.new(1, -left, 1, 0)
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+end
+
 local function buildCard(
 	parent: Frame,
 	order: number,
@@ -616,6 +683,7 @@ local function buildCard(
 	local pictureHeight = if compact then viewLayout.compactPicture else viewLayout.picture
 	local nameHeight = if compact then viewLayout.compactName else viewLayout.name
 	local perkHeight = if compact then viewLayout.compactPerk else viewLayout.perk
+	local valueHeight = if compact then viewLayout.compactValue else viewLayout.value
 	local card = newCard(order, product, badge, bonus, entry.state == "Owned")
 
 	local picture = newPictureFrame(card, UDim2.new(1, 0, 0, pictureHeight))
@@ -638,14 +706,21 @@ local function buildCard(
 	perk.TextWrapped = not compact
 	perk.TextYAlignment = Enum.TextYAlignment.Top
 
+	-- CM2-SHOPAPPEAL-b: what the product is worth, only with data (ShopValue).
+	local line = ShopValue.line(product, entry, stats)
+	if line ~= nil then
+		addValueRow(card, line, pictureHeight + nameHeight + perkHeight, valueHeight, compact)
+	end
+
 	local action = addAction(card, entry, product)
-	action.Position = UDim2.fromOffset(0, pictureHeight + nameHeight + perkHeight)
+	action.Position = UDim2.fromOffset(0, pictureHeight + nameHeight + perkHeight + valueHeight)
 	action.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
 	if badge == "BestValue" then
 		addShine(card)
 	end
 	if product.category == "PremiumDecor" then
-		DecorBadge.attach(card, product.key) -- CM2-DECORECON-b: "+X% customers"
+		-- CM2-DECORECON-b: "+X% customers"; CM2-SHOPAPPEAL-b: at the bottom of the picture
+		DecorBadge.attach(card, product.key, { bottomPx = pictureHeight - UiTheme.DecorBadge.bottomGap })
 	end
 	card.Parent = parent
 end
@@ -733,7 +808,8 @@ local function buildSoon(parent: Frame, order: number, product: ShopConfig.Produ
 	chip.Size = UDim2.new(1, 0, 0, chipHeight)
 	chip.TextXAlignment = Enum.TextXAlignment.Center
 	if product.category == "PremiumDecor" then
-		DecorBadge.attach(card, product.key) -- CM2-DECORECON-b: "+X% customers"
+		-- CM2-DECORECON-b: "+X% customers"; CM2-SHOPAPPEAL-b: at the bottom of the picture
+		DecorBadge.attach(card, product.key, { bottomPx = pictureHeight - UiTheme.DecorBadge.bottomGap })
 	end
 	card.Parent = parent
 end
@@ -936,8 +1012,10 @@ end
 
 local function fetchCatalog()
 	local response = UiKit.request(shopAction, "Shop.Catalog", {})
+	stats = nil
 	if response.ok and type(response.data) == "table" and type(response.data.products) == "table" then
 		catalog = response.data.products
+		stats = ShopValue.clean(response.data.stats) -- CM2-SHOPAPPEAL-b
 		status.Text = ""
 		UiKit.setStatusError(status, false)
 	else
@@ -1045,6 +1123,17 @@ UiKit.onActivated(shopButton, function()
 		close()
 	else
 		open()
+	end
+end)
+
+-- CM2-SHOPAPPEAL-a: another window asks for the shop on a tab (the Get cash button: Cash).
+UiKit.onShopRequested(function(category: string?)
+	if panel.Visible then
+		if category ~= nil then
+			jumpTo(category, false)
+		end
+	else
+		open(category)
 	end
 end)
 

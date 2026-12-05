@@ -25,6 +25,11 @@ local function stepIndex(step: any): number?
 	return nil
 end
 
+-- CM2-SAVETOLERANT: whether `step` is a step of this build.
+function Tutorial.isStep(step: unknown): boolean
+	return stepIndex(step) ~= nil
+end
+
 function Tutorial.new(active: boolean): { step: string, skipped: boolean }
 	return { step = if active then Tutorial.Steps[1] else "Done", skipped = false }
 end

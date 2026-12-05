@@ -21,7 +21,10 @@ return function(t)
 	end
 
 	t.test("tabs: ready categories in order, then Soon", function()
-		expect.equal(table.concat(ShopView.tabs(products), ","), "Starter,Passes,Cash,Boosts,PremiumDecor,Soon")
+		expect.equal(
+			table.concat(ShopView.tabs(products), ","),
+			"Starter,Passes,Cash,Boosts,SpecialTrees,Event,PremiumDecor"
+		)
 		-- CM2-VIP: the VIP guest is in no tab, section or Soon card.
 		for _, section in ipairs(ShopView.sections(products)) do
 			for _, entry in ipairs(section.items) do
@@ -32,8 +35,7 @@ return function(t)
 
 	t.test("soon items: the not-ready products, Cash in order", function()
 		local soon = ShopView.items(products, ShopView.SOON)
-		expect.equal(#soon, 6) -- CM2-DECORECON-ID: the 9 premium decor are ready; special trees and event products ID 0 (CM2-SPT-MERGE)
-		expect.equal(soon[1].key, "TreeFrostcrown")
+		expect.equal(#soon, 0) -- CM2-ROBUXID part B: every listed product has its ID
 		expect.equal(
 			table.concat(keysOf(ShopView.items(products, "Cash")), ","),
 			"CashPinecone,CashSleigh,CashCabin,CashVillage,CashMountain"
@@ -101,8 +103,22 @@ return function(t)
 	t.test("layout: columns and card height", function()
 		expect.equal(ShopView.columns(504, false), 3)
 		expect.equal(ShopView.columns(100, true), 1)
-		expect.equal(ShopView.cardHeight(false), 192)
-		expect.equal(ShopView.cardHeight(true), 130)
+		expect.equal(ShopView.cardHeight(false), 212) -- CM2-SHOPAPPEAL-b: + the value line
+		expect.equal(ShopView.cardHeight(true), 146)
+	end)
+
+	-- CM2-SHOPAPPEAL-b: the 15 Batch 17 products get art_product_<Key>, icon and model kept.
+	t.test("product art: the 15 Batch 17 keys", function()
+		expect.equal(#ShopView.ProductArt, 15)
+		for _, key in ipairs(ShopView.ProductArt) do
+			expect.truthy(find(key) ~= nil)
+			local info = ShopView.picture(key)
+			expect.equal(info.art, "art_product_" .. key)
+			expect.equal(type(info.icon), "string")
+		end
+		expect.equal(ShopView.picture("TreeFrostcrown").model, "Trees/FrostcrownFir/Large")
+		expect.equal(ShopView.picture("CashPinecone").art, "art_cash_pinecone")
+		expect.equal(ShopView.picture("VipGuest").art, nil)
 	end)
 
 	t.test("sections: order and contents", function()
@@ -116,9 +132,9 @@ return function(t)
 			)
 			expect.truthy(Localization.get("en", "shopCategory" .. section.id) ~= "shopCategory" .. section.id)
 		end
-		expect.equal(table.concat(ids, ","), "Starter,Passes,Cash,Boosts,PremiumDecor,Soon")
+		expect.equal(table.concat(ids, ","), "Starter,Passes,Cash,Boosts,SpecialTrees,Event,PremiumDecor")
 		expect.equal(table.concat(keysOf(sections[1].items), ","), "StarterPack")
-		expect.equal(#sections[#sections].items, 6)
+		expect.equal(#sections[#sections].items, 9) -- PremiumDecor last, no Soon section (CM2-ROBUXID part B)
 	end)
 
 	t.test("activeSection: the header in view, the last at the end", function()

@@ -72,6 +72,7 @@ for name, path in pairs({
 	InviteCodeService = "src/server/Services/InviteCodeService.lua",
 	LeaderboardService = "src/server/Services/LeaderboardService.lua",
 	MonetizationService = "src/server/Services/MonetizationService.lua",
+	OfferService = "src/server/Services/OfferService.lua", -- CM2-SHOPAPPEAL-a
 	OnboardingFunnel = "src/server/Services/OnboardingFunnel.lua",
 	PersistenceService = "src/server/Services/PersistenceService.lua",
 	PlacementService = "src/server/Services/PlacementService.lua",
@@ -88,6 +89,8 @@ for name, path in pairs({
 	SaveSlotStart = "src/server/Services/SaveSlotStart.lua",
 	SaveSlotJoin = "src/server/Services/SaveSlotJoin.lua",
 	SaveSlotTeam = "src/server/Services/SaveSlotTeam.lua",
+	SessionStatsService = "src/server/Services/SessionStatsService.lua", -- CM2-SHOPAPPEAL-b
+	SocialToastService = "src/server/Services/SocialToastService.lua", -- CM2-SHOPAPPEAL-c
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StudioTestService = "src/server/Services/StudioTestService.lua",
 	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
@@ -141,6 +144,7 @@ local sourcePaths = {
 	NpcLook = "src/shared/NpcLook.lua",
 	NpcPath = "src/shared/NpcPath.lua",
 	CommunityBoost = "src/shared/CommunityBoost.lua",
+	OfferBudget = "src/shared/OfferBudget.lua", -- CM2-SHOPAPPEAL-a
 	OfferRotation = "src/shared/OfferRotation.lua",
 	OrderStatus = "src/shared/OrderStatus.lua",
 	ParkingArt = "src/shared/ParkingArt.lua",
@@ -159,10 +163,13 @@ local sourcePaths = {
 	SaveListSync = "src/shared/SaveListSync.lua",
 	SaveProfile = "src/shared/SaveProfile.lua",
 	SaveSummary = "src/shared/SaveSummary.lua",
+	SaveTolerance = "src/shared/SaveTolerance.lua", -- CM2-SAVETOLERANT
 	SpawnPopups = "src/shared/SpawnPopups.lua", -- CM2-SPAWNPOP
 	ShopConfig = "src/shared/ShopConfig.lua",
 	ShopView = "src/shared/ShopView.lua", -- CM2-SHOPVIS
+	ShopValue = "src/shared/ShopValue.lua", -- CM2-SHOPAPPEAL-b
 	SkinPreload = "src/shared/SkinPreload.lua",
+	SocialToast = "src/shared/SocialToast.lua", -- CM2-SHOPAPPEAL-c
 	Staff = "src/shared/Staff.lua",
 	StaffView = "src/shared/StaffView.lua",
 	Stocking = "src/shared/Stocking.lua",
@@ -564,6 +571,25 @@ do
 	else
 		failures += 1
 		warn("[FAIL] client > layout by tile only, press carry (CM2-LAYOUTFIX) | " .. tostring(err))
+	end
+end
+-- RC10-FULLFIX A1: updateSlice ignores nested AbsoluteSize calls, and VIP step (d) empties R's hands
+-- before it places a tree.
+total += 1
+do
+	local ok, err = pcall(function()
+		local kit = fs.readFile("src/client/UiKit.lua")
+		for _, needle in ipairs({ "local sliceBusy = false", "if sliceBusy then" }) do
+			assert(string.find(kit, needle, 1, true), "UiKit misses " .. needle)
+		end
+		local shop = fs.readFile("tests/studio/Playtest/Steps/Shop.lua")
+		assert(string.find(shop, "ctx.releaseHeld()", 1, true), "Shop step misses ctx.releaseHeld()")
+	end)
+	if ok then
+		print("[PASS] UiKit updateSlice re-entrancy guard (RC10-FULLFIX A1)")
+	else
+		failures += 1
+		warn("[FAIL] UiKit updateSlice re-entrancy guard (RC10-FULLFIX A1) | " .. tostring(err))
 	end
 end
 -- CM2-LAYOUT5: light panels keep the action tiles, an outside tap closes them, and the layout bar

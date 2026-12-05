@@ -305,7 +305,7 @@ return function(t)
 			expect.equal(row.key, key)
 			expect.equal(row.kind, "Robux")
 			expect.equal(row.price, 199)
-			expect.equal(row.ready, false)
+			expect.equal(row.ready, true) -- CM2-ROBUXID part B
 		end
 		expect.truthy(buy(service, 42, pack()).ok)
 		expect.equal(summaryEvent(service).items[1].bought, 1)

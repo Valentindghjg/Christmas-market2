@@ -51,3 +51,42 @@ Headless 1688/1688; playtest 1 and 2 PASS; then the 32/33b merge may go ahead.
 
 ## Out of scope
 `plotFacing` fake warnings; SessionLocked at step 28; DataStore queue warnings.
+
+## Amendment 1 (2026-12-05)
+Studio re-run at 7a852a4: 25/26, only 102 FAIL (`Stock.Place failed: HandsFull`).
+
+**Cause 102 (test setup).** (b) serves the VIP with `ctx.serveCounter()`; with `Customers.CheckoutCarry` the sold tree goes into R's hands, so (d)'s `placeTree()` hits the empty-hands rule (CompanyStateService `StockPlace` → `HandsFull`). Game is right.
+
+**Cause console warning (UiKit, on main too).** `updateSlice` (UiKit.lua:617, VIBE4c 697a9cf5; the `AbsoluteSize` read via `sliceScale` since VIBE4d 29ed917f, both 2026-11-28) only writes `skin.SliceScale`, never a size: no direct feedback loop. But it reads `target.AbsoluteSize` inside the `AbsoluteSize` handler; while a layout is still settling, that read resolves it synchronously and re-fires the same signal, so the handler nests until the depth limit. UiKit.lua is identical on main (e1c215b8) and this branch, and the branch adds no skin, AutomaticSize or AbsoluteSize code: it exists on main, the new steps only open more windows. Effect: log noise plus a short hitch per burst, final SliceScale right. Fix is UiKit-only and lands with this branch.
+
+### Steps
+A1-1. **Shop.lua** vipStep (d): line 611 becomes `ctx.releaseHeld() -- A1: (b)'s counter sale put the VIP tree in R's hands` followed by the existing `placeTree()`. No other change in Shop.lua.
+A1-2. **src/client/UiKit.lua** applySkin, inside the `else` branch right before `local function updateSlice()`: `local sliceBusy = false`. `updateSlice` becomes:
+```lua
+local function updateSlice()
+	-- RC10-FULLFIX A1: reading AbsoluteSize may re-fire AbsoluteSize at once; nested calls return.
+	if sliceBusy then
+		return
+	end
+	sliceBusy = true
+	local current = if record.piece then UiSkins.piece(record.piece) else nil
+	if current then
+		skin.SliceScale = sliceScale(target, current)
+	end
+	sliceBusy = false
+end
+```
+No other UiKit change.
+A1-3. **tests/headless/run.luau**: a new `total += 1` block (pattern of the block at line 545) named `"UiKit updateSlice re-entrancy guard (RC10-FULLFIX A1)"`: UiKit.lua contains `"local sliceBusy = false"` and `"if sliceBusy then"`; Shop.lua contains `"ctx.releaseHeld()"`.
+A1-4. PROGRESS entry (cause of 102, the UiKit guard, that the warning predates the branch); update the "Studio-Test ausstehend" row. Commit test and UiKit separately; push the wip branch.
+
+### Tests (headless)
+`lune run tests/headless/run.luau`: **1689/1689** (1688 + A1-3). StyLua/Selene clean.
+
+### Playtest (Studio, re-run)
+1. Clear the output; `runPlaytest {mode = "full", only = {"102"}}` (adds smoke and needs). 102 PASS, smoke 15/15.
+2. Console after the run: zero `Maximum event re-entrancy depth exceeded ... updateSlice`. If a re-entrancy warning names another UiKit handler, report it as a new finding (do not fix here).
+3. Open the shop and one festive window: skins and corners look as before (no stretched corners).
+
+### Acceptance
+Headless 1689/1689; playtest 1 to 3 PASS; then the 32/33b merge may go ahead.

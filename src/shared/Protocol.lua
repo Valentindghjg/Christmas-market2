@@ -142,6 +142,9 @@ end
 Protocol.ShopActions = {
 	Catalog = "Shop.Catalog",
 	Prompt = "Shop.Prompt",
+	-- CM2-SHOPAPPEAL-a: OfferService answers these two (main.server routes them).
+	OfferAsk = "Shop.OfferAsk",
+	OfferAnswer = "Shop.OfferAnswer",
 }
 
 local shopActionSet = {}
@@ -807,6 +810,8 @@ end
 
 -- Shop requests (CM2-46a) use the same envelope. Shop.Catalog has no payload fields;
 -- Shop.Prompt carries exactly a product key (whether it exists is the server's check).
+-- CM2-SHOPAPPEAL-a: Shop.OfferAsk carries exactly a trigger, Shop.OfferAnswer exactly a trigger and an
+-- answer; the client never names a product.
 function Protocol.validateShopRequest(request)
 	local envelopeOk, envelopeError = validateEnvelope(request, shopActionSet)
 	if not envelopeOk then
@@ -816,6 +821,19 @@ function Protocol.validateShopRequest(request)
 	if request.action == Protocol.ShopActions.Catalog then
 		if not hasOnlyKeys(payload, {}) then
 			return false, "UnexpectedField"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.ShopActions.OfferAsk or request.action == Protocol.ShopActions.OfferAnswer then
+		local answer = request.action == Protocol.ShopActions.OfferAnswer
+		if not hasExactKeys(payload, if answer then { trigger = true, answer = true } else { trigger = true }) then
+			return false, "UnexpectedField"
+		end
+		if type(payload.trigger) ~= "string" or table.find(ShopConfig.Offer.triggers, payload.trigger) == nil then
+			return false, "InvalidTrigger"
+		end
+		if answer and payload.answer ~= "Tapped" and payload.answer ~= "NotNow" then
+			return false, "InvalidAnswer"
 		end
 		return true, nil
 	end

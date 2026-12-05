@@ -53,7 +53,8 @@ end
 -- productPrice(kind, id), onApplied(userId, companyId, product),
 -- setAttribute(userId, name, value), wait(seconds), clock(), shopConfig?,
 -- vipPromptable(companyId)? (CM2-VIP: true while the company's unpaid VIP guest waits),
--- onRefused(userId, companyId, product, errorCode)? (CM2-RECEIPTCAP: the full grant did not fit; toast).
+-- onRefused(userId, companyId, product, errorCode)? (CM2-RECEIPTCAP: the full grant did not fit; toast),
+-- onGranted(userId, product)? (CM2-SHOPAPPEAL-c: once per real grant, after it is committed; server toast).
 function MonetizationService.new(deps)
 	local self = setmetatable({}, MonetizationService)
 	self._deps = deps
@@ -284,7 +285,19 @@ function MonetizationService:_process(userId: number, purchaseId: string, produc
 	if speciesOf(product) ~= nil then
 		self:refreshPerks(companyId) -- CM2-V2-SPT: the unlock applies to the active save at once
 	end
+	-- CM2-SHOPAPPEAL-c: announce only the real receipt (no Studio hook), never on a replay or retry branch.
+	if options == nil then
+		self:_announce(userId, product)
+	end
 	return GRANTED
+end
+
+-- CM2-SHOPAPPEAL-c: calls the onGranted hook in pcall; a missing dep is silent, it never changes a decision.
+function MonetizationService:_announce(userId: number, product)
+	local ok, err = self:_dep("onGranted", userId, product)
+	if not ok and err ~= "MissingDep:onGranted" then
+		warn(string.format("[ChristmasMarket2] purchase announce hook failed: %s", tostring(err)))
+	end
 end
 
 -- A player joined: cache the ledger, show Robux spent and check the passes.
@@ -357,10 +370,15 @@ function MonetizationService:onPassPurchaseFinished(userId: number, passId: numb
 	end
 	local owned = self._owned[userId] or {}
 	self._owned[userId] = owned
+	local wasOwned = owned[product.key] == true
 	owned[product.key] = true
 	self:_setAttribute(userId, "Shop" .. product.key, true)
 	self:_countOwnedPasses(userId)
 	self:refreshPerks(self:_activeCompanyId(userId))
+	-- CM2-SHOPAPPEAL-c: a pass is announced only when it was not owned before.
+	if not wasOwned then
+		self:_announce(userId, product)
+	end
 end
 
 -- A pass perk applies to a save while at least one of its players on this server owns the
@@ -433,51 +451,58 @@ function MonetizationService:_catalog(userId: number)
 			grant = if product.grant ~= nil then table.clone(product.grant) else nil,
 		})
 	end
-	return { ok = true, data = { products = products, robuxSpent = self:robuxSpent(userId) } }
+	-- CM2-SHOPAPPEAL-b: this session's sales numbers of the active save for the value lines (read only).
+	local stats = nil
+	local companyId = self:_activeCompanyId(userId)
+	if companyId ~= nil then
+		local ok, value = self:_dep("sessionStatsOf", companyId)
+		if ok and type(value) == "table" then
+			stats = value
+		end
+	end
+	return { ok = true, data = { products = products, robuxSpent = self:robuxSpent(userId), stats = stats } }
 end
 
-function MonetizationService:_prompt(userId: number, productKey: string)
+-- CM2-SHOPAPPEAL-a: why `product` cannot be prompted for the user now (the Shop.Prompt checks, same codes,
+-- same order), or nil.
+function MonetizationService:_eligible(userId: number, product): string?
 	local config = self._config
-	local product = config.byKey(productKey)
-	if product == nil then
-		return { ok = false, errorCode = "UnknownProduct" }
-	end
 	if product.id <= 0 or not product.ready then
-		return { ok = false, errorCode = "ComingSoon" }
+		return "ComingSoon"
 	end
 	if
 		(product.kind == "Pass" and self:_passOwned(userId, product.key))
 		or (product.perPlayer and self:_unlocked(userId, product.key))
 	then
-		return { ok = false, errorCode = "AlreadyOwned" }
+		return "AlreadyOwned"
 	end
 	if product.perPlayer and self._records[userId] == nil then
-		return { ok = false, errorCode = "ShopUnavailable" }
+		return "ShopUnavailable"
 	end
 	if product.kind == "Product" then
 		local companyId = self:_activeCompanyId(userId)
 		if companyId == nil or not self._companies:isAvailable(companyId) then
-			return { ok = false, errorCode = "NoActiveSave" }
+			return "NoActiveSave"
 		end
 		local grant = product.grant
 		if grant ~= nil and grant.vipGuest ~= nil then
 			-- CM2-VIP: only while this save's unpaid VIP guest waits (a missing dep: never).
 			local ok, promptable = self:_dep("vipPromptable", companyId)
 			if not ok or promptable ~= true then
-				return { ok = false, errorCode = "VipGone" }
+				return "VipGone"
 			end
 		end
 		if grant ~= nil and type(grant.boostSeconds) == "number" then
 			local current = self._companies:boostSeconds(companyId) or 0
 			if current + grant.boostSeconds > config.BoostCapSeconds then
-				return { ok = false, errorCode = "BoostFull" }
+				return "BoostFull"
 			end
 		end
 		-- CM2-DECORECON-b: no prompt while the crate cannot take one more (unknown count: refused).
 		if grant ~= nil and type(grant.decor) == "string" then
 			local count = self._companies:decorCrateCount(companyId, grant.decor) or GameConfig.Advent.DecorMaxCount
 			if count >= GameConfig.Advent.DecorMaxCount then
-				return { ok = false, errorCode = "DecorFull" }
+				return "DecorFull"
 			end
 		end
 		-- CM2-EVENTROBUX E5: no prompt while any id of a decor set would pass the cap (unknown count: refused).
@@ -485,10 +510,22 @@ function MonetizationService:_prompt(userId: number, productKey: string)
 			for _, entry in ipairs(grant.decorSet) do
 				local count = self._companies:decorCrateCount(companyId, entry.id) or GameConfig.Advent.DecorMaxCount
 				if count + entry.count > GameConfig.Advent.DecorMaxCount then
-					return { ok = false, errorCode = "DecorFull" }
+					return "DecorFull"
 				end
 			end
 		end
+	end
+	return nil
+end
+
+function MonetizationService:_prompt(userId: number, productKey: string)
+	local product = self._config.byKey(productKey)
+	if product == nil then
+		return { ok = false, errorCode = "UnknownProduct" }
+	end
+	local refused = self:_eligible(userId, product)
+	if refused ~= nil then
+		return { ok = false, errorCode = refused }
 	end
 	self._prompts += 1
 	local ok, err = self:_dep("prompt", userId, product.kind, product.id)
@@ -511,7 +548,21 @@ function MonetizationService:handle(userId: number, request)
 	if request.action == Protocol.ShopActions.Catalog then
 		return self:_catalog(userId)
 	end
+	-- CM2-SHOPAPPEAL-a: the offer actions belong to OfferService (main.server routes them there).
+	if request.action ~= Protocol.ShopActions.Prompt then
+		return { ok = false, errorCode = "UnknownAction" }
+	end
 	return self:_prompt(userId, request.payload.productKey)
+end
+
+-- CM2-SHOPAPPEAL-a: whether an offer may show the product to the user now: it exists, is no VIP guest
+-- (bought only at the VIP's prompt) and passes every Shop.Prompt check.
+function MonetizationService:offerable(userId: number, key: string): boolean
+	local product = self._config.byKey(key)
+	if product == nil or product.category == "VipGuest" then
+		return false
+	end
+	return self:_eligible(userId, product) == nil
 end
 
 -- CM2-VIP: a server-side prompt by product key (the VIP's ProximityPrompt): the Shop rate
