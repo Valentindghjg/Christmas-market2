@@ -3,13 +3,13 @@
 	"artPath": "Trees/SnowberryPine/Medium",
 	"displayName": "Snowberry Pine Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1600,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": null,
-		"sourceSha256": null,
-		"uploadedAt": null
+		"modelAssetId": "129432895260136",
+		"sourceSha256": "ca44dc1c6570c08eaf747ad8ed6ee3eba1bcf2592f1733ce9f19921bf7f2f4cd",
+		"uploadedAt": "2026-12-05T13:51:25Z"
 	}
 }

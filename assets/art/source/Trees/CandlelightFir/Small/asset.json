@@ -3,13 +3,13 @@
 	"artPath": "Trees/CandlelightFir/Small",
 	"displayName": "Candlelight Fir Small",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1600,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": null,
-		"sourceSha256": null,
-		"uploadedAt": null
+		"modelAssetId": "89648991484236",
+		"sourceSha256": "b36d6e0ebbcfd48aadc86f0c254830c58aadb8aad805d3552c7f0a02e5033d64",
+		"uploadedAt": "2026-12-05T13:49:53Z"
 	}
 }

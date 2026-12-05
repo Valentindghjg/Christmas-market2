@@ -3,13 +3,13 @@
 	"artPath": "Trees/StarlightSpruce/Medium",
 	"displayName": "Starlight Spruce Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1600,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": null,
-		"sourceSha256": null,
-		"uploadedAt": null
+		"modelAssetId": "140586572054523",
+		"sourceSha256": "886370e775706562b6d3336ecf1c2cf3056649df5732f357e6a586b03c90851d",
+		"uploadedAt": "2026-12-05T13:50:43Z"
 	}
 }

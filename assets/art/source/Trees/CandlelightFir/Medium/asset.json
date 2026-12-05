@@ -3,13 +3,13 @@
 	"artPath": "Trees/CandlelightFir/Medium",
 	"displayName": "Candlelight Fir Medium",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 1600,
 	"maxMeshParts": 7,
 	"requiredAttachments": [],
 	"upload": {
-		"modelAssetId": null,
-		"sourceSha256": null,
-		"uploadedAt": null
+		"modelAssetId": "76591452039668",
+		"sourceSha256": "a927732a5a443f934bc56e5bac4a8850f9e8a0f1790b43b2ee73be3cbaeb976a",
+		"uploadedAt": "2026-12-05T13:50:03Z"
 	}
 }
