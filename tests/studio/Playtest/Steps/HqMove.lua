@@ -5,7 +5,8 @@
 -- `105 HQ_MOVE` (needs 03, 104): (1) customers paused; R's HQ level, cash, Cashier and Cashier2
 -- remembered; `setProgression {hqLevel = 2, lotExpansion = max(1, saved), cash = 20000}`,
 -- `decorClear`, one Medium Douglas Fir on the lot, Cashier and Cashier2 1; HqMove.checkInput on the
--- snapshot's lot says V0 and V90 are free (else FAIL "V0/V90 blocked: <code>"). (2) Hq.Move V0 ok;
+-- snapshot's lot says V0 and V90 are free (else FAIL "V0/V90 blocked: <code>"); trees that hit V0/V90 go back to
+-- receiving (`Stock.Store`) before and after the Douglas Fir is ensured. (2) Hq.Move V0 ok;
 -- within 5 s the plot's HqX/HqZ/HqYaw are V0, CheckoutCounter.CounterBase stands within 0.5 stud
 -- (XZ) of HqFrame.point(V0, -14, 16.5) and ComputerSpot moved by world z -8 x facing. (3) the
 -- replay is DuplicateRequest, (-6, -4, 0) KeepClear; one customer; while it walks to, waits in or
@@ -33,6 +34,8 @@ return function(ctx: any)
 	local poll = ctx.poll
 	local rejoin = ctx.rejoin
 	local snap = ctx.snap
+	local SIZE = ctx.SIZE
+	local SPECIES = ctx.SPECIES
 	local staffSnapshot = ctx.staffSnapshot
 	local withNpcCleanup = ctx.withNpcCleanup
 
@@ -43,6 +46,8 @@ return function(ctx: any)
 	local V0 = { x = -8, z = -12, yaw = 0 }
 	local V90 = { x = -9, z = -4, yaw = 90 }
 	local WORLD_WAIT = 5
+	local STORE_BATCH = 8
+	local STORE_PAUSE = 11
 	local BUSY_STATES = { WalkingToQueue = true, Queued = true, CheckingOut = true }
 
 	local function codeOf(response: any): string
@@ -103,6 +108,32 @@ return function(ctx: any)
 		}
 	end
 
+	-- One placement as a layout input on its own (no break area, no decor).
+	local function singleTreeInput(snapshot: any, placement: any): any
+		return {
+			lotExpansion = snapshot.progression.lotExpansion,
+			trees = { { x = placement.x, z = placement.z, sizeId = placement.sizeId } },
+			breakArea = nil,
+			decor = {},
+		}
+	end
+
+	-- The first placement that blocks V0 or V90 on its own, with its code; nil when none does.
+	local function firstBlocker(): (any, string?)
+		local snapshot = snap(R.userId)
+		for _, placement in snapshot.placements do
+			if type(placement.x) == "number" and type(placement.z) == "number" then
+				local input = singleTreeInput(snapshot, placement)
+				local okV0, codeV0 = HqMove.checkInput(input, V0)
+				local okV90, codeV90 = HqMove.checkInput(input, V90)
+				if not (okV0 and okV90) then
+					return placement, codeV0 or codeV90
+				end
+			end
+		end
+		return nil, nil
+	end
+
 	local function staffEntry(role: string): any
 		for _, entry in staffSnapshot().staff do
 			if entry.plotId == R.plotId and entry.role == role then
@@ -132,13 +163,75 @@ return function(ctx: any)
 		local lotLevel = math.max(1, before.progression.lotExpansion or 0)
 		call("setProgression", { userId = R.userId, hqLevel = 2, lotExpansion = lotLevel, cash = 20000 })
 		call("decorClear", { userId = R.userId })
+
+		-- Trees that hit V0 or V90 on their own go back to receiving (rate window as in RowFill).
+		local storedTotal = 0
+		local function storeBlockers(): number
+			local stored = 0
+			local snapshot = snap(R.userId)
+			for _, placement in snapshot.placements do
+				if type(placement.x) == "number" and type(placement.z) == "number" then
+					local input = singleTreeInput(snapshot, placement)
+					local okV0, codeV0 = HqMove.checkInput(input, V0)
+					local okV90, codeV90 = HqMove.checkInput(input, V90)
+					if (not okV0 and codeV0 == "TooClose") or (not okV90 and codeV90 == "TooClose") then
+						local r = act(R.userId, "Stock.Store", { placementId = placement.placementId })
+						check(
+							type(r) == "table" and r.ok == true,
+							string.format(
+								"105 setup: store %s at %s,%s: %s",
+								tostring(placement.placementId),
+								tostring(placement.x),
+								tostring(placement.z),
+								codeOf(r)
+							)
+						)
+						stored += 1
+						storedTotal += 1
+						if storedTotal % STORE_BATCH == 0 then
+							task.wait(STORE_PAUSE)
+						end
+					end
+				end
+			end
+			return stored
+		end
+
+		ctx.phase("1 store blockers")
+		local storedCount = storeBlockers()
 		ensureDouglas(1)
+		ctx.phase("1 store blockers")
+		storedCount += storeBlockers()
+		local douglasLeft = false
+		for _, placement in snap(R.userId).placements do
+			if placement.speciesId == SPECIES and placement.sizeId == SIZE and not placement.reserved then
+				douglasLeft = true
+				break
+			end
+		end
+		check(douglasLeft, "105 setup: no Medium Douglas Fir left clear of V0/V90")
 		call("setStaff", { userId = R.userId, employeeId = "Cashier", count = 1 })
 		call("setStaff", { userId = R.userId, employeeId = "Cashier2", count = 1 })
 		local input = snapshotInput()
 		local okV0, codeV0 = HqMove.checkInput(input, V0)
 		local okV90, codeV90 = HqMove.checkInput(input, V90)
-		check(okV0 and okV90, string.format("V0/V90 blocked: %s", tostring(codeV0 or codeV90)))
+		if not (okV0 and okV90) then
+			local code = tostring(codeV0 or codeV90)
+			local blocker, blockerCode = firstBlocker()
+			if blocker ~= nil then
+				check(
+					false,
+					string.format(
+						"V0/V90 blocked: %s by %s@%s,%s",
+						tostring(blockerCode),
+						tostring(blocker.placementId),
+						tostring(blocker.x),
+						tostring(blocker.z)
+					)
+				)
+			end
+			check(false, string.format("V0/V90 blocked: %s", code))
+		end
 
 		-- 2. Hq.Move V0: attributes, counter 1 and the computer follow.
 		ctx.phase("2 move V0")
@@ -257,12 +350,13 @@ return function(ctx: any)
 		)
 		local detail = string.format(
 			"V0 moved, counter %.2f studs, computer z %+d; replay DuplicateRequest, (-6,-4) KeepClear, "
-				.. "V90 HqBusy while %s; cashiers %.2f/%.2f studs; sold once; V90 kept after rejoin",
+				.. "V90 HqBusy while %s; cashiers %.2f/%.2f studs; sold once; V90 kept after rejoin, stored %d",
 			counterGap,
 			-8 * facing(),
 			tostring(busyState),
 			distances[1],
-			distances[2]
+			distances[2],
+			storedCount
 		)
 
 		-- 6. Optional hold for the playtester's client checks (LAYOUTCAM screenshots).

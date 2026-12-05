@@ -12,7 +12,7 @@
 -- (3) Preview DecorVillageExpress then TreeFrostcrown: announced 1, queued 1, celebrated 2; `advanceClock 20`;
 -- within 3 s announced 2, queued 0.
 -- (4) `advanceClock 20`; preview PassVip: announced 3 within 3 s.
--- (5) `socialToastReset` (cleanup, also on failure).
+-- (5) `socialToastReset`; `decorCrate` DecorToyTrain back to its count before (also on failure).
 -- Real-click checks (playtester, two clients, desktop and phone 666x374): C1 `shopReceipt` then a preview of
 -- DecorVillageExpress for A: both clients show "<A's name> got Village Express Train!" top-centre for about 4 s;
 -- only A gets the card, the burst and the sound; C2 "Place it now" starts its placement; C3 TreeFrostcrown away
@@ -26,9 +26,13 @@ return function(ctx: any)
 	local call = ctx.call
 	local check = ctx.check
 	local poll = ctx.poll
+	local snap = ctx.snap
 
 	local GAP = 20
 	local WAIT = 3
+
+	-- R's DecorToyTrain crate count before the step's receipt, restored in the cleanup.
+	local toyTrainBefore: number? = nil
 
 	local function state(): any
 		local value = call("socialToastState", {})
@@ -60,6 +64,7 @@ return function(ctx: any)
 		-- (1) A Studio grant hook never announces.
 		call("socialToastReset", {})
 		call("decorClear", { userId = R.userId })
+		toyTrainBefore = snap(R.userId).decorInventory.DecorToyTrain or 0
 		local purchaseId = string.format("pt112-%d", call("clock", nil))
 		local decision = call(
 			"shopReceipt",
@@ -106,6 +111,10 @@ return function(ctx: any)
 		-- (5) Cleanup, also on failure.
 		pcall(call, "socialToastReset", {})
 		pcall(call, "decorClear", { userId = R.userId })
+		if toyTrainBefore ~= nil then
+			pcall(call, "decorCrate", { userId = R.userId, itemId = "DecorToyTrain", count = toyTrainBefore })
+		end
+		toyTrainBefore = nil
 		if not ok then
 			error(result, 0)
 		end
