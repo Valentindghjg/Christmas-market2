@@ -30,6 +30,10 @@ GameConfig.Onboarding = {
 	StarterTrees = { speciesId = "DouglasFir", sizeId = "Medium", count = 3 }, -- PROVISIONAL (CM2-ONB3)
 	FirstCustomerWaitSeconds = 240, -- PROVISIONAL: the waiting first customer gives up after this
 }
+-- Guided tutorial (CM2-TUT5).
+GameConfig.Tutorial = {
+	CustomerBrowseStops = 1, -- PROVISIONAL: browse stops while the save is on the "Checkout" step
+}
 -- Persistence cadence. Mutations only mark a session dirty; a flush writes dirty
 -- sessions at most once per SaveFlushSeconds, and every session is re-saved at
 -- least once per AutosaveSeconds to renew its lock. If no save has succeeded for
@@ -181,16 +185,31 @@ GameConfig.DecorShop = {
 	Enabled = true, -- R2: CM2-DECO3 sets true (CM2-DECO3 R6)
 	ArtFolder = "Decor",
 	Items = {
-		{ id = "MarketGiftPile", price = 250, sizeX = 4, sizeZ = 4, height = 3 },
-		{ id = "MarketSnowyBench", price = 400, sizeX = 6, sizeZ = 3, height = 4 },
-		{ id = "MarketFirewoodStack", price = 600, sizeX = 5, sizeZ = 3, height = 4 },
-		{ id = "MarketSkateSign", price = 900, sizeX = 3, sizeZ = 2, height = 8 },
-		{ id = "MarketSantaMailbox", price = 1400, sizeX = 3, sizeZ = 3, height = 6 },
-		{ id = "MarketLanternRow", price = 2000, sizeX = 10, sizeZ = 2, height = 7 },
-		{ id = "MarketLightArch", price = 3000, sizeX = 10, sizeZ = 3, height = 12 },
-		{ id = "MarketCarouselHorse", price = 4500, sizeX = 4, sizeZ = 6, height = 8 },
-		{ id = "MarketChristmasPyramid", price = 7500, sizeX = 6, sizeZ = 6, height = 12 },
+		{ id = "MarketGiftPile", price = 2000, sizeX = 4, sizeZ = 4, height = 3 },
+		{ id = "MarketSnowyBench", price = 3500, sizeX = 6, sizeZ = 3, height = 4 },
+		{ id = "MarketFirewoodStack", price = 6000, sizeX = 5, sizeZ = 3, height = 4 },
+		{ id = "MarketSkateSign", price = 10000, sizeX = 3, sizeZ = 2, height = 8 },
+		{ id = "MarketSantaMailbox", price = 15000, sizeX = 3, sizeZ = 3, height = 6 },
+		{ id = "MarketLanternRow", price = 25000, sizeX = 10, sizeZ = 2, height = 7 },
+		{ id = "MarketLightArch", price = 40000, sizeX = 10, sizeZ = 3, height = 12 },
+		{ id = "MarketCarouselHorse", price = 60000, sizeX = 4, sizeZ = 6, height = 8 },
+		{ id = "MarketChristmasPyramid", price = 90000, sizeX = 6, sizeZ = 6, height = 12 },
 	},
+}
+-- CM2-DECORECON-b: premium decor (Robux), docs/plans/CM2-DECORECON-b.md. Crate ids granted by a
+-- developer-product receipt (ShopConfig category PremiumDecor), never sold for cash.
+GameConfig.PremiumDecor = {
+	Ids = {
+		"DecorLanternBoardwalk",
+		"DecorFarmTruck",
+		"DecorSnowGlobe",
+		"DecorWorkshopElf",
+		"DecorToyTrain",
+		"DecorSnowMaker",
+		"DecorFatherChristmas",
+		"DecorPhotoCorner",
+		"DecorVillageExpress",
+	} :: { string },
 }
 -- CM2-DECO3: placing decor from the crate on the own lot (docs/plans/CM2-DECO3.md,
 -- shared/DecorFootprint.lua, shared/DecorPlacement.lua). Lot frame; x/z on Grid studs, yaw in
@@ -221,6 +240,16 @@ GameConfig.DecorPlacement = {
 		{ id = "FrostIgloo", sizeX = 5, sizeZ = 5, height = 3 },
 		{ id = "FrostPolarBear", sizeX = 3, sizeZ = 5, height = 3 },
 		{ id = "FrostCrystalFir", sizeX = 3, sizeZ = 3, height = 7 },
+		-- CM2-DECORECON-b: premium decor (Robux)
+		{ id = "DecorLanternBoardwalk", sizeX = 10, sizeZ = 3, height = 7 },
+		{ id = "DecorFarmTruck", sizeX = 6, sizeZ = 12, height = 7 },
+		{ id = "DecorSnowGlobe", sizeX = 5, sizeZ = 5, height = 8 },
+		{ id = "DecorWorkshopElf", sizeX = 4, sizeZ = 4, height = 6 },
+		{ id = "DecorToyTrain", sizeX = 6, sizeZ = 12, height = 5 },
+		{ id = "DecorSnowMaker", sizeX = 4, sizeZ = 4, height = 8 },
+		{ id = "DecorFatherChristmas", sizeX = 4, sizeZ = 4, height = 9 },
+		{ id = "DecorPhotoCorner", sizeX = 10, sizeZ = 6, height = 10 },
+		{ id = "DecorVillageExpress", sizeX = 6, sizeZ = 18, height = 8 },
 	} :: { { id: string, sizeX: number, sizeZ: number, height: number } },
 }
 -- CM2-COCOA1: hot chocolate vending machine (docs/plans/CM2-COCOA1.md, shared/CocoaMachine.lua,
@@ -308,18 +337,19 @@ GameConfig.Storm = {
 	WarningSeconds = 10,
 	RampSeconds = 4, -- visual fade in and out
 	ClientUpdateSeconds = 0.25,
-	SnowRate = 120, -- particles per second at full storm
-	LightSnowRate = 25, -- quality 1 to 3 (no regular snow there)
-	MaxParticles = 900, -- budget: SnowRate x Snow.LifetimeMax must stay within it
-	Wind = { x = 14, y = 0, z = 4 }, -- emitter acceleration at full storm
+	SnowRate = 300, -- particles per second at full storm, quality 7 and up (CM2-STORMPLUS)
+	MidSnowRate = 160, -- quality 0 (Automatic) and 4 to 6 (CM2-STORMPLUS)
+	LightSnowRate = 60, -- quality 1 to 3 (no regular snow there)
+	MaxParticles = 2100, -- budget: SnowRate x Snow.LifetimeMax must stay within it
+	Wind = { x = 24, y = 0, z = 7 }, -- emitter acceleration at full storm
 	-- agents' pick 2026-12-03; docs/AUDIO.md
 	WindSoundId = 97357579003831 :: number?,
-	WindVolume = 0.35,
-	AtmosphereMaxDensity = 0.48, -- Atmosphere Density stays below 0.5
+	WindVolume = 0.55, -- in the Effects SoundGroup, so master and effects volume scale and mute it
+	AtmosphereMaxDensity = 0.6, -- cap for the storm fog
 	-- additive deltas at full storm on top of the day/night look (shared/LightingBlend.lua)
 	Lighting = {
-		CM2Atmosphere = { Density = 0.2, Haze = 1.3, Glare = -0.4 },
-		CM2ColorCorrection = { Brightness = -0.06, Saturation = -0.12 },
+		CM2Atmosphere = { Density = 0.32, Haze = 3, Glare = -0.4 },
+		CM2ColorCorrection = { Brightness = -0.08, Saturation = -0.12 },
 		Lighting = { ExposureCompensation = -0.3 },
 	},
 }
@@ -972,6 +1002,13 @@ GameConfig.Customers = {
 	-- Server-side reach check for carry/load interactions, in studs.
 	InteractDistance = 16,
 	MaxOpenCustomerOrders = 8,
+	-- CM2-CHECKOUTCARRY (OWNER DECIDED 2026-12-05): false = today's pickup row and the handsFull refusal
+	CheckoutCarry = true,
+	-- PROVISIONAL: lot-frame spots per parking space next to the counter (inside KeepClear Checkout)
+	CounterPickup = {
+		Spots = { { x = -9.5, z = 14.5 }, { x = -9.5, z = 18 }, { x = -6.5, z = 14.5 }, { x = -6.5, z = 18 } },
+		Approach = { { x = -7.5, z = 14.5 }, { x = -7.5, z = 18 }, { x = -4.5, z = 14.5 }, { x = -4.5, z = 18 } },
+	},
 	-- Walking customer NPCs (CM2-N1). All values are PROVISIONAL unless marked. Every point
 	-- is in the lot frame (x from the plot centre, z toward the road).
 	Npc = {
@@ -1166,13 +1203,35 @@ GameConfig.Appeal = {
 GameConfig.SalesStats = { MaxDays = 30, MaxSpecies = 32, BestSellers = 5, ChartDays = 7 }
 
 -- Decor appeal (CM2-35c, docs/plans/CM2-35c.md; shared/DecorAppeal.lua). All PROVISIONAL (CM2-28).
+-- CM2-DECORECON-a: 1 point = 1 % more customers; the 10 strongest placed items count, capped at Cap.
 GameConfig.DecorAppeal = {
-	Cap = 60,
-	PointsDivisor = 12,
+	Cap = 80,
+	PointsDivisor = 40,
 	MinPoints = 1,
-	MaxPoints = 10,
-	Overrides = {} :: { [string]: number },
-	MaxExtraStopping = 0.15, -- extra customer arrivals per pass at 100 %
+	MaxPoints = 3,
+	Overrides = {
+		MarketGiftPile = 2,
+		MarketSnowyBench = 3,
+		MarketFirewoodStack = 4,
+		MarketSkateSign = 5,
+		MarketSantaMailbox = 6,
+		MarketLanternRow = 8,
+		MarketLightArch = 10,
+		MarketCarouselHorse = 12,
+		MarketChristmasPyramid = 15,
+		-- CM2-DECORECON-b: premium decor (Robux)
+		DecorLanternBoardwalk = 10,
+		DecorFarmTruck = 12,
+		DecorSnowGlobe = 13,
+		DecorWorkshopElf = 13,
+		DecorToyTrain = 16,
+		DecorSnowMaker = 16,
+		DecorFatherChristmas = 16,
+		DecorPhotoCorner = 20,
+		DecorVillageExpress = 25,
+	} :: { [string]: number },
+	CustomerPercentPerPoint = 1,
+	CountedItems = 10,
 	MaxSightseerRate = 0.25, -- sightseer arrivals per pass at 100 %
 	SightseersEnabled = true, -- R7 kill switch
 	Stops = 2,
@@ -1328,6 +1387,8 @@ GameConfig.Netting = {
 	ElectricSaleBonus = 0.25,
 	-- CM2-NET4FIX (PROVISIONAL): a separate pass moves netted trees to the output rack on time
 	AdvanceIntervalSeconds = 1,
+	-- CM2-NETSELF (OWNER DECIDED 2026-12-04): false = only DropTree on the electric machine
+	SelfNetElectric = true,
 	ElectricMachine = {
 		id = "ElectricNetter",
 		x = 36,
@@ -1396,6 +1457,10 @@ GameConfig.Placement = {
 	RotationStep = 45, -- PROVISIONAL
 	Gap = { Default = 0.5, Min = 0, Max = 4, Step = 0.5 }, -- Default OBSERVED ("GAP 0.5"), range PROVISIONAL
 	RowMax = 10, -- PROVISIONAL
+	-- CM2-DECORPLACE: a tap is shorter than TapSeconds and moves less than TapPixels; a confirm
+	-- counts only ArmSeconds after a place mode opened (PROVISIONAL); a set spot holds until the
+	-- mouse moves HoldPixels (Amendment 1, PROVISIONAL).
+	Pointer = { TapSeconds = 0.3, TapPixels = 12, ArmSeconds = 0.3, HoldPixels = 6 },
 	CoordinateLimit = 200, -- protocol sanity bound
 	KeepClear = { -- PROVISIONAL, lot frame {minX, maxX, minZ, maxZ}
 		{ id = "Stand", minX = -24, maxX = 8, minZ = -16, maxZ = 8 }, -- every HQ tier (G3, CM2-G9a)
@@ -1443,16 +1508,20 @@ function GameConfig.snowRate(qualityLevel: number): number
 	return snow.Rate
 end
 
--- Snow emission rate at full storm (CM2-STORM): quality 1 to 3 gets the light rate, else the storm rate.
+-- Snow emission rate at full storm (CM2-STORM, CM2-STORMPLUS): quality 1 to 3 gets the light rate,
+-- 0 (Automatic) and 4 to 6 the mid rate, 7 and up the full storm rate.
 function GameConfig.stormSnowRate(qualityLevel: number): number
 	local snow = GameConfig.Snow
 	if not snow.Enabled then
 		return 0
 	end
-	if qualityLevel >= 1 and qualityLevel < snow.MinQualityLevel then
-		return GameConfig.Storm.LightSnowRate
+	local storm = GameConfig.Storm
+	if qualityLevel >= 1 and qualityLevel <= 3 then
+		return storm.LightSnowRate
+	elseif qualityLevel >= 7 then
+		return storm.SnowRate
 	end
-	return GameConfig.Storm.SnowRate
+	return storm.MidSnowRate
 end
 
 -- CM2-HQFX: true when HQ smoke and light show for this quality level at this distance.

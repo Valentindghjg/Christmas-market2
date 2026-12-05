@@ -449,9 +449,10 @@ return function(t)
 
 	-- CM2-STORM: storm snow rate per quality and its particle budget.
 	t.test("storm snow rate and budget", function()
-		expect.equal(GameConfig.stormSnowRate(0), 120)
-		expect.equal(GameConfig.stormSnowRate(2), 25)
-		expect.equal(GameConfig.stormSnowRate(5), 120)
+		expect.equal(GameConfig.stormSnowRate(0), 160)
+		expect.equal(GameConfig.stormSnowRate(2), 60)
+		expect.equal(GameConfig.stormSnowRate(5), 160)
+		expect.equal(GameConfig.stormSnowRate(8), 300)
 		expect.truthy(GameConfig.Storm.SnowRate * GameConfig.Snow.LifetimeMax <= GameConfig.Storm.MaxParticles)
 	end)
 
@@ -547,7 +548,7 @@ return function(t)
 		expect.equal(config.YawStep, 45)
 		expect.equal(config.Grid, 0.5)
 		expect.equal(config.EdgeTolerance, 0.01)
-		expect.equal(#config.Footprints, 16)
+		expect.equal(#config.Footprints, 25) -- CM2-DECORECON-b: 16 + 9 premium decor
 		for _, entry in ipairs(config.Footprints) do
 			expect.truthy(entry.sizeX > 0 and entry.sizeZ > 0 and entry.height > 0)
 		end

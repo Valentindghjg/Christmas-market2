@@ -45,6 +45,7 @@ Studio schreibt die Ranglisten und die Karte mit Suffix `_Studio`; die vier ande
 - [x] 3. Kein weiteres bezahltes Produkt, kein Zufallsbelohnungs-Produkt (Regel `ShopConfig.lua:6`). Beleg 2026-11-28: im Hub nur die 12 Produkte aus Teil C (4 Pässe, 8 Entwicklerprodukte).
 - [ ] 4. Studio-Testkauf je Art (Pass, Produkt) durch den playtester; in Studio kostenlos. Danach einmal live mit eigenem Konto prüfen (Owner-Entscheidung, ob echter Kauf).
 - [ ] 5. Wenn der Hub einen Preis ändert, den Preis in Teil C und `ShopConfig.lua` angleichen; der Shop zeigt den Live-Preis (`MonetizationService`, `refreshPrices`).
+- [ ] 6. RC10 (CM2-PRICES, Owner): nach dem Preiswechsel im Creator Hub (7 Preise, Teil C) zeigen die Shop-Karten 49 / 19 / 79 / 199 / 499 / 699 / 9 Robux (bis dahin zeigen sie den Live-Preis der alten Hub-Preise); Starter-Kit-Karte mit einem Konto prüfen, das es nicht besitzt (sonst steht dort „Owned“). Siehe CM2-RC10 Live-Check (8).
 
 ### B4. Gruppe
 - [ ] 1. Owner-Entscheidung: Gruppe verwenden? Wenn ja, die **Gruppen-ID** im Chat senden; Engineering trägt sie in `src/shared/GameConfig.lua:85` (`DailyRewards.GroupId`) ein. Solange der Wert `0` ist, bleibt der Gruppenbonus (2x Tagesbelohnung) versteckt. Es gibt **keinen Standardwert**, die ID ist nicht im Repo.
@@ -80,6 +81,7 @@ Es gibt genau eine Studio-Experience, Place 92354134900807; jeder Release wird a
 - [ ] 7. PROGRESS-Eintrag: Release-SHA, Versionsnummer, Ergebnisse von 2, 4 und 6. `rojo serve` darf weiterlaufen; es gibt nichts zurückzuschalten.
 - **RC8 (CM2-RC8, 2026-12-02): ABGELÖST (superseded) am 2026-12-02: RC8 entfällt als eigener Release (Owner, DECISION_LOG "one release before the ad"); der Release am So 2026-12-06 ist CM2-RC10, PC-30 entfällt. Der folgende Text bleibt als Prüfbeleg für `0d9c006`; die Veröffentlichungsschritte und die Live-Prüfungen (1)-(3), (6) laufen im Release CM2-RC10.** Getesteter Release-Code-SHA **`0d9c006`** (`main` HEAD; spätere Commits dürfen nur Docs ändern). Er enthält den ersten RC8-Schnitt `55e2dab` (RC8FIX1) plus CM2-SKINRETRY, CM2-45b, CM2-PLACEICONS, CM2-ADVTILE, CM2-ADVART und die CM2-NET2-Modelle (noch nicht in der Welt). Beleg der Release-Prüfung 2026-12-02 auf `0d9c006`: Studio `runPlaytest` full 89/89 PASS (1106 s), soak 8/8 PASS (683 s), Rojo synchronisiert; `lune run tools/check.luau` 1124/1124; `art.luau verify` `[ART] 72 integrated, 0 pending, 0 failed`. (Erster Schnitt `55e2dab`: full 88/88, soak 8/8, 1108/1108, 68 Modelle.) **Owner-Schritt: Studio vorher neu starten (Versionshinweis des Assistant-Plugins), dann aus der einen Studio-Experience veröffentlichen (frisches `rojo serve default.project.json`, dann File → Publish to Roblox, mit „Restart servers for updates“) vor Fr 2026-12-04 21:00 CET** (Schritte 1 bis 7). Nicht veröffentlichen, solange ein Agent ungesicherten Code im Arbeitsordner hat: `git status --short src tests assets/art default.project.json` muss leer sein und `git diff --stat 0d9c006 HEAD -- src tests assets/art default.project.json` ebenfalls (eigene Dateien außerhalb dieser Pfade, z. B. `docs/.obsidian/`, `assets/ui/raw/`, werden nicht synchronisiert und stören nicht). Live-Prüfungen danach (CM2-KID1/KID2): (1) „Being played by X – Join“ teleportiert in diesen Server (auch vom „Join friend“-Pad; ein langsamer Teleport darf kein eigenes Grundstück vergeben; „server full“ zeigt einen Fehler); (2) zwei echte Clients: Spieler 1 Saves → Duo → Code, Spieler 2 „Join friend“ → Zahlenfeld → landet auf dem Grundstück von Spieler 1; (3) ein Konto ohne Spielstand spielt nach höchstens 2 Taps; (6) Icons/Skins laden im Live-Server (kein `[UiSkins] … failed` im Log, oder nach „retrying in the background“ folgt „all N skin pieces loaded“), sonst sofort melden. Ein FAIL bekommt einen Fix-Task.
 - Hinweis (CM2-SAVESTAT, Spielerprofil v2): beim Veröffentlichen „Server bei Updates neu starten“ (Restart servers for updates) wählen; ein Server mit altem Build lehnt ein v2-Profil als `ProfileCorrupt` ab, bis er neu startet. Das gilt ab dem ersten Release mit CM2-SAVESTAT (RC8).
+- Hinweis (CM2-RECEIPTCAP, seit 2026-12-05 auf `main`): nur vorwärts ausrollen. Ein älterer Build kürzt einen Boost über 21600 s beim Laden; deshalb nie eine ältere Version über RC10 veröffentlichen, und beim Veröffentlichen „Server bei Updates neu starten“ (Restart servers for updates) wählen, damit kein alter Server weiterläuft.
 - Hinweis: Jeder „Publish to Roblox“ aus Studio geht jetzt sofort an echte Spieler; Studio-Tests schreiben die geteilten DataStores (B2).
 
 ### B7. Owner-Nachschritte nach dem Release (offen)
@@ -90,21 +92,21 @@ Es gibt genau eine Studio-Experience, Place 92354134900807; jeder Release wird a
 
 ## C. Robux-Produkte und Spielpässe (CM2-46; Werte aus `src/shared/ShopConfig.lua`)
 
-IDs der ersten 12 stehen schon im Code (`ShopConfig.lua:96-109`). „Später“-Produkte haben `id = 0` und `ready = false`.
+IDs der ersten 12 stehen schon im Code (`ShopConfig.lua:96-109`). „Später“-Produkte haben `id = 0` und `ready = false`. CM2-PRICES (Owner 2026-12-04) senkt 7 Preise (StarterPack, die 5 Cash-Produkte, BoostCashX2); der Owner stellt sie im Creator Hub erst beim RC10-Publish um (CM2-RC10 (c)), nie vorher.
 
 | Art | Config-Key | Name | Preis (Robux) | Beschreibung | Jetzt anlegen |
 |---|---|---|---|---|---|
-| Entwicklerprodukt | StarterPack | Tree Lot Starter Kit | 79 | Get $20,000 and 750 reputation for the save you are playing. One per player. | ja |
+| Entwicklerprodukt | StarterPack | Tree Lot Starter Kit | 49 | Get $20,000 and 750 reputation for the save you are playing. One per player. | ja |
 | Spielpass | PassCashX2 | Golden Till | 99 | Every tree sale pays double cash while you play. | ja |
 | Spielpass | PassReputationX2 | Shining Star | 79 | Every customer review gives double reputation while you play. | ja |
 | Spielpass | PassInstantDelivery | Express Sleigh | 149 | Your tree orders arrive at once while you play. | ja |
 | Spielpass | PassVip | Evergreen VIP | 199 | Customers pay up to 15% more and leave happier reviews, and you get a VIP chat tag. | ja |
-| Entwicklerprodukt | CashPinecone | Pinecone Purse | 29 | Adds $1,200 to the save you are playing. | ja |
-| Entwicklerprodukt | CashSleigh | Sleigh Sack | 99 | Adds $5,000 to the save you are playing. | ja |
-| Entwicklerprodukt | CashCabin | Cabin Chest | 249 | Adds $13,000 to the save you are playing. | ja |
-| Entwicklerprodukt | CashVillage | Village Vault | 599 | Adds $34,000 to the save you are playing. | ja |
-| Entwicklerprodukt | CashMountain | Mountain Treasury | 1499 | Adds $90,000 to the save you are playing. | ja |
-| Entwicklerprodukt | BoostCashX2 | Cash Rush | 10 | Double cash from tree sales for 30 minutes of play on this save. Stacks with Golden Till. | ja |
+| Entwicklerprodukt | CashPinecone | Pinecone Purse | 19 | Adds $1,200 to the save you are playing. | ja |
+| Entwicklerprodukt | CashSleigh | Sleigh Sack | 79 | Adds $5,000 to the save you are playing. | ja |
+| Entwicklerprodukt | CashCabin | Cabin Chest | 199 | Adds $13,000 to the save you are playing. | ja |
+| Entwicklerprodukt | CashVillage | Village Vault | 499 | Adds $34,000 to the save you are playing. | ja |
+| Entwicklerprodukt | CashMountain | Mountain Treasury | 699 | Adds $90,000 to the save you are playing. | ja |
+| Entwicklerprodukt | BoostCashX2 | Cash Rush | 9 | Double cash from tree sales for 30 minutes of play on this save. Stacks with Golden Till. | ja |
 | Entwicklerprodukt | BoostRested | Hot Cider Round | 5 | All your staff are fully rested at once. | ja |
 | Entwicklerprodukt | TreeFrostcrown | Frostcrown Fir | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | nach Spezialbäumen |
 | Entwicklerprodukt | TreeHollyberry | Hollyberry Spruce | 149 | A special tree that sells for about $1,740 and draws rich customers. Unlocked on every save. | nach Spezialbäumen |

@@ -13,6 +13,7 @@ local Reviews = require(Shared:WaitForChild("Reviews"))
 local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local TreeHeight = require(Shared:WaitForChild("TreeHeight"))
+local Tutorial = require(Shared:WaitForChild("Tutorial")) -- CM2-TUT5
 
 local CustomerOrderService = {}
 
@@ -219,6 +220,7 @@ function CustomerOrderService.net(state, userId: number, orderNumber: number, me
 	order.netStage = "netted"
 	order.netMethod = method
 	order.expiresAt += GameConfig.Netting.ReviewAllowanceSeconds
+	Tutorial.advance(state, "Netted") -- CM2-TUT5
 	return true, order.orderNumber
 end
 
@@ -266,6 +268,7 @@ local function complete(state, order, timestamp: number, perks)
 			BusinessState.record(state, "NetBonus", netBonus)
 		end
 	end
+	Tutorial.advance(state, "Loaded") -- CM2-TUT5
 	return {
 		orderNumber = order.orderNumber,
 		reputationGain = gain,
@@ -344,6 +347,9 @@ function CustomerOrderService.expire(state, timestamp: number, reviews: { any }?
 			end
 			expired += 1
 		end
+	end
+	if expired > 0 then
+		Tutorial.reconcile(state) -- CM2-TUT5: the tutorial order is gone, serve the next customer
 	end
 	return expired
 end

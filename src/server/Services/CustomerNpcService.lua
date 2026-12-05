@@ -470,6 +470,15 @@ local function lowerId(a: string, b: string): boolean
 	return a < b
 end
 
+-- CM2-TUT5: how many trees a customer browses (pure). While the save is on the tutorial's
+-- "Checkout" step the tutorial customer stops GameConfig.Tutorial.CustomerBrowseStops times.
+function CustomerNpcService.browseStopCount(seq: number, tutorial: boolean): number
+	if tutorial then
+		return GameConfig.Tutorial.CustomerBrowseStops
+	end
+	return Npc.BrowseStopsMin + (seq % (Npc.BrowseStopsMax - Npc.BrowseStopsMin + 1))
+end
+
 -- The stops of a browse (pure): up to `count` trees with a browse spot, greedily nearest from
 -- `start`; a chosen tree (when in `trees`) is the last stop and the others are picked by the
 -- least detour toward it. Ties go to the lower placementId; no tree twice.
@@ -533,7 +542,7 @@ function CustomerNpcService.browseRoute(
 	return stops
 end
 
-function CustomerNpcService:_settle(visit): (boolean, any)
+function CustomerNpcService:_settle(visit, carrierUserId: number?): (boolean, any)
 	-- Queue time counts toward the customer's review (CM2-G15).
 	local now = self._now()
 	local queueSeconds = math.max(0, math.floor(now - (visit.queuedAt or now)))
@@ -542,7 +551,7 @@ function CustomerNpcService:_settle(visit): (boolean, any)
 			self:_call("adoptCar", visit.plotId, visit.id, sale.order.orderNumber)
 			visit.orderNumber = sale.order.orderNumber
 		end
-	end, queueSeconds, visit.vip == "Paid")
+	end, queueSeconds, visit.vip == "Paid", carrierUserId)
 	if ok then
 		visit.sold = true
 		if visit.passenger ~= nil then
@@ -564,9 +573,9 @@ end
 
 -- Serves the customer at the counter once (CM2-N2): `settling` blocks re-entry while
 -- npcSettle runs; a raised error warns and returns InternalError.
-function CustomerNpcService:_serve(visit): (boolean, any)
+function CustomerNpcService:_serve(visit, carrierUserId: number?): (boolean, any)
 	visit.settling = true
-	local called, ok, result = pcall(self._settle, self, visit)
+	local called, ok, result = pcall(self._settle, self, visit, carrierUserId)
 	visit.settling = false
 	if not called then
 		warn(string.format("[ChristmasMarket2] NpcCheckoutFailed %s: %s", visit.id, tostring(ok)))
@@ -690,7 +699,9 @@ function ENTRY.Browsing(self, visit, now: number)
 		if type(trees) ~= "table" then
 			trees = {}
 		end
-		local count = Npc.BrowseStopsMin + (visit.seq % (Npc.BrowseStopsMax - Npc.BrowseStopsMin + 1))
+		local tutorial = self._companies.tutorialAttribute ~= nil
+			and self._companies:tutorialAttribute(visit.companyId) == "Checkout"
+		local count = CustomerNpcService.browseStopCount(visit.seq, tutorial)
 		visit.browseStops = CustomerNpcService.browseRoute(
 			self:_position(visit) or visit.goal,
 			trees,
@@ -1689,7 +1700,13 @@ end
 -- A player at checkout station `station`'s counter (default 1, CM2-G9d-b) serves the customer
 -- there (CM2-N2). Server-trusted callers only; main.server validates the player first. Returns
 -- true plus the sale, or false plus a code.
-function CustomerNpcService:checkout(companyId: string, plotId: string, station: number?): (boolean, any)
+-- carrierUserId (CM2-CHECKOUTCARRY): the validated player who holds the tree.
+function CustomerNpcService:checkout(
+	companyId: string,
+	plotId: string,
+	station: number?,
+	carrierUserId: number?
+): (boolean, any)
 	local at = if station == nil then 1 else station
 	if type(at) ~= "number" or at ~= math.floor(at) or at < 1 or at > #GameConfig.Staff.StationCashiers then
 		return false, "NoCustomer"
@@ -1710,7 +1727,7 @@ function CustomerNpcService:checkout(companyId: string, plotId: string, station:
 	if visit.settling then
 		return false, "CheckoutBusy"
 	end
-	return self:_serve(visit)
+	return self:_serve(visit, carrierUserId)
 end
 
 local function browseStopIds(stops: { BrowseStop }): { string }

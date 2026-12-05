@@ -1815,41 +1815,138 @@ return function(t)
 		return h
 	end
 
+	-- CM2-NETSELF: runs body with GameConfig.Netting.SelfNetElectric set to value, then restores it.
+	local function withSelfNet(value: boolean, body: () -> ())
+		local original = GameConfig.Netting.SelfNetElectric
+		GameConfig.Netting.SelfNetElectric = value
+		local ok, err = pcall(body)
+		GameConfig.Netting.SelfNetElectric = original
+		if not ok then
+			error(err, 0)
+		end
+	end
+
 	t.test("drop, and manual net refused", function()
-		local h = electricService()
-		expect.truthy(netAct(h, 42, "drop_carry_1", "Order.Carry", 1).ok)
-		local notified = h.notified
-		local dropped = netAct(h, 42, "drop_tree_1", "Order.Drop", 1)
-		expect.truthy(dropped.ok)
-		expect.equal(dropped.data, 1)
-		expect.truthy(h.notified > notified)
-		expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "machine")
-		expect.truthy(netAct(h, 42, "drop_carry_2", "Order.Carry", 2).ok)
-		local net = netAct(h, 42, "drop_net_2", "Order.Net", 2)
-		expect.falsy(net.ok)
-		expect.equal(net.errorCode, "UseRack")
+		withSelfNet(false, function()
+			local h = electricService()
+			expect.truthy(netAct(h, 42, "drop_carry_1", "Order.Carry", 1).ok)
+			local notified = h.notified
+			local dropped = netAct(h, 42, "drop_tree_1", "Order.Drop", 1)
+			expect.truthy(dropped.ok)
+			expect.equal(dropped.data, 1)
+			expect.truthy(h.notified > notified)
+			expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "machine")
+			expect.truthy(netAct(h, 42, "drop_carry_2", "Order.Carry", 2).ok)
+			local net = netAct(h, 42, "drop_net_2", "Order.Net", 2)
+			expect.falsy(net.ok)
+			expect.equal(net.errorCode, "UseRack")
+			local began, code = h.service:netHoldBegin(NET_COMPANY, 42)
+			expect.falsy(began)
+			expect.equal(code, "UseRack")
+			h.clock += GameConfig.Netting.ElectricCycleSeconds
+			h.service:serviceCustomerOrdersAll()
+			expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "output")
+			expect.truthy(netAct(h, 43, "drop_take_1", "Order.Carry", 1).ok)
+			local cash = h.state.cash
+			local load = {
+				version = 1,
+				requestId = "drop_load_1",
+				action = "Order.Load",
+				payload = { orderNumber = 1, carNumber = 1 },
+			}
+			local loaded = h.service:handle(NET_COMPANY, 43, load)
+			expect.truthy(loaded.ok)
+			expect.equal(loaded.data.netBonus, 35)
+			expect.equal(h.state.cash, cash + 35)
+			local replay = h.service:handle(NET_COMPANY, 43, load)
+			expect.falsy(replay.ok)
+			expect.equal(replay.errorCode, "DuplicateRequest")
+			expect.equal(h.state.cash, cash + 35)
+		end)
+	end)
+
+	t.test("electric: player hold nets with the bonus method", function()
+		withSelfNet(true, function()
+			local h = electricService()
+			expect.truthy(netAct(h, 42, "self_carry_1", "Order.Carry", 1).ok)
+			local expires = h.state.customerOrders["1"].expiresAt
+			expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+			h.hold = GameConfig.Netting.ManualPushSeconds
+			local revision = h.state.revision
+			local net = netAct(h, 42, "self_net_1", "Order.Net", 1)
+			expect.truthy(net.ok)
+			expect.equal(net.revision, revision + 1)
+			local selfOrder = h.state.customerOrders["1"]
+			expect.equal(selfOrder.netStage, "netted")
+			expect.equal(selfOrder.netMethod, "electric")
+			expect.equal(selfOrder.rackOutAt, nil)
+			expect.equal(selfOrder.expiresAt, expires + GameConfig.Netting.ReviewAllowanceSeconds)
+			expect.equal(netLock(h), nil)
+			local replay = netAct(h, 42, "self_net_1", "Order.Net", 1)
+			expect.equal(replay.errorCode, "DuplicateRequest")
+			local again = netAct(h, 42, "self_net_2", "Order.Net", 1)
+			expect.truthy(again.ok)
+			expect.equal(selfOrder.expiresAt, expires + GameConfig.Netting.ReviewAllowanceSeconds)
+			local cash = h.state.cash
+			local loaded = h.service:handle(NET_COMPANY, 42, {
+				version = 1,
+				requestId = "self_load_1",
+				action = "Order.Load",
+				payload = { orderNumber = 1, carNumber = 1 },
+			})
+			expect.truthy(loaded.ok)
+			local bonus = math.floor(140 * GameConfig.Netting.ElectricSaleBonus)
+			expect.equal(loaded.data.netBonus, bonus)
+			expect.equal(h.state.cash, cash + bonus)
+		end)
+	end)
+
+	t.test("electric: staff keep the rack", function()
+		withSelfNet(true, function()
+			local h = electricService()
+			expect.truthy(h.service:staffClaimOrder(NET_COMPANY, 1, "Netter"))
+			local began, beginCode = h.service:staffNetBegin(NET_COMPANY, 1, "Netter")
+			expect.falsy(began)
+			expect.equal(beginCode, "UseRack")
+			h.hold = GameConfig.Netting.ManualPushSeconds
+			local finished, finishCode = h.service:staffNetFinish(NET_COMPANY, 1, "Netter")
+			expect.falsy(finished)
+			expect.equal(finishCode, "UseRack")
+			expect.truthy(h.service:staffDropOrder(NET_COMPANY, 1, "Netter"))
+			expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "machine")
+		end)
+	end)
+
+	t.test("electric: player errors unchanged", function()
+		withSelfNet(true, function()
+			local h = electricService()
+			local began, code = h.service:netHoldBegin(NET_COMPANY, 42)
+			expect.falsy(began)
+			expect.equal(code, "NotCarrying")
+			expect.truthy(netAct(h, 42, "errors_carry_1", "Order.Carry", 1).ok)
+			local bare = netAct(h, 42, "errors_net_1", "Order.Net", 1)
+			expect.equal(bare.errorCode, "HoldRequired")
+			expect.truthy(h.service:netHoldBegin(NET_COMPANY, 42))
+			h.hold = GameConfig.Netting.ManualPushSeconds
+			expect.truthy(netAct(h, 42, "errors_net_2", "Order.Net", 1).ok)
+			local again, againCode = h.service:netHoldBegin(NET_COMPANY, 42)
+			expect.falsy(again)
+			expect.equal(againCode, "AlreadyNetted")
+		end)
+	end)
+
+	t.test("manual: the Netter's hold answers MachineBusy", function()
+		local h = nettingService()
+		expect.truthy(h.service:staffClaimOrder(NET_COMPANY, 1, "Netter"))
+		expect.truthy(h.service:staffNetBegin(NET_COMPANY, 1, "Netter"))
+		expect.truthy(netAct(h, 42, "busy_staff_carry_2", "Order.Carry", 2).ok)
 		local began, code = h.service:netHoldBegin(NET_COMPANY, 42)
 		expect.falsy(began)
-		expect.equal(code, "UseRack")
-		h.clock += GameConfig.Netting.ElectricCycleSeconds
-		h.service:serviceCustomerOrdersAll()
-		expect.equal(ElectricNetting.stageOf(h.state.customerOrders["1"]), "output")
-		expect.truthy(netAct(h, 43, "drop_take_1", "Order.Carry", 1).ok)
-		local cash = h.state.cash
-		local load = {
-			version = 1,
-			requestId = "drop_load_1",
-			action = "Order.Load",
-			payload = { orderNumber = 1, carNumber = 1 },
-		}
-		local loaded = h.service:handle(NET_COMPANY, 43, load)
-		expect.truthy(loaded.ok)
-		expect.equal(loaded.data.netBonus, 35)
-		expect.equal(h.state.cash, cash + 35)
-		local replay = h.service:handle(NET_COMPANY, 43, load)
-		expect.falsy(replay.ok)
-		expect.equal(replay.errorCode, "DuplicateRequest")
-		expect.equal(h.state.cash, cash + 35)
+		expect.equal(code, "MachineBusy")
+		h.hold = GameConfig.Netting.ManualPushSeconds
+		local busy = netAct(h, 42, "busy_staff_net_2", "Order.Net", 2)
+		expect.equal(busy.errorCode, "MachineBusy")
+		expect.equal(h.state.customerOrders["2"].netStage, nil)
 	end)
 
 	t.test("orders pass advances the queue", function()

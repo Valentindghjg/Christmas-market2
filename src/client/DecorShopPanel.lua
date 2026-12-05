@@ -11,9 +11,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local DecorShop = require(Shared:WaitForChild("DecorShop"))
 local GameConfig = require(Shared:WaitForChild("GameConfig")) -- CM2-COCOA1
+local ShopConfig = require(Shared:WaitForChild("ShopConfig")) -- CM2-DECORECON-b
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
+local DecorBadge = require(script.Parent:WaitForChild("DecorBadge") :: ModuleScript) -- CM2-DECORECON-a
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 
 local DecorShopPanel = {}
@@ -36,12 +38,25 @@ local PANEL = UiKit.Colors.Panel
 local ROW = UiKit.Colors.Row
 local PRIMARY = UiKit.Colors.Primary
 local SAND = UiKit.Colors.Sand
+local GOLD = UiKit.Colors.Gold
+local SNOW = UiKit.Colors.Snow
+local ROBUX_TAG_INSET = 6
+local ROBUX_TAG_HEIGHT = 22
+local PREMIUM_ORDER = 100 -- CM2-DECORECON-b: premium cells after the cash and cocoa cells
 
 local ERROR_KEYS: { [string]: string } = {
 	InsufficientFunds = "insufficientFunds",
 	DecorFull = "decorErrorFull",
 	RateLimited = "shopErrorBusy",
 	DuplicateRequest = "shopErrorBusy",
+}
+
+-- CM2-DECORECON-b: Shop.Prompt refusals of a premium (Robux) decor; anything else is "unavailable".
+local PROMPT_ERROR_KEYS: { [string]: string } = {
+	ComingSoon = "shopErrorComingSoon",
+	NoActiveSave = "shopErrorNoSave",
+	DecorFull = "decorErrorFull",
+	RateLimited = "shopErrorBusy",
 }
 
 local function isNumber(value: unknown): boolean
@@ -70,6 +85,29 @@ local function cocoaOf(summary: any?): any?
 		return cocoa
 	end
 	return nil
+end
+
+-- CM2-DECORECON-b: a premium decor cell exists only while its model has landed (never the fallback).
+local function hasModel(id: string): boolean
+	return ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), DecorShop.artPath(id)) ~= nil
+end
+
+-- CM2-DECORECON-b: the "Robux" tag at the top right of a premium cell's picture.
+local function addRobuxTag(cell: Frame)
+	local tag = textLabel(cell, "RobuxTag", localized("decorRobuxTag"), UiTheme.TextSize.Small)
+	tag.AnchorPoint = Vector2.new(1, 0)
+	tag.Position = UDim2.new(1, -ROBUX_TAG_INSET, 0, ROBUX_TAG_INSET)
+	tag.Size = UDim2.fromOffset(0, ROBUX_TAG_HEIGHT)
+	tag.AutomaticSize = Enum.AutomaticSize.X
+	tag.BackgroundColor3 = GOLD
+	tag.BackgroundTransparency = 0
+	tag.TextColor3 = SNOW
+	tag.ZIndex = cell.ZIndex + 3
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, ROBUX_TAG_INSET)
+	padding.PaddingRight = UDim.new(0, ROBUX_TAG_INSET)
+	padding.Parent = tag
+	UiKit.corner(tag, ROBUX_TAG_INSET)
 end
 
 -- A ViewportFrame with a clone of the landed model, or nil when the model is missing.
@@ -182,6 +220,8 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 
 	local items: { any } = {} -- the last summary.decorShop.items from the server
 	local cocoa: any? = nil -- CM2-COCOA1: the last summary.cocoa from the server
+	local crate: { [string]: number } = {} -- CM2-DECORECON-b: id -> count from the last summary.decorCrate
+	local shopAction: RemoteFunction? = nil -- CM2-DECORECON-b: found on the first premium buy
 	local cash = 0
 	local inFlight = false
 	local cells: { [string]: Frame } = {}
@@ -243,6 +283,10 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			end
 		end)
 
+		DecorBadge.attach(cell, id) -- CM2-DECORECON-a: "+X% customers"
+		if DecorShop.isPremium(id) then
+			addRobuxTag(cell) -- CM2-DECORECON-b
+		end
 		cell.Parent = grid
 		return cell
 	end
@@ -290,6 +334,30 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			UiKit.setEnabled(button, enabled, PRIMARY)
 			button.Active = enabled
 		end
+		-- CM2-DECORECON-b: one Robux cell per premium id whose model exists; no ID = "Coming soon".
+		for index, id in ipairs(GameConfig.PremiumDecor.Ids) do
+			local product = ShopConfig.byKey(id)
+			if product ~= nil and hasModel(id) then
+				seen[id] = true
+				local cell = cells[id]
+				if cell == nil then
+					cell = buildCell(id)
+					cells[id] = cell
+				end
+				cell.LayoutOrder = PREMIUM_ORDER + index
+				local body = cell:FindFirstChild("Body") :: Frame
+				local price = body:FindFirstChild("Price") :: TextLabel
+				local owned = body:FindFirstChild("Owned") :: TextLabel
+				local button = body:FindFirstChild("BuyButton") :: TextButton
+				local count = crate[id]
+				price.Text = localizedFormat("shopPrice", product.price)
+				owned.Text = if isNumber(count) and count > 0 then localizedFormat("decorOwned", count) else ""
+				button.Text = localized(if product.ready then "shopBuy" else "shopComingSoon")
+				local enabled = product.ready and not inFlight
+				UiKit.setEnabled(button, enabled, PRIMARY)
+				button.Active = enabled
+			end
+		end
 		for id, cell in pairs(cells) do
 			if not seen[id] then
 				cell:Destroy()
@@ -300,12 +368,36 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 
 	-- Buy -----------------------------------------------------------------------------------
 
+	-- CM2-DECORECON-b: a premium decor only asks the server for the Roblox prompt; the grant comes
+	-- with the receipt and the crate count with the next summary.
+	local function promptPremium(id: string)
+		if shopAction == nil then
+			shopAction = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ShopAction") :: RemoteFunction
+		end
+		local response = UiKit.request(shopAction :: RemoteFunction, "Shop.Prompt", { productKey = id })
+		if response.ok then
+			status.Text = localized("shopPromptOpen")
+			UiKit.setStatusError(status, false)
+		else
+			local code = response.errorCode
+			local errorKey = if type(code) == "string" then PROMPT_ERROR_KEYS[code] else nil
+			status.Text = localized(errorKey or "shopErrorUnavailable")
+			UiKit.setStatusError(status, true)
+		end
+	end
+
 	buy = function(id: string)
 		if inFlight then
 			return
 		end
 		inFlight = true
 		renderCells()
+		if DecorShop.isPremium(id) then
+			promptPremium(id)
+			inFlight = false
+			renderCells()
+			return
+		end
 		local isCocoa = id == COCOA_ID -- CM2-COCOA1: Cocoa.Buy {}
 		local response = if isCocoa
 			then context.request("Cocoa.Buy", {})
@@ -368,6 +460,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 	local function render(summary: any?)
 		items = itemsOf(summary)
 		cocoa = cocoaOf(summary) -- CM2-COCOA1
+		crate = DecorShop.crateCounts(if type(summary) == "table" then summary.decorCrate else nil) -- CM2-DECORECON-b A3
 		cash = if type(summary) == "table" and isNumber(summary.cash) then summary.cash else 0
 		update()
 		if panel.Visible then

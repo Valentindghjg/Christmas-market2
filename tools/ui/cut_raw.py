@@ -202,6 +202,15 @@ SOURCES = [
         "names": ["btn_owned", "badge_owned"],
     },
     {
+        "file": "icon_sheet_13.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["event_candlelight", "event_frost", "event_fair", "event_christmaseve", "community_boost", "vip_guest"],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,

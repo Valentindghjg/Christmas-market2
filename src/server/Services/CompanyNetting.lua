@@ -5,6 +5,7 @@
 -- and Order.Net nets the carried order only for the lock holder after a completed hold. The lock
 -- is never saved; hold events never touch the save. Every method runs inside the company's
 -- critical section and never yields.
+-- CM2-NETSELF: with Netting.SelfNetElectric players also hold the prompt on the electric machine.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -55,9 +56,16 @@ function CompanyNetting.clearLockFor(session, userId: number)
 end
 
 -- Starts a hold for the order the user carries; refuses while another user holds a live lock.
-local function beginHold(self, session, state, userId: number, orderNumber: number?): (boolean, string?)
-	-- CM2-NET4: the electric machine replaces the manual one
-	if ElectricNetting.owned(state) then
+local function beginHold(
+	self,
+	session,
+	state,
+	userId: number,
+	orderNumber: number?,
+	byStaff: boolean
+): (boolean, string?)
+	-- CM2-NET4: the electric machine replaces the manual one (CM2-NETSELF: for staff, or with the switch off)
+	if ElectricNetting.owned(state) and (byStaff or not Netting.SelfNetElectric) then
 		return false, "UseRack"
 	end
 	local order = carriedOrder(state, userId)
@@ -95,7 +103,7 @@ function CompanyNetting.install(CompanyStateService)
 	-- The prompt's hold began (main.server, after plot and reach checks). No revision change.
 	function CompanyStateService:netHoldBegin(companyId: string, userId: number): (boolean, string?)
 		local entered, ok, code = withLive(self, companyId, function(state, session)
-			return beginHold(self, session, state, userId, nil)
+			return beginHold(self, session, state, userId, nil, false)
 		end)
 		if not entered then
 			return false, "CompanyUnavailable"
@@ -115,9 +123,15 @@ function CompanyNetting.install(CompanyStateService)
 	end
 
 	-- Order.Net (no yield): nets the carried order for the holder of a completed hold.
-	function CompanyStateService:_netOrder(session, state, userId: number, orderNumber: number): (boolean, any)
-		-- CM2-NET4: the electric machine replaces the manual one
-		if ElectricNetting.owned(state) then
+	function CompanyStateService:_netOrder(
+		session,
+		state,
+		userId: number,
+		orderNumber: number,
+		byStaff: boolean?
+	): (boolean, any)
+		-- CM2-NET4: the electric machine replaces the manual one (CM2-NETSELF: for staff, or with the switch off)
+		if ElectricNetting.owned(state) and (byStaff == true or not Netting.SelfNetElectric) then
 			return false, "UseRack"
 		end
 		local order = findOrder(state, orderNumber)
@@ -141,7 +155,12 @@ function CompanyNetting.install(CompanyStateService)
 		if lock.orderNumber ~= order.orderNumber or not holdDone(lock, holdNow) then
 			return false, "HoldRequired"
 		end
-		local ok, result = CustomerOrderService.net(state, userId, order.orderNumber, "manual")
+		local ok, result = CustomerOrderService.net(
+			state,
+			userId,
+			order.orderNumber,
+			if ElectricNetting.owned(state) then "electric" else "manual"
+		)
 		if not ok then
 			return false, result
 		end
@@ -159,7 +178,7 @@ function CompanyNetting.install(CompanyStateService)
 		role: string?
 	): (boolean, string?)
 		local entered, ok, code = withLive(self, companyId, function(state, session)
-			return beginHold(self, session, state, Staff.carrierOf(role), orderNumber)
+			return beginHold(self, session, state, Staff.carrierOf(role), orderNumber, true)
 		end)
 		if not entered then
 			return false, "CompanyUnavailable"
@@ -170,7 +189,7 @@ function CompanyNetting.install(CompanyStateService)
 	-- The Lot Worker's or Netter's hold is done: nets the order exactly once; CM2-NET3: `role`.
 	function CompanyStateService:staffNetFinish(companyId: string, orderNumber: number, role: string?): (boolean, any)
 		local entered, ok, result = withLive(self, companyId, function(state, session)
-			local netted, value = self:_netOrder(session, state, Staff.carrierOf(role), orderNumber)
+			local netted, value = self:_netOrder(session, state, Staff.carrierOf(role), orderNumber, true)
 			if not netted then
 				return false, value
 			end

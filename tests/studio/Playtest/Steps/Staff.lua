@@ -51,6 +51,7 @@ return function(ctx: any)
 	local act = ctx.act
 	local actOk = ctx.actOk
 	local addStep = ctx.addStep
+	local atCounterSpot = ctx.atCounterSpot
 	local advance = ctx.advance
 	local awaitDelivery = ctx.awaitDelivery
 	local call = ctx.call
@@ -210,6 +211,26 @@ return function(ctx: any)
 			)
 		)
 		check(after.sales == before.sales + 2, "S sold more than the two customers")
+		-- CM2-CHECKOUTCARRY: a Cashier sale waits uncarried on its counter spot.
+		if GameConfig.Customers.CheckoutCarry then
+			local known: { [number]: boolean } = {}
+			for _, order in before.customerOrders do
+				known[order.orderNumber] = true
+			end
+			for _, order in after.customerOrders do
+				local number = order.orderNumber
+				if not known[number] then
+					local where = ""
+					local onSpot = poll(function()
+						local placed, text = atCounterSpot(S.plotId, number, S.userId)
+						where = text
+						local row = findOrder(snap(S.userId), number)
+						return placed and row ~= nil and not row.carried
+					end, 3)
+					check(onSpot, "Cashier sale #" .. number .. " not uncarried on its counter spot (" .. where .. ")")
+				end
+			end
+		end
 		check(
 			after.walkedOutCustomers == before.walkedOutCustomers,
 			string.format("walkedOutCustomers %d -> %d", before.walkedOutCustomers, after.walkedOutCustomers)
@@ -323,6 +344,17 @@ return function(ctx: any)
 			)
 		)
 		noteSold(before, afterSale)
+		-- CM2-CHECKOUTCARRY: the sold tree waits on its counter spot for the Lot Worker.
+		if GameConfig.Customers.CheckoutCarry and orderNumber ~= nil then
+			local number = orderNumber :: number
+			local where = ""
+			local onSpot = poll(function()
+				local placed, text = atCounterSpot(S.plotId, number, S.userId)
+				where = text
+				return placed
+			end, 3)
+			check(onSpot, "Cashier sale #" .. number .. " not on its counter spot (" .. where .. ")")
+		end
 		local loaded = poll(function()
 			local snapshot = snap(S.userId)
 			return (orderNumber == nil or findOrder(snapshot, orderNumber :: number) == nil)

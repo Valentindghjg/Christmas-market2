@@ -51,6 +51,8 @@ export type DialogSpec = {
 	plaque: boolean?,
 	-- CM2-WBCARD: phone-only height cap of the frame (only specs that set it change).
 	compactMaxHeight: number?,
+	-- CM2-LAYOUT5 A3 D3: a light panel that ends above the action tile row (moved up, on desktop also shrunk).
+	keepTiles: boolean?,
 }
 
 export type TabDef = { id: string, labelKey: string, module: string, icon: string? }
@@ -365,6 +367,7 @@ export type CommunityPopupLayout = {
 	body: Box,
 	join: Box,
 	claim: Box,
+	picture: Box?,
 }
 
 -- UI colours as RGB tuples; they stay separate from ArtPalette (3D materials).
@@ -785,6 +788,11 @@ UiTheme.ArtIcons = {
 	tileevent = "art_tile_event",
 	-- CM2-ADVART
 	adventwreath = "art_advent_wreath",
+	-- CM2-EVENTART
+	eventadvent1 = "art_event_candlelight",
+	eventadvent2 = "art_event_frost",
+	eventadvent3 = "art_event_fair",
+	eventadvent4 = "art_event_christmaseve",
 } :: { [string]: string }
 
 -- Icon name -> the tinted v2 icon key shown until the art is ready (default: the name itself).
@@ -822,7 +830,48 @@ UiTheme.IconFallback = {
 	tileevent = "event",
 	-- CM2-ADVART
 	adventwreath = "calendar",
+	-- CM2-EVENTART
+	eventadvent1 = "event",
+	eventadvent2 = "event",
+	eventadvent3 = "event",
+	eventadvent4 = "event",
 } :: { [string]: string }
+
+-- CM2-EVENTART: event id -> its header icon name; pack item key -> its picture; community and VIP art.
+UiTheme.EventHeaderArt = {
+	Advent1 = "eventadvent1",
+	Advent2 = "eventadvent2",
+	Advent3 = "eventadvent3",
+	Advent4 = "eventadvent4",
+} :: { [string]: string }
+UiTheme.EventPackArt = {
+	CandlelightPack = "art_event_candlelight",
+	FrostPack = "art_event_frost",
+	FairPack = "art_event_fair",
+	ChristmasEvePack = "art_event_christmaseve",
+} :: { [string]: string }
+UiTheme.CommunityArt = "art_community_boost"
+UiTheme.VipToastArt = "art_vip_guest"
+
+-- The event window's header icon: the running event's picture once ready, else the event tile art, else "event".
+function UiTheme.eventHeaderIcon(eventId: any, ready: (piece: string) -> boolean): string
+	local name = if type(eventId) == "string" then UiTheme.EventHeaderArt[eventId] else nil
+	if name ~= nil and ready(UiTheme.ArtIcons[name]) then
+		return name
+	elseif ready("art_tile_event") then
+		return "tileevent"
+	end
+	return "event"
+end
+
+-- A pack row's picture key once ready, else nil (the row keeps today's look).
+function UiTheme.eventPackArt(itemKey: any, ready: (piece: string) -> boolean): string?
+	local key = if type(itemKey) == "string" then UiTheme.EventPackArt[itemKey] else nil
+	if key ~= nil and ready(key) then
+		return key
+	end
+	return nil
+end
 
 -- CM2-UIREF-ICONS2: species id -> its illustrated tree icon name; team size -> its icon name.
 UiTheme.SpeciesIcons = {
@@ -1054,6 +1103,7 @@ UiTheme.Dialogs = {
 	},
 	Team = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 120,
 		footerHeight = 148,
 		minList = 56,
@@ -1066,6 +1116,7 @@ UiTheme.Dialogs = {
 	-- Shop and Event minList 100 (22a3b, PROVISIONAL): one 96 px product row fits on the 780x281 phone.
 	Shop = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 92,
 		footerHeight = 0,
 		compactFooterHeight = 52,
@@ -1091,6 +1142,7 @@ UiTheme.Dialogs = {
 	-- Daily rewards and quests panel (CM2-G11).
 	Quests = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 120,
@@ -1114,6 +1166,7 @@ UiTheme.Dialogs = {
 	-- Advent calendar panel (CM2-A1): the Quests dialog with room for title and hint.
 	Advent = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 64,
 		footerHeight = 52,
 		minList = 120,
@@ -1125,6 +1178,7 @@ UiTheme.Dialogs = {
 	-- Event shop panel (CM2-45): title, countdown and hint above the item list.
 	Event = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 92,
 		footerHeight = 52,
 		minList = 100,
@@ -1136,6 +1190,7 @@ UiTheme.Dialogs = {
 	-- CM2-DECO1: decor shop panel, title only above the grid (PROVISIONAL).
 	Decor = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 120,
@@ -1147,6 +1202,7 @@ UiTheme.Dialogs = {
 	-- Sound panel (CM2-MUSIC, CM2-G18): title, a Music row and an Effects row (value line plus buttons each).
 	Music = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 158,
@@ -1158,6 +1214,7 @@ UiTheme.Dialogs = {
 	-- HQ radio picker (CM2-RADIO1): title, one row of five choice buttons.
 	Radio = {
 		plaque = true,
+		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
 		minList = 84,
@@ -1215,6 +1272,9 @@ UiTheme.TutorialBar = {
 	arrowSize = 44,
 	highlightPad = 4,
 	worldArrowStuds = 6,
+	worldArrowSize = 72, -- CM2-TUT5, PROVISIONAL: the big world pointer
+	worldArrowBobStuds = 1, -- CM2-TUT5, PROVISIONAL
+	worldArrowBobSeconds = 0.8, -- CM2-TUT5, PROVISIONAL
 	refreshSeconds = 0.25,
 	doneSeconds = 5,
 	confirmSeconds = 3,
@@ -1261,8 +1321,31 @@ function UiTheme.decorShopColumns(width: number, compact: boolean): number
 	return math.clamp(math.floor((width + grid.gap) / (cell + grid.gap)), 1, grid.maxCols)
 end
 
+-- CM2-DECORBADGE: the glowing gold "+X% customers" pill on decor cells (PROVISIONAL look values,
+-- px and seconds). artKey is the owner's picture (CM2-DECORBADGE-ART), frameSkin the gold fallback.
+UiTheme.DecorBadge = { -- CM2-DECORBADGE
+	height = 30,
+	inset = 6,
+	bottomGap = 4,
+	glowPad = 4,
+	glowTransparency = 0.55,
+	pulseScale = 1.05,
+	pulseTime = 1.2,
+	maxText = 18,
+	minText = 10,
+	outline = 2,
+	textStroke = 1.5,
+	artKey = "art_decor_badge",
+	frameSkin = "btn_primary",
+}
+
+-- The skin for the badge plate: the owner's picture once it is ready, else the gold button skin.
+function UiTheme.decorBadgeSkin(artReady: boolean): string
+	return if artReady then UiTheme.DecorBadge.artKey else UiTheme.DecorBadge.frameSkin
+end
+
 UiTheme.TutorialTrail = { -- CM2-ONB3B, PROVISIONAL
-	width = 1.2,
+	width = 1.6, -- CM2-TUT5, PROVISIONAL (was 1.2)
 	lift = 0.3,
 	transparency = 0.35,
 	lightEmission = 1,
@@ -1314,6 +1397,36 @@ UiTheme.AdventReveal = {
 	holdSeconds = 2.2,
 	shineRgb = { 255, 214, 110 },
 	shineTurnSeconds = 4,
+	-- CM2-ADVREVEAL (kid reveal), PROVISIONAL. kidStyle = false restores the card above and the footer text.
+	kidStyle = true,
+	kidWidth = 340,
+	kidHeight = 320,
+	kidCompactWidth = 270,
+	kidCompactHeight = 240,
+	kidSymbolSize = 150,
+	kidCompactSymbolSize = 104,
+	kidShineSize = 240,
+	kidCompactShineSize = 170,
+	kidWordTextSize = 44,
+	kidCompactWordTextSize = 32,
+	kidBadgeTextSize = 34,
+	kidCompactBadgeTextSize = 26,
+	kidChipSize = 44,
+	kidChipTextSize = 22,
+	kidPopFrom = 0.5,
+	kidPopSeconds = 0.4,
+	kidRollSeconds = 0.8,
+	kidThumpScale = 1.25,
+	kidThumpSeconds = 0.2,
+	kidSparkles = 10,
+	kidSparkleSize = { 10, 16 },
+	kidSparkleSpread = { 80, 150 },
+	kidSparkleSeconds = 0.9,
+	kidConfetti = 14,
+	kidConfettiSize = { 6, 12 },
+	kidConfettiSeconds = 1.2,
+	kidRowIconSize = 44,
+	kidRowTextSize = 26,
 }
 
 -- What a door gave, from the server's Advent.Open data (CM2-ADVREVEAL): cash, reputation, boost
@@ -1346,6 +1459,79 @@ function UiTheme.adventRevealItems(data: any): { { kind: string, amount: number?
 		table.insert(items, { kind = "decor", id = data.decor })
 	end
 	return items
+end
+
+export type AdventKidView = {
+	kind: string,
+	picture: string,
+	wordKey: string,
+	amount: number?,
+	decorId: string?,
+	chips: { { kind: string, amount: number?, id: string? } },
+}
+
+-- The kid reveal of a door (CM2-ADVREVEAL): one picture, one short word, the extras as chips.
+-- nil for no items.
+function UiTheme.adventKidView(items: { { kind: string, amount: number?, id: string? } }): AdventKidView?
+	if #items == 0 then
+		return nil
+	end
+	local decorItem: { kind: string, amount: number?, id: string? }? = nil
+	local numbers: { { kind: string, amount: number?, id: string? } } = {}
+	for _, item in ipairs(items) do
+		if item.kind == "decor" then
+			decorItem = decorItem or item
+		elseif item.kind == "cash" or item.kind == "reputation" then
+			table.insert(numbers, item)
+		end
+	end
+	if decorItem ~= nil and #numbers > 0 then
+		return {
+			kind = "special",
+			picture = "decor",
+			wordKey = "adventKidSpecial",
+			decorId = decorItem.id,
+			chips = numbers,
+		}
+	end
+	if decorItem ~= nil and #items == 1 then
+		return { kind = "decor", picture = "decor", wordKey = "adventKidDecor", decorId = decorItem.id, chips = {} }
+	end
+	local main = items[1]
+	local chips: { { kind: string, amount: number?, id: string? } } = {}
+	for index = 2, #items do
+		table.insert(chips, items[index])
+	end
+	if main.kind == "cash" then
+		return {
+			kind = "cash",
+			picture = "art_reveal_cash",
+			wordKey = "adventKidCash",
+			amount = main.amount,
+			chips = chips,
+		}
+	elseif main.kind == "reputation" then
+		return {
+			kind = "reputation",
+			picture = "art_reveal_reputation",
+			wordKey = "adventKidRep",
+			amount = main.amount,
+			chips = chips,
+		}
+	elseif main.kind == "boost" then
+		return { kind = "boost", picture = "art_pass_cash_x2", wordKey = "adventKidBoost", chips = chips }
+	end
+	return { kind = "decor", picture = "decor", wordKey = "adventKidDecor", decorId = main.id, chips = chips }
+end
+
+-- The word key and format arguments of a kid view at `value` (cash and reputation count up).
+function UiTheme.adventKidWord(view: AdventKidView, value: number): (string, { any })
+	if view.kind == "cash" then
+		return view.wordKey, { UiTheme.formatMoney(value) }
+	elseif view.kind == "reputation" then
+		return view.wordKey, { value }
+	end
+	return view.wordKey, {}
 end
 
 -- Plot picker at session start (CM2-PP). PROVISIONAL. CM2-SPAWN: from titleText on, sizes are
@@ -1652,6 +1838,13 @@ function UiTheme.actionTileLayout(m: Metrics, count: number): { Box }
 		)
 	end
 	return boxes
+end
+
+-- CM2-LAYOUT5 A3 D3: the top of the action tile row's hit area (a tile lower than HitMin grows its tap area
+-- evenly above and below).
+function UiTheme.actionRowTop(m: Metrics): number
+	local c = hudTiles(m)
+	return m.height - c.actionBottom - c.actionHeight - math.max(0, math.ceil((UiTheme.HitMin - c.actionHeight) / 2))
 end
 
 -- Px the festive frame reaches outside a window on this screen.
@@ -2076,7 +2269,8 @@ UiTheme.CommunityPopup = {
 }
 
 -- The community pop-up under the toast row, centred; nil where popupFrame finds no room.
-function UiTheme.communityPopupLayout(m: Metrics): CommunityPopupLayout?
+-- CM2-EVENTART: with picture the art sits left of the body, square at the body's height.
+function UiTheme.communityPopupLayout(m: Metrics, picture: boolean?): CommunityPopupLayout?
 	local spec = UiTheme.CommunityPopup
 	local w = if m.compact then spec.compactWidth else spec.width
 	local h = if m.compact then spec.compactHeight else spec.height
@@ -2087,13 +2281,21 @@ function UiTheme.communityPopupLayout(m: Metrics): CommunityPopupLayout?
 	end
 	local cw = w - 2 * spec.pad
 	local ch = h - 2 * spec.pad
+	local body = box(0, 26, cw, ch - 74)
+	local pictureBox: Box? = nil
+	if picture == true then
+		local ph = ch - 74
+		pictureBox = box(0, 26, ph, ph)
+		body = box(ph + 8, 26, cw - ph - 8, ch - 74)
+	end
 	return {
 		frame = frame,
 		close = box(cw - 44, 0, 44, 44),
 		title = box(0, 0, cw - 52, 24),
-		body = box(0, 26, cw, ch - 74),
+		body = body,
 		join = box(0, ch - 44, bw, 44),
 		claim = box(cw - bw, ch - 44, bw, 44),
+		picture = pictureBox,
 	}
 end
 
@@ -2715,6 +2917,17 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 		local w = math.min(spec.maxWidth, math.floor(m.width * spec.widthScale), m.width - 2 * m.margin)
 		local h = math.min(spec.maxHeight, math.floor(m.height * spec.heightScale), m.height - 2 * m.margin - over)
 		frame = box(math.floor((m.width - w) / 2), over + math.floor((m.height - over - h) / 2), w, h)
+	end
+	if spec.keepTiles then
+		-- CM2-LAYOUT5 A3 D3: a light panel (festive frame included) ends above the action tiles: moved up,
+		-- on desktop also shrunk; the phone keeps its height.
+		local limit = UiTheme.actionRowTop(m) - UiTheme.festiveOutset(m) - 4
+		local minTop = m.margin + (if spec.plaque then UiTheme.Festive.plaqueOverhang else 0)
+		if frame.y + frame.h > limit then
+			local y = math.max(minTop, limit - frame.h)
+			local h = if m.compact then frame.h else math.max(0, math.min(frame.h, limit - y))
+			frame = box(frame.x, y, frame.w, h)
+		end
 	end
 	local iw = math.max(0, frame.w - 24)
 	local ih = math.max(0, frame.h - 24)

@@ -188,4 +188,96 @@ return function(t)
 		end))
 		expect.equal(secondCalls, 1)
 	end)
+
+	t.test("light panels keep the tiles (CM2-LAYOUT5)", function()
+		local light = {
+			"Quests",
+			"Shop",
+			"Decor",
+			"DecorCrate",
+			"Event",
+			"Advent",
+			"Music",
+			"Radio",
+			"Team",
+			"LotManager",
+		}
+		local count = 0
+		for _ in pairs(ModalCoordinator.Light) do
+			count += 1
+		end
+		expect.equal(count, #light)
+		for _, id in ipairs(light) do
+			expect.equal(ModalCoordinator.Light[id], true)
+		end
+		for _, id in ipairs({
+			"Layout",
+			"Stocking",
+			"DecorPlace",
+			"BreakAreaMode",
+			"JoinPad",
+			"Finder",
+			"Offer",
+			"Community",
+			"ReturnPanel",
+		}) do
+			expect.equal(ModalCoordinator.Light[id], nil)
+		end
+		expect.equal(ModalCoordinator.tilesShown(nil), true)
+		expect.equal(ModalCoordinator.tilesShown("Quests"), true)
+		expect.equal(ModalCoordinator.tilesShown("Stocking"), false)
+		local modals = ModalCoordinator.new()
+		local questsClosed = 0
+		modals.claim("Quests", function()
+			questsClosed += 1
+		end)
+		modals.claim("Layout", function() end)
+		expect.equal(questsClosed, 1)
+		expect.equal(modals.held(), "Layout")
+	end)
+
+	t.test("light panels keep the tiles through the HUD hide (CM2-LAYOUT5 A2)", function()
+		local UiTheme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UiTheme"))
+		local visible = ModalCoordinator.actionTilesVisible
+		local checked = 0
+		for id in pairs(ModalCoordinator.Light) do
+			if UiTheme.Dialogs[id] ~= nil then
+				checked += 1
+				expect.equal(UiTheme.hudHiddenBy(false, false, id), true)
+				expect.equal(visible(false, id, false), true)
+			end
+		end
+		expect.truthy(checked > 0)
+		expect.equal(visible(false, "LotManager", false), true)
+		expect.equal(visible(true, nil, false), false)
+		expect.equal(visible(false, "Finder", false), false)
+		expect.equal(visible(false, nil, true), false)
+	end)
+
+	t.test("outside tap action (CM2-LAYOUT5)", function()
+		local action = ModalCoordinator.outsideAction
+		expect.equal(action("Quests", false, false, 0, false), "closeModal")
+		expect.equal(action("Quests", false, true, 0, false), "none")
+		expect.equal(action("Quests", false, false, 12, false), "none")
+		expect.equal(action("Quests", false, false, 0, true), "none")
+		expect.equal(action("Quests", false, false, 11, false), "closeModal")
+		expect.equal(action("Stocking", false, false, 0, false), "none")
+		expect.equal(action(nil, true, false, 0, false), "closeComputer")
+		expect.equal(action("Shop", true, false, 0, false), "closeComputer")
+		expect.equal(action(nil, false, false, 0, false), "none")
+	end)
+
+	t.test("outside tap closes the offer popup (CM2-OFFERFIX)", function()
+		local action = ModalCoordinator.outsideAction
+		expect.equal(action("Offer", false, false, 0, false), "closeModal")
+		expect.equal(action("Offer", false, false, 12, false), "none")
+		expect.equal(ModalCoordinator.tilesShown("Offer"), false)
+	end)
+
+	t.test("prompts follow the holds (A3)", function()
+		expect.equal(ModalCoordinator.promptsEnabled({}), true)
+		expect.equal(ModalCoordinator.promptsEnabled({ Layout = true }), false)
+		expect.equal(ModalCoordinator.promptsEnabled({ DecorPlace = true }), false)
+		expect.equal(ModalCoordinator.promptsEnabled({ Layout = true, DecorPlace = true }), false)
+	end)
 end

@@ -3,7 +3,8 @@
 -- and events", REFERENCE_GAME_LIVE_TEST §7). Pure data plus lookups.
 -- Every `id` is 0: the owner creates the passes and developer products on Roblox and enters
 -- their IDs here later. A product with id 0 or `ready = false` is never prompted. Prices are
--- the OBSERVED Robux prices of the reference. No product grants a random reward (paid random
+-- the OBSERVED Robux prices of the reference, except StarterPack, the 5 Cash products and BoostCashX2
+-- (lowered, OWNER DECIDED 2026-12-04, CM2-PRICES). No product grants a random reward (paid random
 -- items only from version 2).
 local ShopConfig = {}
 
@@ -13,6 +14,7 @@ export type Grant = {
 	boostSeconds: number?,
 	rested: boolean?,
 	vipGuest: number?, -- CM2-VIP: one paid VIP guest
+	decor: string?, -- CM2-DECORECON-b: one premium decor id into the save's decor crate
 }
 
 export type Product = {
@@ -69,17 +71,17 @@ end
 -- `ready = false`: the target system (special trees, events CM2-45, decor) does not exist yet;
 -- "Coming soon", never prompted. A stray receipt only stores the owned count.
 ShopConfig.Products = {
-	product("StarterPack", "Starter", 79, true, true, { cash = 20000, reputation = 750 }),
+	product("StarterPack", "Starter", 49, true, true, { cash = 20000, reputation = 750 }),
 	pass("PassCashX2", 99, "cashX2"),
 	pass("PassReputationX2", 79, "reputationX2"),
 	pass("PassInstantDelivery", 149, "instantDelivery"),
 	pass("PassVip", 199, "vip"),
-	product("CashPinecone", "Cash", 29, true, false, { cash = 1200 }),
-	product("CashSleigh", "Cash", 99, true, false, { cash = 5000 }),
-	product("CashCabin", "Cash", 249, true, false, { cash = 13000 }),
-	product("CashVillage", "Cash", 599, true, false, { cash = 34000 }),
-	product("CashMountain", "Cash", 1499, true, false, { cash = 90000 }),
-	product("BoostCashX2", "Boosts", 10, true, false, { boostSeconds = 1800 }),
+	product("CashPinecone", "Cash", 19, true, false, { cash = 1200 }),
+	product("CashSleigh", "Cash", 79, true, false, { cash = 5000 }),
+	product("CashCabin", "Cash", 199, true, false, { cash = 13000 }),
+	product("CashVillage", "Cash", 499, true, false, { cash = 34000 }),
+	product("CashMountain", "Cash", 699, true, false, { cash = 90000 }),
+	product("BoostCashX2", "Boosts", 9, true, false, { boostSeconds = 1800 }),
 	product("BoostRested", "Boosts", 5, true, false, { rested = true }),
 	product("TreeFrostcrown", "SpecialTrees", 149, false, true, {}),
 	product("TreeHollyberry", "SpecialTrees", 149, false, true, {}),
@@ -87,16 +89,16 @@ ShopConfig.Products = {
 	product("EventTreeStarlight", "Event", 199, false, true, {}),
 	product("EventTreeSnowberry", "Event", 199, false, true, {}),
 	product("EventDecorPack", "Event", 29, false, false, {}),
-	product("DecorLanternBoardwalk", "PremiumDecor", 49, false, false, {}),
-	product("DecorFarmTruck", "PremiumDecor", 75, false, false, {}),
-	product("DecorSnowGlobe", "PremiumDecor", 79, false, false, {}),
-	product("DecorWorkshopElf", "PremiumDecor", 79, false, false, {}),
-	product("DecorToyTrain", "PremiumDecor", 99, false, false, {}),
-	product("DecorSnowMaker", "PremiumDecor", 99, false, false, {}),
-	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, {}),
-	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, {}),
-	product("DecorVillageExpress", "PremiumDecor", 149, false, false, {}),
-	-- CM2-VIP: bought at the VIP's prompt only; category VipGuest is in no shop tab. id 0 until PC-39.
+	product("DecorLanternBoardwalk", "PremiumDecor", 49, false, false, { decor = "DecorLanternBoardwalk" }),
+	product("DecorFarmTruck", "PremiumDecor", 75, false, false, { decor = "DecorFarmTruck" }),
+	product("DecorSnowGlobe", "PremiumDecor", 79, false, false, { decor = "DecorSnowGlobe" }),
+	product("DecorWorkshopElf", "PremiumDecor", 79, false, false, { decor = "DecorWorkshopElf" }),
+	product("DecorToyTrain", "PremiumDecor", 99, false, false, { decor = "DecorToyTrain" }),
+	product("DecorSnowMaker", "PremiumDecor", 99, false, false, { decor = "DecorSnowMaker" }),
+	product("DecorFatherChristmas", "PremiumDecor", 99, false, false, { decor = "DecorFatherChristmas" }),
+	product("DecorPhotoCorner", "PremiumDecor", 129, false, false, { decor = "DecorPhotoCorner" }),
+	product("DecorVillageExpress", "PremiumDecor", 149, false, false, { decor = "DecorVillageExpress" }),
+	-- CM2-VIP: bought at the VIP's prompt only; category VipGuest is in no shop tab. ID from PC-39 (CM2-VIPID).
 	product("VipGuest", "VipGuest", 5, true, false, { vipGuest = 1 }),
 }
 
@@ -114,14 +116,30 @@ local CREATED_IDS: { [string]: number } = {
 	CashMountain = 3735805469,
 	BoostCashX2 = 3735805526,
 	BoostRested = 3735805549,
+	VipGuest = 3739643915, -- CM2-VIPID (PC-39)
+	DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID (PC-44)
+	DecorFarmTruck = 3740064279,
+	DecorSnowGlobe = 3740064413,
+	DecorWorkshopElf = 3740064519,
+	DecorToyTrain = 3740064611,
+	DecorSnowMaker = 3740064789,
+	DecorFatherChristmas = 3740064877,
+	DecorPhotoCorner = 3740064984,
+	DecorVillageExpress = 3740065083,
 }
 for _, entry in ipairs(ShopConfig.Products) do
 	entry.id = CREATED_IDS[entry.key] or 0
+	-- CM2-DECORECON-b: premium decor is ready exactly when its ID exists (no ID = "Coming soon").
+	if entry.category == "PremiumDecor" then
+		entry.ready = entry.id > 0
+	end
 end
 
 -- Caps and timings (PROVISIONAL unless marked).
 ShopConfig.MaxSaveReceipts = 100
 ShopConfig.BoostCapSeconds = 21600
+-- CM2-RECEIPTCAP: save bound for Cash Rush; BoostCapSeconds + LedgerPendingCap x 1800; only receipts go over BoostCapSeconds
+ShopConfig.BoostHardCapSeconds = 57600
 ShopConfig.PassCashMultiplier = 2
 ShopConfig.BoostCashMultiplier = 2
 ShopConfig.ReputationMultiplier = 2 -- OBSERVED

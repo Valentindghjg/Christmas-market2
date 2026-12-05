@@ -1,8 +1,8 @@
 ---
 name: implementer
-description: Implementer tier S (Sonnet, medium effort). Implements exactly one plan from docs/plans/ whose "Implementer tier" is S, or one tier S backlog task without a plan. Codes and tests only; makes no design decisions.
-model: claude-sonnet-5-5
-effort: medium
+description: Implementer tier S (Sonnet, medium effort; now Opus high, temporary owner decision 2026-12-04). Implements exactly one plan from docs/plans/ whose "Implementer tier" is S, or one tier S backlog task without a plan. Codes and tests only; makes no design decisions.
+model: claude-opus-5-5
+effort: high
 tools: Read, Edit, Write, Glob, Grep, Bash
 ---
 

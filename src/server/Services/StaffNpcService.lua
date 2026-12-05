@@ -435,7 +435,7 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 			netSince = nil :: number?,
 		}
 		-- CM2-NET4: a tree on the output rack is taken there
-		local pickup = if order.rackOut == true then outputRackApproach() else Staff.pickupApproach(order.parkingSpace)
+		local pickup = if order.rackOut == true then outputRackApproach() else Staff.orderApproach(order.parkingSpace)
 		self:_walk(record, "WalkingToPickup", pickup, now)
 		return true
 	end
@@ -470,7 +470,7 @@ function StaffNpcService:_nextNetJob(record, now: number): boolean
 		claimed = false,
 		netSince = nil :: number?,
 	}
-	self:_walk(record, "WalkingToPickup", Staff.pickupApproach(order.parkingSpace), now)
+	self:_walk(record, "WalkingToPickup", Staff.orderApproach(order.parkingSpace), now)
 	return true
 end
 
@@ -587,7 +587,7 @@ function STEP.Netting(self, record, now: number)
 		self:_call("holdTree", record.id, job.sizeId, job.speciesId, true)
 		if record.role == "Netter" then
 			-- CM2-NET3: the Netter puts the netted tree back on its pickup spot.
-			self:_walk(record, "CarryingToPickup", Staff.pickupApproach(job.space), now)
+			self:_walk(record, "CarryingToPickup", Staff.orderApproach(job.space), now)
 		else
 			self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
 		end

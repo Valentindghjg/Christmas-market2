@@ -595,6 +595,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		DayCycle.normalize(state)
 		BusinessState.clearNettingBox(state) -- CM2-NET4: the widened Netting box (idempotent)
 		GoalLadder.normalize(state)
+		Tutorial.reconcile(state) -- CM2-TUT5: Net/Load without an order resumes at Checkout
 		DecorPlacement.normalize(state) -- CM2-DECO3 R5: invalid placements go back into the crate
 		return validated(state)
 	end

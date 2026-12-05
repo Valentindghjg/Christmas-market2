@@ -451,6 +451,12 @@ return function(t)
 			"tutorialSkipConfirm",
 			"tutorialSkipFailed",
 			"tutorialArrow",
+			-- CM2-TUT5
+			"tutorialComputerPrompt",
+			"tutorialPickUp",
+			"tutorialNet",
+			"tutorialNetHold",
+			"tutorialLoad",
 		}
 		for _, key in ipairs(keys) do
 			expect.equal(type(Localization.Strings.en[key]), "string")
@@ -479,8 +485,8 @@ return function(t)
 		end
 		expect.equal(Localization.get("en", "layoutTile"), "Layout")
 		expect.equal(Localization.get("de", "layoutTile"), "Aufbau")
-		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Press Stock at the bay")
-		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Drück am Platz auf Einräumen")
+		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Tap Stock!") -- CM2-TUT5
+		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Tippe auf Stock!")
 	end)
 
 	-- CM2-G12b: the leaderboard screens.
@@ -869,6 +875,28 @@ return function(t)
 		for _, key in ipairs(keys) do
 			expect.truthy(type(Localization.Strings.en[key]) == "string")
 			expect.truthy(type(Localization.Strings.de[key]) == "string")
+		end
+	end)
+
+	-- CM2-LAYOUT5: the layout hints and pick reasons fit the bar (en <= 49 characters).
+	t.test("has the LAYOUT5 keys", function()
+		local keys = {
+			"layoutHintClick",
+			"layoutHintTap",
+			"layoutHintSelected",
+			"layoutReasonFixed",
+			"layoutReasonNotYours",
+			"layoutReasonOutside",
+			"layoutReasonGround",
+			"layoutReasonBusy",
+		}
+		for _, key in ipairs(keys) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.truthy(#text > 0)
+			end
+			expect.truthy(#(Localization.Strings.en[key] :: string) <= 49)
 		end
 	end)
 end

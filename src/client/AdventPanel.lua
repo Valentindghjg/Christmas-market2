@@ -185,8 +185,37 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		UiTheme.Dialogs.Advent
 	)
 	-- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
+	-- CM2-ADVREVEAL (kid): the picture-and-word row that replaces the status text after a successful open.
+	local rewardRow = Instance.new("Frame")
+	rewardRow.Name = "RewardRow"
+	rewardRow.BackgroundTransparency = 1
+	rewardRow.BorderSizePixel = 0
+	rewardRow.Size = UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0)
+	rewardRow.Visible = false
+	rewardRow.Parent = footer
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rowLayout.Padding = UDim.new(0, 8)
+	rowLayout.Parent = rewardRow
+	local rowPicture = Instance.new("Frame")
+	rowPicture.Name = "Picture"
+	rowPicture.BackgroundTransparency = 1
+	rowPicture.BorderSizePixel = 0
+	rowPicture.Size = UDim2.fromOffset(UiTheme.AdventReveal.kidRowIconSize, UiTheme.AdventReveal.kidRowIconSize)
+	rowPicture.LayoutOrder = 1
+	rowPicture.Parent = rewardRow
+	local rowWord = textLabel(rewardRow, "Word", "", UiTheme.AdventReveal.kidRowTextSize)
+	rowWord.FontFace = UiTheme.fontFace(UiTheme.Heading.role)
+	rowWord.Size = UDim2.fromOffset(0, UiTheme.AdventReveal.kidRowIconSize)
+	rowWord.AutomaticSize = Enum.AutomaticSize.X
+	rowWord.TextTruncate = Enum.TextTruncate.None
+	rowWord.LayoutOrder = 2
+
 	UiKit.onLayout(gui, function(m)
 		status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
+		rewardRow.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
 	end)
 
 	local function hiddenImage(parent: Instance, name: string, zIndex: number): ImageLabel
@@ -417,6 +446,31 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 
 	-- Open a door ---------------------------------------------------------------------------
 
+	local function hideRow()
+		rewardRow.Visible = false
+		for _, child in ipairs(rowPicture:GetChildren()) do
+			child:Destroy()
+		end
+	end
+
+	-- CM2-ADVREVEAL (kid): the big picture and the short word of what the door gave. Cash Rush maxed (the
+	-- server applied no seconds) still reads "x2 CASH!". Returns the word and the picture used.
+	local function showRow(door: number, data: any): (string, string)
+		hideRow()
+		local view = UiTheme.adventKidView(UiTheme.adventRevealItems(data))
+		if view == nil and AdventCalendar.rewardFor(door).boostSeconds > 0 then
+			view = UiTheme.adventKidView({ { kind = "boost" } })
+		end
+		if view == nil then
+			return "", ""
+		end
+		local picture = AdventReveal.fillPicture(rowPicture, view)
+		local key, args = UiTheme.adventKidWord(view, view.amount or 0)
+		rowWord.Text = localizedFormat(key, table.unpack(args))
+		rewardRow.Visible = true
+		return rowWord.Text, picture
+	end
+
 	local function openDoor(door: number)
 		if inFlight then
 			return
@@ -426,10 +480,16 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		local response = context.request("Advent.Open", { door = door })
 		inFlight = false
 		if response.ok and type(response.data) == "table" then
-			status.Text = successText(door, response.data)
+			if UiTheme.AdventReveal.kidStyle then
+				status.Text = ""
+				showRow(door, response.data)
+			else
+				status.Text = successText(door, response.data)
+			end
 			UiKit.setStatusError(status, false)
 			AdventReveal.show(response.data) -- CM2-ADVREVEAL
 		else
+			hideRow()
 			status.Text = errorText(response.errorCode, door)
 			UiKit.setStatusError(status, true)
 		end
@@ -451,6 +511,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 		UiKit.claimModal(MODAL_ID, close)
 		panel.Visible = true
 		status.Text = ""
+		hideRow()
 		UiKit.setStatusError(status, false)
 		renderDoors()
 	end
@@ -476,6 +537,19 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 			close()
 		end
 	end
+
+	-- Studio hook "adventrow <1..24>" (for the playtest): opens the panel and shows that door's footer row.
+	UiKit.setStudioAction("adventrow", function(arg: string)
+		local door = tonumber(arg)
+		if door == nil or door < 1 or door > DOOR_COUNT or door ~= math.floor(door) then
+			return { ok = false, visible = rewardRow.Visible, word = rowWord.Text, picture = "" }
+		end
+		if not panel.Visible then
+			open()
+		end
+		local word, picture = showRow(door, AdventCalendar.rewardFor(door))
+		return { ok = true, visible = rewardRow.Visible, word = word, picture = picture }
+	end)
 
 	for _, attribute in
 		{ "CompanyReady", "AdventPhase", "AdventToday", "AdventOpened", "AdventFirstDay", "AdventClaimable" }

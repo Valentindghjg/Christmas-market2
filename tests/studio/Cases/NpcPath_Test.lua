@@ -433,4 +433,62 @@ return function(t)
 			end
 		end
 	end)
+
+	-- CM2-CHECKOUTCARRY: the counter pickup spots and their staff approaches.
+	local function keepClear(id: string)
+		for _, box in ipairs(GameConfig.Placement.KeepClear) do
+			if box.id == id then
+				return box
+			end
+		end
+		return nil
+	end
+
+	local function within(p, box): boolean
+		return p.x >= box.minX and p.x <= box.maxX and p.z >= box.minZ and p.z <= box.maxZ
+	end
+
+	local function strictlyIn(p, box): boolean
+		return p.x > box.minX and p.x < box.maxX and p.z > box.minZ and p.z < box.maxZ
+	end
+
+	t.test("counter spots lie next to the counter, clear of the queue", function()
+		local checkout, gate = keepClear("Checkout"), keepClear("Gate")
+		expect.truthy(checkout ~= nil and gate ~= nil)
+		local obstacles = NpcPath.obstacles()
+		for k = 1, 4 do
+			local spot = NpcPath.counterSpot(k)
+			local gap = NpcPath.counterGap(spot)
+			expect.truthy(gap <= 6)
+			expect.truthy(gap > 0)
+			expect.truthy(within(spot, checkout))
+			expect.falsy(within(spot, gate))
+			for _, box in ipairs(obstacles) do
+				expect.falsy(strictlyIn(spot, box))
+			end
+			for index = 1, 4 do
+				expect.truthy(NpcPath.distance(spot, NpcPath.queueSlot(index)) >= 4.5)
+			end
+			for other = k + 1, 4 do
+				expect.truthy(NpcPath.distance(spot, NpcPath.counterSpot(other)) >= 3)
+			end
+			expect.truthy(NpcPath.inLot(spot, 1))
+		end
+		local first, last = NpcPath.counterSpot(1), NpcPath.counterSpot(4)
+		samePoint(NpcPath.counterSpot(0), first.x, first.z)
+		samePoint(NpcPath.counterSpot(9), last.x, last.z)
+		samePoint(NpcPath.counterSpot(0 / 0), first.x, first.z)
+	end)
+
+	t.test("counter approaches are walkable", function()
+		local obstacles = NpcPath.obstacles()
+		for k = 1, 4 do
+			local approach = NpcPath.counterApproach(k)
+			for _, box in ipairs(obstacles) do
+				expect.falsy(strictlyIn(approach, box))
+			end
+			expect.truthy(NpcPath.inWalkArea(approach, 1))
+			expect.truthy(#NpcPath.route(approach, NpcPath.door(k), 1) > 0)
+		end
+	end)
 end

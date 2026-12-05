@@ -160,4 +160,31 @@ return function(t)
 		end
 		expect.equal(#h.notices, 0)
 	end)
+
+	t.test("offers stay off while setOffersForTest(false)", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		h.ready = true
+		h.service:setOffersForTest(false)
+		run(h, Vip.FirstDelaySeconds + Vip.IntervalSeconds + 10)
+		expect.equal(#h.spawns, 0)
+		expect.equal(#h.notices, 0)
+		h.service:setOffersForTest(true)
+		run(h, Vip.FirstDelaySeconds) -- the first pass sets nextOfferAt
+		expect.equal(#h.spawns, 0)
+		run(h, 1)
+		expect.equal(#h.spawns, 1)
+		expect.equal(h.spawns[1].paid, false)
+	end)
+
+	t.test("a pending VIP is served while offers are off", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		h.service:setOffersForTest(false)
+		h.status.pending = 1
+		run(h, 1)
+		expect.equal(#h.spawns, 1)
+		expect.equal(h.spawns[1].paid, true)
+		expect.equal(h.service:stateForTest(A).active.kind, "Paid")
+	end)
 end

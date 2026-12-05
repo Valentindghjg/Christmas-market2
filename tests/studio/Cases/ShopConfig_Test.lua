@@ -36,17 +36,17 @@ return function(t)
 	}
 
 	local PRICES = {
-		StarterPack = 79,
+		StarterPack = 49, -- CM2-PRICES (OWNER DECIDED 2026-12-04)
 		PassCashX2 = 99,
 		PassReputationX2 = 79,
 		PassInstantDelivery = 149,
 		PassVip = 199,
-		CashPinecone = 29,
-		CashSleigh = 99,
-		CashCabin = 249,
-		CashVillage = 599,
-		CashMountain = 1499,
-		BoostCashX2 = 10,
+		CashPinecone = 19,
+		CashSleigh = 79,
+		CashCabin = 199,
+		CashVillage = 499,
+		CashMountain = 699,
+		BoostCashX2 = 9,
 		BoostRested = 5,
 		TreeFrostcrown = 149,
 		TreeHollyberry = 149,
@@ -108,6 +108,16 @@ return function(t)
 			CashMountain = 3735805469,
 			BoostCashX2 = 3735805526,
 			BoostRested = 3735805549,
+			VipGuest = 3739643915, -- CM2-VIPID
+			DecorLanternBoardwalk = 3740064093, -- CM2-DECORECON-ID
+			DecorFarmTruck = 3740064279,
+			DecorSnowGlobe = 3740064413,
+			DecorWorkshopElf = 3740064519,
+			DecorToyTrain = 3740064611,
+			DecorSnowMaker = 3740064789,
+			DecorFatherChristmas = 3740064877,
+			DecorPhotoCorner = 3740064984,
+			DecorVillageExpress = 3740065083,
 		}
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.id, IDS[product.key] or 0)
@@ -124,7 +134,27 @@ return function(t)
 
 	t.test("marks only products with a working effect as ready", function()
 		for index, product in ipairs(ShopConfig.Products) do
-			expect.equal(product.ready, index <= 12 or product.key == "VipGuest")
+			expect.equal(product.ready, index <= 12 or product.key == "VipGuest" or product.category == "PremiumDecor")
+		end
+	end)
+
+	-- CM2-DECORECON-b: a premium decor grants its own crate id and is ready exactly with an ID.
+	t.test("premium decor ready follows id", function()
+		local count = 0
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				count += 1
+				local grant = product.grant :: ShopConfig.Grant
+				expect.equal(grant.decor, product.key)
+				expect.equal(product.perPlayer, false)
+				expect.equal(product.ready, product.id > 0)
+			end
+		end
+		expect.equal(count, 9)
+		for _, product in ipairs(ShopConfig.Products) do
+			if product.category == "PremiumDecor" then
+				expect.truthy(product.ready, product.key) -- CM2-DECORECON-ID: all 9 have their PC-44 ID
+			end
 		end
 	end)
 
@@ -147,7 +177,7 @@ return function(t)
 		expect.equal(packDesc, "shopDescEventDecorPack")
 	end)
 
-	t.test("keeps the observed prices", function()
+	t.test("keeps the set prices", function()
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.price, PRICES[product.key])
 		end

@@ -352,44 +352,64 @@ return function(t)
 		expect.equal(state.loadedOrders, loaded + 1)
 	end)
 
+	-- CM2-CHECKOUTCARRY A1-3: the Lot Worker takes the order at Staff.orderApproach (switch on: counter spot).
+	local function loadsOldestOnce(carryOn: boolean)
+		local original = GameConfig.Customers.CheckoutCarry
+		GameConfig.Customers.CheckoutCarry = carryOn
+		local ok, err = pcall(function()
+			local h = harness()
+			local state = addCompany(h)
+			local first = addOrder(h, state, 2)
+			local second = addOrder(h, state, 1)
+			expect.truthy(first.orderNumber < second.orderNumber)
+			hire(h, "LotWorker")
+			local revision, loaded = state.revision, state.loadedOrders
+			runUntil(h, WORKER, "CarryingToCar", 60)
+			local approach = Staff.orderApproach(2)
+			local expected = if carryOn then NpcPath.counterApproach(2) else Staff.pickupApproach(2)
+			expect.equal(approach.x, expected.x)
+			expect.equal(approach.z, expected.z)
+			local claimedAt = lastCall(h, "holdTree", WORKER) :: any
+			expect.equal(claimedAt.args[2], "Medium")
+			-- The fake world puts the avatar on the first waypoint (a corner of the gate fence since CM2-LOTLAY).
+			local firstStop = NpcPath.route(approach, NpcPath.door(2), 0)[1] or approach
+			samePoint(h.world.positions[WORKER], firstStop.x, firstStop.z)
+			expect.equal(state.customerOrders[tostring(first.orderNumber)].carriedBy, GameConfig.Staff.CarrierUserId)
+			expect.equal(state.customerOrders[tostring(second.orderNumber)].carriedBy, nil)
+			expect.equal(state.revision, revision + 1)
+			local walkedToPickup = false
+			for _, call in ipairs(h.world.calls) do
+				if call.name == "moveTo" and call.args[2].x == approach.x and call.args[2].z == approach.z then
+					walkedToPickup = true
+				end
+			end
+			expect.truthy(walkedToPickup)
+			for _ = 1, 60 * TICKS_PER_SECOND do
+				if state.loadedOrders > loaded then
+					break
+				end
+				tick(h)
+			end
+			expect.equal(state.loadedOrders, loaded + 1)
+			expect.equal(state.revision, revision + 2)
+			expect.equal(#h.reviews, 1)
+			expect.equal(h.reviews[1].orderNumber, first.orderNumber)
+			expect.equal(state.customerOrders[tostring(first.orderNumber)], nil)
+			expect.truthy(state.customerOrders[tostring(second.orderNumber)] ~= nil)
+			expect.equal(h.staff:snapshot().staff[1].orderNumber, second.orderNumber)
+		end)
+		GameConfig.Customers.CheckoutCarry = original
+		if not ok then
+			error(err, 0)
+		end
+	end
+
 	t.test("the Lot Worker loads the oldest order exactly once", function()
-		local h = harness()
-		local state = addCompany(h)
-		local first = addOrder(h, state, 2)
-		local second = addOrder(h, state, 1)
-		expect.truthy(first.orderNumber < second.orderNumber)
-		hire(h, "LotWorker")
-		local revision, loaded = state.revision, state.loadedOrders
-		runUntil(h, WORKER, "CarryingToCar", 60)
-		local approach = Staff.pickupApproach(2)
-		local claimedAt = lastCall(h, "holdTree", WORKER) :: any
-		expect.equal(claimedAt.args[2], "Medium")
-		-- The fake world puts the avatar on the first waypoint (a corner of the gate fence since CM2-LOTLAY).
-		local firstStop = NpcPath.route(approach, NpcPath.door(2), 0)[1]
-		samePoint(h.world.positions[WORKER], firstStop.x, firstStop.z)
-		expect.equal(state.customerOrders[tostring(first.orderNumber)].carriedBy, GameConfig.Staff.CarrierUserId)
-		expect.equal(state.customerOrders[tostring(second.orderNumber)].carriedBy, nil)
-		expect.equal(state.revision, revision + 1)
-		local walkedToPickup = false
-		for _, call in ipairs(h.world.calls) do
-			if call.name == "moveTo" and call.args[2].x == approach.x and call.args[2].z == approach.z then
-				walkedToPickup = true
-			end
-		end
-		expect.truthy(walkedToPickup)
-		for _ = 1, 60 * TICKS_PER_SECOND do
-			if state.loadedOrders > loaded then
-				break
-			end
-			tick(h)
-		end
-		expect.equal(state.loadedOrders, loaded + 1)
-		expect.equal(state.revision, revision + 2)
-		expect.equal(#h.reviews, 1)
-		expect.equal(h.reviews[1].orderNumber, first.orderNumber)
-		expect.equal(state.customerOrders[tostring(first.orderNumber)], nil)
-		expect.truthy(state.customerOrders[tostring(second.orderNumber)] ~= nil)
-		expect.equal(h.staff:snapshot().staff[1].orderNumber, second.orderNumber)
+		loadsOldestOnce(true)
+	end)
+
+	t.test("the Lot Worker loads the oldest order exactly once (switch off)", function()
+		loadsOldestOnce(false)
 	end)
 
 	t.test("a player cannot take an order the Lot Worker carries", function()

@@ -6,6 +6,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
@@ -1762,6 +1763,15 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 	local hugConnection: RBXScriptConnection? = nil
 	local token = 0
 
+	-- CM2-EVENTART: a "HeaderIcon" attribute on the Title overrides iconName (the event window's picture).
+	local function currentIcon(): string?
+		local override = title:GetAttribute("HeaderIcon")
+		if type(override) == "string" and override ~= "" then
+			return override
+		end
+		return iconName
+	end
+
 	local function applyHug()
 		local skin = title:FindFirstChild("Skin")
 		local width = hugWidth
@@ -1841,7 +1851,8 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 		local parent = title.Parent
 		local host = if parent and parent:IsA("GuiObject") then parent else nil
 		local straddleOn = plaqueReady and straddle ~= nil and not compact and host ~= nil
-		local iconReady = iconName ~= nil and iconContent(iconName) ~= nil
+		local icon = currentIcon()
+		local iconReady = icon ~= nil and iconContent(icon) ~= nil
 		if plaqueFrame then
 			plaqueFrame.Visible = straddleOn
 		end
@@ -1867,8 +1878,8 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 			text.TextSize = title.TextSize
 			text.FontFace = title.FontFace
 			text:SetAttribute("IconBaseLeft", nil)
-			if iconName then
-				UiKit.setIcon(text, iconName, "left", false)
+			if icon then
+				UiKit.setIcon(text, icon, "left", false)
 			end
 			local iconSpace = if iconReady then iconTheme.left + iconTheme.gap else 0
 			local hostWidth = logicalWidth(host)
@@ -1892,8 +1903,8 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 		pad.PaddingLeft = UDim.new(0, side)
 		pad.PaddingRight = UDim.new(0, side)
 		title:SetAttribute("IconBaseLeft", nil)
-		if iconName then
-			UiKit.setIcon(title, iconName, "left", compact)
+		if icon then
+			UiKit.setIcon(title, icon, "left", compact)
 		end
 		if plaqueReady then
 			title.TextColor3 = colors.PlaqueText
@@ -1931,6 +1942,7 @@ function UiKit.headerBand(title: TextLabel, iconName: string?, straddle: string?
 	title:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	title:GetPropertyChangedSignal("TextSize"):Connect(refresh)
 	title:GetPropertyChangedSignal("FontFace"):Connect(refresh)
+	title:GetAttributeChangedSignal("HeaderIcon"):Connect(refresh)
 	UiSkins.onReady(refresh, title)
 	watchCompact(title, refresh)
 	local host = title.Parent
@@ -3014,6 +3026,8 @@ local railFrame: ScrollingFrame? = nil
 local railMetrics: UiTheme.Metrics? = nil
 local railButtons: { TextButton } = {}
 local railHidden = false
+-- CM2-LAYOUT5 A2: the action tiles hide only for the base layer, not for the HUD hide behind dialogs.
+local tilesBaseHidden = false
 -- CM2-UIHALF: the tap area (>= HitMin square, over the tile) of each rail and action tile, and the folders that hold them.
 local tapAreas: { [GuiButton]: TextButton } = {}
 local railTapFolder: Folder? = nil
@@ -3356,8 +3370,35 @@ type ActionTile = { button: TextButton, keyCap: TextLabel, key: Enum.KeyCode?, i
 local actionTiles: { ActionTile } = {}
 local actionFrame: Frame? = nil
 
+-- CM2-LAYOUT5 R1: the row stays visible under light panels (ModalCoordinator.Light); a panel still draws over it.
 local function actionTilesShown(): boolean
-	return not railHidden and UiKit.heldModal() == nil and not computerOpen
+	return ModalCoordinator.actionTilesVisible(tilesBaseHidden, UiKit.heldModal(), computerOpen)
+end
+
+function UiKit.actionTilesShown(): boolean
+	return actionTilesShown()
+end
+
+-- CM2-LAYOUT5 R2: outside taps that closed a light panel or the computer tray (Studio probe).
+local outsideCloses = 0
+type OutsidePress = { position: Vector3, held: string?, computer: boolean }
+local outsidePresses: { [any]: OutsidePress } = {}
+
+function UiKit.outsideCloseCount(): number
+	return outsideCloses
+end
+
+-- CM2-LAYOUT5 A3 D1: modes that hold the world's ProximityPrompts off (prompt buttons near the lot took their
+-- clicks). The service flag has no other writer; each holder sets its key on entry and clears it on exit.
+local promptHolds: { [string]: boolean } = {}
+
+function UiKit.holdPrompts(key: string, held: boolean)
+	promptHolds[key] = if held then true else nil
+	ProximityPromptService.Enabled = ModalCoordinator.promptsEnabled(promptHolds)
+end
+
+function UiKit.promptsEnabled(): boolean
+	return ModalCoordinator.promptsEnabled(promptHolds)
 end
 
 local function updateKeyCaps(compact: boolean)
@@ -3643,8 +3684,9 @@ local function ensureRail(): ScrollingFrame
 	actions.Name = "ActionTiles"
 	actions.BackgroundTransparency = 1
 	actions.BorderSizePixel = 0
+	-- Active false and no background: the full-screen frame does not sink world clicks. Never set
+	-- Interactable false here: it would disable the action tiles inside (CM2-LAYOUTFIX F1).
 	actions.Active = false
-	actions.Interactable = false
 	actions.Size = UDim2.fromScale(1, 1)
 	actions.Visible = false
 	actions.Parent = gui
@@ -3674,6 +3716,54 @@ local function ensureRail(): ScrollingFrame
 			applyRailActive()
 		end
 		actions.Visible = actionTilesShown()
+	end)
+	-- CM2-LAYOUT5 R2: a tap that began on no Active GUI and ended within OutsideTapPixels closes a light
+	-- panel or the computer tray. It only calls the close, never a button; the world tap is not consumed.
+	local function pressKey(input: InputObject): any
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch then
+			return input
+		elseif kind == Enum.UserInputType.MouseButton1 then
+			return Enum.UserInputType.MouseButton1
+		end
+		return nil
+	end
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local key = pressKey(input)
+		if key == nil then
+			return
+		end
+		if processed or UserInputService:GetFocusedTextBox() ~= nil or GuiService.MenuIsOpen then
+			outsidePresses[key] = nil
+			return
+		end
+		outsidePresses[key] = { position = input.Position, held = modals.held(), computer = computerOpen }
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		local key = pressKey(input)
+		if key == nil then
+			return
+		end
+		local press = outsidePresses[key]
+		outsidePresses[key] = nil
+		if press == nil or press.held ~= modals.held() or press.computer ~= computerOpen then
+			return
+		end
+		local step = localPlayer:GetAttribute("TutorialStep")
+		local action = ModalCoordinator.outsideAction(
+			press.held,
+			press.computer,
+			false,
+			(input.Position - press.position).Magnitude,
+			step ~= "Done" and step ~= "Skipped"
+		)
+		if action == "closeComputer" then
+			UiKit.setComputerOpen(false)
+			outsideCloses += 1
+		elseif action == "closeModal" then
+			modals.closeAll()
+			outsideCloses += 1
+		end
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		local m = railMetrics
@@ -3780,9 +3870,11 @@ function UiKit.pressRail(name: string)
 	end
 end
 
--- Hides the whole rail without touching the buttons' own Visible state.
-function UiKit.setRailHidden(hidden: boolean)
+-- Hides the whole rail without touching the buttons' own Visible state. `tilesHidden` (CM2-LAYOUT5 A2): whether
+-- the action tiles hide too; nil means the same as `hidden`.
+function UiKit.setRailHidden(hidden: boolean, tilesHidden: boolean?)
 	railHidden = hidden
+	tilesBaseHidden = if tilesHidden == nil then hidden else tilesHidden
 	applyRail()
 end
 
