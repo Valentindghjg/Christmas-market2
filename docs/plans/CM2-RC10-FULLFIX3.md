@@ -69,3 +69,21 @@ Precondition: the base chat keeps the owner off Studio and Team Create for the w
 
 ## Out of scope
 SaveSlotService gate changes; Winter goods art and `WinterEnabled` (CM2-SEASON2-c2, PC-51/52); the step 37 flake.
+
+## Amendment 1 (2026-12-06): full run on 82252827, RC10 gate note (docs only, no code)
+**Result:** `SUMMARY mode=full steps=127 pass=126 fail=1`; only `FAIL 109 SEASON_FLIP | visit failed: NoParking`. `smoke + only 109` PASS ("sale $70 both seasons, 3 goods labelled"). `[ART] MissingArtAsset Goods/FirewoodBundle` before it is expected (Winter art not uploaded).
+
+**Cause (order leak, test state, not a game bug):** steps run in install order (`RunPlaytest.lua` 383-408: Netting before Season). `Netting.lua:675` `electricCleanup` (steps 94 and 94b) sets R's `parkingTier = 1`; LotManager restores its own remembered tier, so R reaches 109 with **1 parking space**. `resetCustomers` frees orders and claims but not the tier. 109's Christmas `sale()` leaves its order waiting at the car (no load), so for the Winter `sale()` `CustomerOrderService.freeParking` = 1 - 1 = 0 and `visitForTest` (`CompanyStateService.lua:1811`) returns `NoParking`, which is correct game behaviour for a full lot. A standalone 109 runs on the saved tier (> 1) and passes. Precedent: `Rebirth.lua:196` sets `parkingTier = 4` before its sales for the same reason.
+
+**Fix: deferred** (base-chat gate ruling 2026-12-06): follow-up **CM2-109PARK** (backlog 48c3, index row 15a), required green before CM2-SEASON2-c2 sets `WinterEnabled` (before 2026-12-26). No change in this plan; headless count stays **1829/1829**.
+
+**Winter is verifiably off in the live build (gate condition b), existing evidence, no new test:**
+| Claim | Evidence |
+|---|---|
+| Config ships Winter off | `GameConfig.lua:1667` `WinterEnabled = false`; headless `MarketSeason_Test` "config ships Winter off" (`tests/studio/Cases/MarketSeason_Test.lua:51-53`) |
+| Server reads the gate | `main.server.lua:144` `ready = config.MarketSeason.WinterEnabled == true and missing == nil`, passed to `MarketSeason.active` |
+| No flip on/after 2026-12-26 when not ready | headless "active waits for readiness": `active(WINTER_AT = 1798243200, false) == "Christmas"` (`MarketSeason_Test.lua:38-39`) |
+| Only Studio can force | `setMarketSeasonForce` is exposed only inside `if RunService:IsStudio()` (`main.server.lua` ~2097-2116) |
+These run in `tests/headless/run.luau` (part of the 1829).
+
+**RC10 gate ruling (base chat 2026-12-06):** 126/127 @ 82252827 is accepted when (a) 109 passes alone and its only failure is this order effect, (b) above, (c) the console is otherwise clean, (d) F1-F6 (POLISH Amendment 2) pass S1-S8 plus a smoke run on the final SHA. No further full run before RC10.

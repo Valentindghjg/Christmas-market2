@@ -98,3 +98,9 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 - `ui_assets generate` wired 4 product pictures in `UiAssets.lua` (DecorToyTrain, DecorSnowMaker, DecorFatherChristmas, DecorPhotoCorner); ids match the `imageId` entries in `assets/ui/uploads.json`; `UiAssets_Test` "Batch 15-17 keys" extended with the 4 keys.
 - Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1755/1755; `ui_assets check` PASS (152, per the implementer).
 - Studio: deferred (batch), queued: the 4 decor shop cards show their pictures on desktop and phone, plus smoke. Not run.
+
+## 2026-12-06 CM2-RC10-FULLFIX3 Amendment 1: full-run result and RC10 gate ruling (planner docs, no code)
+- Full run on wip/CM2-RC10-FINAL 82252827: `SUMMARY mode=full steps=127 pass=126 fail=1`; only `FAIL 109 SEASON_FLIP | visit failed: NoParking`. `smoke + only 109` PASS (sale $70 both seasons, 3 goods labelled). Expected `[ART] MissingArtAsset Goods/FirewoodBundle` (Winter art not uploaded).
+- Order leak (test state, not a game bug): Netting `electricCleanup` (steps 94/94b) leaves R at parkingTier 1; 109's Christmas sale fills the only space, so the Winter visit correctly gets NoParking. Fix deferred as CM2-109PARK (backlog 48c3, index row 15a, green before SEASON2-c2, before 2026-12-26).
+- Winter-off evidence (existing, no new test): GameConfig WinterEnabled false, MarketSeason_Test "config ships Winter off" and "active waits for readiness", main.server.lua:144 ready gate, force only in Studio.
+- Base-chat gate ruling: 126/127 accepted if 109 passes alone, Winter verifiably off, console otherwise clean, and POLISH Amendment 2 (F1-F6) passes S1-S8 plus a smoke run on the final SHA; no further full run before RC10. Headless count unchanged (1829/1829, not re-run, docs only). Studio: not run in this commit.
