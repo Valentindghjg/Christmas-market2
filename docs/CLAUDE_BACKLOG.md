@@ -423,7 +423,7 @@ N7. **Owner actions outside a task**: the friends test (line 15, `docs/archive/F
 51. [ ] **CM2-VISIT Visit and rate other players' markets, rating leaderboard** · L · Depends: CM2-SEASON2 and CM2-REBIRTH merged. Full entry: `docs/BACKLOG_LATER.md`.
 52. [ ] **CM2-WF-HEADLESS Headless Studio tests for the pure-logic runner steps** · L · Depends: step 1 none (docs-only spike, fallback work); step 2 PC-48, CM2-RC10 published. Full entry: `docs/BACKLOG_LATER.md`.
 53. [ ] **CM2-WF-UIART 9-slice art rules and Image-type UI upload** · M · Depends: CM2-RC10 published. Full entry: `docs/BACKLOG_LATER.md`.
-54. [ ] **CM2-WF-ART3D ProceduralModel and generate_mesh for the winter goods** · M · Depends: CM2-SEASON2-D (design on `wip/CM2-SEASON2-D`); before CM2-SEASON2-b. Full entry: `docs/BACKLOG_LATER.md`.
+54. [ ] **CM2-WF-ART3D ProceduralModel and generate_mesh for the winter goods** · M · Depends: CM2-SEASON2-D (design on `wip/CM2-SEASON2-D`); before CM2-SEASON2-b1 and -b2. Full entry: `docs/BACKLOG_LATER.md`.
 
 ### Owner inputs that unblock tasks
 Open PC entries, their order and Danach: header "Für dich am PC" and section "Für den Owner am PC". Open owner decision: CM2-G17d premium track and Skip tier and their prices. Optional owner inputs: friends-test players (line 15), liked/disliked UI screenshots in `docs/art/ui-reference/` (22a); the video/trailer idea waits for owner OK. Resolved PC entries: `Erledigt`.
