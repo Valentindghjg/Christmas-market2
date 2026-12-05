@@ -14,6 +14,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig")) -- CM2-COCOA1
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
+local DecorBadge = require(script.Parent:WaitForChild("DecorBadge") :: ModuleScript) -- CM2-DECORECON-a
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 
 local DecorShopPanel = {}
@@ -243,6 +244,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			end
 		end)
 
+		DecorBadge.attach(cell, id) -- CM2-DECORECON-a: "+X% customers"
 		cell.Parent = grid
 		return cell
 	end

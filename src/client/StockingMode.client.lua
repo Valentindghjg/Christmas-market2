@@ -3,6 +3,9 @@
 -- bay. Size, rotate, single place, row fill with gap control and store mode, which puts a tree
 -- back into receiving. The ghost is a client-only preview under the camera; the server checks
 -- every spot again (Stock.Place / Stock.Store), so the preview is presentation only.
+-- CM2-PLACEGHOST (docs/plans/CM2-PLACEGHOST.md): each ghost is a translucent, tinted clone of the
+-- tree being placed (pooled per size and slot) over the footprint ring; the cylinder stays the
+-- fallback when the art is missing or too detailed.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,10 +13,14 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArtLibrary = require(Shared:WaitForChild("ArtLibrary")) -- CM2-PLACEGHOST
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
 local Stocking = require(Shared:WaitForChild("Stocking"))
+local TreeArt = require(Shared:WaitForChild("TreeArt")) -- CM2-PLACEGHOST
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-DECORPLACE
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 local player = Players.LocalPlayer :: Player
@@ -27,11 +34,10 @@ local INVALID_COLOR = UiKit.Colors.Red
 local TREE_HEIGHT = 7 -- studs of needles at display scale 1.0
 local SIZE_SCALES = { Small = 0.6, Medium = 0.8, Large = 1.0 }
 local PREVIEW_SECONDS = 0.25
-local TAP_SECONDS = 0.3
-local TAP_PIXELS = 12
 local STORE_PICK_DISTANCE = 4
 local RESULT_SECONDS = 2
 local BAY_CHANGED_SECONDS = 1.5
+local AUTO_CLOSE_SECONDS = 0.8 -- CM2-PLACEBAR-CLOSE: keeps "N trees placed." readable
 local GAP_MIN_TEXT = 10 -- smallest size the spacing label scales down to
 
 type Session = {
@@ -53,6 +59,7 @@ type Session = {
 	lastPreviewAt: number,
 	inFlight: boolean,
 	closing: boolean,
+	closeArmed: boolean, -- CM2-PLACEBAR-CLOSE: set by this player's successful Stock.Place
 	result: string?,
 	resultError: boolean,
 	resultAt: number,
@@ -65,6 +72,9 @@ type Session = {
 	gui: ScreenGui,
 	ghostFolder: Folder,
 	ghosts: { Model },
+	templates: { [string]: any }, -- CM2-PLACEGHOST: sizeId -> template or false (cylinder)
+	treePool: { [string]: { [number]: PlaceGhost.Ghost } }, -- CM2-PLACEGHOST: sizeId -> slot -> ghost
+	holdMouse: Vector2?, -- CM2-PLACEGHOST: the hook's spot holds until the mouse moves
 	highlight: Highlight,
 	header: TextLabel,
 	reason: TextLabel,
@@ -98,10 +108,6 @@ end
 
 local function plotFacing(plot: Model): number
 	return Stocking.facing(plotCenter(plot).Z)
-end
-
-local function snapHalf(value: number): number
-	return math.floor(value * 2 + 0.5) / 2
 end
 
 local function count(bay: BasePart, sizeId: string): number
@@ -141,22 +147,8 @@ local function worldPoint(plot: Model, x: number, z: number): Vector3
 end
 
 local function toLotFrame(plot: Model, hit: Vector3): { x: number, z: number }
-	local center = plotCenter(plot)
-	return { x = snapHalf(hit.X - center.X), z = snapHalf((hit.Z - center.Z) * plotFacing(plot)) }
-end
-
-local function raycastLot(plot: Model, ray: Ray): Vector3?
-	local include: { Instance } = { plot.PrimaryPart :: BasePart }
-	local visuals = plot:FindFirstChild("ProgressionVisuals")
-	local pad = visuals and visuals:FindFirstChild("LotExpansionPad")
-	if pad then
-		table.insert(include, pad)
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = include
-	local result = workspace:Raycast(ray.Origin, ray.Direction.Unit * 500, params)
-	return if result then result.Position else nil
+	local x, z = PlacePointer.lotSpot(plotCenter(plot), plotFacing(plot), hit, 0.5)
+	return { x = x, z = z }
 end
 
 -- Ghost ----------------------------------------------------------------------------------------
@@ -185,10 +177,50 @@ local function newGhost(folder: Folder, index: number): Model
 	return model
 end
 
--- Places one ghost: footprint disc of diameter 2r and a body cylinder, both upright.
-local function showGhost(ghost: Model, position: Vector3, sizeId: string, valid: boolean)
+-- CM2-PLACEGHOST: the pooled tree ghost of `index` for the current size, created on first use;
+-- nil when the size has no usable art (the cylinder shows instead).
+local function treeGhost(current: Session, index: number): PlaceGhost.Ghost?
+	local sizeId = current.sizeId
+	local template = current.templates[sizeId]
+	if template == nil then
+		template = TreeArt.ghostTemplate(
+			ArtLibrary.root(ReplicatedStorage),
+			ArtLibrary.find,
+			current.speciesId,
+			sizeId,
+			PlaceGhost.partCount
+		) or false
+		current.templates[sizeId] = template
+	end
+	if template == false then
+		return nil
+	end
+	local pool = current.treePool[sizeId]
+	if pool == nil then
+		pool = {}
+		current.treePool[sizeId] = pool
+	end
+	local ghost = pool[index]
+	if ghost == nil then
+		local model = PlaceGhost.modelGhost(template, current.ghostFolder, "StockTreeGhost_" .. index)
+		PlaceGhost.stripEffects(model)
+		local _, extents = model:GetBoundingBox()
+		local scale = TreeArt.ghostScale(sizeId, extents.Y)
+		if scale ~= 1 then
+			model:ScaleTo(scale)
+		end
+		ghost = PlaceGhost.record(model)
+		pool[index] = ghost
+	end
+	return ghost
+end
+
+-- Places slot `index`: the footprint disc of diameter 2r, and the tree ghost (or, without art,
+-- the body cylinder), tinted green when valid and red when not.
+local function showSlot(current: Session, index: number, position: Vector3, valid: boolean)
+	local ghost = current.ghosts[index]
+	local sizeId = current.sizeId
 	local r = Stocking.radius(sizeId)
-	local height = TREE_HEIGHT * (SIZE_SCALES[sizeId] or 0.8)
 	local upright = CFrame.Angles(0, 0, math.pi / 2)
 	local color = if valid then VALID_COLOR else INVALID_COLOR
 	local footprint = ghost:FindFirstChild("Footprint") :: Part
@@ -196,17 +228,39 @@ local function showGhost(ghost: Model, position: Vector3, sizeId: string, valid:
 	footprint.CFrame = CFrame.new(position + Vector3.new(0, 0.1, 0)) * upright
 	footprint.Color = color
 	footprint.Transparency = 0.5
+	for poolSize, pool in current.treePool do
+		local other = pool[index]
+		if poolSize ~= sizeId and other then
+			PlaceGhost.show(other, nil)
+		end
+	end
 	local body = ghost:FindFirstChild("Body") :: Part
-	body.Size = Vector3.new(height, r, r)
-	body.CFrame = CFrame.new(position + Vector3.new(0, 0.2 + height / 2, 0)) * upright
-	body.Color = color
-	body.Transparency = 0.5
+	local art = treeGhost(current, index)
+	if art then
+		body.Transparency = 1
+		PlaceGhost.show(art, current.ghostFolder)
+		PlaceGhost.pose(art, position, current.rotation)
+		PlaceGhost.tint(art, TreeArt.ghostColorName(valid), color, TreeArt.GHOST_TINT)
+	else
+		local height = TREE_HEIGHT * (SIZE_SCALES[sizeId] or 0.8)
+		body.Size = Vector3.new(height, r, r)
+		body.CFrame = CFrame.new(position + Vector3.new(0, 0.2 + height / 2, 0)) * upright
+		body.Color = color
+		body.Transparency = 0.5
+	end
 end
 
-local function hideGhost(ghost: Model)
-	for _, child in ghost:GetChildren() do
-		if child:IsA("BasePart") then
-			child.Transparency = 1
+-- Hides slot `index`: footprint, body and every size's tree ghost.
+local function hideSlot(current: Session, index: number)
+	local ghost = current.ghosts[index]
+	local footprint = ghost:FindFirstChild("Footprint") :: Part
+	local body = ghost:FindFirstChild("Body") :: Part
+	footprint.Transparency = 1
+	body.Transparency = 1
+	for _, pool in current.treePool do
+		local art = pool[index]
+		if art then
+			PlaceGhost.show(art, nil)
 		end
 	end
 end
@@ -223,8 +277,32 @@ local function exit()
 		connection:Disconnect()
 	end
 	UiKit.releaseModal(MODAL_ID)
+	for _, pool in current.treePool do -- CM2-PLACEGHOST: hidden ghosts sit outside the folder
+		for _, art in pool do
+			art.model:Destroy()
+		end
+	end
 	current.ghostFolder:Destroy()
 	current.gui:Destroy()
+end
+
+-- CM2-PLACEBAR-CLOSE: once this player's place emptied the bay (every size at 0), leave the
+-- session after a short pause, the same path as Done. Done or another exit first wins.
+local function maybeAutoClose(current: Session)
+	if session ~= current or current.closing then
+		return
+	end
+	local bay = current.bay
+	local remaining = count(bay, "Small") + count(bay, "Medium") + count(bay, "Large")
+	if not Stocking.shouldAutoClose(remaining, current.closeArmed, current.storeOn) then
+		return
+	end
+	current.closing = true
+	task.delay(AUTO_CLOSE_SECONDS, function()
+		if session == current then
+			exit()
+		end
+	end)
 end
 
 -- CM2-DECO3: the footprint boxes of the placed decor in the plot's Decor folder.
@@ -353,8 +431,8 @@ local function render(current: Session)
 	current.highlight.Adornee = nil
 
 	if current.storeOn then
-		for _, ghost in current.ghosts do
-			hideGhost(ghost)
+		for index = 1, #current.ghosts do
+			hideSlot(current, index)
 		end
 		local target = nearestTree(current)
 		if target then
@@ -388,14 +466,14 @@ local function render(current: Session)
 		)
 		local fits, code, failedAt = Stocking.checkRow(input, positions, current.sizeId)
 		local validCount = if fits then #positions else (failedAt or 1) - 1
-		for index, ghost in current.ghosts do
+		for index = 1, #current.ghosts do
 			local position = positions[index]
 			if position and index <= validCount then
-				showGhost(ghost, worldPoint(current.plot, position.x, position.z), current.sizeId, true)
+				showSlot(current, index, worldPoint(current.plot, position.x, position.z), true)
 			elseif position and index == validCount + 1 and not fits then
-				showGhost(ghost, worldPoint(current.plot, position.x, position.z), current.sizeId, false)
+				showSlot(current, index, worldPoint(current.plot, position.x, position.z), false)
 			else
-				hideGhost(ghost)
+				hideSlot(current, index)
 			end
 		end
 		if not fits then
@@ -405,8 +483,8 @@ local function render(current: Session)
 		current.placeCount = validCount
 		valid = validCount > 0
 	else
-		for _, ghost in current.ghosts do
-			hideGhost(ghost)
+		for index = 1, #current.ghosts do
+			hideSlot(current, index)
 		end
 	end
 
@@ -519,6 +597,7 @@ local function place()
 	end
 	current.inFlight = false
 	if not response.ok then
+		current.closeArmed = false -- CM2-PLACEBAR-CLOSE
 		showResult(current, errorText(response.errorCode), true)
 	elseif current.storeOn then
 		showResult(current, UiKit.localized("stockingStored"))
@@ -532,10 +611,13 @@ local function place()
 				then UiKit.localized("stockingPlacedOne")
 				else UiKit.localizedFormat("stockingPlacedMany", placed)
 		)
+		current.closeArmed = true -- CM2-PLACEBAR-CLOSE
+		maybeAutoClose(current)
 	end
 end
 
 local function chooseSize(current: Session, sizeId: string)
+	current.closeArmed = false -- CM2-PLACEBAR-CLOSE: a size change disarms
 	if count(current.bay, sizeId) > 0 then
 		current.sizeId = sizeId
 	end
@@ -562,11 +644,13 @@ end
 
 local function toggleRow(current: Session)
 	current.rowOn = not current.rowOn
+	current.closeArmed = false -- CM2-PLACEBAR-CLOSE: a mode change disarms
 	render(current)
 end
 
 local function toggleStore(current: Session)
 	current.storeOn = not current.storeOn
+	current.closeArmed = false -- CM2-PLACEBAR-CLOSE: Store mode disarms
 	render(current)
 end
 
@@ -797,6 +881,7 @@ local function start(prompt: ProximityPrompt)
 		lastPreviewAt = 0,
 		inFlight = false,
 		closing = false,
+		closeArmed = false,
 		result = nil,
 		resultError = false,
 		resultAt = 0,
@@ -809,6 +894,9 @@ local function start(prompt: ProximityPrompt)
 		gui = gui,
 		ghostFolder = ghostFolder,
 		ghosts = {},
+		templates = {}, -- CM2-PLACEGHOST
+		treePool = {},
+		holdMouse = nil,
 		highlight = highlight,
 		header = nil :: any,
 		reason = nil :: any,
@@ -820,9 +908,8 @@ local function start(prompt: ProximityPrompt)
 		buttons = {},
 	}
 	for index = 1, GHOST_POOL do
-		local ghost = newGhost(ghostFolder, index)
-		hideGhost(ghost)
-		table.insert(current.ghosts, ghost)
+		table.insert(current.ghosts, newGhost(ghostFolder, index))
+		hideSlot(current, index)
 	end
 	session = current
 	UiKit.claimModal(MODAL_ID, exit)
@@ -858,6 +945,7 @@ local function start(prompt: ProximityPrompt)
 			end)
 			return
 		end
+		maybeAutoClose(current) -- CM2-PLACEBAR-CLOSE
 		render(current)
 	end))
 
@@ -899,11 +987,11 @@ local function start(prompt: ProximityPrompt)
 			return
 		end
 		local moved = (input.Position - began.position).Magnitude
-		if os.clock() - began.at >= TAP_SECONDS or moved >= TAP_PIXELS then
+		if not PlacePointer.isTap(os.clock() - began.at, moved) then
 			return
 		end
 		local camera = workspace.CurrentCamera
-		local hit = raycastLot(plot, camera:ScreenPointToRay(input.Position.X, input.Position.Y))
+		local hit = PlaceGhost.lotHit(plot, camera:ScreenPointToRay(input.Position.X, input.Position.Y), false)
 		if hit then
 			current.pointer = toLotFrame(plot, hit)
 			render(current)
@@ -918,17 +1006,154 @@ local function start(prompt: ProximityPrompt)
 			refreshTrees(current)
 		end
 		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
-			local camera = workspace.CurrentCamera
 			local mouse = UserInputService:GetMouseLocation()
-			local hit = raycastLot(plot, camera:ViewportPointToRay(mouse.X, mouse.Y))
-			if hit then
-				current.pointer = toLotFrame(plot, hit)
+			local held = current.holdMouse
+			-- CM2-PLACEGHOST: a hook spot holds the pointer until the mouse moves.
+			if held == nil or PlacePointer.mouseMoved(held, mouse) then
+				current.holdMouse = nil
+				local camera = workspace.CurrentCamera
+				local hit = PlaceGhost.lotHit(plot, camera:ViewportPointToRay(mouse.X, mouse.Y), false)
+				if hit then
+					current.pointer = toLotFrame(plot, hit)
+				end
 			end
 		end
 		render(current)
 	end))
 	render(current)
 end
+
+-- CM2-PLACEGHOST, Studio only: `open <bayIndex>` (the own plot's stock bay prompt); `state`;
+-- `spot <x> <z>` (the lot spot, held until the mouse moves); `size <Small|Medium|Large>`; `row`;
+-- `turn`; `close`. Every success returns the mode state.
+local function round2(value: number): number
+	return math.round(value * 100) / 100
+end
+
+local function studioState(): { [string]: any }
+	local current = session
+	if current == nil then
+		local leftovers = 0
+		for _, descendant in workspace:GetDescendants() do
+			if string.sub(descendant.Name, 1, 15) == "StockTreeGhost_" then
+				leftovers += 1
+			end
+		end
+		return { ok = true, open = false, leftovers = leftovers }
+	end
+	local pooled = 0
+	for _, pool in current.treePool do
+		for _ in pool do
+			pooled += 1
+		end
+	end
+	local ghosts = {}
+	local sizePool = current.treePool[current.sizeId]
+	for index, ghost in current.ghosts do
+		local footprint = ghost:FindFirstChild("Footprint") :: Part
+		if footprint.Transparency < 1 then
+			local art = sizePool and sizePool[index]
+			if art and art.model.Parent == nil then
+				art = nil
+			end
+			local canQuery = false
+			local at = footprint.Position
+			if art then
+				for _, part in art.model:GetDescendants() do
+					if part:IsA("BasePart") and part.CanQuery then
+						canQuery = true
+					end
+				end
+				at = art.model:GetPivot().Position
+			end
+			table.insert(ghosts, {
+				index = index,
+				kind = if art then "art" else "cylinder",
+				path = TreeArt.path(current.speciesId, current.sizeId),
+				tint = if art then art.tint else "",
+				parts = if art then PlaceGhost.partCount(art.model) else 0,
+				canQuery = canQuery,
+				px = round2(at.X),
+				pz = round2(at.Z),
+			})
+		end
+	end
+	return {
+		ok = true,
+		open = true,
+		speciesId = current.speciesId,
+		sizeId = current.sizeId,
+		rowOn = current.rowOn,
+		rotation = current.rotation,
+		x = current.pointer.x,
+		z = current.pointer.z,
+		placeCount = current.placeCount,
+		pooled = pooled,
+		ghosts = ghosts,
+	}
+end
+
+local function findBayPrompt(bayIndex: number): ProximityPrompt?
+	local plot = plotModel(player:GetAttribute("PlotId"))
+	if plot == nil then
+		return nil
+	end
+	for _, descendant in plot:GetDescendants() do
+		if
+			descendant:IsA("ProximityPrompt")
+			and descendant:GetAttribute("PromptKind") == "StockBay"
+			and descendant:GetAttribute("BayIndex") == bayIndex
+		then
+			return descendant
+		end
+	end
+	return nil
+end
+
+UiKit.setStudioAction("stockghost", function(arg: string)
+	if arg == "state" then
+		return studioState()
+	end
+	local bayText = string.match(arg, "^open (%d+)$")
+	local sx, sz = string.match(arg, "^spot (%-?[%d%.]+) (%-?[%d%.]+)$")
+	local sizeName = string.match(arg, "^size (%a+)$")
+	local validSize = sizeName == "Small" or sizeName == "Medium" or sizeName == "Large"
+	local known = bayText ~= nil
+		or (tonumber(sx) ~= nil and tonumber(sz) ~= nil)
+		or validSize
+		or arg == "row"
+		or arg == "turn"
+		or arg == "close"
+	if not known then
+		return { ok = false, errorCode = "BadArgument" }
+	end
+	if bayText ~= nil then
+		local prompt = findBayPrompt(tonumber(bayText) :: number)
+		if prompt == nil then
+			return { ok = false, errorCode = "NoBay" }
+		end
+		start(prompt)
+		return studioState()
+	end
+	local current = session
+	if current == nil then
+		return { ok = false, errorCode = "NotOpen" }
+	end
+	if sx ~= nil then
+		current.pointer = { x = tonumber(sx) :: number, z = tonumber(sz) :: number }
+		current.holdMouse = UserInputService:GetMouseLocation()
+		render(current)
+	elseif validSize then
+		chooseSize(current, sizeName :: string)
+	elseif arg == "row" then
+		toggleRow(current)
+	elseif arg == "turn" then
+		rotate(current)
+	else
+		exit()
+	end
+	return studioState()
+end)
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, triggeredBy: Player)
 	if triggeredBy ~= player or prompt:GetAttribute("PromptKind") ~= "StockBay" then

@@ -50,7 +50,13 @@ function OfferRotation.candidates(products: { ShopConfig.Product }, catalog: { a
 		end
 	end
 	for _, product in ipairs(products) do
-		if type(product.id) == "number" and product.id > 0 and product.ready and buyable[product.key] then
+		if
+			product.category ~= "VipGuest" -- CM2-VIP: bought only at the VIP's prompt
+			and type(product.id) == "number"
+			and product.id > 0
+			and product.ready
+			and buyable[product.key]
+		then
 			table.insert(keys, product.key)
 		end
 	end

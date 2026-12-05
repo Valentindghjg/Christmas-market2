@@ -2,9 +2,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BusinessState = require(Shared:WaitForChild("BusinessState"))
+local GameConfig = require(Shared:WaitForChild("GameConfig")) -- CM2-VIP
 local CustomerProfile = require(Shared:WaitForChild("CustomerProfile"))
 local CustomerSelection = require(Shared:WaitForChild("CustomerSelection"))
 local Progression = require(Shared:WaitForChild("Progression")) -- CM2-G9d
+local Purchases = require(Shared:WaitForChild("Purchases")) -- CM2-VIP
 local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
 local Tutorial = require(Shared:WaitForChild("Tutorial"))
 local CustomerService = require(script.Parent:WaitForChild("CustomerService"))
@@ -74,6 +76,9 @@ end
 -- stormMultiplier (CM2-STORM, an integer 2..10 during a snowstorm, else 1) pays salePrice x
 -- (storm - 1) as stormBonus; the storm multiplies with the cash multiplier. Quest progress and the
 -- order's salePrice stay the base price.
+-- vip (CM2-VIP): a paid VIP guest uses one pending VIP (Purchases.consumeVip) and pays salePrice x
+-- (PriceMultiplier - 1) as vipBonus; he ignores the storm and the cash multiplier applies on the
+-- 10x price. Nothing pending: a normal sale.
 function CustomerSimulationService.completeVisit(
 	state,
 	visit,
@@ -82,7 +87,8 @@ function CustomerSimulationService.completeVisit(
 	claims,
 	queueSeconds: number?,
 	cashMultiplier: number?,
-	stormMultiplier: number?
+	stormMultiplier: number?,
+	vip: boolean?
 )
 	if type(visit) ~= "table" or type(visit.placementId) ~= "string" or type(visit.customerId) ~= "string" then
 		return false, "InvalidVisit"
@@ -92,8 +98,10 @@ function CustomerSimulationService.completeVisit(
 		return false, sale
 	end
 	local storm = 1
+	local vipPaid = vip == true and Purchases.consumeVip(state)
 	if
-		type(stormMultiplier) == "number"
+		not vipPaid
+		and type(stormMultiplier) == "number"
 		and stormMultiplier >= 2
 		and stormMultiplier <= 10
 		and math.floor(stormMultiplier) == stormMultiplier
@@ -109,8 +117,20 @@ function CustomerSimulationService.completeVisit(
 		sale.stormBonus = stormBonus
 		BusinessState.record(state, "StormBonus", stormBonus)
 	end
+	local paidPrice = sale.salePrice * storm
+	if vipPaid then
+		local multiplier = GameConfig.VipGuest.PriceMultiplier
+		local vipBonus = sale.salePrice * (multiplier - 1)
+		state.cash += vipBonus
+		state.revenue += vipBonus
+		SalesStats.noteRevenue(state, vipBonus)
+		BusinessState.record(state, "VipBonus", vipBonus)
+		sale.vipBonus = vipBonus
+		sale.vip = true
+		paidPrice = sale.salePrice * multiplier
+	end
 	if type(cashMultiplier) == "number" and cashMultiplier > 1 and cashMultiplier ~= math.huge then
-		local bonus = math.floor(sale.salePrice * storm * (cashMultiplier - 1))
+		local bonus = math.floor(paidPrice * (cashMultiplier - 1))
 		state.cash += bonus
 		state.revenue += bonus
 		if bonus > 0 then
@@ -128,6 +148,10 @@ function CustomerSimulationService.completeVisit(
 		sale.order = order
 	end
 	Tutorial.advance(state, "Sold")
+	if type(sale.order) ~= "table" then
+		-- CM2-TUT5: a carless sale or a failed order has nothing to net or load
+		Tutorial.advance(state, "Loaded")
+	end
 	return true, sale
 end
 

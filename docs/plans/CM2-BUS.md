@@ -92,3 +92,23 @@ New step **"103" `BUS_ROUTE`** (`Steps/Vehicles.lua`, needs "03", `withNpcCleanu
 
 ## Out of scope
 Art upload (CM2-BUSART step 8), passengers yielding to cars, bus sound or lights, a bus in `direct` mode, timetable UI.
+
+## Amendment 1: trafficLoad fallback with the bus (planner-high, 2026-12-04)
+Evidence: full run on 8ffc1e2 (real sync): only FAIL 103 (g) `trafficLoad fallbacks 1`.
+Likely cause (code): at stop W (x -176) the room after plot 1's Cross window (x -145.5) is 30.5, two queued cars need 28.5; the third car (x -134.5) sits in plot 1's Cross and Merge windows. trafficLoad sends every leaver past stop W (~1 per 3.3 s), so 3+ queue in an 8-s dwell; a crosser or leaver of plot 1 then waits 8 s + queue discharge, near GrantTimeoutSeconds 10: Cross park or WaitExit despawn, phase-dependent. VIP ruled out for (g): trafficLoad needs `npc:count() == 0` and spawns plain cars; the sports car is a plain CarLength car in the sim.
+Ruling: `fallbacks 1` is a defect, no tolerance: TRAFFIC A3 says the sim drains the design load with no fallback, step 101 (e) and this plan's (g) say fallbacks 0. A dwell is bounded, not a deadlock: as A4 `_exitQueued`, its time does not count toward deadlock timeouts.
+1. **TrafficSim diagnostics**: `FallbackEntry` adds `kind: string` (car.kind), `busState: string?` (live bus state, nil without bus), `busLeftAgo: number?` (clock - `_busLeftAt`, set in `_stepDwell` on leaving; nil before). `_count` fills them.
+2. **TrafficSim fix**: in `step`, after `_clock += dt`, if any car is in `Dwell`: for every non-Bus car (sorted ids) add dt to `waitSince`, `stuckSince`, `exitWaitStart` where non-nil. No other change; no bus: identical.
+3. **StudioTestService.trafficLoad**: each `fallbackLog` entry gets `stage = "load"` or `"drain"` (log length taken when the load loop ends).
+4. **Vehicles.lua**: local `fallbackText(log)` -> entries `reason:kind:id@plot/space t=%.1f bus=<busState|->/<busLeftAgo %.1f|-> stage`; used in 101 (e), 103 (f) (entries from `trafficSnapshot().stats.fallbackLog` after `fallbacksBefore`'s log length) and 103 (g).
+5. Docs: DECISION_LOG "CM2-BUS rulings" + this ruling; TECHNICAL_ARCHITECTURE bus, one sentence; PROGRESS (pre-fix repro).
+
+Headless (+2, `TrafficSim_Test`; run test 2 before step 2, record it):
+| Test | Asserts |
+|---|---|
+| a dwelling bus pauses the wait timers | lone bus to BusStop W; then `parked("A", Plot_01, 3)`, `holdDrivewayForTest`, `depart`: A despawns (WaitExit) DwellSeconds + GrantTimeoutSeconds ± 0.2 s later; entry kind `Customer`, busState nil (the bus left the map ~7 s after stop W), busLeftAgo 10 ± 0.2 (`_busLeftAt` outlives the bus) |
+| the bus under the trafficLoad schedule causes no fallback | bus phase 0, 4, 8, 12, 16, 20 s (6 runs): trafficLoad schedule (arrive per LoadSpawnSeconds, plots round-robin, lowest `padFree` space, depart 20 s after Parked) 60 s, 4 ambient, bus respawn 5 s, drain <= 120 s: fallbacks 0 (error prints the log), all load cars despawned, spacing as the busy bus test |
+
+Studio (playtester): `runPlaytest {mode = "smoke"}` PASS; `{mode = "full", only = {"101","102","103"}}` PASS; then `{mode = "full", only = {"103"}}` twice more (flake check, phase-dependent): 3/3 PASS. Any FAIL: report the fallbackText line and stop. Not 3/3 green by Sat 2026-12-05 12:00 CET: `Traffic.Bus.Enabled = false` (time box).
+
+**A1 follow-up (2026-12-04):** (1) The timer test asserts busState nil (fixed above). (2) Pre-fix repro and a 0-33 s phase sweep passed, so the cause is unconfirmed. The pause still ships as a preventive change: the third queued car stands in plot 1's windows, and the pause is bounded and has no effect without a bus. Untested difference: Studio uses variable Heartbeat dt, the tests a fixed 1/30. The Studio retest confirms. 103 3/3 PASS: BUS green; PROGRESS notes "8ffc1e2 fallback not reproduced; cause unconfirmed; pause preventive; diagnostics stay". Any FAIL: the playtester reports the fallbackText line and stops; the planner amends from it (bus bay for a queue cause, else a targeted fix). The time box applies.

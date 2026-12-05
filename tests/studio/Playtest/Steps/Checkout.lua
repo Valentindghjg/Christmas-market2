@@ -17,6 +17,13 @@
 -- step 41 print `[PLAYTEST] HOLD 41 checkout queue ready for capture` and wait that long at the
 -- counter for screen captures.
 -- CM2-41CASH: money is compared against a snapshot taken just before each checkout; cash from other sources during the walk is a NOTE.
+-- `41b CHECKOUT_CARRY` (CM2-CHECKOUTCARRY, needs 03; switch Customers.CheckoutCarry): switch on: a served
+-- sale puts order n into R's hands (`CarriedTree.OrderNumber` n within 2 s, no `PickupTree_n`; option
+-- `holdSeconds` prints `[PLAYTEST] HOLD 41b tree in hand` and waits); netted within 3 s and loaded at
+-- `CustomerCar_n` for +$0 (the electric bonus with the electric machine); a test visit m waits on its
+-- counter spot (within 1 stud, ≤ 6 studs from the counter body), R carries it; a sale with full hands
+-- leaves order k uncarried on its counter spot within 3 s while R keeps m; m loads, R carries k.
+-- Switch off: one served sale stays uncarried and its `PickupTree_n` stands in the pickup row.
 return function(ctx: any)
 	local ACTION_PAUSE = ctx.ACTION_PAUSE
 	local GameConfig = ctx.GameConfig
@@ -26,6 +33,8 @@ return function(ctx: any)
 	local SPECIES = ctx.SPECIES
 	local actOk = ctx.actOk
 	local addStep = ctx.addStep
+	local atCounterSpot = ctx.atCounterSpot
+	local carriedTree = ctx.carriedTree
 	local check = ctx.check
 	local checkoutPrompt = ctx.checkoutPrompt
 	local counterPart = ctx.counterPart
@@ -34,15 +43,21 @@ return function(ctx: any)
 	local emit = ctx.emit
 	local ensureDouglas = ctx.ensureDouglas
 	local findNpc = ctx.findNpc
+	local findOrder = ctx.findOrder
+	local heldByR = ctx.heldByR
 	local invoke = ctx.invoke
+	local net = ctx.net
 	local npcSnapshot = ctx.npcSnapshot
 	local npcVisit = ctx.npcVisit
+	local orderPart = ctx.orderPart
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local prompt = ctx.prompt
 	local resetCustomers = ctx.resetCustomers
+	local serveCounter = ctx.serveCounter
 	local snap = ctx.snap
 	local teleport = ctx.teleport
+	local visit = ctx.visit
 	local withNpcCleanup = ctx.withNpcCleanup
 
 	-- The plot centre of R in world X/Z.
@@ -327,4 +342,150 @@ return function(ctx: any)
 		)
 	end
 	addStep("41", "CHECKOUT_MANUAL", { "03" }, withNpcCleanup(checkoutStep))
+
+	-- CM2-CHECKOUTCARRY ------------------------------------------------------------------------
+	-- Order numbers of R's open customer orders.
+	local function openOrders(): { [number]: boolean }
+		local numbers = {}
+		for _, order in snap(R.userId).customerOrders do
+			numbers[order.orderNumber] = true
+		end
+		return numbers
+	end
+
+	-- The one order of R that is not in `known`.
+	local function newOrder(known: { [number]: boolean }): number
+		local found: number? = nil
+		for _, order in snap(R.userId).customerOrders do
+			if not known[order.orderNumber] then
+				found = order.orderNumber
+			end
+		end
+		check(found ~= nil, "no new customer order after the counter sale")
+		return found :: number
+	end
+
+	-- A walking customer reaches the counter (as 41) and R serves it there.
+	local function serveNext(): number
+		local known = openOrders()
+		local id = npcVisit(8)
+		local limit = 120 + GameConfig.Customers.Npc.BrowseMaxSeconds
+		local atCounter = poll(function()
+			return stateOf(id) == "CheckingOut"
+		end, limit)
+		check(atCounter, string.format("%s not CheckingOut within %d s (%s)", id, limit, tostring(stateOf(id))))
+		local result = serveCounter()
+		check(result == "served", "counter checkout " .. result)
+		return newOrder(known)
+	end
+
+	local function carryFromSpot(number: number)
+		local part = orderPart(R.plotId, "PickupTree_" .. number)
+		check(part ~= nil, "PickupTree_" .. number .. " missing")
+		teleport(part)
+		prompt("carry", number)
+		check(heldByR(number), "R does not hold #" .. number .. " after the carry")
+	end
+
+	-- Nets and loads R's carried order; returns the cash delta of the load and the expected bonus.
+	local function netAndLoad(number: number): (number, number)
+		net(number)
+		local netted = poll(function()
+			local tree = carriedTree()
+			return tree ~= nil and tree:GetAttribute("Netted") == true
+		end, 3)
+		check(netted, "CarriedTree not Netted within 3 s of netting #" .. number)
+		local row = findOrder(snap(R.userId), number)
+		check(row ~= nil, "order #" .. number .. " gone before loading")
+		local summary = invoke("customerOrders", R.userId)
+		local data = if type(summary) == "table" and type(summary.data) == "table" then summary.data else summary
+		local bonus = if type(data) == "table" and data.electric
+			then math.floor(row.salePrice * GameConfig.Netting.ElectricSaleBonus)
+			else 0
+		local cash = snap(R.userId).cash
+		teleport(orderPart(R.plotId, "CustomerCar_" .. number))
+		prompt("load", number)
+		local after = snap(R.userId)
+		check(findOrder(after, number) == nil, "order #" .. number .. " still open after loading")
+		return after.cash - cash, bonus
+	end
+
+	local function carryStep(): string?
+		ctx.phase("0 stale")
+		local stale = npcSnapshot()
+		if stale.count > 0 then
+			emit("NOTE 41b reset " .. stale.count .. " stale customer(s): " .. describeVisits(stale.visits))
+			resetCustomers()
+		end
+		ensureDouglas(3)
+
+		if not GameConfig.Customers.CheckoutCarry then
+			ctx.phase("off sale")
+			local n = serveNext()
+			check(not findOrder(snap(R.userId), n).carried, "switch off: #" .. n .. " carried after the sale")
+			local built = poll(function()
+				return orderPart(R.plotId, "PickupTree_" .. n) ~= nil
+			end, 3)
+			check(built, "switch off: PickupTree_" .. n .. " missing within 3 s")
+			local onSpot, where = atCounterSpot(R.plotId, n, R.userId)
+			check(not onSpot, "switch off: tree on a counter spot (" .. where .. ")")
+			return "switch off: pickup row"
+		end
+
+		-- a) The sale puts the tree into R's hands.
+		ctx.phase("a in hand")
+		local n = serveNext()
+		check(heldByR(n), "R does not hold #" .. n .. " after the sale: " .. ctx.carrierText(R.userId, n))
+		local inHand = poll(function()
+			local tree = carriedTree()
+			return tree ~= nil and tree:GetAttribute("OrderNumber") == n
+		end, 2)
+		check(inHand, "CarriedTree.OrderNumber is not #" .. n .. " within 2 s")
+		check(orderPart(R.plotId, "PickupTree_" .. n) == nil, "PickupTree_" .. n .. " built for a carried order")
+		if ctx.holdSeconds > 0 then
+			emit("HOLD 41b tree in hand")
+			task.wait(ctx.holdSeconds)
+		end
+
+		-- b) Net and load: the sale paid at the counter, the load pays nothing more.
+		ctx.phase("b net load")
+		local delta, bonus = netAndLoad(n)
+		check(delta == bonus, string.format("load of #%d: cash delta %d, expected %d", n, delta, bonus))
+
+		-- c) A tree that waits stands on its counter spot; full hands leave the next sale there.
+		ctx.phase("c counter")
+		local m = visit(R.userId, 8)
+		local mOnSpot, mWhere = false, ""
+		local mPlaced = poll(function()
+			mOnSpot, mWhere = atCounterSpot(R.plotId, m, R.userId)
+			return mOnSpot
+		end, 3)
+		check(mPlaced, "visit order not on its counter spot within 3 s (" .. mWhere .. ")")
+		carryFromSpot(m)
+		local k = serveNext()
+		check(not findOrder(snap(R.userId), k).carried, "full hands: #" .. k .. " carried")
+		check(heldByR(m), "full hands: R no longer holds #" .. m)
+		local kWhere = ""
+		local kPlaced = poll(function()
+			local onSpot, where = atCounterSpot(R.plotId, k, R.userId)
+			kWhere = where
+			return onSpot
+		end, 3)
+		check(kPlaced, "full hands: #" .. k .. " not on its counter spot within 3 s (" .. kWhere .. ")")
+		local gap = string.match(kWhere, "gap ([%d%.]+)") or "?"
+
+		-- d) Load m, then pick k up from its counter spot.
+		ctx.phase("d pick up")
+		netAndLoad(m)
+		carryFromSpot(k)
+
+		return string.format(
+			"in hand #%d, +$%d at load; full hands #%d at counter (gap %s); picked up",
+			n,
+			delta,
+			k,
+			gap
+		)
+	end
+	addStep("41b", "CHECKOUT_CARRY", { "03" }, withNpcCleanup(carryStep))
 end

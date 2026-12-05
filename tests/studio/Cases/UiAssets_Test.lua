@@ -95,7 +95,21 @@ return function(t)
 			expect.equal(piece.size[2], 64)
 			count += 1
 		end
-		expect.equal(count, 55) -- CM2-STORM: + storm; CM2-PLACEICONS: + 7 bar icons; CM2-ADVTILE: + 2 HUD tiles; CM2-ADVART: + wreath; CM2-DECO1: + decorshop
+		expect.equal(count, 59) -- CM2-STORM: + storm; CM2-PLACEICONS: + 7 bar icons; CM2-ADVTILE: + 2 HUD tiles; CM2-ADVART: + wreath; CM2-DECO1: + decorshop; CM2-EVENTART: + 4 event headers
+	end)
+
+	-- CM2-EVENTART: the six Batch-13 pictures are generated into UiAssets.
+	t.test("Batch 13 keys (CM2-EVENTART)", function()
+		for _, key in ipairs({
+			"art_event_candlelight",
+			"art_event_frost",
+			"art_event_fair",
+			"art_event_christmaseve",
+			"art_community_boost",
+			"art_vip_guest",
+		}) do
+			expect.truthy(UiAssets.Pieces[key], key)
+		end
 	end)
 
 	-- CM2-UIREF-ICONS3: the nine later-feature icons are uploaded but not wired (no ArtIcons entry).

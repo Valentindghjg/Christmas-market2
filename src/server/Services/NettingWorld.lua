@@ -198,6 +198,21 @@ local function rack(machine: Model, name: string, pivot: CFrame, ctx: Ctx): Base
 	return base
 end
 
+-- The NetTree hold prompt on the machine's anchor (CM2-NET1; CM2-NETSELF: on both machines).
+local function netPrompt(parent: BasePart): ProximityPrompt
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "NetTree"
+	prompt.ActionText = "Net tree!"
+	prompt.ObjectText = ""
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = GameConfig.Netting.ManualPushSeconds
+	prompt.MaxActivationDistance = GameConfig.Customers.InteractDistance - 2
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("PromptKind", "NetTree")
+	prompt.Parent = parent
+	return prompt
+end
+
 -- The machine on the plot at Machine (x, z), front toward the road. CM2-NET4: `electric` builds the
 -- electric machine at ElectricMachine (x, z) with its input and output racks and the DropTree prompt.
 function NettingWorld.machine(plot: Model, ctx: Ctx, electric: boolean?): Model
@@ -261,17 +276,12 @@ function NettingWorld.machine(plot: Model, ctx: Ctx, electric: boolean?): Model
 		drop.RequiresLineOfSight = false
 		drop:SetAttribute("PromptKind", "DropTree")
 		drop.Parent = inputBase
+		-- CM2-NETSELF: the player also holds the electric machine himself
+		if GameConfig.Netting.SelfNetElectric then
+			netPrompt(anchor)
+		end
 	else
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "NetTree"
-		prompt.ActionText = "Net tree!"
-		prompt.ObjectText = ""
-		prompt.KeyboardKeyCode = Enum.KeyCode.E
-		prompt.HoldDuration = GameConfig.Netting.ManualPushSeconds
-		prompt.MaxActivationDistance = GameConfig.Customers.InteractDistance - 2
-		prompt.RequiresLineOfSight = false
-		prompt:SetAttribute("PromptKind", "NetTree")
-		prompt.Parent = anchor
+		netPrompt(anchor)
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NetHint"

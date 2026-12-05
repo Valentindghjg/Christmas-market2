@@ -45,7 +45,7 @@ return function(t)
 		table.insert(state.decorPlacements, { id = "decor:a", itemId = "MarketLightArch", x = 0, z = -30, yaw = 0 })
 		SalesStats.noteTip(state, 7)
 		local summary = AnalyticsService.summary(state)
-		expect.equal(summary.decor.percent, 16)
+		expect.equal(summary.decor.percent, 12) -- CM2-DECORECON-a: LightArch 10 of Cap 80
 		expect.equal(summary.decor.tipsTotal, 7)
 		expect.equal(summary.decor.tipsToday, 7)
 	end)

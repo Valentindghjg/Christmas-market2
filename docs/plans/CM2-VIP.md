@@ -97,3 +97,42 @@ Green = headless, step 102 and the code on `main` by **Sat 2026-12-05 12:00 CET*
 
 ## Out of scope
 Several VIPs at once, a VIP leaderboard, any random reward, VIP during the tutorial, offline VIPs, a client card or HUD timer.
+
+## Amendment 1 (2026-12-04, implementer stop)
+1. **Texts.** `vipArrived`, `vipThanks` and `vipGone` reach the player through `tell` (a toast, like `shopThanks`), so they keep the toast cap of 5 words: add the three keys to `TOAST_KEYS` in `Localization_Test` (a tighter class, no exemption). Replacement texts below; all other keys keep the 8-word cap.
+
+| Key | en | de |
+|---|---|---|
+| `shopNameVipGuest` | VIP Guest | VIP Guest (Creator Hub text, English in both tables like `shopNamePassVip`) |
+| `shopDescVipGuest` | A rich guest buys one tree at 10x price. | same English text (as `shopDescPassVip`) |
+| `vipArrived` | A VIP guest is here! | Ein VIP-Gast ist da! |
+| `vipPromptAction` | Let him shop | Einkaufen lassen |
+| `vipPromptObject` | VIP guest · %d Robux | VIP-Gast · %d Robux |
+| `vipBadge` | VIP guest · pays 10x for a tree | VIP-Gast · zahlt 10x für einen Baum |
+| `vipThanks` | The VIP guest pays 10x! | Der VIP-Gast zahlt 10x! |
+| `vipGone` | The VIP guest has left. | Der VIP-Gast ist schon weg. |
+
+The "Localization (English)" section above is superseded by this table.
+2. **Step 11.** The implementer writes TECHNICAL_ARCHITECTURE, MODEL_INTEGRATION, TEST_PLAN and DECISION_LOG; the `reviewer` writes the PROGRESS entry (implementer rule 6).
+3. **Studio step** number **102** confirmed.
+4. **Implementer decisions**, all confirmed: (1) `vip` as `_arrive`'s 7th parameter; (2) `CustomerNpcWorld.new(deps?)` with `onVipPrompt`, forward-declared in `main`; (3) helper `WorldService.vipBadge`; (4) `sportsCar` sets VehicleKind "Car", keeps the art paint, fallback red (198, 32, 38), art path a local constant in VehicleWorld; (5) `VipGuestService:stateForTest`, `wake` runs only step 2; (6) hooks take `arg.userId`, the tick uses `os.clock`; (7) German table as in point 1.
+5. **Extra changes**, all confirmed as required follow-ons: `tests/headless/run.luau` registration; `ShopConfig_Test` count 27→28 with VipGuest in ORDER/PRICES; counts in `MonetizationService_Test` (28), `CustomerNpcService_Test` (Fsm 23), `ShopView_Test` (28).
+
+## Amendment 2 (2026-12-04, reviewer pre-review)
+Ruling (b): step 102 is a **runner step** (repeatable evidence in the morning run; a manual procedure gives none before the freeze).
+1. **Files** gain `tests/studio/Playtest/Steps/Shop.lua` (Change): `addStep("102", "VIP_GUEST", { "03" }, ctx.withNpcCleanup(...))` after step 53; the module list already loads Shop. `docs/TEST_PLAN.md`: full mode count +1.
+2. **Hook gap.** A hook-spawned VIP is not `VipGuestService`'s `active`, so a grant would spawn a second paid VIP instead of paying the waiting one. Add `VipGuestService:adoptForTest(companyId, visitId, kind: "Offer"|"Paid")` (sets `runtime.active`); `vipSpawn` calls it on success. The product id stays 0, so the live loop spawns no offers during the step.
+3. **Checks** (R, storm calm from preflight, traffic `direct`, customers paused as in step 101; `pauseCustomers true` again at the end, also on failure):
+   - (0) Tutorial Skip unless Done; one displayed Medium Douglas Fir before each sale (step 86 pattern); one normal `visit` sale gives P = cash delta / salePrice.
+   - (a) `vipSpawn {paid = false}` → visitId; within 30 s a `Customer_` with `NpcVisitId` = visitId, `VipGuest == true`, a `VipPrompt` under its `HumanoidRootPart` and a `VipBadge`; its `VisitCar_` has `VehicleKind == "Car"`, `VehicleArtMode` reported in the detail (Art or Primitive both pass); `vipState`: promptable true, pending 0.
+   - (b) `vipGrant {purchaseId = "studio-vip-<runId>"}` → decision `PurchaseGranted`; within 5 s `vipState` pending 0 or 1 and active is the same visitId with kind Paid; within 90 s that visit's `customerOrders` row is sold; cash delta = 10 x salePrice x P (exact); pending 0; no second `Customer_` with `VipGuest` appeared.
+   - (c) the same `vipGrant` again: `PurchaseGranted`, pending 0, cash unchanged after 5 s, no new `VipGuest` avatar.
+   - (d) `vipSpawn {paid = false}`, wait 92 s: the visit is gone or WalkingOut/Departing, never sold, cash unchanged, pending 0.
+   - Detail: `x<P> vip=<delta> art=<mode> walk=<s>`. Screenshot only if the world capture works, else BLOCKED as before.
+
+## Amendment 3 (2026-12-04, implementer decisions)
+1. **Confirmed:** (d) waits for `VipWaiting` (max 30 s), then 92 s; (b) `ctx.serveCounter()` serves the paid VIP at `CheckingOut`, sold = snapshot `sold == true` plus its order row; walk = spawn to prompt+badge; purchase ID `studio-vip-<server clock>`; step 53 counts 28 / ComingSoon 16 (VipGuest has ID 0).
+2. **Cleanup hook `vipReset {userId}`** (StudioTestService, beside `vipState`): `BadArgument` / `NoActiveSave` as `vipState`; calls `context.companies:clearVipForTest(companyId)` then `vip:resetForTest(companyId)`; returns `success({ pending = 0 })`.
+   - `CompanyStateService:clearVipForTest(companyId): boolean` in `CompanyPurchases.lua` next to `vipStatus`: healthy session only, inside `_withSession` sets `state.purchases.vipGuests = 0` (dirty, no immediate save); false without a session. Comment: Studio test instrument only.
+   - `VipGuestService:resetForTest(companyId)`: `self._runtime[companyId] = nil` (drops active, nextOfferAt, retryAt).
+3. **Step 102 order:** call `vipReset` once at the start (after preflight checks) and once at the end inside the step's own `pcall`, so it also runs on failure, before `withNpcCleanup`'s npc reset despawns any VIP avatar; then `pauseCustomers true`; rethrow the step error after both. A failed `vipReset` fails the step (detail `vipReset <code>`).

@@ -1,7 +1,8 @@
 ---
 name: playtester
 description: Runs the playtest section of a plan in docs/plans/ in Roblox Studio through the Roblox_Studio MCP and reports evidence. It verifies and reports; it does not change code.
-model: claude-haiku-5-5
+model: claude-opus-5-5
+effort: medium
 tools: Read, Grep, Glob, Bash, ToolSearch, mcp__Roblox_Studio
 omitClaudeMd: true
 ---

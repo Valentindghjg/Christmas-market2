@@ -3,7 +3,9 @@
 -- card pops in, the main amount counts up from 0, further parts of the reward appear as chips, the red
 -- "Limited" tag marks calendar-only decor, and the card closes by itself or on tap. Display only: the
 -- amounts come from the server's Advent.Open response. Every tween has a task.delay that writes the end
--- state, so a frozen window still ends right. PROVISIONAL design.
+-- state, so a frozen window still ends right. PROVISIONAL design. With `UiTheme.AdventReveal.kidStyle` on
+-- (the default) `show` runs the kid reveal instead (`showKid`: one big picture, one big word, sparkles and
+-- confetti, an "x2" badge for Cash Rush); off restores the card above.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +17,7 @@ local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
 local DecorPicture = require(script.Parent:WaitForChild("DecorPicture") :: ModuleScript)
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 
 local CONFIG = UiTheme.AdventReveal
 local PAD = 12
@@ -37,6 +40,9 @@ type Parts = {
 	amount: TextLabel,
 	tag: TextLabel,
 	extras: Frame,
+	badge: TextLabel, -- CM2-ADVREVEAL (kid): the "x2" badge on the symbol
+	wordPop: UIScale, -- the word's thump
+	fx: Frame, -- sparkles and confetti
 }
 
 local ART_PIECE: { [string]: string } = {
@@ -62,6 +68,22 @@ local token = 0
 local rollConnection: RBXScriptConnection? = nil
 local shineTween: Tween? = nil
 local compact = false
+local currentKind = ""
+local activeTweens: { Tween } = {}
+local rng = Random.new()
+
+-- CM2-ADVREVEAL (kid): the icon of the last fallback, per kind of view.
+local KID_FALLBACK_ICON: { [string]: string } =
+	{ cash = "cash", reputation = "reputation", boost = "cash", decor = "decor", special = "decor" }
+-- CM2-ADVREVEAL (kid): the plain icon art tried when the picture itself is missing.
+local KID_FALLBACK_ART: { [string]: string } = {
+	cash = "art_icon_cash",
+	boost = "art_icon_cash",
+	reputation = "art_icon_reputation",
+	decor = "art_icon_decor_shop",
+	special = "art_icon_decor_shop",
+}
+local KID_COIN_SOUND: { [string]: boolean } = { cash = true, special = true, boost = true }
 
 -- The text of a numeric item at `value` (the same key for the main amount and the chips).
 local function amountText(item: Item, value: number): string
@@ -108,6 +130,43 @@ local function fillArt(parent: GuiObject, item: Item)
 	UiKit.setIcon(fallback, FALLBACK_ICON[item.kind], "top")
 end
 
+local function addImage(parent: GuiObject, content: string)
+	local image = Instance.new("ImageLabel")
+	image.Name = "Art"
+	image.BackgroundTransparency = 1
+	image.BorderSizePixel = 0
+	image.Size = UDim2.fromScale(1, 1)
+	image.Image = content
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Parent = parent
+end
+
+-- CM2-ADVREVEAL (kid): the picture of a kid view inside `parent` (the reveal card and the calendar footer
+-- row). Returns what was used: the art key, "decor" (the decor picture) or "icon" (the tinted icon).
+function AdventReveal.fillPicture(parent: GuiObject, view: UiTheme.AdventKidView): string
+	if view.picture == "decor" then
+		if view.decorId ~= nil and DecorPicture.fill(parent, view.decorId) then
+			return "decor"
+		end
+	else
+		local content = UiSkins.content(view.picture)
+		if content ~= nil then
+			addImage(parent, content)
+			return view.picture
+		end
+	end
+	local fallbackArt = KID_FALLBACK_ART[view.kind] or "art_icon_cash"
+	local content = UiSkins.content(fallbackArt)
+	if content ~= nil then
+		addImage(parent, content)
+		return fallbackArt
+	end
+	local fallback = UiKit.label(parent, "Art", "", UiTheme.TextSize.Small)
+	fallback.Size = UDim2.fromScale(1, 1)
+	UiKit.setIcon(fallback, KID_FALLBACK_ICON[view.kind] or "cash", "top")
+	return "icon"
+end
+
 -- The red "Limited" pill (the look of the decor crate's tag).
 local function limitedPill(parent: Instance, name: string): TextLabel
 	local tag = UiKit.label(parent, name, localized("decorLimited"), UiTheme.TextSize.Small)
@@ -144,6 +203,29 @@ end
 
 local function applyLayout(p: Parts, m: UiTheme.Metrics)
 	compact = m.compact
+	if CONFIG.kidStyle then
+		local width = if compact then CONFIG.kidCompactWidth else CONFIG.kidWidth
+		local height = if compact then CONFIG.kidCompactHeight else CONFIG.kidHeight
+		local symbolSize = if compact then CONFIG.kidCompactSymbolSize else CONFIG.kidSymbolSize
+		local shineSize = if compact then CONFIG.kidCompactShineSize else CONFIG.kidShineSize
+		local wordSize = if compact then CONFIG.kidCompactWordTextSize else CONFIG.kidWordTextSize
+		local badgeSize = if compact then CONFIG.kidCompactBadgeTextSize else CONFIG.kidBadgeTextSize
+		p.card.Size =
+			UDim2.fromOffset(math.min(width, m.width - 2 * m.margin), math.min(height, m.height - 2 * m.margin))
+		p.symbol.Size = UDim2.fromOffset(symbolSize, symbolSize)
+		p.symbol.Position = UDim2.new(0.5, 0, 0, PAD)
+		p.shine.Size = UDim2.fromOffset(shineSize, shineSize)
+		p.shine.Position = UDim2.new(0.5, 0, 0, PAD + symbolSize / 2)
+		local wordTop = PAD + symbolSize + 4
+		p.amount.AnchorPoint = Vector2.new(0.5, 0) -- the thump scales around the word's centre
+		p.amount.Position = UDim2.new(0.5, 0, 0, wordTop)
+		p.amount.Size = UDim2.new(1, -2 * PAD, 0, wordSize + 6)
+		p.tag.Position = UDim2.new(0.5, 0, 0, wordTop + wordSize + 8)
+		p.extras.Size = UDim2.new(1, -2 * PAD, 0, CONFIG.kidChipSize + TAG_HEIGHT)
+		p.badge.TextSize = badgeSize
+		p.badge.Position = UDim2.new(0.5, symbolSize / 2, 0, PAD + symbolSize)
+		return
+	end
 	local width = if compact then CONFIG.compactWidth else CONFIG.width
 	local height = if compact then CONFIG.compactHeight else CONFIG.height
 	local symbolSize = if compact then CONFIG.compactSymbolSize else CONFIG.symbolSize
@@ -238,6 +320,45 @@ local function build(): Parts
 	layout.Padding = UDim.new(0, 12)
 	layout.Parent = extras
 
+	-- CM2-ADVREVEAL (kid): the "x2" badge, the word's thump scale and the sparkle/confetti layer.
+	local wordPop = Instance.new("UIScale")
+	wordPop.Name = "WordPop"
+	wordPop.Parent = amount
+
+	local badge = UiKit.label(card, "Badge", localized("adventKidX2"), CONFIG.kidBadgeTextSize)
+	badge.FontFace = UiTheme.fontFace(UiTheme.Heading.role)
+	badge.TextColor3 = UiKit.Colors.Cream
+	badge.BackgroundTransparency = 0
+	badge.BackgroundColor3 = UiKit.Colors.Red
+	badge.TextXAlignment = Enum.TextXAlignment.Center
+	badge.TextTruncate = Enum.TextTruncate.None
+	badge.AnchorPoint = Vector2.new(1, 1)
+	badge.Size = UDim2.fromOffset(0, 0)
+	badge.AutomaticSize = Enum.AutomaticSize.XY
+	badge.ZIndex = 5
+	badge.Active = false
+	badge.Visible = false
+	local badgeCorner = Instance.new("UICorner")
+	badgeCorner.CornerRadius = UDim.new(0, 10)
+	badgeCorner.Parent = badge
+	local badgePadding = Instance.new("UIPadding")
+	badgePadding.PaddingTop = UDim.new(0, 6)
+	badgePadding.PaddingBottom = UDim.new(0, 6)
+	badgePadding.PaddingLeft = UDim.new(0, 6)
+	badgePadding.PaddingRight = UDim.new(0, 6)
+	badgePadding.Parent = badge
+
+	local fx = Instance.new("Frame")
+	fx.Name = "Fx"
+	fx.BackgroundTransparency = 1
+	fx.BorderSizePixel = 0
+	fx.Size = UDim2.fromScale(1, 1)
+	fx.ClipsDescendants = false
+	fx.ZIndex = 4
+	fx.Active = false
+	fx.Interactable = false
+	fx.Parent = card
+
 	local made: Parts = {
 		card = card,
 		pop = pop,
@@ -247,6 +368,9 @@ local function build(): Parts
 		amount = amount,
 		tag = tag,
 		extras = extras,
+		badge = badge,
+		wordPop = wordPop,
+		fx = fx,
 	}
 	UiKit.onLayout(gui, function(m)
 		applyLayout(made, m)
@@ -287,6 +411,11 @@ function AdventReveal.close()
 		tween:Cancel()
 		shineTween = nil
 	end
+	for _, running in ipairs(activeTweens) do
+		running:Cancel()
+	end
+	table.clear(activeTweens)
+	currentKind = ""
 	local p = parts
 	if p == nil then
 		return
@@ -294,15 +423,18 @@ function AdventReveal.close()
 	p.card.Visible = false
 	clearChildren(p.symbol)
 	clearChildren(p.extras)
+	clearChildren(p.fx)
 	p.gradient.Rotation = 0
 	p.tag.Visible = false
 	p.extras.Visible = false
+	p.badge.Visible = false
 	p.pop.Scale = 1
+	p.wordPop.Scale = 1
 end
 
 -- One chip of an extra: its picture and, for numbers, the same text key with the final amount; decor
--- shows its picture with the "Limited" pill below.
-local function addChip(p: Parts, item: Item)
+-- shows its picture with the "Limited" pill below. `pictureSize` and `textSize` differ in the kid reveal.
+local function addChip(p: Parts, item: Item, pictureSize: number, textSize: number)
 	local chip = Instance.new("Frame")
 	chip.Name = "Chip"
 	chip.BackgroundTransparency = 1
@@ -318,7 +450,7 @@ local function addChip(p: Parts, item: Item)
 	picture.Name = "Picture"
 	picture.BackgroundTransparency = 1
 	picture.BorderSizePixel = 0
-	picture.Size = UDim2.fromOffset(CONFIG.chipSize, CONFIG.chipSize)
+	picture.Size = UDim2.fromOffset(pictureSize, pictureSize)
 	picture.ZIndex = 3
 	picture.LayoutOrder = 1
 	picture.Parent = chip
@@ -335,16 +467,231 @@ local function addChip(p: Parts, item: Item)
 	end
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	local label = UiKit.label(chip, "Text", amountText(item, item.amount or 0), UiTheme.TextSize.Body)
-	label.Size = UDim2.fromOffset(0, CONFIG.chipSize)
+	local label = UiKit.label(chip, "Text", amountText(item, item.amount or 0), textSize)
+	label.Size = UDim2.fromOffset(0, pictureSize)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.ZIndex = 3
 	label.LayoutOrder = 2
 end
 
+local function track(tween: Tween): Tween
+	table.insert(activeTweens, tween)
+	return tween
+end
+
+local function kidWordText(view: UiTheme.AdventKidView, value: number): string
+	local key, args = UiTheme.adventKidWord(view, value)
+	return localizedFormat(key, table.unpack(args))
+end
+
+-- A sparkle or confetti piece in the Fx layer (never takes a tap).
+local function fxPiece(p: Parts, name: string, size: Vector2): Frame
+	local names = UiTheme.FirstSaleBurst.confettiColorNames
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Size = UDim2.fromOffset(size.X, size.Y)
+	frame.BackgroundColor3 = UiKit.Colors[names[rng:NextInteger(1, #names)]]
+	frame.BorderSizePixel = 0
+	frame.Active = false
+	frame.Interactable = false
+	frame.ZIndex = 4
+	frame.Parent = p.fx
+	return frame
+end
+
+local function spawnSparkle(p: Parts, centreY: number)
+	local sizeRange = CONFIG.kidSparkleSize
+	local side = rng:NextInteger(sizeRange[1], sizeRange[2])
+	local sparkle = fxPiece(p, "Sparkle", Vector2.new(side, side))
+	sparkle.Rotation = 45
+	sparkle.Position = UDim2.new(0.5, 0, 0, centreY)
+	local angle = rng:NextNumber(0, 2 * math.pi)
+	local spread = CONFIG.kidSparkleSpread
+	local distance = rng:NextNumber(spread[1], spread[2])
+	local fly = track(
+		TweenService:Create(
+			sparkle,
+			TweenInfo.new(CONFIG.kidSparkleSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{
+				Position = UDim2.new(0.5, math.cos(angle) * distance, 0, centreY + math.sin(angle) * distance),
+				BackgroundTransparency = 1,
+			}
+		)
+	)
+	fly.Completed:Once(function()
+		sparkle:Destroy()
+	end)
+	fly:Play()
+end
+
+local function spawnConfetti(p: Parts)
+	local sizeRange = CONFIG.kidConfettiSize
+	local confetti = fxPiece(
+		p,
+		"Confetti",
+		Vector2.new(rng:NextInteger(sizeRange[1], sizeRange[2]), rng:NextInteger(sizeRange[1], sizeRange[2]))
+	)
+	local x = rng:NextNumber()
+	confetti.Position = UDim2.fromScale(x, 0)
+	local spin = if rng:NextInteger(0, 1) == 0 then -360 else 360
+	local fall = track(
+		TweenService:Create(
+			confetti,
+			TweenInfo.new(CONFIG.kidConfettiSeconds, Enum.EasingStyle.Linear),
+			{ Position = UDim2.fromScale(x, 1), Rotation = spin }
+		)
+	)
+	fall.Completed:Once(function()
+		confetti:Destroy()
+	end)
+	fall:Play()
+end
+
+-- CM2-ADVREVEAL (kid reveal): one big picture, one big word, a light burst; the legacy card is `show` below.
+local function showKid(items: { Item })
+	local view = UiTheme.adventKidView(items)
+	if view == nil then
+		return
+	end
+	local p = ensure()
+	AdventReveal.close()
+	token += 1
+	local my = token
+	currentKind = view.kind
+
+	AdventReveal.fillPicture(p.symbol, view)
+	p.amount.TextSize = if compact then CONFIG.kidCompactWordTextSize else CONFIG.kidWordTextSize
+	local amount = view.amount or 0
+	local rolls = view.kind == "cash" or view.kind == "reputation"
+	local rollTime = if rolls then CONFIG.kidRollSeconds else 0
+	p.amount.Text = kidWordText(view, if rolls then 0 else amount)
+	p.badge.Visible = view.kind == "boost"
+	if view.kind == "decor" or view.kind == "special" then
+		p.tag.Visible = AdventCalendar.isLimitedDecor(view.decorId)
+	end
+
+	-- Pop-in (the bounce) and the soft rotating shine.
+	p.card.Visible = true
+	p.pop.Scale = CONFIG.kidPopFrom
+	track(
+		TweenService:Create(
+			p.pop,
+			TweenInfo.new(CONFIG.kidPopSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = 1 }
+		)
+	):Play()
+	task.delay(CONFIG.kidPopSeconds + GUARD_SECONDS, function()
+		if token == my then
+			p.pop.Scale = 1
+		end
+	end)
+	p.gradient.Rotation = 0
+	local shine = TweenService:Create(
+		p.gradient,
+		TweenInfo.new(CONFIG.shineTurnSeconds, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1),
+		{ Rotation = 360 }
+	)
+	shineTween = shine
+	shine:Play()
+
+	-- Light burst: sparkles from the symbol, confetti from the card top.
+	local symbolSize = if compact then CONFIG.kidCompactSymbolSize else CONFIG.kidSymbolSize
+	for _ = 1, CONFIG.kidSparkles do
+		spawnSparkle(p, PAD + symbolSize / 2)
+	end
+	for _ = 1, CONFIG.kidConfetti do
+		spawnConfetti(p)
+	end
+	task.delay(math.max(CONFIG.kidSparkleSeconds, CONFIG.kidConfettiSeconds) + GUARD_SECONDS, function()
+		if token == my then
+			clearChildren(p.fx)
+		end
+	end)
+
+	-- The thump of the word and the sound, once the word is final.
+	local function thump()
+		p.wordPop.Scale = CONFIG.kidThumpScale
+		track(
+			TweenService:Create(
+				p.wordPop,
+				TweenInfo.new(CONFIG.kidThumpSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = 1 }
+			)
+		):Play()
+		task.delay(CONFIG.kidThumpSeconds + GUARD_SECONDS, function()
+			if token == my then
+				p.wordPop.Scale = 1
+			end
+		end)
+		Effects.play(if KID_COIN_SOUND[view.kind] then "Cash" else "Notice")
+	end
+
+	task.delay(CONFIG.kidPopSeconds, function()
+		if token ~= my then
+			return
+		end
+		if not rolls then
+			thump()
+			return
+		end
+		-- Count-up of the amount.
+		local started = os.clock()
+		local function finish()
+			local connection = rollConnection
+			if connection ~= nil then
+				connection:Disconnect()
+				rollConnection = nil
+			end
+			p.amount.Text = kidWordText(view, amount)
+			thump()
+		end
+		rollConnection = RunService.RenderStepped:Connect(function()
+			if token ~= my then
+				return
+			end
+			local elapsed = os.clock() - started
+			if elapsed >= CONFIG.kidRollSeconds then
+				finish()
+				return
+			end
+			p.amount.Text = kidWordText(view, UiTheme.rolledValue(0, amount, elapsed / CONFIG.kidRollSeconds))
+		end)
+		task.delay(CONFIG.kidRollSeconds + GUARD_SECONDS, function()
+			if token == my and rollConnection ~= nil then
+				finish()
+			end
+		end)
+	end)
+
+	-- The other parts of the reward.
+	if #view.chips > 0 then
+		task.delay(CONFIG.kidPopSeconds + rollTime, function()
+			if token ~= my then
+				return
+			end
+			for _, item in ipairs(view.chips) do
+				addChip(p, item, CONFIG.kidChipSize, CONFIG.kidChipTextSize)
+			end
+			p.extras.Visible = true
+		end)
+	end
+
+	-- Closes by itself.
+	task.delay(CONFIG.kidPopSeconds + rollTime + CONFIG.extrasSeconds + CONFIG.holdSeconds, function()
+		if token == my then
+			AdventReveal.close()
+		end
+	end)
+end
+
 function AdventReveal.show(data: any)
 	local items = UiTheme.adventRevealItems(data)
 	if #items == 0 then
+		return
+	end
+	if CONFIG.kidStyle then
+		showKid(items)
 		return
 	end
 	local p = ensure()
@@ -425,7 +772,7 @@ function AdventReveal.show(data: any)
 				return
 			end
 			for index = 2, #items do
-				addChip(p, items[index])
+				addChip(p, items[index], CONFIG.chipSize, UiTheme.TextSize.Body)
 			end
 			p.extras.Visible = true
 		end)
@@ -442,7 +789,18 @@ end
 function AdventReveal.state(): { [string]: any }
 	local p = parts
 	if p == nil then
-		return { visible = false, text = "", tag = false, extras = 0, scale = 1, rolling = false }
+		return {
+			visible = false,
+			text = "",
+			tag = false,
+			extras = 0,
+			scale = 1,
+			rolling = false,
+			kind = "",
+			badge = false,
+			fx = 0,
+			kidStyle = CONFIG.kidStyle,
+		}
 	end
 	local chips = 0
 	for _, child in ipairs(p.extras:GetChildren()) do
@@ -457,12 +815,20 @@ function AdventReveal.state(): { [string]: any }
 		extras = chips,
 		scale = p.pop.Scale,
 		rolling = rollConnection ~= nil,
+		kind = currentKind,
+		badge = p.badge.Visible,
+		fx = #p.fx:GetChildren(),
+		kidStyle = CONFIG.kidStyle,
 	}
 end
 
--- Studio hook "advreveal <state|demo|democash|close>" (for the playtest).
+-- Studio hook "advreveal <state|demo|democash|close|1..24>" (for the playtest); a door number shows that
+-- door's reward as the reveal.
 UiKit.setStudioAction("advreveal", function(arg: string)
-	if arg == "demo" then
+	local door = tonumber(arg)
+	if door ~= nil and door >= 1 and door <= GameConfig.Advent.LastDay and door == math.floor(door) then
+		AdventReveal.show(AdventCalendar.rewardFor(door))
+	elseif arg == "demo" then
 		AdventReveal.show({ cash = 3000, reputation = 250, decor = "AdventStarLantern" })
 	elseif arg == "democash" then
 		AdventReveal.show({ cash = 500 })

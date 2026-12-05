@@ -488,9 +488,11 @@ function StudioTestService.install(context)
 	end
 
 	-- Sets one role's energy of the shadow's company: the live record and the saved value.
+	-- CM2-NETSELF: userId? picks that user's active save (R or S), else the shadow's.
 	function commands.setStaffEnergy(arg)
 		if
 			type(arg) ~= "table"
+			or (arg.userId ~= nil and type(arg.userId) ~= "number")
 			or type(arg.employeeId) ~= "string"
 			or table.find(GameConfig.Staff.Roles, arg.employeeId) == nil
 			or type(arg.energy) ~= "number"
@@ -500,7 +502,7 @@ function StudioTestService.install(context)
 		then
 			return failure("BadStaff")
 		end
-		local companyId = companyIdFor(shadowUserId)
+		local companyId = companyIdFor(if arg.userId ~= nil then arg.userId else shadowUserId)
 		if companyId == nil then
 			return failure("NoActiveSave")
 		end
@@ -1203,6 +1205,7 @@ function StudioTestService.install(context)
 		local windowStart, windowFrames = started, 0
 		local nextSpawn = started
 		local turn = 0
+		local logAtLoadEnd: number? = nil -- CM2-BUS Amendment 1: fallbackLog length when the load loop ends
 		local function service(now: number)
 			for _, entry in cars do
 				if not entry.dismissed and entry.car.Parent ~= nil then
@@ -1249,6 +1252,7 @@ function StudioTestService.install(context)
 				end
 				task.wait(0.25)
 			end
+			logAtLoadEnd = #(traffic.stats().fallbackLog or {})
 			local deadline = os.clock() + DRAIN_SECONDS
 			while os.clock() < deadline do
 				local alive = false
@@ -1276,9 +1280,13 @@ function StudioTestService.install(context)
 			error(err, 0)
 		end
 		local after = traffic.stats()
+		-- CM2-BUS Amendment 1: each entry is tagged with its stage, "load" or "drain".
 		local fallbackLog = {}
+		local loadEnd = logAtLoadEnd or math.huge
 		for index = logBefore + 1, #(after.fallbackLog or {}) do
-			table.insert(fallbackLog, after.fallbackLog[index])
+			local entry = table.clone(after.fallbackLog[index]) :: any
+			entry.stage = if index <= loadEnd then "load" else "drain"
+			table.insert(fallbackLog, entry)
 		end
 		return success({
 			spawned = spawned,
@@ -1468,6 +1476,82 @@ function StudioTestService.install(context)
 		return success(decision)
 	end
 
+	-- CM2-VIP: VIP guest instruments. Nothing prompts or charges: the receipt is simulated.
+	local vip = context.vip
+
+	-- One VIP guest drives up on the user's lot (paid: he shops at once).
+	function commands.vipSpawn(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.paid) ~= "boolean" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		local plotId = if companyId ~= nil then context.plots:getPlot(companyId) else nil
+		if companyId == nil or plotId == nil then
+			return failure("NoActiveSave")
+		end
+		local ok, visitId = context.npc:spawnVip(companyId, plotId, arg.paid)
+		if not ok then
+			return failure(tostring(visitId))
+		end
+		vip:adoptForTest(companyId, visitId, if arg.paid then "Paid" else "Offer")
+		return success({ visitId = visitId })
+	end
+
+	-- One simulated VipGuest receipt through the real receipt path.
+	function commands.vipGrant(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.purchaseId) ~= "string" then
+			return failure("BadArgument")
+		end
+		local decision = monetization:processReceiptByKey(
+			"VipGuest",
+			{ PlayerId = arg.userId, PurchaseId = arg.purchaseId, CurrencySpent = 5 },
+			{ present = true }
+		)
+		return success(decision)
+	end
+
+	-- The user's pending VIPs, active VIP and whether his prompt may sell.
+	function commands.vipState(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		return success(vip:stateForTest(companyId))
+	end
+
+	-- Amendment 3: clears the user's pending VIPs and the VIP runtime of his company (step 102 cleanup).
+	function commands.vipReset(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:clearVipForTest(companyId)
+		vip:resetForTest(companyId)
+		return success({ pending = 0 })
+	end
+
+	-- CM2-VIPID: "off" holds the live VIP offer schedule off for the run (the real product ID makes
+	-- it live); "auto" restores it. Paid VIPs from receipts are unaffected.
+	function commands.vipOffers(arg)
+		if type(arg) ~= "table" or (arg.mode ~= "off" and arg.mode ~= "auto") then
+			return failure("BadArgument")
+		end
+		vip:setOffersForTest(arg.mode == "auto")
+		return success({ mode = arg.mode })
+	end
+
+	-- One VIP schedule pass.
+	function commands.vipTick(_arg)
+		vip:tick()
+		return success()
+	end
+
 	-- Sets a user's pass ownership: passes = { [passKey] = true }.
 	function commands.shopPasses(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" or type(arg.passes) ~= "table" then
@@ -1533,10 +1617,53 @@ function StudioTestService.install(context)
 	end
 
 	-- Ends every live Cash Rush boost and saves at once (Amendment 1, playtest fixture).
+	-- CM2-RECEIPTCAP: ticks the hard bound, so boosts over the soft cap end too.
 	function commands.shopClearBoosts()
-		local _, ticked = companies:tickBoostsAll(ShopConfig.BoostCapSeconds)
+		local _, ticked = companies:tickBoostsAll(ShopConfig.BoostHardCapSeconds)
 		companies:flushDirty(true)
 		return success(ticked)
+	end
+
+	-- CM2-RECEIPTCAP: sets the user's Cash Rush seconds ({userId, seconds}) and saves at once.
+	function commands.shopSetBoost(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or type(arg.seconds) ~= "number"
+			or arg.seconds ~= math.floor(arg.seconds)
+			or arg.seconds < 0
+			or arg.seconds > ShopConfig.BoostHardCapSeconds
+		then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:setBoostForTest(companyId, arg.seconds)
+		companies:flushDirty(true)
+		return success({ seconds = arg.seconds })
+	end
+
+	-- CM2-RECEIPTCAP: sets the user's pending VIP guests ({userId, count}) and saves at once.
+	function commands.vipSetPending(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or type(arg.count) ~= "number"
+			or arg.count ~= math.floor(arg.count)
+			or arg.count < 0
+			or arg.count > GameConfig.VipGuest.PendingCap
+		then
+			return failure("BadArgument")
+		end
+		local companyId = companyIdFor(arg.userId)
+		if companyId == nil then
+			return failure("NoActiveSave")
+		end
+		companies:setVipPendingForTest(companyId, arg.count)
+		companies:flushDirty(true)
+		return success({ pending = arg.count })
 	end
 
 	-- Guided tutorial (CM2-49): sets the save's step ({userId, step}), not skipped.

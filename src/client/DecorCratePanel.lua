@@ -15,6 +15,7 @@ local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 local DecorPicture = require(script.Parent:WaitForChild("DecorPicture") :: ModuleScript)
+local DecorBadge = require(script.Parent:WaitForChild("DecorBadge") :: ModuleScript) -- CM2-DECORECON-a
 local DecorPlaceMode = require(script.Parent:WaitForChild("DecorPlaceMode") :: ModuleScript)
 
 local DecorCratePanel = {}
@@ -218,6 +219,7 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 			end
 		end)
 
+		DecorBadge.attach(cell, id) -- CM2-DECORECON-a: "+X% customers"
 		cell.Parent = grid
 		return cell
 	end

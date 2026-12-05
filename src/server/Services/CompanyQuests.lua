@@ -103,7 +103,8 @@ function CompanyQuests.install(CompanyStateService)
 			local boostApplied = 0
 			if boostSeconds ~= nil then
 				local before = state.purchases.boosts.CashX2
-				local after = math.min(before + boostSeconds, ShopConfig.BoostCapSeconds)
+				-- Never lowers a paid boost over the soft cap (CM2-RECEIPTCAP).
+				local after = math.max(before, math.min(before + boostSeconds, ShopConfig.BoostCapSeconds))
 				state.purchases.boosts.CashX2 = after
 				boostApplied = after - before
 			end

@@ -322,6 +322,39 @@ return function(t)
 		return true
 	end
 
+	-- Consecutive vehicles on the loop keep (length a + length b) / 2 + Gap; the bus rectangle never
+	-- overlaps a car's.
+	local function checkBusSpacing(sim: any, clock: number)
+		local onLoop = {}
+		for _, car in pairs(sim._cars) do
+			if car.sigma ~= nil and (car.state == "Lane" or car.state == "Dwell") then
+				table.insert(onLoop, car)
+			end
+		end
+		table.sort(onLoop, function(a, b)
+			return a.sigma < b.sigma
+		end)
+		for index = 2, #onLoop do
+			local a, b = onLoop[index - 1], onLoop[index]
+			local sep = (a.length + b.length) / 2 + Traffic.Gap
+			if b.sigma - a.sigma < sep - 0.01 then
+				error(
+					string.format("t=%.2f: %s and %s only %.3f apart on the loop", clock, a.id, b.id, b.sigma - a.sigma)
+				)
+			end
+		end
+		for _, bus in pairs(sim._cars) do
+			if bus.kind == "Bus" then
+				local busRect = TrafficPath.corners(sim:pose(bus.id) :: any, Bus.Length, Bus.HalfWidth)
+				for id, car in pairs(sim._cars) do
+					if car.kind ~= "Bus" and overlap(busRect, TrafficPath.corners(sim:pose(id) :: any), 0.01) then
+						error(string.format("t=%.2f: the bus overlaps %s", clock, id))
+					end
+				end
+			end
+		end
+	end
+
 	t.test("the bus stops at both stops and leaves the map", function()
 		local sim = TrafficSim.new(BUS_ON)
 		expect.truthy(sim:bus("bus:1"))
@@ -430,42 +463,7 @@ return function(t)
 					end
 				end
 			end
-			-- Consecutive vehicles on the loop keep (length a + length b) / 2 + Gap.
-			local onLoop = {}
-			for _, car in pairs(sim._cars) do
-				if car.sigma ~= nil and (car.state == "Lane" or car.state == "Dwell") then
-					table.insert(onLoop, car)
-				end
-			end
-			table.sort(onLoop, function(a, b)
-				return a.sigma < b.sigma
-			end)
-			for index = 2, #onLoop do
-				local a, b = onLoop[index - 1], onLoop[index]
-				local sep = (a.length + b.length) / 2 + Traffic.Gap
-				if b.sigma - a.sigma < sep - 0.01 then
-					error(
-						string.format(
-							"t=%.2f: %s and %s only %.3f apart on the loop",
-							clock,
-							a.id,
-							b.id,
-							b.sigma - a.sigma
-						)
-					)
-				end
-			end
-			-- The bus rectangle never overlaps a car's.
-			for _, bus in pairs(sim._cars) do
-				if bus.kind == "Bus" then
-					local busRect = TrafficPath.corners(sim:pose(bus.id) :: any, Bus.Length, Bus.HalfWidth)
-					for id, car in pairs(sim._cars) do
-						if car.kind ~= "Bus" and overlap(busRect, TrafficPath.corners(sim:pose(id) :: any), 0.01) then
-							error(string.format("t=%.2f: the bus overlaps %s", clock, id))
-						end
-					end
-				end
-			end
+			checkBusSpacing(sim, clock)
 		end
 		for _, plan in arrivals do
 			if parkedAt[plan.id] == nil then
@@ -483,5 +481,182 @@ return function(t)
 		local sim = TrafficSim.new({ Enabled = true, Bus = { Enabled = false } })
 		expect.falsy(sim:bus("bus:1"))
 		expect.equal(sim:stats().buses, 0)
+	end)
+
+	-- CM2-BUS Amendment 1 ------------------------------------------------------------------------
+	local function fallbackText(log: { any }): string
+		local parts = {}
+		for _, entry in log do
+			table.insert(
+				parts,
+				string.format(
+					"%s:%s:%s@%s/%s t=%.1f bus=%s/%s",
+					tostring(entry.reason),
+					tostring(entry.kind),
+					tostring(entry.id),
+					tostring(entry.plotId),
+					tostring(entry.space),
+					entry.t,
+					entry.busState or "-",
+					if entry.busLeftAgo ~= nil then string.format("%.1f", entry.busLeftAgo) else "-"
+				)
+			)
+		end
+		return table.concat(parts, " ")
+	end
+
+	t.test("a dwelling bus pauses the wait timers", function()
+		local sim = TrafficSim.new(BUS_ON)
+		expect.truthy(sim:bus("bus:1"))
+		local clock = 0
+		local atW = false
+		while not atW and clock < 120 do
+			clock += DT
+			for _, event in sim:step(DT) do
+				if event.kind == "BusStop" and event.stop == "W" then
+					atW = true
+				end
+			end
+		end
+		if not atW then
+			error("the bus did not reach stop W within 120 s")
+		end
+		local plot = plotOf(1)
+		sim:parked("A", plot, 3)
+		sim:holdDrivewayForTest(plot.id, true)
+		expect.truthy(sim:depart("A"))
+		local departedAt = clock
+		local goneAt: number? = nil
+		while goneAt == nil and clock < departedAt + 40 do
+			clock += DT
+			for _, event in sim:step(DT) do
+				if event.id == "A" and event.kind == "Despawn" then
+					goneAt = clock
+				end
+			end
+		end
+		if goneAt == nil then
+			error("A did not despawn within 40 s")
+		end
+		local waited = (goneAt :: number) - departedAt
+		if math.abs(waited - (Bus.DwellSeconds + Traffic.GrantTimeoutSeconds)) > 0.2 then
+			error(string.format("A despawned %.2f s after depart", waited))
+		end
+		local log = sim:stats().fallbackLog
+		expect.equal(#log, 1)
+		local entry = log[1]
+		expect.equal(entry.id, "A")
+		expect.equal(entry.reason, "WaitExit")
+		expect.equal(entry.kind, "Customer")
+		expect.equal(entry.busState, nil)
+		expect.truthy(entry.busLeftAgo ~= nil and math.abs((entry.busLeftAgo :: number) - 10) <= 0.2)
+	end)
+
+	-- The trafficLoad schedule (StudioTestService): one arrival per LoadSpawnSeconds for 60 s, plots
+	-- round-robin on the lowest free space (a full plot skips its turn), each car departs 20 s after it
+	-- parks; then at most 120 s to drain. Ambient cars as TrafficService (AmbientCount alive, one per
+	-- AmbientSpawnSeconds); the bus first at `phase`, then RespawnSeconds after each Despawn.
+	t.test("the bus under the trafficLoad schedule causes no fallback", function()
+		local plotIds = GameConfig.PersonalPlotIds
+		local maxPerPlot = GameConfig.Customers.Npc.MaxPerPlot
+		for _, phase in { 0, 4, 8, 12, 16, 20 } do
+			local sim = TrafficSim.new(BUS_ON)
+			local loadIds: { string } = {}
+			local despawned: { [string]: boolean } = {}
+			local departAt: { [string]: number } = {}
+			local ambientAlive: { [string]: boolean } = {}
+			local ambients, lastAmbient = 0, -math.huge
+			local busNext: number? = phase
+			local buses = 0
+			local nextSpawn, turn, n = 0, 0, 0
+			local clock = 0
+			local function failWith(message: string)
+				error(
+					string.format(
+						"phase %d t=%.2f: %s; fallbacks %s",
+						phase,
+						clock,
+						message,
+						fallbackText(sim:stats().fallbackLog)
+					)
+				)
+			end
+			local loadEnd = 60
+			local drainEnd = loadEnd + 120
+			local drained = false
+			while clock < drainEnd and not drained do
+				clock += DT
+				if clock < loadEnd and clock >= nextSpawn then
+					nextSpawn += Traffic.LoadSpawnSeconds
+					turn += 1
+					local plotIndex = (turn - 1) % #plotIds + 1
+					for space = 1, maxPerPlot do
+						if sim:padFree(plotIds[plotIndex], space) then
+							n += 1
+							local id = "load:" .. n
+							if not sim:arrive(id, plotOf(plotIndex), space) then
+								failWith("arrive refused " .. id)
+							end
+							table.insert(loadIds, id)
+							break
+						end
+					end
+				end
+				local alive = 0
+				for _ in ambientAlive do
+					alive += 1
+				end
+				if alive < Traffic.AmbientCount and clock - lastAmbient >= Traffic.AmbientSpawnSeconds then
+					lastAmbient = clock
+					if sim:ambient("amb:" .. ambients + 1) then
+						ambients += 1
+						ambientAlive["amb:" .. ambients] = true
+					end
+				end
+				if busNext ~= nil and clock >= (busNext :: number) and sim:bus("bus:" .. buses + 1) then
+					buses += 1
+					busNext = nil
+				end
+				for _, id in loadIds do
+					if departAt[id] ~= nil and clock >= departAt[id] then
+						departAt[id] = nil
+						expect.truthy(sim:depart(id))
+					end
+				end
+				for _, event in sim:step(DT) do
+					if event.fallback then
+						failWith(string.format("%s %s fallback", event.id, event.kind))
+					end
+					if event.kind == "Parked" then
+						departAt[event.id] = clock + 20
+					elseif event.kind == "Despawn" then
+						despawned[event.id] = true
+						ambientAlive[event.id] = nil
+						if string.sub(event.id, 1, 4) == "bus:" then
+							busNext = clock + Bus.RespawnSeconds
+						end
+					end
+				end
+				checkBusSpacing(sim, clock)
+				if clock >= loadEnd then
+					drained = true
+					for _, id in loadIds do
+						if not despawned[id] then
+							drained = false
+							break
+						end
+					end
+				end
+			end
+			if sim:stats().fallbacks ~= 0 then
+				failWith("fallbacks")
+			end
+			for _, id in loadIds do
+				if not despawned[id] then
+					failWith(id .. " did not drive off within the drain")
+				end
+			end
+			expect.truthy(#loadIds > 0)
+		end
 	end)
 end

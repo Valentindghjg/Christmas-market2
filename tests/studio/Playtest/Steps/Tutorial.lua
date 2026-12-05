@@ -2,8 +2,9 @@
 -- Playtest steps 54-55 (full mode): the guided tutorial (CM2-49, docs/plans/CM2-49.md).
 -- Installed by RunPlaytest.execute after Steps/Shop (it uses npcVisit from Steps/Npc). The
 -- progress is server-owned: the steps drive it through the real stocking, checkout and order
--- paths and read it from the snapshot and the player's TutorialStep attribute. CM2-ONB3: the
--- order is Stock -> Checkout -> Order -> Done, and a new save starts with the starter trees.
+-- paths and read it from the snapshot and the player's TutorialStep attribute. CM2-TUT5: the
+-- order is Order -> Stock -> Checkout -> Net -> Load -> Done, and every new owned save starts it
+-- with the starter trees.
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -16,16 +17,21 @@ return function(ctx: any)
 	local rejoin = ctx.rejoin
 	local check = ctx.check
 	local deleteLeftover = ctx.deleteLeftover
+	local findOrder = ctx.findOrder
+	local net = ctx.net
 	local npcSnapshot = ctx.npcSnapshot
 	local npcVisit = ctx.npcVisit
+	local orderPart = ctx.orderPart
 	local orderTrees = ctx.orderTrees
 	local placeOne = ctx.placeOne
 	local playSave = ctx.playSave
 	local poll = ctx.poll
+	local prompt = ctx.prompt
 	local realPlayer = ctx.realPlayer
 	local saveActOk = ctx.saveActOk
 	local serveCounter = ctx.serveCounter
 	local snap = ctx.snap
+	local teleport = ctx.teleport
 	local withNpcCleanup = ctx.withNpcCleanup
 
 	local function tutorialOf(userId: number): any
@@ -68,6 +74,17 @@ return function(ctx: any)
 		return false
 	end
 
+	-- CM2-TUT5: the newest open customer order of R, or nil.
+	local function newestOrder(): number?
+		local newest: number? = nil
+		for _, order in snap(R.userId).customerOrders do
+			if newest == nil or order.orderNumber > newest then
+				newest = order.orderNumber
+			end
+		end
+		return newest
+	end
+
 	local function tutorialFlow(): string
 		-- 1. A fresh save checks out by hand: no Cashier on this save.
 		local cashiers = snap(R.userId).staff.Cashier
@@ -75,16 +92,17 @@ return function(ctx: any)
 		-- CM2-50FIX: a Lot Manager orders by itself and would finish the Order step.
 		check((snap(R.userId).staff.LotManager or 0) == 0, "save has a Lot Manager, expected 0")
 
-		-- 2. Start at Stock.
-		setStep("Stock")
-		expectStep("Stock", "tutorialSet")
-		expectAttribute("Stock", "tutorialSet")
+		-- 2. Start at Order.
+		setStep("Order")
+		expectStep("Order", "tutorialSet")
+		expectAttribute("Order", "tutorialSet")
 
-		-- 3. An early order does not advance it.
+		-- 3. The order completes Order; the delivery keeps Stock.
 		local data = orderTrees(R.userId, 1)
+		expectStep("Stock", "after the order")
 		advance(DELIVERY_WAIT)
 		awaitDelivery(R.userId, data.orderId)
-		expectStep("Stock", "after an early order")
+		expectStep("Stock", "after the delivery")
 
 		-- 4. Stocking from the bay completes Stock.
 		placeOne(R.userId, data.bay)
@@ -104,7 +122,7 @@ return function(ctx: any)
 		check(served == "served", "counter checkout returned " .. served)
 		-- CM2-50FIX: a failure names the pending orders and the staff (H2: a Lot Manager order).
 		local afterSale = tutorialOf(R.userId).step
-		if afterSale ~= "Order" then
+		if afterSale ~= "Net" then
 			local afterSnap = snap(R.userId)
 			local pendingParts: { string } = {}
 			for _, order in afterSnap.pendingOrders do
@@ -124,35 +142,60 @@ return function(ctx: any)
 			check(
 				false,
 				string.format(
-					"after the sale: tutorial step %s, expected Order (pending: %s; staff: %s)",
+					"after the sale: tutorial step %s, expected Net (pending: %s; staff: %s)",
 					tostring(afterSale),
 					pendingText,
 					staffText
 				)
 			)
 		end
-		expectAttribute("Order", "after the sale")
+		expectAttribute("Net", "after the sale")
 
-		-- 5b. Ordering finishes the tutorial.
-		orderTrees(R.userId, 1)
+		-- 5b. Carrying (unless the checkout already handed it over) and netting complete Net.
+		local number = newestOrder()
+		check(number ~= nil, "no open customer order after the sale")
+		local n = number :: number
+		if findOrder(snap(R.userId), n).carried ~= true then
+			local pickupReady = poll(function()
+				return orderPart(R.plotId, "PickupTree_" .. n) ~= nil
+			end, 3)
+			check(pickupReady, "PickupTree_" .. n .. " missing within 3 s")
+			teleport(orderPart(R.plotId, "PickupTree_" .. n))
+			prompt("carry", n)
+		end
+		net(n)
+		expectStep("Load", "after netting")
+		expectAttribute("Load", "after netting")
+
+		-- 5c. Loading the car finishes the tutorial.
+		teleport(orderPart(R.plotId, "CustomerCar_" .. n))
+		prompt("load", n)
 		local finished = tutorialOf(R.userId)
 		check(
 			finished.step == "Done" and finished.skipped == false,
-			string.format("after the order: %s, skipped %s", tostring(finished.step), tostring(finished.skipped))
+			string.format("after loading: %s, skipped %s", tostring(finished.step), tostring(finished.skipped))
 		)
-		expectAttribute("Done", "after the order")
+		expectAttribute("Done", "after loading")
 
 		-- 6. Done survives a rejoin.
 		rejoin(R.userId)
 		expectStep("Done", "after rejoin")
 
-		-- 7. A step in progress survives a rejoin too.
+		-- 7. Net without an open order resumes at Checkout after a rejoin (CM2-TUT5 reconcile).
+		local open = newestOrder()
+		check(open == nil, "an open customer order #" .. tostring(open) .. " before the reconcile check")
+		setStep("Net")
+		rejoin(R.userId)
+		expectStep("Checkout", "after a rejoin on Net without an order")
+		expectAttribute("Checkout", "after a rejoin on Net without an order")
+
+		-- 8. A step in progress survives a rejoin too.
 		setStep("Stock")
 		rejoin(R.userId)
-		expectStep("Stock", "after the second rejoin")
-		expectAttribute("Stock", "after the second rejoin")
+		expectStep("Stock", "after the third rejoin")
+		expectAttribute("Stock", "after the third rejoin")
 
-		-- 8. Skip works once; a forged payload is refused.
+		-- 9. Skip works once; a forged payload is refused.
 		local skipped = act(R.userId, "Tutorial.Skip", {})
 		check(
 			type(skipped) == "table" and skipped.ok == true,
@@ -165,7 +208,7 @@ return function(ctx: any)
 		local forged = act(R.userId, "Tutorial.Skip", { step = "Order" })
 		local forgedCode = type(forged) == "table" and forged.errorCode or forged
 		check(forgedCode == "UnexpectedField", "Skip with a payload returned " .. tostring(forgedCode))
-		return "Stock>Checkout>Order>Done, early order ignored, kept after rejoin, skip once"
+		return "Order>Stock>Checkout>Net>Load>Done, kept after rejoin, Net without order -> Checkout, skip once"
 	end
 	addStep("54", "TUTORIAL_FLOW", { "03" }, withNpcCleanup(tutorialFlow))
 
@@ -180,8 +223,8 @@ return function(ctx: any)
 		-- 3. The first played save starts the tutorial and marks the profile.
 		local first = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
 		playSave(first)
-		expectStep("Stock", ctx.SAVE_T)
-		expectAttribute("Stock", ctx.SAVE_T)
+		expectStep("Order", ctx.SAVE_T)
+		expectAttribute("Order", ctx.SAVE_T)
 		-- CM2-ONB3: every fresh save record holds the starter trees, granted once.
 		local fresh = snap(R.userId)
 		check(fresh.storedTotal == 3, ctx.SAVE_T .. ": storedTotal " .. tostring(fresh.storedTotal) .. ", expected 3")
@@ -192,10 +235,11 @@ return function(ctx: any)
 		local offered = call("tutorialOffer", { userId = R.userId })
 		check(offered == true, "tutorialOffered " .. tostring(offered) .. " after the first play")
 
-		-- 4. The next new save gets none.
+		-- 4. CM2-TUT5 R1: the next new save starts the tutorial too.
 		local second = saveActOk("Save.Create", { name = ctx.SAVE_T2 }).saveId
 		playSave(second)
-		expectStep("Done", ctx.SAVE_T2)
+		expectStep("Order", ctx.SAVE_T2)
+		expectAttribute("Order", ctx.SAVE_T2)
 		local secondStored = snap(R.userId).storedTotal
 		check(secondStored == 3, ctx.SAVE_T2 .. ": storedTotal " .. tostring(secondStored) .. ", expected 3")
 
@@ -208,6 +252,6 @@ return function(ctx: any)
 		playSave(ctx.saveA)
 		deleteLeftover(ctx.SAVE_T)
 		deleteLeftover(ctx.SAVE_T2)
-		return "first new save Stock with 3 starter trees, flag set; second new save Done with 3; no second grant"
+		return "first new save Order with 3 starter trees, flag set; second new save Order with 3; no second grant"
 	end)
 end

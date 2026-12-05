@@ -90,7 +90,13 @@ function Purchases.isValid(state: any): boolean
 		end
 	end
 	local cashX2 = boosts.CashX2
-	return isFiniteInteger(cashX2) and cashX2 >= 0 and cashX2 <= ShopConfig.BoostCapSeconds
+	if not (isFiniteInteger(cashX2) and cashX2 >= 0 and cashX2 <= ShopConfig.BoostHardCapSeconds) then
+		return false
+	end
+	-- CM2-VIP: paid VIP guests not yet served; optional (nil = 0), no schema bump.
+	local vipGuests = purchases.vipGuests
+	return vipGuests == nil
+		or (isFiniteInteger(vipGuests) and vipGuests >= 0 and vipGuests <= GameConfig.VipGuest.PendingCap)
 end
 
 -- Config limits can shrink between builds; trim instead of locking the player out.
@@ -107,7 +113,10 @@ function Purchases.normalize(state: any)
 	end
 	local boosts = purchases.boosts
 	if type(boosts) == "table" and isFiniteInteger(boosts.CashX2) then
-		boosts.CashX2 = math.clamp(boosts.CashX2, 0, ShopConfig.BoostCapSeconds)
+		boosts.CashX2 = math.clamp(boosts.CashX2, 0, ShopConfig.BoostHardCapSeconds)
+	end
+	if isFiniteInteger(purchases.vipGuests) then
+		purchases.vipGuests = math.clamp(purchases.vipGuests, 0, GameConfig.VipGuest.PendingCap)
 	end
 end
 
@@ -120,10 +129,27 @@ function Purchases.hasReceipt(state: any, purchaseId: string): boolean
 	return false
 end
 
-export type Applied = { cash: number, reputation: number, boostSeconds: number, rested: boolean }
+export type Applied = { cash: number, reputation: number, boostSeconds: number, rested: boolean, vipGuest: number }
+
+-- CM2-RECEIPTCAP: false and an error code when the product's full grant would break a save
+-- bound; nothing is cut. Boost over BoostHardCapSeconds: "BoostFull"; VIP over PendingCap: "VipFull".
+function Purchases.fits(state: any, product: ShopConfig.Product): (boolean, string?)
+	local grant: ShopConfig.Grant = product.grant or {}
+	if
+		type(grant.boostSeconds) == "number"
+		and state.purchases.boosts.CashX2 + grant.boostSeconds > ShopConfig.BoostHardCapSeconds
+	then
+		return false, "BoostFull"
+	end
+	if type(grant.vipGuest) == "number" and Purchases.vipPending(state) + 1 > GameConfig.VipGuest.PendingCap then
+		return false, "VipFull"
+	end
+	return true, nil
+end
 
 -- Grants one product into the record and records its receipt. Returns the amounts actually
--- applied. Callers check hasReceipt first (CompanyPurchases.grantPurchase).
+-- applied. Callers check hasReceipt and fits first (CompanyPurchases.grantPurchase); apply never
+-- cuts a grant (CM2-RECEIPTCAP).
 function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: string): Applied
 	local purchases = state.purchases
 	table.insert(purchases.receipts, purchaseId)
@@ -142,7 +168,7 @@ function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: st
 	local boostSeconds = 0
 	if type(grant.boostSeconds) == "number" then
 		local before = purchases.boosts.CashX2
-		local after = math.min(before + grant.boostSeconds, ShopConfig.BoostCapSeconds)
+		local after = before + grant.boostSeconds
 		purchases.boosts.CashX2 = after
 		boostSeconds = after - before
 	end
@@ -153,7 +179,31 @@ function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: st
 			state.staffEnergy[role] = GameConfig.Staff.Energy.Max
 		end
 	end
-	return { cash = cash, reputation = reputation, boostSeconds = boostSeconds, rested = rested }
+	-- CM2-VIP: one more paid VIP guest waits to be served; fits keeps it ≤ PendingCap.
+	local vipGuest = 0
+	if type(grant.vipGuest) == "number" then
+		local before = Purchases.vipPending(state)
+		local after = before + 1
+		purchases.vipGuests = after
+		vipGuest = after - before
+	end
+	return { cash = cash, reputation = reputation, boostSeconds = boostSeconds, rested = rested, vipGuest = vipGuest }
+end
+
+-- CM2-VIP: the paid VIP guests this save still owes the player.
+function Purchases.vipPending(state: any): number
+	local count = state.purchases.vipGuests
+	return if type(count) == "number" then count else 0
+end
+
+-- CM2-VIP: uses one pending VIP guest; false when none is pending.
+function Purchases.consumeVip(state: any): boolean
+	local count = Purchases.vipPending(state)
+	if count < 1 then
+		return false
+	end
+	state.purchases.vipGuests = count - 1
+	return true
 end
 
 -- The Cash Rush boost counts down by whole seconds while the save is loaded.

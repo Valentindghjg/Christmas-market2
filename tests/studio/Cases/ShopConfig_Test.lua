@@ -32,20 +32,21 @@ return function(t)
 		"DecorFatherChristmas",
 		"DecorPhotoCorner",
 		"DecorVillageExpress",
+		"VipGuest", -- CM2-VIP
 	}
 
 	local PRICES = {
-		StarterPack = 79,
+		StarterPack = 49, -- CM2-PRICES (OWNER DECIDED 2026-12-04)
 		PassCashX2 = 99,
 		PassReputationX2 = 79,
 		PassInstantDelivery = 149,
 		PassVip = 199,
-		CashPinecone = 29,
-		CashSleigh = 99,
-		CashCabin = 249,
-		CashVillage = 599,
-		CashMountain = 1499,
-		BoostCashX2 = 10,
+		CashPinecone = 19,
+		CashSleigh = 79,
+		CashCabin = 199,
+		CashVillage = 499,
+		CashMountain = 699,
+		BoostCashX2 = 9,
 		BoostRested = 5,
 		TreeFrostcrown = 149,
 		TreeHollyberry = 149,
@@ -62,17 +63,19 @@ return function(t)
 		DecorFatherChristmas = 99,
 		DecorPhotoCorner = 129,
 		DecorVillageExpress = 149,
+		VipGuest = 5, -- CM2-VIP (OWNER DECIDED 2026-12-03)
 	}
 
 	t.test("lists every product once with a known category and kind", function()
-		expect.equal(#ShopConfig.Products, 27)
+		expect.equal(#ShopConfig.Products, 28)
 		local seen = {}
 		for index, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.key, ORDER[index])
 			expect.falsy(seen[product.key])
 			seen[product.key] = true
 			expect.truthy(ShopConfig.isKey(product.key))
-			expect.truthy(table.find(ShopConfig.Categories, product.category) ~= nil)
+			-- CM2-VIP: category VipGuest is in no shop tab (bought at the VIP's prompt only).
+			expect.truthy(product.category == "VipGuest" or table.find(ShopConfig.Categories, product.category) ~= nil)
 			expect.truthy(product.kind == "Pass" or product.kind == "Product")
 			expect.equal(ShopConfig.byKey(product.key), product)
 			if product.kind == "Pass" then
@@ -105,6 +108,7 @@ return function(t)
 			CashMountain = 3735805469,
 			BoostCashX2 = 3735805526,
 			BoostRested = 3735805549,
+			VipGuest = 3739643915, -- CM2-VIPID
 		}
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.id, IDS[product.key] or 0)
@@ -121,7 +125,7 @@ return function(t)
 
 	t.test("marks only products with a working effect as ready", function()
 		for index, product in ipairs(ShopConfig.Products) do
-			expect.equal(product.ready, index <= 12)
+			expect.equal(product.ready, index <= 12 or product.key == "VipGuest")
 		end
 	end)
 
@@ -144,7 +148,7 @@ return function(t)
 		expect.equal(packDesc, "shopDescEventDecorPack")
 	end)
 
-	t.test("keeps the observed prices", function()
+	t.test("keeps the set prices", function()
 		for _, product in ipairs(ShopConfig.Products) do
 			expect.equal(product.price, PRICES[product.key])
 		end

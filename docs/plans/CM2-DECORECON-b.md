@@ -1,0 +1,104 @@
+# CM2-DECORECON-b — Robux decor half: 9 premium decorations that bring the most customers (merges CM2-V2-PDC)
+
+Written by: `planner-high` (Opus 5.5, medium). Implemented by: the agent for the tier below. Playtested by: `playtester`. Reviewed and committed by: `reviewer`. Pipeline: skill `cm2-task`.
+Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
+
+## Goal
+The 9 Robux decorations already listed in the Robux shop become real: buying one puts it into the save's decor crate (once per receipt), it is placed like any decor, brings +10 % to +25 % customers, and shows that on its card. Without the owner's product IDs every one stays "Coming soon" and nothing can be prompted.
+
+## Source of truth
+- Owner wish 2026-12-04 ~18:30 (DECISION_LOG "CM2-DECORECON"); `docs/plans/CM2-DECORECON-a.md` (ladder, `DecorAppeal`, `DecorBadge`).
+- Backlog CM2-V2-PDC (archive `BACKLOG_DONE_2026-11-29.md` l.141): replaced by this task; "animated" is dropped (static models with glow only, see Out of scope).
+- PRODUCT_SPEC monetization: the owner creates every paid product himself (PC-44); agents never create or enable one.
+- `docs/plans/CM2-DECORECON-m.md` does not exist yet: the 9 models are the MODEL task CM2-DECORECON-m (planned by `planner` when picked); this task starts only after its models are on the branch.
+
+## Implementer tier
+Tier: L. Reason: developer-product receipt grant into the save's crate (purchases, inventory), a new prompt refusal and a crate validation change.
+
+## Skill checks
+- monetization: value only from the server receipt path (`Purchases.apply` inside `grantPurchase`'s session section); `PromptProductPurchaseFinished` is never a grant; duplicate receipt = no second item.
+- security: the client sends only `productKey`; server re-checks ready, id and crate room; `Shop.Prompt` keeps its rate limit.
+- data: no schema bump; new crate ids are valid on new servers only (DECO1/45b precedent: an older server refuses to load such a save with `LoadFailed`, it never overwrites it).
+- gui: Robux cells share the cash grid (no layout shift); "Coming soon" is text plus a disabled button, not colour only.
+- localization: keys only; en and de.
+
+## Files
+| File | New/Change | Purpose |
+|---|---|---|
+| `src/shared/GameConfig.lua` | Change | `PremiumDecor.Ids`, 9 footprints, 9 `DecorAppeal.Overrides` |
+| `src/shared/ShopConfig.lua` | Change | `Grant.decor`, the 9 grants, `ready` from the ID |
+| `src/shared/DecorShop.lua` | Change | `isPremium`, `nameKey` for premium ids |
+| `src/shared/AdventCalendar.lua` | Change | crate accepts premium ids |
+| `src/shared/Purchases.lua` | Change | decor grant |
+| `src/server/Services/CompanyDecor.lua` | Change | `decorCrateCount` |
+| `src/server/Services/MonetizationService.lua` | Change | `DecorFull` prompt refusal |
+| `src/client/DecorShopPanel.lua`, `src/client/ShopPanel.client.lua` | Change | Robux cells, badges |
+| `src/shared/Localization.lua` | Change | 2 texts changed, 1 key added |
+| tests (below), `tests/studio/Playtest/Steps/Shop.lua` | Change | headless and step 51c |
+| `docs/GAME_DESIGN.md` §11, `docs/TEST_PLAN.md`, `docs/MODEL_INTEGRATION.md` | Change | Robux decor line, step 51c, envelopes reference |
+
+## Data and config
+All PROVISIONAL except the Robux prices (OBSERVED reference prices, unchanged).
+
+| id = product key | Robux | customers (points) | footprint X x Z x H (studs, binding for -m) |
+|---|---|---|---|
+| DecorLanternBoardwalk | 49 | 10 | 10 x 3 x 7 |
+| DecorFarmTruck | 75 | 12 | 6 x 12 x 7 |
+| DecorSnowGlobe | 79 | 13 | 5 x 5 x 8 |
+| DecorWorkshopElf | 79 | 13 | 4 x 4 x 6 |
+| DecorToyTrain | 99 | 16 | 6 x 12 x 5 |
+| DecorSnowMaker | 99 | 16 | 4 x 4 x 8 |
+| DecorFatherChristmas | 99 | 16 | 4 x 4 x 9 |
+| DecorPhotoCorner | 129 | 20 | 10 x 6 x 10 |
+| DecorVillageExpress | 149 | 25 | 6 x 18 x 8 |
+
+- `GameConfig.PremiumDecor = { Ids = { <the 9 ids in table order> } }` (after `GameConfig.DecorShop`).
+- `GameConfig.DecorPlacement.Footprints`: append the 9 rows (comment `-- CM2-DECORECON-b: premium decor (Robux)`).
+- `GameConfig.DecorAppeal.Overrides`: add the 9 points.
+- `ShopConfig`: `Grant` gets `decor: string?`; each PremiumDecor `product(...)` gets grant `{ decor = "<key>" }`, `perPlayer = false`; after the `CREATED_IDS` loop: `if entry.category == "PremiumDecor" then entry.ready = entry.id > 0 end` (no ID → "Coming soon" in both shops).
+- Localization en: `shopNameDecorLanternBoardwalk = "Lantern Boardwalk"` (drop "×25"), `shopDescPremiumDecor = "A premium decoration that brings lots of customers."`, new `decorRobuxTag = "Robux"`; de: `"Laternen-Steg"`, `"Eine Premium-Deko, die viele Kunden bringt."`, `"Robux"`.
+- Save schema: unchanged (29). `purchases.owned[key]` counts as for every product.
+
+Balance: cash alone reaches at most 80 % (Cap) only with ~6 Pyramids ($540,000, about 18 h at HQ 4); Robux reaches it with 4 items. A single Robux item outranks every cash item but the cap is the same for both: Robux is faster, not stronger at the top (not pay-to-win only).
+
+## Steps
+1. Config and ShopConfig as above.
+2. `DecorShop`: `DecorShop.isPremium(id: unknown): boolean` (id in `GameConfig.PremiumDecor.Ids`); `nameKey(id)` returns `"shopName" .. id` when `isPremium(id)`, else as today. `isItem` and `isOnSale` stay cash-only (so `Decor.Buy` never sells a premium id: `UnknownItem`).
+3. `AdventCalendar.isDecorItem`: add `or DecorShop.isPremium(value)`.
+4. `Purchases.apply`: after the VIP block: `if type(grant.decor) == "string" and DecorShop.isPremium(grant.decor) then` count = `state.decorInventory[id] or 0`, new = `math.min(count + 1, GameConfig.Advent.DecorMaxCount)`, store it, `decor = new - count`. `Applied` gains `decor: number` (0 when none). Purchases may require DecorShop (check no require cycle: DecorShop requires only ArtLibrary and GameConfig).
+5. `CompanyDecor.install`: `CompanyStateService:decorCrateCount(companyId: string, itemId: string): number?` → nil if the session is unavailable, else `state.decorInventory[itemId] or 0`.
+6. `MonetizationService._prompt`, inside the `kind == "Product"` branch after the boost check: `if grant ~= nil and type(grant.decor) == "string"` and `(self._companies:decorCrateCount(companyId, grant.decor) or GameConfig.Advent.DecorMaxCount) >= GameConfig.Advent.DecorMaxCount` → `{ ok = false, errorCode = "DecorFull" }`. The existing `id <= 0 or not ready` check already gives `ComingSoon`.
+7. `DecorShopPanel`:
+   - After the cash cells, one cell per `GameConfig.PremiumDecor.Ids` id for which `ArtLibrary.find(ArtLibrary.root(ReplicatedStorage), DecorShop.artPath(id)) ~= nil` (no model → no cell, never the Studio fallback), `LayoutOrder = 100 + index`, built by `buildCell(id)` (badge from -a included).
+   - `renderCells` for a premium id: `Price` = `localizedFormat("shopPrice", product.price)`; `Owned` = the crate count from `summary.decorInventory[id]` in the same format as the cash cells (empty when 0); button text `shopBuy` and Active only when `product.ready and not inFlight`; not ready → text `shopComingSoon`, Active false.
+   - `buy(id)` for a premium id: `UiKit.request(shopAction, "Shop.Prompt", { productKey = id })` (`ShopAction` RemoteFunction as `OfferPopup`); errors to the status label: `ComingSoon` → `shopErrorComingSoon`, `NoActiveSave` → `shopErrorNoSave`, `DecorFull` → `decorErrorFull`, `RateLimited` → `shopErrorBusy`, other → `shopErrorUnavailable`. Nothing changes locally; the crate count updates from the next summary after the receipt.
+   - A small tag label `RobuxTag` (text `decorRobuxTag`, `UiKit.Colors.Gold` background, Snow text, top-right of the picture, 6 px inset, 22 px high) on premium cells only.
+8. `ShopPanel.client.lua`: in `buildCard` and `buildSoon`, when `product.category == "PremiumDecor"`, call `DecorBadge.attach(card, product.key)` on the card frame.
+9. Docs: GAME_DESIGN §11 one paragraph "Robux decor (CM2-DECORECON-b)"; TEST_PLAN step 51c; MODEL_INTEGRATION points to the envelope table of this plan for -m.
+
+## Tests (headless)
+| Test case file | Test name | Asserts |
+|---|---|---|
+| Purchases_Test (existing file) | premium decor grant | apply DecorToyTrain → crate +1, `decor` 1, cash unchanged, `hasReceipt` true (the replay guard of `grantPurchase`); at 999 → stays 999, `decor` 0; a grant `decor = "MarketGiftPile"` (not premium) → crate unchanged, `decor` 0 |
+| ShopConfig_Test | premium decor ready follows id | all 9 PremiumDecor have `grant.decor == key`, `perPlayer == false`, `ready == (id > 0)` |
+| DecorShop_Test | premium ids | `isPremium` true for the 9, false for Market ids; `isItem` false for the 9; `nameKey("DecorToyTrain") == "shopNameDecorToyTrain"`; every id has a footprint |
+| AdventCalendar_Test (crate case) | crate takes premium ids | `isDecorInventory({DecorToyTrain = 1})` true |
+| DecorAppeal_Test | premium ladder | points equal the table; strictly rising with Robux price except equal prices (equal points); VillageExpress 25 |
+| MonetizationService_Test | DecorFull and ComingSoon | (fake companies get `decorCrateCount`) ready product with crate 999 → `DecorFull`, no prompt; id 0 → `ComingSoon`, no prompt |
+
+## Playtest (Studio, via playtester)
+Studio now (purchases and inventory). Smoke run plus new step `51c PREMIUM_DECOR` in `Steps/Shop.lua` after 51 (needs 03):
+1. `decorClear`; `shopReceipt {R, DecorToyTrain, pt51c-<clock>, 99}` → `PurchaseGranted`; crate DecorToyTrain 1, `owned.DecorToyTrain` +1, cash unchanged.
+2. The same call again → `PurchaseGranted`, crate still 1.
+3. `Decor.Place` DecorToyTrain on a free spot → ok; `decorStats` `extraStoppingPercent` 16.
+4. `Shop.Prompt {productKey = "DecorToyTrain"}` as R (IDs still 0) → `ComingSoon`; `promptCount` unchanged.
+5. flush + rejoin: the placement and `owned` kept. Detail: `"premium decor granted once, placed, +16 %, prompt ComingSoon"`.
+6. Visual: decor shop shows the 9 Robux cells after the cash cells with "Robux" tag, "+N% customers" badge, "99 Robux" price and a disabled "Coming soon" button; the Robux shop's Soon section shows the same badges.
+
+## Acceptance
+- `lune run tools/check.luau` green; step 51c PASS; steps 51, 91, 100 still PASS.
+- No product is prompted while its ID is 0; no paid product is created or enabled by an agent.
+- After PC-44 and CM2-DECORECON-ID, a live test purchase (owner, PC-44 Prüfen) puts the item into the crate once.
+
+## Out of scope
+The 9 models (CM2-DECORECON-m); animations (V2-PDC "animated" dropped; glow parts only, per -m); product creation (PC-44); entering IDs (CM2-DECORECON-ID, tier S); Robux price changes; Offer pop-up rules (a ready premium decor may appear there like any ready product, unchanged code).
