@@ -466,4 +466,41 @@ return function(t)
 		expect.equal(reloaded.progression.hqLevel, 1)
 		expect.equal(Receiving.storedTotal(reloaded), STARTER.count)
 	end)
+
+	-- Amendment 2 A7/A9: the reset parts of unknownHeld go, the paid parts and unnamed keys stay;
+	-- unknown keys of the rebirth record stay.
+	t.test("a rebirth filters held data", function()
+		local env = eligible()
+		env.state.rebirth = { count = 0, paidCash = 0, future = "x" }
+		env.state.unknownHeld = {
+			decor = { FutureDecor = 2 },
+			placedDecor = { { id = "decor:f_000001", itemId = "FutureDecor", x = 0, z = 0, yaw = 0 } },
+			trees = {
+				["placement:f"] = {
+					speciesId = "FutureFir",
+					sizeId = "Medium",
+					transform = { x = 0, y = 0, z = 0, rotation = 0 },
+				},
+			},
+			stock = { { bay = 1, speciesId = "FutureFir", sizeId = "Medium", quantity = 3 } },
+			progression = { hqLevel = 9 },
+			boosts = { FutureBoost = 60 },
+		}
+		local expected = { decor = { FutureDecor = 3 }, boosts = { FutureBoost = 60 } }
+		local response = confirm(env, 0)
+		expect.truthy(response.ok)
+		expectSame(env.state.unknownHeld, expected, "held after rebirth")
+		expect.equal(env.state.rebirth.count, 1)
+		expect.equal(env.state.rebirth.paidCash, 0)
+		expect.equal(env.state.rebirth.future, "x")
+		expect.truthy(BusinessState.validate(env.state))
+		expect.truthy(env.service:flushDirty(true))
+		expect.truthy(env.service:unloadCompany(COMPANY))
+		local reloaded = env.service:loadCompany(COMPANY, OWNER)
+		expect.truthy(reloaded)
+		expectSame(reloaded.unknownHeld, expected, "held after reload")
+		expect.equal(reloaded.rebirth.count, 1)
+		expect.equal(reloaded.rebirth.paidCash, 0)
+		expect.equal(reloaded.rebirth.future, "x")
+	end)
 end

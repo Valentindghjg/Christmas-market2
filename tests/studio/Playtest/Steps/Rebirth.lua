@@ -2,11 +2,13 @@
 -- Playtest step 107 (full mode): rebirth (CM2-REBIRTH, docs/plans/CM2-REBIRTH.md "Playtest").
 -- Installed last by RunPlaytest.execute (after Steps/Exploit; it uses ensureDouglas from Steps/Npc).
 -- `107 REBIRTH` (needs 02a, 03) on its own save "Playtest Rb": (1) a fresh save: Rebirth.Confirm
--- {rebirths = 0} `NotEligible`. (2) `setProgression` HQ 4, lot 5, parking 4, cash 500000, reputation
+-- {rebirths = 0} `NotEligible`. (1a) hook `saveTolerance {op = "inject"}` ok, ActiveSaveId back within
+-- 10 s (Amendment 2). (2) `setProgression` HQ 4, lot 5, parking 4, cash 500000, reputation
 -- 3000; a CashPinecone receipt granted; `shopClearBoosts`. (3) Confirm ok: rebirths 1, multiplier
 -- 1.5, reloaded true; CompanyReady within 30 s; snapshot HQ 1, lot 0, cash 1284, count 1, reputation
 -- 3000, the starter trees; plot HqLevel = LotArt.hqLevel(1). (3a) a second CashPinecone receipt:
--- cash 2484, paidCash 1200. (4) the same request ID `DuplicateRequest`, a new one {0} `StaleRebirth`,
+-- cash 2484, paidCash 1200. (3b) hook `read`: held decor.StudioFutureDecor 3, boosts.StudioFutureBoost
+-- 60, no placedDecor, trees or supplierOrders, else FAIL "held after rebirth: <key>" (A7). (4) the same request ID `DuplicateRequest`, a new one {0} `StaleRebirth`,
 -- count 1. (5) a sale pays salePrice + floor(salePrice x 0.5); with Cash Rush salePrice +
 -- floor(salePrice x 2). (6) after `rejoin`: count 1, summary multiplier 1.5. (8) always: Playtest A
 -- again, "Playtest Rb" deleted. Every Confirm first moves the business clock 61 s on, clear of the
@@ -43,6 +45,7 @@ return function(ctx: any)
 	local SAVE_RB = "Playtest Rb"
 	local LIMIT_GAP = GameConfig.Rebirth.RateLimit.window + 1
 	local READY_SECONDS = 30
+	local BACK_SECONDS = 10
 	local STARTER = GameConfig.Onboarding.StarterTrees
 
 	local function codeOf(response: any): string
@@ -87,6 +90,15 @@ return function(ctx: any)
 		playSave(saveId)
 		local early = confirm(0, newId())
 		check(codeOf(early) == "NotEligible", "fresh save: " .. codeOf(early))
+
+		-- 1a. Ids of a newer build held in the save (Amendment 2).
+		call("saveTolerance", { userId = R.userId, op = "inject" })
+		check(
+			poll(function()
+				return realPlayer():GetAttribute("ActiveSaveId") == saveId
+			end, BACK_SECONDS),
+			"ActiveSaveId not back within 10 s after inject"
+		)
 
 		-- 2. HQ 4 with paid cash on hand.
 		call("setProgression", {
@@ -135,6 +147,22 @@ return function(ctx: any)
 		local paidAfter = snap(R.userId)
 		check(paidAfter.cash == 2484, "cash " .. tostring(paidAfter.cash) .. " after the receipt, expected 2484")
 		check(paidAfter.rebirth.paidCash == 1200, "paidCash " .. tostring(paidAfter.rebirth.paidCash))
+
+		-- 3b. The rebirth kept the paid held parts and dropped the reset ones (A7).
+		local stored = call("saveTolerance", { userId = R.userId, op = "read" })
+		local held = if type(stored) == "table" and type(stored.held) == "table" then stored.held else {}
+		local heldDecor = if type(held.decor) == "table" then held.decor else {}
+		local heldBoosts = if type(held.boosts) == "table" then held.boosts else {}
+		local heldChecks = {
+			{ "decor", heldDecor.StudioFutureDecor == 3 },
+			{ "boosts", heldBoosts.StudioFutureBoost == 60 },
+			{ "placedDecor", held.placedDecor == nil },
+			{ "trees", held.trees == nil },
+			{ "supplierOrders", held.supplierOrders == nil },
+		}
+		for _, entry in heldChecks do
+			check(entry[2], "held after rebirth: " .. entry[1])
+		end
 
 		-- 4. Replay and stale requests change nothing.
 		local replay = confirm(0, idA)

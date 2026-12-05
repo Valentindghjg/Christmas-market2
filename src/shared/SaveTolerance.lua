@@ -19,6 +19,8 @@ SaveTolerance.MIN_SCHEMA = 29
 
 local MAX_BAY_QUANTITY = 1000
 local PROGRESSION_FIELDS = { "lotExpansion", "parkingTier", "hqLevel", "electricNetter" }
+-- CM2-REBIRTH A7: the held parts a rebirth resets.
+local REBIRTH_RESET_PARTS = { "trees", "stock", "customerOrders", "supplierOrders", "progression" }
 
 local function isFiniteInteger(value: unknown): boolean
 	return type(value) == "number"
@@ -378,6 +380,23 @@ local function countOf(map: any): number
 	return count
 end
 
+-- Empty sub-tables and an empty root become nil.
+local function prune(state: any)
+	local held = state.unknownHeld
+	if type(held) ~= "table" then
+		return
+	end
+	for _, key in ipairs(sortedKeys(held)) do
+		local value = held[key]
+		if type(value) == "table" and next(value) == nil then
+			held[key] = nil
+		end
+	end
+	if next(held) == nil then
+		state.unknownHeld = nil
+	end
+end
+
 -- Step 3: puts back the held entries this build knows; returns the count restored.
 function SaveTolerance.restore(state: any): number
 	if type(state) ~= "table" or type(state.unknownHeld) ~= "table" then
@@ -547,17 +566,45 @@ function SaveTolerance.restore(state: any): number
 		restored += 1
 	end
 
-	-- Empty sub-tables and an empty root become nil.
-	for _, key in ipairs(sortedKeys(held)) do
-		local value = held[key]
-		if type(value) == "table" and next(value) == nil then
-			held[key] = nil
-		end
-	end
-	if next(held) == nil then
-		state.unknownHeld = nil
-	end
+	prune(state)
 	return restored
+end
+
+-- CM2-REBIRTH A7: a rebirth resets the market, so the held parts it resets go too (trees, stock,
+-- customer and supplier orders, progression); held placed decor with a string item id goes back to
+-- the held crate (+1 each, RB5); the held crate, boosts, tutorial, goal step and every unnamed key
+-- stay. A no-op unless `unknownHeld` is a table.
+function SaveTolerance.afterRebirth(state: any)
+	if type(state) ~= "table" or type(state.unknownHeld) ~= "table" then
+		return
+	end
+	local held = state.unknownHeld
+	for _, key in ipairs(REBIRTH_RESET_PARTS) do
+		held[key] = nil
+	end
+
+	-- Placed decor into the held crate; a non-table held crate keeps them placed.
+	local placedDecor = held.placedDecor
+	if type(placedDecor) == "table" and (held.decor == nil or type(held.decor) == "table") then
+		local kept = {}
+		for _, entry in ipairs(placedDecor) do
+			local itemId = if type(entry) == "table" then entry.itemId else nil
+			local decor = held.decor
+			local previous = if type(itemId) == "string" and type(decor) == "table" then decor[itemId] else nil
+			if type(itemId) == "string" and (previous == nil or isFiniteInteger(previous)) then
+				if decor == nil then
+					decor = {}
+					held.decor = decor
+				end
+				decor[itemId] = (if previous == nil then 0 else previous) + 1
+			else
+				table.insert(kept, entry)
+			end
+		end
+		held.placedDecor = kept
+	end
+
+	prune(state)
 end
 
 -- Step 4: opaque; never deep-checked, so it can never lock a save.

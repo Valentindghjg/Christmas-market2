@@ -15,6 +15,7 @@ local Progression = require(Shared:WaitForChild("Progression"))
 local Rebirth = require(Shared:WaitForChild("Rebirth"))
 local Receiving = require(Shared:WaitForChild("Receiving"))
 local SaveProfile = require(Shared:WaitForChild("SaveProfile"))
+local SaveTolerance = require(Shared:WaitForChild("SaveTolerance"))
 local Staff = require(Shared:WaitForChild("Staff"))
 
 local CompanyRebirth = {}
@@ -87,6 +88,7 @@ function CompanyRebirth.install(CompanyStateService)
 			state.decorInventory[itemId] = (if type(have) == "number" then have else 0) + returned
 		end
 		state.decorPlacements = {}
+		SaveTolerance.afterRebirth(state) -- A7: the held parts the reset covers go, paid parts stay
 
 		-- RB2 / RB4: the market starts over; the paid cash on hand stays.
 		local keptPaidCash = math.min(state.cash, state.rebirth.paidCash)
@@ -107,7 +109,9 @@ function CompanyRebirth.install(CompanyStateService)
 		BusinessState.grantStarter(state)
 
 		local rebirths = count + 1
-		state.rebirth = { count = rebirths, paidCash = 0 }
+		-- A9: unknown keys of a newer build's record stay.
+		state.rebirth.count = rebirths
+		state.rebirth.paidCash = 0
 		BusinessState.record(state, "Rebirth", 0)
 		return true,
 			{

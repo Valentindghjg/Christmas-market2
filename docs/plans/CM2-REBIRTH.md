@@ -145,3 +145,29 @@ Rebirth leaderboard, badge or rewards; rising requirement; HUD multiplier; any R
 
 **Count:** 29 new tests, **1606/1606** on d291704 (moved base: base + 29); Acceptance and Rebase lines read +29.
 **Playtest:** step 3a after step 3: `shopReceipt` CashPinecone `studio-rb2-<clock>` → granted; `snapshot` cash 2484, `rebirth.paidCash` 1200.
+
+## Amendment 2 (2026-12-05): held data and a tolerant record
+Base: the staged merge `merge/rebirth2` (67121df0 + 55079984), 1781/1781.
+| # | Decision (overrides above) |
+|---|---|
+| A7 | Rebirth filters `unknownHeld` (paid stays, reset goes): drop `trees`, `stock`, `customerOrders`, `supplierOrders`, `progression`; held `placedDecor` with a string `itemId` → `decor[itemId]` +1 (RB5), others stay; keep `decor`, `boosts`, `tutorial`, `goalStep` and unnamed keys. |
+| A8 | `Rebirth.isValid` tolerant: table; `count` finite integer 0..`Rebirth.STORED_MAX_COUNT` (1000); `paidCash` finite integer ≥ 0, no top; unknown keys kept. Effects use `math.min(count, MaxRebirths)`. |
+| A9 | Success writes `state.rebirth.count = n + 1; state.rebirth.paidCash = 0` (unknown keys stay). `notePaidCash` never lowers: `paidCash = math.max(paidCash, math.min(paidCash + cash, MaxPaidCash))`. |
+
+**Steps on top of the merge (commit the merge first):**
+1. `SaveTolerance.lua`: move the end-of-`restore` cleanup into `local function prune(state)`; add `function SaveTolerance.afterRebirth(state: any)` (A7; no-op unless `unknownHeld` is a table; a non-table `held.decor` keeps `placedDecor`; ends with `prune`).
+2. `CompanyRebirth.lua`: call `SaveTolerance.afterRebirth(state)` right after `state.decorPlacements = {}`; A9 record write.
+3. `Rebirth.lua`: `Rebirth.STORED_MAX_COUNT = 1000`; A8 `isValid`; `effectiveCount(state)` (A8 min); `multiplier` and `view.count` use it, reason `Max` on raw count ≥ max; A9 `notePaidCash`.
+4. Docs: DECISION_LOG A7-A9; TEST_PLAN (+4, 107 1a/3b); PROGRESS.
+
+**Tests (+4; "isValid" now: count 11, paidCash Max + 1, extra key valid; count 1001, -1, 1.5, NaN, paidCash -1/NaN, missing key, nil refused):**
+| File | Test (asserts) |
+|---|---|
+| Rebirth_Test | "newer build record" (`{count = 15, paidCash = 5, future = {a = 1}}` valid; multiplier 6; view count 10, reason Max, nextMultiplier nil; paidCash 2e9 + note 100 stays 2e9) |
+| SaveTolerance_Test | "afterRebirth" (all A7 parts + `futureThing`: decor `{X = 3}` from 2 + one placed, placed `{itemId = 5}` kept, reset parts nil, rest deep-equal; only reset parts → nil; nil, `"bad"` unchanged) |
+| CompanyRebirth_Test | "a rebirth filters held data" (held decor, placedDecor, trees, stock, `progression {hqLevel = 9}`, boosts; record `{0, 0, future = "x"}` → ok, held per A7, `future` kept, count 1; save, unload, load → same) |
+| BusinessState_Test | "newer rebirth record loads" (`{count = 15, paidCash = 2e9, future = true}` validates, round-trips) |
+
+**Count:** **1785/1785** (1781 + 4); `lune run tools/check.luau` PASS.
+**Studio (release gate):** smoke + `107 REBIRTH` + full run. `Steps/Rebirth.lua` 1a after step 1: hook `saveTolerance {op = "inject"}` ok, `ActiveSaveId` back in 10 s; 3b after step 3: `read` → `decor.StudioFutureDecor == 3`, `boosts.StudioFutureBoost == 60`, no `placedDecor`, `trees`, `supplierOrders`, else FAIL "held after rebirth: <key>".
+**Freeze:** schema 33 only if check + Studio green by Sun 12:00 CET; else REBIRTH ships later as optional fields without a bump (own amendment), A7-A9 unchanged.

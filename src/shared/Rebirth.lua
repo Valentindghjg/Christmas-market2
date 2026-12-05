@@ -1,6 +1,6 @@
 --!strict
 -- Rebirth (CM2-REBIRTH, docs/plans/CM2-REBIRTH.md): pure logic over the save field
--- `rebirth = { count, paidCash }` (schema 33). count: rebirths done, 0..MaxRebirths; each one adds
+-- `rebirth = { count, paidCash }` (schema 33). count: rebirths done, 0..MaxRebirths in effect (A8); each one adds
 -- BonusPerRebirth to the sale cash multiplier. paidCash: cash granted by Robux receipts since the
 -- last rebirth (RB4); a rebirth keeps min(cash, paidCash). No Roblox types.
 local GameConfig = require(script.Parent.GameConfig)
@@ -8,6 +8,10 @@ local Progression = require(script.Parent.Progression)
 local ShopConfig = require(script.Parent.ShopConfig)
 
 local Rebirth = {}
+
+-- A8: the highest count a stored record may hold (a newer build may allow more rebirths); every
+-- effect uses math.min(count, MaxRebirths).
+Rebirth.STORED_MAX_COUNT = 1000
 
 export type Record = { count: number, paidCash: number }
 export type View = {
@@ -40,18 +44,16 @@ function Rebirth.new(): Record
 	return { count = 0, paidCash = 0 }
 end
 
--- Exactly { count, paidCash }, integers in range.
+-- A8 (tolerant): a table with count a finite integer 0..STORED_MAX_COUNT and paidCash a finite
+-- integer >= 0 (no top); unknown keys are kept.
 function Rebirth.isValid(value: unknown): boolean
 	if type(value) ~= "table" then
 		return false
 	end
-	for key in pairs(value :: { [unknown]: unknown }) do
-		if key ~= "count" and key ~= "paidCash" then
-			return false
-		end
-	end
 	local record = value :: any
-	return inRange(record.count, 0, config().MaxRebirths) and inRange(record.paidCash, 0, config().MaxPaidCash)
+	return inRange(record.count, 0, Rebirth.STORED_MAX_COUNT)
+		and isFiniteInteger(record.paidCash)
+		and record.paidCash >= 0
 end
 
 -- The rebirths done; 0 when the save has no rebirth record.
@@ -63,12 +65,17 @@ function Rebirth.count(state: any): number
 	return record.count
 end
 
+-- A8: the count every effect uses, capped at MaxRebirths.
+function Rebirth.effectiveCount(state: any): number
+	return math.min(Rebirth.count(state), config().MaxRebirths)
+end
+
 function Rebirth.multiplierFor(n: number): number
 	return 1 + config().BonusPerRebirth * n
 end
 
 function Rebirth.multiplier(state: any): number
-	return Rebirth.multiplierFor(Rebirth.count(state))
+	return Rebirth.multiplierFor(Rebirth.effectiveCount(state))
 end
 
 -- 1.5 -> "1.5", 2 -> "2".
@@ -109,7 +116,7 @@ function Rebirth.normalize(state: any)
 	end
 end
 
--- RB4: cash granted by a Robux receipt counts as paid cash (capped).
+-- RB4: cash granted by a Robux receipt counts as paid cash (capped); A9: never lowers it.
 function Rebirth.notePaidCash(state: any, cash: unknown)
 	local record = if type(state) == "table" then state.rebirth else nil
 	if type(record) ~= "table" or not isFiniteInteger(record.paidCash) then
@@ -118,15 +125,15 @@ function Rebirth.notePaidCash(state: any, cash: unknown)
 	if not isFiniteInteger(cash) or (cash :: number) <= 0 then
 		return
 	end
-	record.paidCash = math.min(record.paidCash + (cash :: number), config().MaxPaidCash)
+	record.paidCash = math.max(record.paidCash, math.min(record.paidCash + (cash :: number), config().MaxPaidCash))
 end
 
 -- The Lot Manager card. reason in priority order: "Max", "HqLocked", "OwnerOnly"; nil = eligible.
 function Rebirth.view(state: any, isOwner: boolean): View
-	local count = Rebirth.count(state)
+	local count = Rebirth.effectiveCount(state)
 	local max = config().MaxRebirths
 	local reason: string? = nil
-	if count >= max then
+	if Rebirth.count(state) >= max then
 		reason = "Max"
 	elseif Progression.hqLevel(state) < config().RequiredHqLevel then
 		reason = "HqLocked"

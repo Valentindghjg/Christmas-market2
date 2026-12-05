@@ -1227,6 +1227,24 @@ return function(t)
 		expect.falsy(BusinessState.validate(state))
 	end)
 
+	-- CM2-REBIRTH A8: a newer build's record (more rebirths, unknown keys) loads unchanged.
+	t.test("newer rebirth record loads", function()
+		local state = BusinessState.new("save:rb", 42)
+		state.rebirth = { count = 15, paidCash = 2e9, future = true }
+		expect.truthy(BusinessState.validate(state))
+		local loaded = BusinessState.migrate(rebirthCopy(state), "save:rb", 42)
+		expect.truthy(loaded)
+		expect.truthy(BusinessState.validate(loaded))
+		expect.equal(loaded.rebirth.count, 15)
+		expect.equal(loaded.rebirth.paidCash, 2e9)
+		expect.equal(loaded.rebirth.future, true)
+		local again = BusinessState.migrate(rebirthCopy(loaded), "save:rb", 42)
+		expect.truthy(again)
+		expect.equal(again.rebirth.count, 15)
+		expect.equal(again.rebirth.paidCash, 2e9)
+		expect.equal(again.rebirth.future, true)
+	end)
+
 	t.test("huge cash stays valid", function()
 		local state = BusinessState.new("save:rb", 42)
 		state.cash = 2e12
