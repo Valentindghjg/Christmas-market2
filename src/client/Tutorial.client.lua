@@ -3,15 +3,17 @@
 -- arrow and highlight, and a world arrow above the bay or counter. The server owns the progress
 -- and mirrors it into the `TutorialStep` attribute; this script only reads it and asks for
 -- Tutorial.Skip. It never blocks or changes a gameplay action. PROVISIONAL design.
--- Step order Stock -> Checkout -> Order (CM2-ONB3): a new save starts with starter trees in a
--- bay, so the player places and sells a tree before the first supplier order.
+-- CM2-TUT5: the whole loop Order -> Stock -> Checkout -> Net -> Load; one short line and one big
+-- pointer at a time, chosen by the pure TutorialHint table from what the player sees.
 -- CM2-NOLAYOUT: Stock points at the bay and its Stock prompt (no HUD tile).
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local TutorialHint = require(Shared:WaitForChild("TutorialHint"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local TutorialTrail = require(script.Parent:WaitForChild("TutorialTrail") :: ModuleScript)
@@ -23,7 +25,7 @@ local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessA
 local BAR = UiTheme.TutorialBar
 local localized = UiKit.localized
 local colors = UiKit.Colors
-local ACTIVE_STEPS = { Order = true, Stock = true, Checkout = true }
+local ACTIVE_STEPS = { Order = true, Stock = true, Checkout = true, Net = true, Load = true }
 local FAILED_SECONDS = 3
 
 -- Objects -----------------------------------------------------------------------------------
@@ -108,7 +110,7 @@ end)
 
 local worldArrow = Instance.new("BillboardGui")
 worldArrow.Name = "TutorialWorldArrow"
-worldArrow.Size = UDim2.fromOffset(BAR.arrowSize, BAR.arrowSize)
+worldArrow.Size = UDim2.fromOffset(BAR.worldArrowSize, BAR.worldArrowSize) -- CM2-TUT5: the big pointer
 worldArrow.StudsOffset = Vector3.new(0, BAR.worldArrowStuds, 0)
 worldArrow.AlwaysOnTop = true
 worldArrow.MaxDistance = 250
@@ -121,6 +123,7 @@ worldArrowText.BackgroundTransparency = 1
 worldArrowText.Text = "▼"
 worldArrowText.FontFace = UiTheme.fontFace("Title")
 worldArrowText.TextSize = UiTheme.TextSize.WorldArrow
+worldArrowText.TextScaled = true -- CM2-TUT5
 worldArrowText.TextColor3 = colors.Gold
 worldArrowText.TextStrokeTransparency = 0
 worldArrowText.Parent = worldArrow
@@ -241,6 +244,88 @@ local function counterBase(plot: Instance?): BasePart?
 	return nil
 end
 
+-- CM2-TUT5: the character stands within the prompt's MaxActivationDistance of its parent part.
+local function nearPrompt(prompt: Instance?): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart") and prompt and prompt:IsA("ProximityPrompt")) then
+		return false
+	end
+	local parent = prompt.Parent
+	if not (parent and parent:IsA("BasePart")) then
+		return false
+	end
+	return (root.Position - parent.Position).Magnitude <= prompt.MaxActivationDistance
+end
+
+local function computerPrompt(plot: Instance?): Instance?
+	return plot and plot:FindFirstChild("ComputerPrompt", true)
+end
+
+-- The first NetTree prompt under the plot's netting machine.
+local function netTreePrompt(plot: Instance?): Instance?
+	local machine = plot and plot:FindFirstChild("NettingMachine")
+	return machine and machine:FindFirstChild("NetTree", true)
+end
+
+-- The NetTree prompt's part, else the machine's PrimaryPart.
+local function netMachinePart(plot: Instance?): BasePart?
+	local prompt = netTreePrompt(plot)
+	local parent = prompt and prompt.Parent
+	if parent and parent:IsA("BasePart") then
+		return parent
+	end
+	local machine = plot and plot:FindFirstChild("NettingMachine")
+	if machine and machine:IsA("Model") then
+		return machine.PrimaryPart
+	end
+	return nil
+end
+
+local function carriedTree(): Instance?
+	local character = player.Character
+	return character and character:FindFirstChild("CarriedTree")
+end
+
+-- The lowest-numbered Model `<prefix><n>` with a PrimaryPart in plot.CustomerOrders.
+local function lowestOrderPart(plot: Instance?, prefix: string): BasePart?
+	local folder = plot and plot:FindFirstChild("CustomerOrders")
+	if folder == nil then
+		return nil
+	end
+	local best: number? = nil
+	local bestPart: BasePart? = nil
+	for _, child in folder:GetChildren() do
+		if child:IsA("Model") and child.PrimaryPart ~= nil and string.sub(child.Name, 1, #prefix) == prefix then
+			local number = tonumber(string.sub(child.Name, #prefix + 1))
+			if number ~= nil and (best == nil or number < best) then
+				best = number
+				bestPart = child.PrimaryPart
+			end
+		end
+	end
+	return bestPart
+end
+
+-- The car of the carried tree's order, else the lowest customer car.
+local function carPart(plot: Instance?, carried: Instance?): BasePart?
+	local orderNumber = carried and carried:GetAttribute("OrderNumber")
+	local folder = plot and plot:FindFirstChild("CustomerOrders")
+	if folder ~= nil and type(orderNumber) == "number" then
+		local car = folder:FindFirstChild("CustomerCar_" .. orderNumber)
+		if car and car:IsA("Model") and car.PrimaryPart ~= nil then
+			return car.PrimaryPart
+		end
+	end
+	return lowestOrderPart(plot, "CustomerCar_")
+end
+
+local function closeLotManagerButton(): GuiObject?
+	local main = playerGui:FindFirstChild("ChristmasMarketUI")
+	local manager = main and main:FindFirstChild("LotManager")
+	return guiObject(manager and manager:FindFirstChild("CloseLotManager", true))
+end
+
 -- State -------------------------------------------------------------------------------------
 
 local lastStep: any = player:GetAttribute("TutorialStep")
@@ -252,6 +337,9 @@ local dismissed = false
 local guiTarget: GuiObject? = nil
 local arrowOnTarget = false
 local renderConnection: RBXScriptConnection? = nil
+local bobConnection: RBXScriptConnection? = nil
+-- CM2-TUT5: the last hint for the Studio hook "tutorialHint".
+local lastHint: { key: string?, world: string?, gui: string? } = { key = nil, world = nil, gui = nil }
 
 local function placeOverlays()
 	local target = guiTarget
@@ -293,10 +381,37 @@ local function setGuiTarget(target: GuiObject?, withArrow: boolean)
 	placeOverlays()
 end
 
+local function reducedMotion(): boolean
+	local ok, value = pcall(function()
+		return (GuiService :: any).ReducedMotionEnabled
+	end)
+	return ok and value == true
+end
+
+-- CM2-TUT5: the world arrow bobs while enabled, not under reduced motion (as DecorBadge).
+local function updateBob()
+	if worldArrow.Enabled and not reducedMotion() then
+		if bobConnection == nil then
+			bobConnection = RunService.RenderStepped:Connect(function()
+				local phase = 2 * math.pi * os.clock() / BAR.worldArrowBobSeconds
+				worldArrow.StudsOffset =
+					Vector3.new(0, BAR.worldArrowStuds + BAR.worldArrowBobStuds * math.sin(phase), 0)
+			end)
+		end
+		return
+	end
+	if bobConnection ~= nil then
+		bobConnection:Disconnect()
+		bobConnection = nil
+	end
+	worldArrow.StudsOffset = Vector3.new(0, BAR.worldArrowStuds, 0)
+end
+
 local function setWorldTarget(part: BasePart?)
 	worldArrow.Adornee = part
 	worldArrow.Enabled = part ~= nil
 	TutorialTrail.setTarget(part)
+	updateBob()
 end
 
 -- CM2-ONB3B: Studio hook "trail": the trail's state beside the world arrow's.
@@ -330,25 +445,53 @@ local function hideAll()
 	showBar(nil, false)
 	setGuiTarget(nil, false)
 	setWorldTarget(nil)
+	lastHint = { key = nil, world = nil, gui = nil }
 end
 
--- The step's own hint text and world arrow without a modal (the table's last three rows).
-local function stepHint(step: string, plot: Instance?): (string, BasePart?)
+-- CM2-TUT5: what the player sees, as TutorialHint input, plus the parts the world symbols name.
+-- Only the step's own inputs are read (the table reads no others).
+local function hintInput(step: string, held: string?, plot: Instance?): (TutorialHint.Input, { [string]: BasePart? })
+	local input: TutorialHint.Input = { step = step, held = held }
+	local parts: { [string]: BasePart? } = {}
 	if step == "Order" then
-		if UiKit.isComputerOpen() then
-			return localized("tutorialOrder"), nil
-		end
-		return localized("tutorialComputer"), computerSpot(plot)
+		input.computerOpen = UiKit.isComputerOpen()
+		input.nearComputer = nearPrompt(computerPrompt(plot))
+		parts.Computer = computerSpot(plot)
 	elseif step == "Stock" then
 		local withTrees, arriving = bayTargets(plot)
-		if withTrees then
-			return localized(if nearStockPrompt(withTrees) then "tutorialStockPrompt" else "tutorialStock"), withTrees
-		end
-		return localized("tutorialDelivery"), arriving
+		input.hasBayTrees = withTrees ~= nil
+		input.nearBay = withTrees ~= nil and nearStockPrompt(withTrees)
+		input.hasArriving = arriving ~= nil
+		parts.Bay = withTrees
+		parts.ArrivingBay = arriving
+	elseif step == "Checkout" then
+		local base = counterBase(plot)
+		input.customerAtCounter = promptEnabled(base, "CheckoutPrompt")
+		parts.Counter = base
+	else
+		local carried = carriedTree()
+		local pickup = lowestOrderPart(plot, "PickupTree_")
+		input.carrying = carried ~= nil
+		input.carriedNetted = carried ~= nil and carried:GetAttribute("Netted") == true
+		input.nearMachine = nearPrompt(netTreePrompt(plot))
+		input.hasPickupTree = pickup ~= nil
+		parts.NetMachine = netMachinePart(plot)
+		parts.PickupTree = pickup
+		parts.Car = carPart(plot, carried)
 	end
-	local base = counterBase(plot)
-	local waiting = promptEnabled(base, "CheckoutPrompt")
-	return localized(if waiting then "tutorialCheckout" else "tutorialCheckoutWait"), base
+	return input, parts
+end
+
+local function guiFor(symbol: string?): GuiObject?
+	if symbol == "LotManagerButton" then
+		return lotManagerButton()
+	elseif symbol == "Supplier" then
+		local tab, order = supplierTargets()
+		return if shown(order) then order else tab
+	elseif symbol == "CloseLotManager" then
+		return closeLotManagerButton()
+	end
+	return nil
 end
 
 -- Refresh -----------------------------------------------------------------------------------
@@ -365,43 +508,46 @@ local function refresh()
 			showBar(localized("tutorialDone"), false)
 			setGuiTarget(nil, false)
 			setWorldTarget(nil)
+			lastHint = { key = "tutorialDone", world = nil, gui = nil }
 			return
 		end
 		doneUntil = nil
 	end
 	local step = player:GetAttribute("TutorialStep")
-	local held = UiKit.heldModal()
-	if
-		dismissed
-		or type(step) ~= "string"
-		or not ACTIVE_STEPS[step]
-		or (held ~= nil and held ~= "LotManager" and held ~= "Stocking")
-	then
+	if dismissed or type(step) ~= "string" or not ACTIVE_STEPS[step] then
 		hideAll()
 		return
 	end
-	local plot = plotModel()
-	local text, worldTarget = stepHint(step, plot)
-	if held == "LotManager" then
-		showBar(nil, false)
-		if step == "Order" then
-			local tab, order = supplierTargets()
-			setGuiTarget(if shown(order) then order else tab, false)
-		else
-			setGuiTarget(nil, false)
-		end
-		-- In the Lot Manager the Order step has no world arrow: the player is already past the computer.
-		setWorldTarget(if step == "Order" then nil else worldTarget)
-	elseif held == "Stocking" then
-		showBar(if step == "Stock" then localized("tutorialPlace") else text, true)
-		setGuiTarget(nil, false)
-		setWorldTarget(nil)
+	local held = UiKit.heldModal()
+	local input, parts = hintInput(step, held, plotModel())
+	local hint = TutorialHint.pick(input)
+	lastHint = { key = hint.key, world = hint.world, gui = hint.gui }
+	if hint.bar and hint.key ~= nil then
+		showBar(localized(hint.key), true)
 	else
-		showBar(text, true)
-		setGuiTarget(if step == "Order" then lotManagerButton() else nil, step == "Order")
-		setWorldTarget(worldTarget)
+		showBar(nil, false)
 	end
+	-- Every GUI target gets the arrow; a missing part hides only its pointer, the text stays.
+	setGuiTarget(guiFor(hint.gui), true)
+	setWorldTarget(if hint.world ~= nil then parts[hint.world] else nil)
 end
+
+-- CM2-TUT5: Studio hook "tutorialHint": the current hint after a fresh refresh.
+UiKit.setStudioAction("tutorialHint", function()
+	refresh()
+	local part = worldArrow.Adornee
+	return {
+		ok = true,
+		step = player:GetAttribute("TutorialStep"),
+		key = lastHint.key,
+		world = lastHint.world,
+		worldPart = if worldArrow.Enabled and part ~= nil then part.Name else nil,
+		gui = lastHint.gui,
+		guiTarget = if guiTarget ~= nil then guiTarget.Name else nil,
+		barVisible = bar.Visible,
+		text = if bar.Visible then hintText.Text else nil,
+	}
+end)
 
 -- Skip --------------------------------------------------------------------------------------
 

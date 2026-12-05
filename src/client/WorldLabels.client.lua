@@ -15,6 +15,7 @@ local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
 
 -- The locale rule lives in UiKit (one place for CM2-43).
@@ -182,15 +183,55 @@ end
 local labelGuis: { [BillboardGui]: boolean } = {}
 
 -- CM2-NET1: each netting machine prompt is enabled locally only while this player carries an
--- un-netted tree (own CarriedTree with Netted == false).
-local netPrompts: { [ProximityPrompt]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- un-netted tree (own CarriedTree with Netted == false). CM2-NETSELF: prompt -> kind; with
+-- Netting.SelfNetElectric the DropTree prompt stays hidden (the player nets at MachineBase himself).
+-- Strong keys: a weak Instance key is dropped once no Luau reference remains (CM2-UVF2-D1, CM2-NETSELF-A1).
+local netPrompts: { [ProximityPrompt]: string } = {}
+
+-- CM2-NETSELF-A1 (Studio only): why the netting prompts are off, for the playtester's probe.
+local function probeNetPrompts(character: Model?, carried: Instance?, enabled: boolean)
+	local reason = "ok"
+	if character == nil then
+		reason = "noCharacter"
+	elseif carried == nil then
+		reason = "noCarriedTree"
+	elseif carried:GetAttribute("Netted") ~= false then
+		reason = "netted=" .. tostring(carried:GetAttribute("Netted"))
+	end
+	local tracked = 0
+	for _ in pairs(netPrompts) do
+		tracked += 1
+	end
+	local untracked = 0
+	local root = workspace:FindFirstChild("Plots") or workspace
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("ProximityPrompt") and netPrompts[descendant] == nil then
+			local kind = descendant:GetAttribute("PromptKind")
+			if kind == "NetTree" or kind == "DropTree" then
+				untracked += 1
+			end
+		end
+	end
+	script:SetAttribute("NetProbeReason", reason)
+	script:SetAttribute("NetProbeEnabled", enabled)
+	script:SetAttribute("NetProbeTracked", tracked)
+	script:SetAttribute("NetProbeUntracked", untracked)
+	script:SetAttribute("NetProbeAt", os.clock())
+end
 
 local function refreshNetPrompts()
 	local character = Players.LocalPlayer.Character
 	local carried = character and character:FindFirstChild("CarriedTree")
 	local enabled = carried ~= nil and carried:GetAttribute("Netted") == false
-	for prompt in pairs(netPrompts) do
-		prompt.Enabled = enabled
+	for prompt, kind in pairs(netPrompts) do
+		if not prompt:IsDescendantOf(workspace) then
+			netPrompts[prompt] = nil
+			continue
+		end
+		prompt.Enabled = enabled and not (kind == "DropTree" and GameConfig.Netting.SelfNetElectric)
+	end
+	if RunService:IsStudio() then
+		probeNetPrompts(character, carried, enabled)
 	end
 end
 
@@ -231,7 +272,7 @@ local function visit(instance: Instance)
 		localizePrompt(instance)
 		local kind = instance:GetAttribute("PromptKind")
 		if kind == "NetTree" or kind == "DropTree" then -- CM2-NET4: DropTree
-			netPrompts[instance] = true
+			netPrompts[instance] = kind :: string
 			refreshNetPrompts()
 		end
 		if (kind == "StockBay" or kind == "Checkout") and not watched[instance] then
@@ -354,6 +395,16 @@ toastErrorBadge.Name = "ErrorBadge"
 toastErrorBadge.AnchorPoint = Vector2.new(0, 0.5)
 toastErrorBadge.Position = UDim2.new(0, toastSlot.x, 0.5, 0)
 toastErrorBadge.Visible = false
+-- CM2-EVENTART: the VIP guest picture replaces the sage badge on the vipArrived toast once its art is ready.
+local vipBadge = Instance.new("ImageLabel")
+vipBadge.Name = "VipBadge"
+vipBadge.Size = UDim2.fromOffset(UiStyle.ToastBadge.size, UiStyle.ToastBadge.size)
+vipBadge.AnchorPoint = Vector2.new(0, 0.5)
+vipBadge.Position = UDim2.new(0, toastSlot.x, 0.5, 0)
+vipBadge.BackgroundTransparency = 1
+vipBadge.ScaleType = Enum.ScaleType.Fit
+vipBadge.Visible = false
+vipBadge.Parent = toast
 local toastPadding = Instance.new("UIPadding")
 toastPadding.PaddingLeft = UDim.new(0, toastSlot.padLeft)
 toastPadding.Parent = toast
@@ -385,12 +436,15 @@ local function fitToast()
 end
 
 local shownAt = 0
-local function showToast(text: string, isError: boolean?)
+local function showToast(text: string, isError: boolean?, key: string?)
 	Effects.play(if isError == true then "Error" else "Notice")
 	toast.Text = text
 	fitToast()
+	local vip = if isError ~= true and key == "vipArrived" then UiSkins.content(UiTheme.VipToastArt) else nil
 	toastErrorBadge.Visible = isError == true
-	toastBadge.Visible = not toastErrorBadge.Visible
+	vipBadge.Image = vip or ""
+	vipBadge.Visible = vip ~= nil
+	toastBadge.Visible = not toastErrorBadge.Visible and vip == nil
 	toast.Visible = true
 	UiKit.animateToast(toast, toastBox, true)
 	local token = os.clock()
@@ -407,7 +461,14 @@ local function showToast(text: string, isError: boolean?)
 	end)
 end
 
-local ERROR_TOAST_KEYS = { handsFull = true, wrongCar = true, outOfReach = true, alreadyCarried = true }
+local ERROR_TOAST_KEYS = {
+	handsFull = true,
+	wrongCar = true,
+	outOfReach = true,
+	alreadyCarried = true,
+	shopReceiptWaitBoost = true,
+	shopReceiptWaitVip = true,
+} -- CM2-RECEIPTCAP: receipt waits for room
 local notify = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notify") :: RemoteEvent
 notify.OnClientEvent:Connect(function(message)
 	if type(message) ~= "table" or type(message.key) ~= "string" then
@@ -418,7 +479,11 @@ notify.OnClientEvent:Connect(function(message)
 	if Reviews.TextKeys[message.key] then
 		args[1] = Reviews.starText(args[1])
 	end
-	showToast(UiKit.localizedFormat(message.key, table.unpack(args)), ERROR_TOAST_KEYS[message.key] == true)
+	showToast(
+		UiKit.localizedFormat(message.key, table.unpack(args)),
+		ERROR_TOAST_KEYS[message.key] == true,
+		message.key
+	)
 end)
 
 -- Lot sign likes (CM2-G15): the prompt sends Lot.Like; the server checks everything.

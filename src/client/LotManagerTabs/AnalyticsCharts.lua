@@ -13,7 +13,7 @@ local StatGrid = require(script.Parent:WaitForChild("StatGrid") :: ModuleScript)
 local TabLayout = require(script.Parent:WaitForChild("TabLayout") :: ModuleScript)
 
 type Lbl = { label: TextLabel, limit: UITextSizeConstraint }
-type BarParts = { bar: Frame, value: Lbl, label: Lbl }
+type BarParts = { bar: Frame, grad: UIGradient, value: Lbl, label: Lbl }
 type SellerParts = { name: Lbl, count: Lbl, bar: Frame }
 type RowParts = { label: Lbl, value: Lbl }
 export type Handle = StatGrid.Extra & { setRange: (id: string) -> (), range: () -> string }
@@ -25,6 +25,15 @@ local DEFAULT_RANGE = "week"
 local BAR_Z = 2
 local VALUE_Z = 3
 local EMPTY_Z = 4
+local BAR_RADIUS = 6
+
+-- CM2-ANALYTICSBARS: a bar's top-to-bottom gradient, light at the top; today's bar is gold, the others pine.
+local function barColors(today: boolean): ColorSequence
+	local colors = UiKit.Colors
+	local base = if today then colors.TabGold else colors.Pine
+	local top = base:Lerp(colors.Snow, 0.28)
+	return ColorSequence.new(top, base)
+end
 
 -- Module-local: the chosen range survives reopening the manager.
 local currentRange = DEFAULT_RANGE
@@ -86,6 +95,7 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 
 	local chartTitle = scaled(page, "ChartTitle", LEFT, true)
 	local chart = fill(page, "Chart", colors.Sand, 1, panel)
+	local baseline = fill(page, "ChartBaseline", colors.Muted, 2, nil)
 	local chartEmpty = scaled(page, "ChartEmpty", CENTER, false)
 	chartEmpty.label.TextColor3 = colors.Muted
 	local sellersTitle = scaled(page, "SellersTitle", LEFT, true)
@@ -144,6 +154,7 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 			lbl.label.Visible = false
 		end
 		chart.Visible = false
+		baseline.Visible = false
 		appealTrack.Visible = false
 		appealFill.Visible = false
 		decorTrack.Visible = false
@@ -174,12 +185,17 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 			local parts = barPool[index]
 			if parts == nil then
 				parts = {
-					bar = fill(page, "Bar_" .. index, colors.Pine, BAR_Z, nil),
+					bar = fill(page, "Bar_" .. index, colors.Snow, BAR_Z, BAR_RADIUS),
+					grad = Instance.new("UIGradient"),
 					value = scaled(page, "BarValue_" .. index, CENTER, false),
 					label = scaled(page, "BarLabel_" .. index, CENTER, false),
 				}
+				parts.grad.Rotation = 90
+				parts.grad.Parent = parts.bar
 				barPool[index] = parts
 			end
+			-- the last bar is today
+			parts.grad.Color = barColors(index == #c.bars)
 			show(parts.bar, layout.bars[index])
 			put(parts.value, layout.barValues[index], bar.text, layout.textSize, VALUE_Z)
 			put(parts.label, layout.barLabels[index], bar.label, layout.textSize)
@@ -258,6 +274,7 @@ function AnalyticsCharts.create(page: ScrollingFrame): Handle
 			end
 		end
 		show(chart, layout.chart)
+		show(baseline, layout.baseline)
 		local emptyText = c.chartEmpty
 		if emptyText ~= nil then
 			put(chartEmpty, layout.chartEmpty, emptyText, layout.textSize, EMPTY_Z)

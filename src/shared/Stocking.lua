@@ -198,4 +198,10 @@ function Stocking.checkRow(input: LayoutInput, positions: { Position }, sizeId: 
 	return true, nil, nil
 end
 
+-- CM2-PLACEBAR-CLOSE: the stocking bar closes itself once this player's place emptied the bay
+-- (armed by a successful Stock.Place); never in Store mode.
+function Stocking.shouldAutoClose(remaining: number, armed: boolean, storeOn: boolean): boolean
+	return remaining == 0 and armed and not storeOn
+end
+
 return Stocking

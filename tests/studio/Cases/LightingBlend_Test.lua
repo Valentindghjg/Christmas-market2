@@ -102,7 +102,7 @@ return function(t)
 	t.test("full storm at night", function()
 		local night = LightingBlend.values(1)
 		local stormed = LightingBlend.withStorm(night, 1)
-		expect.equal(stormed.CM2Atmosphere.Density, 0.48)
+		expect.equal(stormed.CM2Atmosphere.Density, 0.6) -- CM2-STORMPLUS cap
 		expect.equal(stormed.CM2Atmosphere.Glare, 0)
 		expect.truthy(math.abs((stormed.Lighting.ExposureCompensation :: number) - 0.05) < 1e-9)
 		for target, properties in pairs(night) do

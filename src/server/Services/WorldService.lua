@@ -429,6 +429,11 @@ local function buildNetting(plot: Model, electric: boolean?)
 			end
 		end
 	end
+	local function connectNet(netPrompt: ProximityPrompt)
+		netPrompt.PromptButtonHoldBegan:Connect(relay("holdBegan"))
+		netPrompt.PromptButtonHoldEnded:Connect(relay("holdEnded"))
+		netPrompt.Triggered:Connect(relay("triggered"))
+	end
 	if electric == true then
 		local inputRack = model:FindFirstChild("InputRack")
 		local rackBase = inputRack and inputRack:FindFirstChild("RackBase", true)
@@ -438,6 +443,12 @@ local function buildNetting(plot: Model, electric: boolean?)
 			return
 		end
 		dropPrompt.Triggered:Connect(relay("dropTree"))
+		-- CM2-NETSELF: the electric machine's NetTree prompt (only with Netting.SelfNetElectric)
+		local base = NettingWorld.base(plot)
+		local netPrompt = base and base:FindFirstChild("NetTree")
+		if netPrompt and netPrompt:IsA("ProximityPrompt") then
+			connectNet(netPrompt)
+		end
 		return
 	end
 	local base = NettingWorld.base(plot)
@@ -446,9 +457,7 @@ local function buildNetting(plot: Model, electric: boolean?)
 		warn(string.format("[ChristmasMarket2] netting machine without prompt on %s", model:GetFullName()))
 		return
 	end
-	netPrompt.PromptButtonHoldBegan:Connect(relay("holdBegan"))
-	netPrompt.PromptButtonHoldEnded:Connect(relay("holdEnded"))
-	netPrompt.Triggered:Connect(relay("triggered"))
+	connectNet(netPrompt)
 end
 
 local paletteColor = MapWorld.paletteColor
@@ -1486,6 +1495,8 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 		elseif not pickup then
 			-- One pickup spot per parking space, so two waiting orders never overlap. The row
 			-- lies east of the sales stand (x 23..36) and clear of the checkout counter.
+			-- CM2-CHECKOUTCARRY: with Customers.CheckoutCarry on, the tree waits on its counter spot
+			-- (NpcPath.counterSpot, inside KeepClear Checkout) instead of the row.
 			local pickupOk, pickupErr = pcall(function()
 				local column = math.clamp(order.parkingSpace, 1, 4) - 1
 				local base = Vector3.new(
@@ -1493,6 +1504,10 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 					lotTop(plot),
 					center.Z + (if center.Z < 0 then 13 else -13)
 				)
+				if GameConfig.Customers.CheckoutCarry then
+					local spot = NpcPath.counterSpot(order.parkingSpace)
+					base = lotPosition(plot, spot.x, spot.z, lotTop(plot))
+				end
 				-- CM2-NET4: a tree on the output rack stands on its slot
 				local rackSlot = if slot ~= nil then NettingWorld.slotPosition(plot, "Output", slot) else nil
 				if rackSlot ~= nil then
@@ -1877,14 +1892,21 @@ end
 
 -- A walking customer's car `VisitCar_<seq>` drives onto parking space `space`: with traffic on
 -- from the west end of the road (refused: placed on the pad at once), else the old 2-s drive.
-function WorldService.spawnVisitCar(plotId: string, seq: number, space: number): Model?
+-- vip (CM2-VIP): the VIP guest's sports car instead of a customer car.
+function WorldService.spawnVisitCar(plotId: string, seq: number, space: number, vip: boolean?): Model?
 	local plot = findPlot(plotId)
 	if not plot then
 		return nil
 	end
 	local parked = parkedAt(plot, space)
+	local function build(pose: CFrame): Model
+		if vip == true then
+			return VehicleWorld.sportsCar(ordersFolder(plot), "VisitCar_" .. seq, pose, VEHICLE_CTX)
+		end
+		return VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, pose, seq, VEHICLE_CTX)
+	end
 	if trafficOn() then
-		local visitCar = VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, trafficSpawn(), seq, VEHICLE_CTX)
+		local visitCar = build(trafficSpawn())
 		local where = trafficPlot(plot)
 		if not TrafficService.arrive(visitCar, where, space) then
 			visitCar:PivotTo(parked)
@@ -1892,7 +1914,7 @@ function WorldService.spawnVisitCar(plotId: string, seq: number, space: number):
 		end
 		return visitCar
 	end
-	local visitCar = VehicleWorld.car(ordersFolder(plot), "VisitCar_" .. seq, roadEntry(parked), seq, VEHICLE_CTX)
+	local visitCar = build(roadEntry(parked))
 	drive(visitCar, roadEntry(parked), parked, CAR_DRIVE_SECONDS)
 	return visitCar
 end
@@ -1991,6 +2013,16 @@ function WorldService.detachNpcTree(model: Model)
 	if existing then
 		existing:Destroy()
 	end
+end
+
+-- CM2-VIP: the VIP guest's badge `VipBadge` in the speech-bubble style, always on top, `height`
+-- studs above the adornee; it stays until removed.
+function WorldService.vipBadge(adornee: BasePart, text: string, height: number): BillboardGui
+	local label = billboard(adornee, "VipBadge", text, "Speech", height, {})
+	local gui = label.Parent :: BillboardGui
+	gui.Name = "VipBadge"
+	gui.AlwaysOnTop = true
+	return gui
 end
 
 -- A short speech billboard ("Thanks so much!", OBSERVED) removed after `seconds`.

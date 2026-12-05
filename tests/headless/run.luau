@@ -89,6 +89,7 @@ for name, path in pairs({
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StudioTestService = "src/server/Services/StudioTestService.lua",
 	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
+	VipGuestService = "src/server/Services/VipGuestService.lua", -- CM2-VIP
 	WelcomeGiftService = "src/server/Services/WelcomeGiftService.lua",
 }) do
 	child(services, name, path)
@@ -140,6 +141,7 @@ local sourcePaths = {
 	OrderStatus = "src/shared/OrderStatus.lua",
 	ParkingArt = "src/shared/ParkingArt.lua",
 	Passersby = "src/shared/Passersby.lua", -- CM2-PEDS
+	PlacePointer = "src/shared/PlacePointer.lua", -- CM2-DECORPLACE
 	PricingView = "src/shared/PricingView.lua",
 	QuestBoard = "src/shared/QuestBoard.lua",
 	Progression = "src/shared/Progression.lua",
@@ -167,6 +169,7 @@ local sourcePaths = {
 	TrafficPath = "src/shared/TrafficPath.lua", -- CM2-TRAFFIC
 	TrafficSim = "src/shared/TrafficSim.lua", -- CM2-TRAFFIC
 	Tutorial = "src/shared/Tutorial.lua",
+	TutorialHint = "src/shared/TutorialHint.lua", -- CM2-TUT5
 	UiAssets = "src/shared/UiAssets.lua",
 	UiStyle = "src/shared/UiStyle.lua",
 	UiTheme = "src/shared/UiTheme.lua",
@@ -340,7 +343,9 @@ do
 		assert(not string.find(stocking, "firstStockPrompt", 1, true), "firstStockPrompt still present")
 		local tutorial = fs.readFile("src/client/Tutorial.client.lua")
 		assert(not string.find(tutorial, "LayoutTile", 1, true), "Tutorial still names LayoutTile")
-		assert(string.find(tutorial, '"tutorialStockPrompt"', 1, true), "tutorialStockPrompt missing")
+		-- CM2-TUT5: the hint key lives in the pure TutorialHint table
+		local hint = fs.readFile("src/shared/TutorialHint.lua")
+		assert(string.find(hint, '"tutorialStockPrompt"', 1, true), "tutorialStockPrompt missing")
 		assert(string.find(tutorial, "nearStockPrompt(", 1, true), "nearStockPrompt missing")
 	end)
 	if ok then
@@ -350,14 +355,13 @@ do
 		warn("[FAIL] client > no L stocking shortcut, Stock prompt kept (CM2-NOLAYOUT) | " .. tostring(err))
 	end
 end
--- CM2-32/33a: the Layout tile [L] opens layout mode; Decor.Move from the ghost and the bar.
+-- CM2-32/33a: the Layout tile opens layout mode; Decor.Move from the ghost and the bar.
 total += 1
 do
 	local ok, err = pcall(function()
 		local layout = fs.readFile("src/client/LayoutMode.lua")
 		local needles = {
-			'addActionTile("LayoutTile", "layoutTile", 10, "layout", Enum.KeyCode.L)',
-			"input.KeyCode ~= Enum.KeyCode.L",
+			'addActionTile("LayoutTile", "layoutTile", 10, "layout")',
 			"GetFocusedTextBox()",
 			"UiKit.heldModal()",
 			'"Decor.Move"',
@@ -373,10 +377,10 @@ do
 		assert(string.find(controller, "LayoutMode.bind(", 1, true), "UiController misses LayoutMode.bind(")
 	end)
 	if ok then
-		print("[PASS] client > Layout tile and key L (CM2-32/33a)")
+		print("[PASS] client > Layout tile (CM2-32/33a)")
 	else
 		failures += 1
-		warn("[FAIL] client > Layout tile and key L (CM2-32/33a) | " .. tostring(err))
+		warn("[FAIL] client > Layout tile (CM2-32/33a) | " .. tostring(err))
 	end
 end
 -- CM2-GAMEPAD: focus owner, B back, mode bindings with the centre reticle, hook.
@@ -424,13 +428,187 @@ do
 		end
 		has("src/client/LayoutMode.lua", { "LayoutCamera.enter(", "LayoutCamera.exit(", "setBottomInset(" })
 		has("src/client/LayoutCamera.lua", { "GetControls()", "CameraType.Scriptable", "LayoutView.step(" })
-		has("src/client/DecorPlaceMode.lua", { "ScreenPointToRay(" })
+		has("src/client/PlaceGhost.lua", { "ScreenPointToRay(" }) -- CM2-DECORPLACE: the ray moved here
 	end)
 	if ok then
 		print("[PASS] client > layout camera (CM2-LAYOUTCAM)")
 	else
 		failures += 1
 		warn("[FAIL] client > layout camera (CM2-LAYOUTCAM) | " .. tostring(err))
+	end
+end
+-- CM2-DECORPLACE: decor aims, snaps and confirms like trees through PlaceGhost and PlacePointer.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
+			end
+		end
+		has("src/client/DecorPlaceMode.lua", {
+			"PlaceGhost.lotHit(",
+			"PlacePointer.confirmAllowed(",
+			"Enum.UserInputType.MouseButton1",
+			"PlaceButton.Active =",
+			'setStudioAction("decorplace"',
+			"PlaceGhost.modelGhost(",
+			"holdMouse",
+			"PlacePointer.mouseMoved(",
+			"PlaceGhost.mouseOverGui(", -- Amendment 2
+		})
+		-- Amendment 2: the bar test is geometric, not MouseEnter/MouseLeave.
+		local function lacks(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(not string.find(source, needle, 1, true), path .. " still has " .. needle)
+			end
+		end
+		lacks("src/client/DecorPlaceMode.lua", { "MouseLeave", "current.overBar =" })
+		lacks("src/client/BreakAreaMode.lua", { "MouseLeave", "current.hovering =" })
+		has("src/client/PlaceGhost.lua", { "GetGuiInset()", "PlacePointer.insideRect(" })
+		has("src/client/StockingMode.client.lua", { "PlaceGhost.lotHit(", "PlacePointer.isTap(" })
+		-- Amendment 3: a real press is "button" (typeof of an InputObject is "Instance"), the session
+		-- holds the prompts off, the hover aims only on lot ground.
+		has("src/client/DecorPlaceMode.lua", {
+			'input :: Instance):IsA("InputObject")',
+			'UiKit.holdPrompts("DecorPlace", true)',
+			'UiKit.holdPrompts("DecorPlace", false)',
+			"aimAt(current, PlaceGhost.mouseRay(), false)",
+		})
+		lacks("src/client/DecorPlaceMode.lua", { 'typeof(input) == "InputObject"' })
+		-- CM2-DECORPLACE-BARPATH: only the hover (plane false) asks hoverMoves; a click aims on the
+		-- lot or its plane unconditionally, then evaluates and renders its reason before confirming.
+		has("src/client/DecorPlaceMode.lua", {
+			"if plane == false then",
+			"PlacePointer.hoverMoves(current.valid, spotValid)",
+			'aimAt(current, PlaceGhost.mouseRay())\n\t\t\tevaluate(current)\n\t\t\trender(current)\n\t\t\tconfirm("click")',
+		})
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		assert(
+			not string.find(stocking, "local function raycastLot", 1, true),
+			"StockingMode still has local function raycastLot"
+		)
+	end)
+	if ok then
+		print("[PASS] client > decor placement like trees (CM2-DECORPLACE)")
+	else
+		failures += 1
+		warn("[FAIL] client > decor placement like trees (CM2-DECORPLACE) | " .. tostring(err))
+	end
+end
+-- CM2-PLACEGHOST: the stocking ghost is a pooled, tinted clone of the tree being placed; the
+-- PlaceGhost signatures from CM2-DECORPLACE stay as they were.
+total += 1
+do
+	local ok, err = pcall(function()
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		for _, needle in ipairs({
+			"TreeArt.ghostTemplate(",
+			"PlaceGhost.modelGhost(",
+			"PlaceGhost.stripEffects(",
+			"PlaceGhost.tint(",
+			"PlaceGhost.pose(",
+			'setStudioAction("stockghost"',
+			"maybeAutoClose(current) -- CM2-PLACEBAR-CLOSE",
+		}) do
+			assert(string.find(stocking, needle, 1, true), "StockingMode misses " .. needle)
+		end
+		assert(not string.find(stocking, "local function showGhost", 1, true), "StockingMode still has showGhost")
+		local ghost = fs.readFile("src/client/PlaceGhost.lua")
+		for _, signature in ipairs({
+			"function PlaceGhost.groundY(plot: Model): number",
+			"function PlaceGhost.lotHit(plot: Model, ray: Ray, plane: boolean): Vector3?",
+			"function PlaceGhost.mouseRay(): Ray?",
+			"function PlaceGhost.screenRay(x: number, y: number): Ray?",
+			"function PlaceGhost.modelGhost(template: Model, parent: Instance, name: string, transparency: number?): Model",
+		}) do
+			assert(string.find(ghost, signature, 1, true), "PlaceGhost changed " .. signature)
+		end
+	end)
+	if ok then
+		print("[PASS] client > tree-shaped placement ghost (CM2-PLACEGHOST)")
+	else
+		failures += 1
+		warn("[FAIL] client > tree-shaped placement ghost (CM2-PLACEGHOST) | " .. tostring(err))
+	end
+end
+-- CM2-LAYOUTFIX: layout mode opens by the tile only (no L or Q key), the action row stays
+-- interactable, and the Studio probe records real presses and clicks.
+total += 1
+do
+	local ok, err = pcall(function()
+		local layout = fs.readFile("src/client/LayoutMode.lua")
+		for _, needle in ipairs({ "Enum.KeyCode.L", 'close("keyQ")', "tile.Activated:Connect" }) do
+			assert(not string.find(layout, needle, 1, true), "LayoutMode still has " .. needle)
+		end
+		for _, needle in ipairs({ "tileClicks", "lastPress", "doneClicks", "guiAt", "restoredType" }) do
+			assert(string.find(layout, needle, 1, true), "LayoutMode misses " .. needle)
+		end
+		local kit = fs.readFile("src/client/UiKit.lua")
+		assert(not string.find(kit, "actions.Interactable = false", 1, true), "UiKit still disables ActionTiles")
+		local stocking = fs.readFile("src/client/StockingMode.client.lua")
+		assert(string.find(stocking, "Enum.KeyCode.L", 1, true), "StockingMode misses its L row toggle")
+	end)
+	if ok then
+		print("[PASS] client > layout by tile only, press carry (CM2-LAYOUTFIX)")
+	else
+		failures += 1
+		warn("[FAIL] client > layout by tile only, press carry (CM2-LAYOUTFIX) | " .. tostring(err))
+	end
+end
+-- CM2-LAYOUT5: light panels keep the action tiles, an outside tap closes them, and the layout bar
+-- names the action and Done with a big Done button.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needles: { string })
+			local source = fs.readFile(path)
+			for _, needle in ipairs(needles) do
+				assert(string.find(source, needle, 1, true), path .. " misses " .. needle)
+			end
+		end
+		has("src/client/UiKit.lua", { "ModalCoordinator.outsideAction(", "MenuIsOpen" })
+		has("src/client/LayoutMode.lua", { "LayoutView.hintKey(", "LayoutView.barButtons(", "outsideCloses" })
+		-- Phase 2: select first with reasons, the glow, the shared pointer helpers.
+		has("src/client/LayoutMode.lua", {
+			"LayoutView.pickReason(",
+			'"LayoutGlow"',
+			"PlaceGhost.mouseRay(",
+			"PlacePointer.isTap(",
+		})
+		assert(
+			not string.find(fs.readFile("src/client/LayoutMode.lua"), "local TAP_SECONDS", 1, true),
+			"LayoutMode still has local TAP_SECONDS"
+		)
+		-- Amendment 2: the tiles follow only the base layer, R1 and the tray; `hit` and the camera guard.
+		has("src/client/UiController.client.lua", { "UiKit.setRailHidden(hide, UiKit.baseLayerOpen())" })
+		has("src/client/UiKit.lua", { "ModalCoordinator.actionTilesVisible(tilesBaseHidden" })
+		assert(
+			not string.find(
+				fs.readFile("src/client/UiKit.lua"),
+				"not railHidden and ModalCoordinator.tilesShown",
+				1,
+				true
+			),
+			"UiKit still hides the tiles with the rail"
+		)
+		has("src/client/LayoutMode.lua", { '"CameraNotReady"', '"hit "' })
+		-- Amendment 3: modes hold the prompts off; the expansion pad is lot ground.
+		has("src/client/UiKit.lua", { "ModalCoordinator.promptsEnabled(" })
+		has("src/client/LayoutMode.lua", {
+			'holdPrompts("Layout", true)',
+			'holdPrompts("Layout", false)',
+			"PlaceGhost.groundParts(",
+			'"NoPad"',
+		})
+	end)
+	if ok then
+		print("[PASS] client > layout for five-year-olds (CM2-LAYOUT5)")
+	else
+		failures += 1
+		warn("[FAIL] client > layout for five-year-olds (CM2-LAYOUT5) | " .. tostring(err))
 	end
 end
 -- CM2-RC8FIX1: the lot computer spot rotates with its HQ (soak 03b HQ2_MIRROR).

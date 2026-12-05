@@ -116,6 +116,9 @@ return function(t)
 		function world:face(visitId, p)
 			log("face", visitId, copy(p))
 		end
+		function world:showVipPrompt(plotId, visitId, on) -- CM2-VIP
+			log("showVipPrompt", plotId, visitId, on)
+		end
 		return world
 	end
 
@@ -239,8 +242,8 @@ return function(t)
 			expect.truthy(entry.onTimeout == "Done" or Fsm[entry.onTimeout] ~= nil)
 		end
 		-- CM2-COCOA1: WalkingToCocoa, DrinkingCocoa; CM2-35c: WalkingToDecor, ViewingDecor; CM2-BUS:
-		-- WalkingFromStop, WalkingToStop, WaitingForBus, Boarding
-		expect.equal(count, 22)
+		-- WalkingFromStop, WalkingToStop, WaitingForBus, Boarding; CM2-VIP: VipWaiting
+		expect.equal(count, 23)
 	end)
 
 	t.test("a customer walks the full path", function()
@@ -806,10 +809,23 @@ return function(t)
 		runUntil(h, first.visitId, "WaitingAtCar", 200)
 		expect.equal(state.sales, 1)
 		expect.equal(state.cash, cash0 + 140)
-		expect.equal(state.tutorial.step, "Order")
+		expect.equal(state.tutorial.step, "Net") -- CM2-TUT5: the sale leads to netting
 		local entry = h.npc:snapshot().decisionLog[1]
 		expect.equal(entry.decision, "Reserved")
 		expect.equal(entry.visitId, first.visitId)
+	end)
+
+	-- CM2-TUT5: the tutorial customer browses GameConfig.Tutorial.CustomerBrowseStops trees.
+	t.test("browseStopCount shortens the tutorial customer's browse (CM2-TUT5)", function()
+		local npc = GameConfig.Customers.Npc
+		for seq = 0, 5 do
+			expect.equal(CustomerNpcService.browseStopCount(seq, true), GameConfig.Tutorial.CustomerBrowseStops)
+			expect.equal(
+				CustomerNpcService.browseStopCount(seq, false),
+				npc.BrowseStopsMin + (seq % (npc.BrowseStopsMax - npc.BrowseStopsMin + 1))
+			)
+		end
+		expect.equal(GameConfig.Tutorial.CustomerBrowseStops, 1)
 	end)
 
 	t.test("the decision log records each pick and resetForTest clears it (CM2-SALE1)", function()
@@ -1258,5 +1274,49 @@ return function(t)
 		expect.equal(result.boarded, 0)
 		expect.equal(result.alighted, 0)
 		expect.equal(h.npc:busStats().active, false)
+	end)
+	-- CM2-VIP: the VIP guest waits at the entrance for the payment.
+	t.test("an unpaid VIP waits 90 s, then walks out", function()
+		local h = harness()
+		addCompany(h, A, PLOT_1, 3)
+		local ok, visitId = h.npc:spawnVip(A, PLOT_1, false)
+		expect.truthy(ok)
+		local visit = runUntil(h, visitId, "VipWaiting", 60)
+		expect.equal(visit.vip, "Offer")
+		expect.equal(visit.history[#visit.history - 1], "Browsing")
+		expect.equal(visit.decision, nil)
+		expect.equal(h.world.calls[callIndex(h, "showVipPrompt", visitId) :: number].args[3], true)
+		local waited = 0
+		while stateOf(h, visitId) == "VipWaiting" and waited < 100 * 5 do
+			h.ticks += 1
+			waited += 1
+			h.npc:tick()
+		end
+		expect.equal(stateOf(h, visitId), "WalkingOut")
+		expect.truthy(math.abs(waited / 5 - GameConfig.VipGuest.WaitSeconds) <= 0.4)
+		local last = nil
+		for _, call in ipairs(h.world.calls) do
+			if call.name == "showVipPrompt" and call.args[2] == visitId then
+				last = call.args[3]
+			end
+		end
+		expect.equal(last, false)
+		expect.falsy(h.npc:payVip(visitId))
+
+		local paidOk, paidId = h.npc:spawnVip(A, PLOT_1, false)
+		expect.truthy(paidOk)
+		runUntil(h, paidId, "VipWaiting", 60)
+		run(h, 30)
+		expect.equal(stateOf(h, paidId), "VipWaiting")
+		expect.truthy(h.npc:payVip(paidId))
+		expect.falsy(h.npc:payVip(paidId))
+		h.ticks += 1
+		h.npc:tick()
+		local paid = visitOf(h, paidId)
+		expect.equal(paid.state, "Browsing")
+		expect.equal(paid.vip, "Paid")
+		expect.equal(paid.decision, "Reserved")
+		expect.equal(h.npc:vipVisit(paidId).vip, "Paid")
+		expect.equal(h.npc:vipVisit("visit:none"), nil)
 	end)
 end

@@ -19,6 +19,8 @@ type Saved = { cframe: CFrame, cameraType: Enum.CameraType, subject: Instance? }
 
 local state: LayoutView.State = "Idle"
 local saved: Saved? = nil
+-- Studio probe (CM2-LAYOUTFIX P2): the camera type the last restore set; nil since the last save.
+local restoredType: string? = nil
 local plot: Model? = nil
 local bottomPx = 0
 local locked = false
@@ -110,6 +112,7 @@ local ACTIONS: { [string]: (camera: Camera?) -> () } = {
 	save = function(camera)
 		if camera then
 			saved = { cframe = camera.CFrame, cameraType = camera.CameraType, subject = camera.CameraSubject }
+			restoredType = nil
 		end
 	end,
 	lockControls = function()
@@ -147,6 +150,7 @@ local ACTIONS: { [string]: (camera: Camera?) -> () } = {
 		end
 		camera.CFrame = keep.cframe
 		camera.CameraType = keep.cameraType
+		restoredType = keep.cameraType.Name
 		local subject = keep.subject
 		if subject == nil or not subject:IsDescendantOf(workspace) then
 			local character = player.Character
@@ -208,6 +212,11 @@ end
 
 function LayoutCamera.controlsLocked(): boolean
 	return locked
+end
+
+-- Studio probe (CM2-LAYOUTFIX P2): the camera type name the last restore set, or nil.
+function LayoutCamera.restoredType(): string?
+	return restoredType
 end
 
 -- True when all four lot corners are on screen (Studio check).

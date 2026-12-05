@@ -4,11 +4,12 @@
 -- the shop gate forced by `decorGate` (Studio only); prices and the crate cap come from the server.
 -- `91 DECOR_SHOP` (needs 03): (a) customers paused, gate closed (CM2-DECO3: `decorGate {open = false}`,
 -- since with Enabled true and the art present a cleared gate is open): summary `decorShop.items` empty,
--- GiftPile `UnknownItem`, cash unchanged. (b) gate open: 9 rows in config order. (c) cash 249:
--- GiftPile `InsufficientFunds`, cash 249. (d) cash 10000: GiftPile bought (cash 9750, crate +1);
--- the same request ID is `DuplicateRequest`; Pyramid bought (cash 2250, crate +1). (e) an extra
--- `price` field is `UnexpectedField`. (f) after `flush` and `rejoin` cash 2250 and both crate
--- counts are kept. The gate override is always cleared afterwards.
+-- GiftPile `UnknownItem`, cash unchanged. (b) gate open: 9 rows in config order. (c) cash 1999:
+-- GiftPile `InsufficientFunds`, cash 1999. (d) cash 100000: GiftPile bought (cash 98000, crate +1);
+-- the same request ID is `DuplicateRequest`; Pyramid bought (cash 8000, crate +1). (e) an extra
+-- `price` field is `UnexpectedField`. (f) after `flush` and `rejoin` cash 8000 and both crate
+-- counts are kept. The gate override is always cleared afterwards. CM2-DECORECON-a prices:
+-- GiftPile $2,000, Pyramid $90,000.
 return function(ctx: any)
 	local HttpService = ctx.HttpService
 	local R = ctx.R
@@ -96,36 +97,36 @@ return function(ctx: any)
 		end
 
 		-- (c) not enough cash.
-		call("setProgression", { userId = R.userId, cash = 249 })
-		refused(buy({ itemId = GIFT }), "InsufficientFunds", "GiftPile with $249")
-		check(cash() == 249, string.format("cash %d after a refused buy, expected 249", cash()))
+		call("setProgression", { userId = R.userId, cash = 1999 })
+		refused(buy({ itemId = GIFT }), "InsufficientFunds", "GiftPile with $1999")
+		check(cash() == 1999, string.format("cash %d after a refused buy, expected 1999", cash()))
 
 		-- (d) bought once per request ID.
-		call("setProgression", { userId = R.userId, cash = 10000 })
+		call("setProgression", { userId = R.userId, cash = 100000 })
 		local giftBefore, pyramidBefore = crate(GIFT), crate(PYRAMID)
 		local requestId = newId()
 		bought(buy({ itemId = GIFT }, requestId), "GiftPile buy")
-		check(cash() == 9750, string.format("cash %d after GiftPile, expected 9750", cash()))
+		check(cash() == 98000, string.format("cash %d after GiftPile, expected 98000", cash()))
 		check(crate(GIFT) == giftBefore + 1, "GiftPile crate count did not rise by 1")
 		refused(buy({ itemId = GIFT }, requestId), "DuplicateRequest", "GiftPile replay")
-		check(cash() == 9750, "cash moved on a replay")
+		check(cash() == 98000, "cash moved on a replay")
 		check(crate(GIFT) == giftBefore + 1, "GiftPile crate count moved on a replay")
 		bought(buy({ itemId = PYRAMID }), "Pyramid buy")
-		check(cash() == 2250, string.format("cash %d after Pyramid, expected 2250", cash()))
+		check(cash() == 8000, string.format("cash %d after Pyramid, expected 8000", cash()))
 		check(crate(PYRAMID) == pyramidBefore + 1, "Pyramid crate count did not rise by 1")
 
 		-- (e) forged fields never pass.
 		refused(buy({ itemId = GIFT, price = 1 }), "UnexpectedField", "buy with a price")
-		check(cash() == 2250, "cash moved on a forged payload")
+		check(cash() == 8000, "cash moved on a forged payload")
 
 		-- (f) the purchases survive a rejoin.
 		call("flush", nil)
 		rejoin(R.userId)
-		check(cash() == 2250, string.format("cash %d after rejoin, expected 2250", cash()))
+		check(cash() == 8000, string.format("cash %d after rejoin, expected 8000", cash()))
 		check(crate(GIFT) == giftBefore + 1, "GiftPile crate count lost on rejoin")
 		check(crate(PYRAMID) == pyramidBefore + 1, "Pyramid crate count lost on rejoin")
-		return "gate closed: 0 rows, UnknownItem; open: 9 rows; $249 refused; GiftPile -$250 once, "
-			.. "Pyramid -$7500, price refused, kept after rejoin"
+		return "gate closed: 0 rows, UnknownItem; open: 9 rows; $1999 refused; GiftPile -$2000 once, "
+			.. "Pyramid -$90000, price refused, kept after rejoin"
 	end
 
 	addStep("91", "DECOR_SHOP", { "03" }, function()

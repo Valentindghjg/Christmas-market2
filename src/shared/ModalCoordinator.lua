@@ -19,6 +19,64 @@ export type Coordinator = {
 -- JoinPad opens over the save picker; closing the pad returns to it (CM2-KID1).
 ModalCoordinator.OverBase = table.freeze({ Finder = true, JoinPad = true }) :: { [string]: boolean }
 
+-- CM2-LAYOUT5 R1: light panels. Under them the action tiles stay visible and a tap outside closes them;
+-- every other modal hides the tiles and ignores outside taps.
+ModalCoordinator.Light = table.freeze({
+	Quests = true,
+	Shop = true,
+	Decor = true,
+	DecorCrate = true,
+	Event = true,
+	Advent = true,
+	Music = true,
+	Radio = true,
+	Team = true,
+	LotManager = true,
+}) :: { [string]: boolean }
+
+-- CM2-LAYOUT5 R2: a press that moved this many pixels or more is a drag and closes nothing. PROVISIONAL.
+ModalCoordinator.OutsideTapPixels = 12
+
+export type OutsideAction = "closeModal" | "closeComputer" | "none"
+
+-- CM2-LAYOUT5 R1: whether the action tiles may show while `held` is the claimed modal (nil: none).
+function ModalCoordinator.tilesShown(held: string?): boolean
+	return held == nil or ModalCoordinator.Light[held] == true
+end
+
+-- CM2-LAYOUT5 A2: whether the action tiles show. `baseHidden`: a base layer (save picker) hides them; the
+-- HUD hide behind dialogs does not (light panels keep the tiles); `computerOpen`: the tray covers them.
+function ModalCoordinator.actionTilesVisible(baseHidden: boolean, held: string?, computerOpen: boolean): boolean
+	return not baseHidden and ModalCoordinator.tilesShown(held) and not computerOpen
+end
+
+-- CM2-LAYOUT5 A3 D1: the world's ProximityPrompts show only while no mode holds them (a key per holder).
+function ModalCoordinator.promptsEnabled(holds: { [string]: boolean }): boolean
+	return next(holds) == nil
+end
+
+-- CM2-LAYOUT5 R2: what an ended press does. `processed`: it began on an Active GUI; `movedPixels`: the
+-- distance from its start; `tutorialActive`: a tutorial step is running.
+function ModalCoordinator.outsideAction(
+	held: string?,
+	computerOpen: boolean,
+	processed: boolean,
+	movedPixels: number,
+	tutorialActive: boolean
+): OutsideAction
+	if processed or tutorialActive or movedPixels >= ModalCoordinator.OutsideTapPixels then
+		return "none"
+	end
+	if computerOpen then
+		return "closeComputer"
+	end
+	-- CM2-OFFERFIX: the offer popup also closes on an outside tap (its tiles stay hidden, Offer is not Light).
+	if held ~= nil and (ModalCoordinator.Light[held] or held == "Offer") then
+		return "closeModal"
+	end
+	return "none"
+end
+
 function ModalCoordinator.new(): Coordinator
 	local holders: { [string]: () -> () } = {}
 	local base: (() -> ())? = nil

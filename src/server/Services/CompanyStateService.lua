@@ -70,6 +70,15 @@ local UNLOAD_POLL_SECONDS = 0.1
 -- CM2-41CASH: snapshotForTest copies this many of the newest cash-history entries.
 local HISTORY_TAIL = 12
 
+-- CM2-CHECKOUTCARRY: a carrier must be a positive, finite integer user ID.
+local function isPositiveInteger(value: unknown): boolean
+	return type(value) == "number"
+		and value == value
+		and value ~= math.huge
+		and value > 0
+		and math.floor(value) == value
+end
+
 local function now(): number
 	return os.time()
 end
@@ -1416,8 +1425,14 @@ end
 -- The browsing customer picks a tree: it is reserved for Npc.ReservationSeconds under the
 -- visit ID. On the tutorial's Checkout step the pick is guaranteed (CM2-SALE1). A failed pick
 -- only changes beginVisit's visit and abandonment counters; `NoStock` means every displayed
--- tree was reserved.
-function CompanyStateService:npcDecide(companyId: string, visitId: string, customerNumber: number, roll: number?)
+-- tree was reserved. guaranteed (CM2-VIP) also guarantees the pick (a paid VIP guest).
+function CompanyStateService:npcDecide(
+	companyId: string,
+	visitId: string,
+	customerNumber: number,
+	roll: number?,
+	guaranteed: boolean?
+)
 	local session = self._sessions[companyId]
 	if not session then
 		return false, "CompanyUnavailable"
@@ -1443,7 +1458,7 @@ function CompanyStateService:npcDecide(companyId: string, visitId: string, custo
 				duration = GameConfig.Customers.Npc.ReservationSeconds,
 				customerId = visitId,
 				priceTolerance = tolerance,
-				guaranteed = Tutorial.guaranteesSale(state),
+				guaranteed = Tutorial.guaranteesSale(state) or guaranteed == true,
 			}
 		)
 		if not started then
@@ -1549,12 +1564,16 @@ end
 -- The customer pays at the counter: the reservation settles exactly once and the order waits
 -- in the visit's parking space. onSold(sale) runs after the section and before the orders
 -- notification (it adopts the visit car). A failed settle counts the visit as abandoned.
+-- vip (CM2-VIP): a paid VIP guest pays 10x through completeVisit.
+-- carrierUserId (CM2-CHECKOUTCARRY): the checking-out player, who holds the new order at once when their hands are empty.
 function CompanyStateService:npcSettle(
 	companyId: string,
 	visitId: string,
 	placementId: string,
 	onSold,
-	queueSeconds: number?
+	queueSeconds: number?,
+	vip: boolean?,
+	carrierUserId: number?
 )
 	local session = self._sessions[companyId]
 	if not session then
@@ -1590,7 +1609,8 @@ function CompanyStateService:npcSettle(
 			session.npcClaims,
 			queueSeconds,
 			self:cashMultiplierOf(companyId, state),
-			self:stormMultiplierNow()
+			self:stormMultiplierNow(),
+			vip
 		)
 		state.revision += 1
 		session.dirty = true
@@ -1603,6 +1623,14 @@ function CompanyStateService:npcSettle(
 		end
 		if vacated ~= nil then
 			CompanyStaff.noteVacated(session, vacated)
+		end
+		-- CM2-CHECKOUTCARRY: the checking-out player holds the tree at once (same write as the sale)
+		if
+			sale.order ~= nil
+			and isPositiveInteger(carrierUserId)
+			and CustomerOrderService.carriedOrderNumber(state, carrierUserId :: number) == nil
+		then
+			CustomerOrderService.carry(state, carrierUserId :: number, sale.order.orderNumber)
 		end
 		return true, sale
 	end)

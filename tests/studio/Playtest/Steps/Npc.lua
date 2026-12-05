@@ -61,6 +61,7 @@ return function(ctx: any)
 	local findNpc = ctx.findNpc
 	local findOrder = ctx.findOrder
 	local hasObject = ctx.hasObject
+	local heldByR = ctx.heldByR
 	local npcObjectsLeft = ctx.npcObjectsLeft
 	local npcOnPlot = ctx.npcOnPlot
 	local npcSnapshot = ctx.npcSnapshot
@@ -123,34 +124,38 @@ return function(ctx: any)
 	local function loadAndAwaitDeparture(visitId: string, number: number)
 		local order = findOrder(snap(R.userId), number)
 		check(order ~= nil, string.format("order %d gone before loading (expired or loaded)", number))
+		-- CM2-CHECKOUTCARRY: the player's checkout may already have put the tree in R's hands.
+		local held = heldByR(number)
 		check(
-			not order.carried,
+			held or not order.carried,
 			string.format("order %d already carried before loading (carriedBy %s)", number, tostring(order.carriedBy))
 		)
-		local ready = poll(function()
-			return orderPart(R.plotId, "PickupTree_" .. number) ~= nil
-		end, 3)
-		local plot = plotFolder(R.plotId)
-		local orderFolder = plot and plot:FindFirstChild("CustomerOrders")
-		local names = "none"
-		if orderFolder then
-			local list = {}
-			for _, child in orderFolder:GetChildren() do
-				table.insert(list, child.Name)
+		if not held then
+			local ready = poll(function()
+				return orderPart(R.plotId, "PickupTree_" .. number) ~= nil
+			end, 3)
+			local plot = plotFolder(R.plotId)
+			local orderFolder = plot and plot:FindFirstChild("CustomerOrders")
+			local names = "none"
+			if orderFolder then
+				local list = {}
+				for _, child in orderFolder:GetChildren() do
+					table.insert(list, child.Name)
+				end
+				names = table.concat(list, ", ")
 			end
-			names = table.concat(list, ", ")
-		end
-		check(
-			ready,
-			string.format(
-				"PickupTree_%d missing (order open, %.0f s patience left; CustomerOrders: %s)",
-				number,
-				order.expiresAt - call("clock", nil),
-				names
+			check(
+				ready,
+				string.format(
+					"PickupTree_%d missing (order open, %.0f s patience left; CustomerOrders: %s)",
+					number,
+					order.expiresAt - call("clock", nil),
+					names
+				)
 			)
-		)
-		teleport(orderPart(R.plotId, "PickupTree_" .. number))
-		prompt("carry", number)
+			teleport(orderPart(R.plotId, "PickupTree_" .. number))
+			prompt("carry", number)
+		end
 		net(number) -- CM2-NET1
 		teleport(orderPart(R.plotId, "CustomerCar_" .. number))
 		prompt("load", number)

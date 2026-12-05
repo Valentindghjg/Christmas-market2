@@ -5,10 +5,16 @@
 -- observed.
 -- CM2-ONB3 (owner 2026-11-29): hands-on order Stock -> Checkout -> Order -> Done. A new save
 -- starts with starter trees in a bay, so the player places and sells a tree before ordering.
+-- CM2-TUT5 (R2): the whole loop Order -> Stock -> Checkout -> Net -> Load -> Done. The old step
+-- names stay, so an old save resumes on its own step (identity mapping). Starter trees stay
+-- (R3): placing on "Order" catches up to "Checkout".
 local Tutorial = {}
 
-Tutorial.Steps = { "Stock", "Checkout", "Order", "Done" }
-Tutorial.EventStep = { Ordered = "Order", Stocked = "Stock", Sold = "Checkout" }
+Tutorial.Steps = { "Order", "Stock", "Checkout", "Net", "Load", "Done" }
+Tutorial.EventStep = { Ordered = "Order", Stocked = "Stock", Sold = "Checkout", Netted = "Net", Loaded = "Load" }
+-- CM2-TUT5: an event below its minimum step changes nothing (an early order, netting or loading
+-- before the tutorial sale).
+Tutorial.MinStep = { Ordered = "Order", Netted = "Net", Loaded = "Net" }
 
 local function stepIndex(step: any): number?
 	for index, name in Tutorial.Steps do
@@ -38,7 +44,7 @@ function Tutorial.isValid(value: any): boolean
 end
 
 -- An event completes its step and every earlier one; events for finished steps change nothing.
--- `Ordered` advances only on the "Order" step (CM2-ONB3): an early order changes nothing.
+-- An event with a `MinStep` advances only from that step on (CM2-TUT5).
 function Tutorial.advance(state: any, event: string): boolean
 	if type(state) ~= "table" or not Tutorial.isValid(state.tutorial) then
 		return false
@@ -53,7 +59,8 @@ function Tutorial.advance(state: any, event: string): boolean
 	end
 	local current = stepIndex(tutorial.step) :: number
 	local target = stepIndex(eventStep) :: number
-	if eventStep == "Order" and tutorial.step ~= "Order" then
+	local minStep = Tutorial.MinStep[event]
+	if minStep ~= nil and current < (stepIndex(minStep) :: number) then
 		return false
 	end
 	if current <= target then
@@ -61,6 +68,23 @@ function Tutorial.advance(state: any, event: string): boolean
 		return true
 	end
 	return false
+end
+
+-- CM2-TUT5: a valid tutorial on "Net"/"Load" without any customer order goes back to "Checkout"
+-- (the order expired or was lost), so the next customer buys again. Idempotent; true if changed.
+function Tutorial.reconcile(state: any): boolean
+	if type(state) ~= "table" or not Tutorial.isValid(state.tutorial) then
+		return false
+	end
+	local step = state.tutorial.step
+	if step ~= "Net" and step ~= "Load" then
+		return false
+	end
+	if type(state.customerOrders) == "table" and next(state.customerOrders) ~= nil then
+		return false
+	end
+	state.tutorial.step = "Checkout"
+	return true
 end
 
 -- CM2-SALE1: on the Checkout step the next walking customer buys for sure (tutorial customer).

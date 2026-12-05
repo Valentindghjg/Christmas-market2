@@ -23,7 +23,18 @@ type Sample = TrafficPath.Sample
 -- kind "Parked" | "Despawn" | "BusStop" | "BusLeave" (CM2-BUS); `stop` is the bus stop ID.
 export type Event = { id: string, kind: string, fallback: boolean, stop: string? }
 -- CM2-TRAFFIC Amendment 4: one counted fallback; reason Hold, Cross, WaitExit, StuckArrival or StuckExit.
-export type FallbackEntry = { id: string, reason: string, plotId: string?, space: number?, t: number }
+-- CM2-BUS Amendment 1: `kind` is the car's kind, `busState` the live bus's state (nil without a bus),
+-- `busLeftAgo` the seconds since the bus last left a stop (nil before the first).
+export type FallbackEntry = {
+	id: string,
+	reason: string,
+	plotId: string?,
+	space: number?,
+	t: number,
+	kind: string,
+	busState: string?,
+	busLeftAgo: number?,
+}
 export type Stats = {
 	moving: number,
 	parked: number,
@@ -114,6 +125,7 @@ function TrafficSim.new(options: { [string]: any }?)
 	self._fallbackLog = {} :: { FallbackEntry }
 	self._maxMoving = 0
 	self._busStops = 0 -- CM2-BUS
+	self._busLeftAt = nil :: number? -- CM2-BUS Amendment 1: clock when the bus last left a stop
 	return self
 end
 
@@ -502,15 +514,26 @@ function TrafficSim:_despawnLeavers(car: any)
 	end
 end
 
--- Counts a fallback and logs its reason (Amendment 4).
+-- Counts a fallback and logs its reason (Amendment 4) with the bus diagnostics (CM2-BUS Amendment 1).
 function TrafficSim:_count(car: any, reason: string)
 	self._fallbacks += 1
+	local busState: string? = nil
+	for _, id in self:_ids() do
+		local other = self._cars[id]
+		if other ~= nil and other.kind == "Bus" then
+			busState = other.state
+			break
+		end
+	end
 	table.insert(self._fallbackLog, {
 		id = car.id,
 		reason = reason,
 		plotId = if car.plot ~= nil then car.plot.id else nil,
 		space = car.space,
 		t = self._clock,
+		kind = car.kind,
+		busState = busState,
+		busLeftAgo = if self._busLeftAt ~= nil then self._clock - self._busLeftAt else nil,
 	})
 end
 
@@ -718,6 +741,7 @@ function TrafficSim:_stepDwell(car: any)
 		car.dwellSince = nil
 		car.dwellStop = nil
 		car.stuckSince = nil
+		self._busLeftAt = self._clock
 		self:_event(car.id, "BusLeave", false, stop.id)
 	end
 end
@@ -726,6 +750,31 @@ end
 -- events.
 function TrafficSim:step(dt: number): { Event }
 	self._clock += dt
+	-- CM2-BUS Amendment 1: a dwell is bounded, not a deadlock; while the bus dwells, the wait and stuck
+	-- timers of every other car pause.
+	local dwelling = false
+	for _, car in pairs(self._cars) do
+		if car.state == "Dwell" then
+			dwelling = true
+			break
+		end
+	end
+	if dwelling then
+		for _, id in self:_ids() do
+			local car = self._cars[id]
+			if car.kind ~= "Bus" then
+				if car.waitSince ~= nil then
+					car.waitSince += dt
+				end
+				if car.stuckSince ~= nil then
+					car.stuckSince += dt
+				end
+				if car.exitWaitStart ~= nil then
+					car.exitWaitStart += dt
+				end
+			end
+		end
+	end
 	for _, id in table.clone(self:_ids()) do
 		local car = self._cars[id]
 		if car ~= nil then

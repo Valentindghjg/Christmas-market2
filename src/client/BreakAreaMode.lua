@@ -14,6 +14,7 @@ local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DEC
 local Staff = require(Shared:WaitForChild("Staff"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-DECORPLACE Amendment 2
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 
@@ -54,7 +55,7 @@ type Session = {
 	valid: boolean,
 	code: string?,
 	lastPreviewAt: number,
-	hovering: boolean,
+	bar: Frame?, -- CM2-DECORPLACE Amendment 2: the bar frame; the mouse over it keeps the pointer
 	inFlight: boolean,
 	done: boolean,
 	result: string?,
@@ -310,6 +311,7 @@ local function buildBar(current: Session)
 	reason.TextColor3 = UiKit.Colors.Muted
 	current.header = header
 	current.reason = reason
+	current.bar = frame
 	local order = { "Rotate", "Place", "Cancel" }
 	local actions: { [string]: () -> () } = {
 		Rotate = function()
@@ -329,19 +331,6 @@ local function buildBar(current: Session)
 	UiKit.setIcon(current.buttons.Rotate, UiTheme.StockingIcons.Rotate, "left")
 	UiKit.setIcon(current.buttons.Place, "place", "left")
 	UiKit.setIcon(current.buttons.Cancel, "close", "left")
-	-- On PC the pointer stays put while the mouse is over the bar, so its buttons can be used.
-	table.insert(
-		current.connections,
-		frame.MouseEnter:Connect(function()
-			current.hovering = true
-		end)
-	)
-	table.insert(
-		current.connections,
-		frame.MouseLeave:Connect(function()
-			current.hovering = false
-		end)
-	)
 	-- The stocking bar's frame, header and reason boxes; one row of three buttons.
 	table.insert(
 		current.connections,
@@ -415,7 +404,7 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 		valid = false,
 		code = nil,
 		lastPreviewAt = 0,
-		hovering = false,
+		bar = nil,
 		inFlight = false,
 		done = false,
 		result = nil,
@@ -505,9 +494,11 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 			current.lastPreviewAt = os.clock()
 			refreshTrees(current)
 		end
+		-- On PC the pointer stays put while the mouse is over the bar (Amendment 2: a rect test each
+		-- frame), so its buttons can be used.
 		if
 			UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
-			and not current.hovering
+			and not PlaceGhost.mouseOverGui(current.bar)
 			and not current.done
 			and not current.inFlight
 		then

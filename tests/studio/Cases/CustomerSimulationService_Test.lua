@@ -165,4 +165,42 @@ return function(t)
 		expect.equal(state.reviews.recent[#state.reviews.recent], Reviews.starsFor(queueSeconds))
 		expect.equal(sale.review.stars, Reviews.starsFor(queueSeconds))
 	end)
+	-- CM2-VIP: a paid VIP guest's sale (pending VIPs in the save) at 101.
+	local function vipSale(state, placementId: string, stormMultiplier: number?, cashMultiplier: number?)
+		state.layout.placements[placementId] = { speciesId = "DouglasFir", sizeId = "Medium" }
+		local started, visit = Service.beginVisit(state, 1, 100, 0)
+		expect.truthy(started)
+		local cash = state.cash
+		local sold, sale =
+			Service.completeVisit(state, visit, 101, nil, nil, nil, cashMultiplier, stormMultiplier, true)
+		expect.truthy(sold)
+		return sale, state.cash - cash
+	end
+
+	t.test("a paid VIP pays 10x once", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.purchases.vipGuests = 1
+		local sale, cash = vipSale(state, "first")
+		local price = sale.salePrice
+		expect.equal(cash, 10 * price)
+		expect.equal(sale.vipBonus, 9 * price)
+		expect.equal(sale.vip, true)
+		expect.equal(historyAmount(state, "VipBonus"), 9 * price)
+		expect.equal(state.purchases.vipGuests, 0)
+		expect.equal(sale.order.salePrice, price)
+		local second, secondCash = vipSale(state, "second")
+		expect.equal(secondCash, second.salePrice)
+		expect.equal(second.vipBonus, nil)
+		expect.equal(state.purchases.vipGuests, 0)
+	end)
+
+	t.test("the VIP ignores the storm, cash x2 applies", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.purchases.vipGuests = 1
+		local sale, cash = vipSale(state, "storm", 3, 2)
+		expect.equal(cash, 20 * sale.salePrice)
+		expect.equal(sale.stormMultiplier, 1)
+		expect.equal(sale.stormBonus, nil)
+		expect.equal(sale.bonus, 10 * sale.salePrice)
+	end)
 end

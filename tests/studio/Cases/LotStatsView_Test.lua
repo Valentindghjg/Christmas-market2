@@ -367,6 +367,36 @@ return function(t)
 		end
 	end)
 
+	-- CM2-ANALYTICSBARS: fixed slot per day, zero day = stub, bar width capped, baseline under the bars.
+	t.test("barSlot gives fixed slots, stubs and a baseline", function()
+		local m = UiTheme.metrics(1280, 720)
+		local manager = UiTheme.hudLayout(m, 0).manager
+		local W = math.floor(UiTheme.managerLayout(m, manager).body.w)
+		local charts: any = LotStatsView.charts(analyticsSummary(), "week", en)
+		charts.bars = {
+			{ label = "D1", text = "5", value = 5 },
+			{ label = "D2", text = "0", value = 0 },
+			{ label = "D3", text = "10", value = 10 },
+		}
+		local layout = LotStatsView.chartsLayout(m, W, 300, charts)
+		local slotW = W / 3
+		for index = 1, 3 do
+			local label = layout.barLabels[index]
+			expect.truthy(math.abs(label.w - slotW) <= 1)
+			expect.truthy(math.abs(label.x - (index - 1) * slotW) <= 1)
+			local bar = layout.bars[index]
+			expect.truthy(bar.x >= label.x and bar.x + bar.w <= label.x + label.w)
+			expect.truthy(bar.y + bar.h <= layout.baseline.y)
+		end
+		expect.truthy(layout.bars[2].h > 0 and layout.bars[2].h < layout.bars[1].h)
+		expect.truthy(layout.bars[3].h > layout.bars[1].h)
+		expect.equal(layout.baseline.x, 0)
+		expect.equal(layout.baseline.w, W)
+		local one = LotStatsView.barSlot(1, 1, 1000, 200, 18, 4, 4, 4, 56)
+		expect.equal(one.w, 56)
+		expect.equal(one.slotW, 1000)
+	end)
+
 	t.test("German", function()
 		expect.equal(LotStatsView.analytics(analyticsSummary(), de).title, "Tag 3")
 		expect.equal(LotStatsView.catalog(catalogSummary(), de).cells[1].note, "5 auf Lager")

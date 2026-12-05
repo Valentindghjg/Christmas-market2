@@ -1308,17 +1308,39 @@ return function(t)
 		expect.equal(plaqueTop, 194)
 		expect.equal(plaqueTop, 672 - (menu.panel.y + menu.panel.h))
 		expect.equal(672 - (menu.panel.y + menu.panel.h), 194)
+		-- CM2-LAYOUT5 A3 D3: light panels end above the action tile row.
 		local quests = UiTheme.dialogLayout(m, UiTheme.Dialogs.Quests).frame
-		expectBox(quests, 522, 58, 520, 577)
-		expect.equal(quests.y - 22, 36)
-		expect.equal(672 - (quests.y + quests.h), 37)
+		expectBox(quests, 522, 34, 520, 544)
+		expect.equal(quests.y - 22, 12)
+		expect.equal(672 - (quests.y + quests.h), 94)
 		local advent = UiTheme.dialogLayout(m, UiTheme.Dialogs.Advent).frame
-		expectBox(advent, 462, 67, 640, 560)
-		expect.equal(advent.y - 22, 45)
-		expect.equal(672 - (advent.y + advent.h), 45)
+		expectBox(advent, 462, 34, 640, 544)
+		expect.equal(advent.y - 22, 12)
+		expect.equal(672 - (advent.y + advent.h), 94)
 		local hud = UiTheme.hudLayout(m, 0)
 		expectBox(hud.manager, 12, 12, 1540, 648)
 		expect.equal(hud.hud.y + 58, 20)
+	end)
+
+	t.test("light dialogs clear the tiles (A3)", function()
+		local screens = {
+			UiTheme.metrics(1564, 672, { rise = 58, left = 200, right = 1564 }),
+			UiTheme.metrics(1564, 730),
+			UiTheme.metrics(1366, 768),
+		}
+		local checked = 0
+		for _, m in ipairs(screens) do
+			local limit = UiTheme.actionRowTop(m) - UiTheme.festiveOutset(m) - 4
+			for _, spec in pairs(UiTheme.Dialogs) do
+				if spec.keepTiles then
+					checked += 1
+					local frame = UiTheme.dialogLayout(m, spec).frame
+					expect.truthy(frame.y + frame.h <= limit)
+					expect.truthy(frame.y >= m.margin + 22)
+				end
+			end
+		end
+		expect.equal(checked, 3 * 8)
 	end)
 
 	-- CM2-WBCARD: the Welcome back card is 520 x 260 on desktop, capped at 200 on phones; Quests unchanged.
@@ -2230,6 +2252,55 @@ return function(t)
 		expect.equal(UiTheme.Icon.cornerInset, 2)
 	end)
 
+	-- CM2-EVENTART: the event header icon and the pack pictures follow the ready art.
+	t.test("event art maps (CM2-EVENTART)", function()
+		local all = function(_piece: string): boolean
+			return true
+		end
+		local tileOnly = function(piece: string): boolean
+			return piece == "art_tile_event"
+		end
+		local none = function(_piece: string): boolean
+			return false
+		end
+		local expected = {
+			Advent1 = { "eventadvent1", "art_event_candlelight" },
+			Advent2 = { "eventadvent2", "art_event_frost" },
+			Advent3 = { "eventadvent3", "art_event_fair" },
+			Advent4 = { "eventadvent4", "art_event_christmaseve" },
+		}
+		for id, pair in pairs(expected) do
+			expect.equal(UiTheme.eventHeaderIcon(id, all), pair[1])
+			expect.equal(UiTheme.ArtIcons[pair[1]], pair[2])
+			expect.equal(UiTheme.IconFallback[pair[1]], "event")
+			expect.equal(UiTheme.eventHeaderIcon(id, tileOnly), "tileevent")
+			expect.equal(UiTheme.eventHeaderIcon(id, none), "event")
+		end
+		-- An unknown id, nil and a number never pick an event picture (no ipairs: nil would end the list).
+		local strays: { any } = { "Advent9", false, 5 }
+		strays[2] = nil
+		for index = 1, 3 do
+			local name = UiTheme.eventHeaderIcon(strays[index], all)
+			expect.equal(string.sub(name, 1, 11) == "eventadvent", false)
+			expect.equal(name, "tileevent")
+		end
+		expect.equal(UiTheme.eventHeaderIcon(nil, none), "event")
+		local packs = {
+			CandlelightPack = "art_event_candlelight",
+			FrostPack = "art_event_frost",
+			FairPack = "art_event_fair",
+			ChristmasEvePack = "art_event_christmaseve",
+		}
+		for itemKey, art in pairs(packs) do
+			expect.equal(UiTheme.eventPackArt(itemKey, all), art)
+			expect.equal(UiTheme.eventPackArt(itemKey, none), nil)
+		end
+		expect.equal(UiTheme.eventPackArt("CashBundle", all), nil)
+		expect.equal(UiTheme.eventPackArt(nil, all), nil)
+		expect.equal(UiTheme.CommunityArt, "art_community_boost")
+		expect.equal(UiTheme.VipToastArt, "art_vip_guest")
+	end)
+
 	-- CM2-PLACEICONS: the placement bar's icon names, their art and their tinted fallbacks.
 	t.test("placement bar icon maps (CM2-PLACEICONS)", function()
 		local UiAssets = require(Shared:WaitForChild("UiAssets"))
@@ -2499,6 +2570,36 @@ return function(t)
 			expect.falsy(UiTheme.overlaps(placed.body, placed.claim))
 			expect.truthy(placed.body.h >= 30)
 			expect.truthy(placed.title.w >= 200)
+		end
+	end)
+
+	-- CM2-EVENTART: the community picture sits left of the body and overlaps nothing; without it nothing moves.
+	t.test("community popup with picture (CM2-EVENTART)", function()
+		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local placed = assert(UiTheme.communityPopupLayout(m, true), "community popup layout")
+			local picture = assert(placed.picture, "picture box")
+			for _, other in ipairs({ placed.title, placed.body, placed.join, placed.claim, placed.close }) do
+				expect.falsy(UiTheme.overlaps(picture, other))
+			end
+			expect.truthy(placed.body.w >= 200)
+			expect.truthy(placed.body.h >= 30)
+			local plain = assert(UiTheme.communityPopupLayout(m), "plain layout")
+			local before = assert(UiTheme.communityPopupLayout(m, false), "layout without picture")
+			expect.equal(plain.picture, nil)
+			expect.equal(before.picture, nil)
+			for _, name in ipairs({ "frame", "close", "title", "body", "join", "claim" }) do
+				local a = (plain :: any)[name]
+				local b = (before :: any)[name]
+				expect.equal(a.x, b.x)
+				expect.equal(a.y, b.y)
+				expect.equal(a.w, b.w)
+				expect.equal(a.h, b.h)
+			end
+			-- Without the picture the body keeps today's full width at x 0.
+			local cw = plain.frame.w - 2 * UiTheme.CommunityPopup.pad
+			expect.equal(plain.body.x, 0)
+			expect.equal(plain.body.w, cw)
 		end
 	end)
 
@@ -2949,23 +3050,37 @@ return function(t)
 		end
 		for _, case in ipairs(centreCases()) do
 			local m = UiTheme.metrics(case.w, case.h, case.topbar)
-			local windows: { { name: string, b: UiTheme.Box } } = {
+			local windows: { { name: string, b: UiTheme.Box, spec: UiTheme.DialogSpec?, frame: UiTheme.Box? } } = {
 				{ name = "manager", b = UiTheme.hudLayout(m, 0).manager },
 			}
 			for id, spec in pairs(UiTheme.Dialogs) do
 				local frame = UiTheme.dialogLayout(m, spec).frame
 				local over = if not m.compact and spec.plaque then UiTheme.Festive.plaqueOverhang else 0
-				table.insert(
-					windows,
-					{ name = id, b = { x = frame.x, y = frame.y - over, w = frame.w, h = frame.h + over } }
-				)
+				table.insert(windows, {
+					name = id,
+					b = { x = frame.x, y = frame.y - over, w = frame.w, h = frame.h + over },
+					spec = spec,
+					frame = frame,
+				})
 			end
+			-- CM2-LAYOUT5 A3 D3: a light panel moved up to end above the action tiles is not centred.
+			local limit = UiTheme.actionRowTop(m) - UiTheme.festiveOutset(m) - 4
 			for _, window in ipairs(windows) do
 				local b = window.b
 				local left, right = b.x, m.width - b.x - b.w
 				local top, bottom = b.y, m.height - b.y - b.h
 				local what = case.label .. " " .. window.name
-				expect.truthy(math.abs(top - bottom) <= 8, what .. " vertical")
+				local spec, frame = window.spec, window.frame
+				if spec == nil or frame == nil or math.abs(top - bottom) <= 8 then
+					expect.truthy(math.abs(top - bottom) <= 8, what .. " vertical")
+				else
+					local minTop = m.margin + (if spec.plaque then UiTheme.Festive.plaqueOverhang else 0)
+					local moved = spec.keepTiles == true
+						and bottom > top
+						and (frame.y + frame.h == limit or frame.y == minTop)
+						and (m.compact or frame.y + frame.h <= limit)
+					expect.truthy(moved, what .. " moved (A3)")
+				end
 				expect.truthy(math.abs(left - right) <= 8, what .. " horizontal")
 				expect.truthy(math.min(left, right, top, bottom) >= m.margin, what .. " margin")
 			end
@@ -3305,14 +3420,31 @@ return function(t)
 	t.test("Advent door grid inside the board (CM2-ADVART)", function()
 		local B = UiTheme.AdventBoard
 		local sizes = {
-			{ name = "1565x730", m = UiTheme.metrics(1565, 730), cols = 6, cell = { 81, 69 } },
+			{
+				name = "1565x730",
+				m = UiTheme.metrics(1565, 730),
+				cols = 6,
+				cell = { 81, 69 },
+				board = { 0, 4, 616, 404 },
+				grid = { 39, 64, 538, 313 },
+			},
+			-- CM2-LAYOUT5 A3 D3: the Advent panel ends above the action tiles here (frame 560 -> 544).
 			{
 				name = "1564x672",
 				m = UiTheme.metrics(1564, 672, { rise = 58, left = 200, right = 1564 }),
 				cols = 6,
-				cell = { 81, 69 },
+				cell = { 79, 67 },
+				board = { 6, 0, 603, 395 },
+				grid = { 44, 59, 527, 305 },
 			},
-			{ name = "1024x710", m = UiTheme.metrics(1024, 710), cols = 6, cell = { 81, 69 } },
+			{
+				name = "1024x710",
+				m = UiTheme.metrics(1024, 710),
+				cols = 6,
+				cell = { 81, 69 },
+				board = { 0, 4, 616, 404 },
+				grid = { 39, 64, 538, 313 },
+			},
 			{ name = "844x390", m = UiTheme.metrics(844, 390), cols = 4, cell = { 55, 44 } },
 			{ name = "667x317", m = UiTheme.metrics(667, 317), cols = 3, cell = { 54, 44 } },
 		}
@@ -3339,10 +3471,9 @@ return function(t)
 			expect.equal(L.cellH, size.cell[2], size.name)
 			if not size.m.compact then
 				expect.truthy(L.canvasHeight <= ch, size.name)
-				expect.equal(L.board.w, 616, size.name)
-				expect.equal(L.board.h, 404, size.name)
-				expectBox(L.board, 0, 4, 616, 404)
-				expectBox(g, 39, 64, 538, 313)
+				expect.truthy(L.cellW >= 72 and L.cellH >= 60, size.name)
+				expectBox(L.board, table.unpack(size.board))
+				expectBox(g, table.unpack(size.grid))
 			end
 		end
 	end)
@@ -3468,5 +3599,88 @@ return function(t)
 		expect.equal(#UiTheme.adventRevealItems(nil), 0)
 		local config = UiTheme.AdventReveal
 		expect.truthy(config.popSeconds + config.rollSeconds + config.extrasSeconds + config.holdSeconds <= 5)
+	end)
+
+	-- CM2-ADVREVEAL (kid reveal)
+	t.test("Advent kid view for all 24 doors (CM2-ADVREVEAL)", function()
+		local Localization = require(Shared:WaitForChild("Localization"))
+		local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
+		local function view(door: number): any
+			local result = UiTheme.adventKidView(UiTheme.adventRevealItems(AdventCalendar.rewardFor(door)))
+			expect.truthy(result ~= nil)
+			return result
+		end
+		local function word(v: any): string
+			local key, args = UiTheme.adventKidWord(v, v.amount or 0)
+			return Localization.format("en", key, table.unpack(args))
+		end
+		expect.equal(UiTheme.adventKidView({}), nil)
+		local kinds = { cash = true, reputation = true, boost = true, decor = true, special = true }
+		for door = 1, 24 do
+			local v = view(door)
+			expect.truthy(kinds[v.kind])
+			expect.truthy(v.picture ~= "")
+			expect.truthy(v.wordKey ~= "")
+			local text = word(v)
+			expect.truthy(text ~= "")
+			expect.truthy(string.find(string.lower(text), "min", 1, true) == nil)
+			expect.truthy(#text <= 16)
+		end
+		for _, door in ipairs({ 4, 10, 15, 21 }) do
+			expect.equal(view(door).kind, "boost")
+			expect.equal(word(view(door)), "x2 CASH!")
+		end
+		for _, door in ipairs({ 6, 13, 20, 24 }) do
+			local v = view(door)
+			expect.equal(v.kind, "special")
+			expect.equal(#v.chips, 2)
+			expect.equal(word(v), "MEGA GIFT!")
+		end
+		expect.equal(view(5).kind, "decor")
+		expect.equal(word(view(1)), "+$500!")
+		expect.equal(word(view(2)), "+100 ★!")
+	end)
+
+	t.test("Advent kid config (CM2-ADVREVEAL)", function()
+		local Localization = require(Shared:WaitForChild("Localization"))
+		local config = UiTheme.AdventReveal
+		expect.equal(config.kidStyle, true)
+		expect.truthy(config.kidPopSeconds + config.kidRollSeconds + config.kidThumpSeconds <= 1.5)
+		expect.truthy(config.kidConfettiSeconds <= 1.5)
+		expect.truthy(config.kidSparkleSeconds <= 1.5)
+		expect.truthy(config.kidPopSeconds + config.kidRollSeconds + config.extrasSeconds + config.holdSeconds <= 5)
+		expect.truthy(config.kidCompactHeight <= 390 - 2 * 24)
+		for _, key in ipairs({
+			"adventKidCash",
+			"adventKidRep",
+			"adventKidBoost",
+			"adventKidDecor",
+			"adventKidSpecial",
+			"adventKidX2",
+		}) do
+			for _, language in ipairs({ "en", "de" }) do
+				expect.truthy(Localization.Strings[language][key] ~= nil)
+			end
+		end
+	end)
+
+	-- CM2-DECORBADGE: the plate shows the owner's picture once ready, else the gold button skin.
+	t.test("decor badge skin pick", function()
+		expect.equal(UiTheme.decorBadgeSkin(true), "art_decor_badge")
+		expect.equal(UiTheme.decorBadgeSkin(false), "btn_primary")
+		expect.equal(UiTheme.ArtSkins.btn_primary, "art_btn_gold")
+	end)
+
+	-- CM2-DECORBADGE: the badge with its glow stays below the Limited pill (24 px + 4 px gap) and
+	-- keeps at least 100 px of width on desktop and compact cells.
+	t.test("decor badge fits under the Limited pill", function()
+		local grid = UiTheme.DecorShopGrid
+		local badge = UiTheme.DecorBadge
+		for _, cell in ipairs({ grid.cell, grid.compactCell }) do
+			local picture = (cell + 64) * grid.pictureShare
+			local top = picture - badge.bottomGap - badge.height - badge.glowPad
+			expect.truthy(top > 24 + 4)
+			expect.truthy(cell - 2 * badge.inset >= 100)
+		end
 	end)
 end

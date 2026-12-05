@@ -13,6 +13,7 @@ local EventCalendar = require(Shared:WaitForChild("EventCalendar"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 
 local EventShopPanel = {}
@@ -24,6 +25,9 @@ local BUTTON_HEIGHT = UiTheme.MinTouch
 local CLOSE_WIDTH = 120
 local BUY_WIDTH = 120
 local ROW_HEIGHT = 64
+-- CM2-EVENTART: the pack picture fills the padded row height (64 - 2 x 6); the text moves right by PICTURE_SHIFT.
+local PICTURE_SIZE = ROW_HEIGHT - 12
+local PICTURE_SHIFT = 60
 
 local localized = UiKit.localized
 local localizedFormat = UiKit.localizedFormat
@@ -58,6 +62,10 @@ end
 
 local function isNumber(value: unknown): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+local function ready(piece: string): boolean
+	return UiSkins.content(piece) ~= nil
 end
 
 function EventShopPanel.new(context: LotManager.TabContext): Panel
@@ -198,12 +206,27 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 			nameText, infoText = localized(nameKey), localizedFormat("shopPrice", price)
 		end
 
+		local art = UiTheme.eventPackArt(key, ready)
+		local shift = 0
+		if art ~= nil then
+			local picture = Instance.new("ImageLabel")
+			picture.Name = "Picture"
+			picture.Size = UDim2.fromOffset(PICTURE_SIZE, PICTURE_SIZE)
+			picture.Position = UDim2.fromOffset(0, 0)
+			picture.BackgroundTransparency = 1
+			picture.ScaleType = Enum.ScaleType.Fit
+			picture.Image = UiSkins.content(art) or ""
+			picture.Parent = row
+			shift = PICTURE_SHIFT
+		end
+
 		local nameLabel = textLabel(row, "Name", nameText, 18)
-		nameLabel.Size = UDim2.new(1, -(BUY_WIDTH + 8), 0, 22)
+		nameLabel.Position = UDim2.fromOffset(shift, 0)
+		nameLabel.Size = UDim2.new(1, -(BUY_WIDTH + 8 + shift), 0, 22)
 
 		local info = textLabel(row, "Info", infoText, UiTheme.TextSize.Small)
-		info.Position = UDim2.fromOffset(0, 22)
-		info.Size = UDim2.new(1, -(BUY_WIDTH + 8), 1, -22)
+		info.Position = UDim2.fromOffset(shift, 22)
+		info.Size = UDim2.new(1, -(BUY_WIDTH + 8 + shift), 1, -22)
 		info.TextWrapped = true
 		info.TextYAlignment = Enum.TextYAlignment.Top
 		info.TextTruncate = Enum.TextTruncate.AtEnd
@@ -240,6 +263,10 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 
 	local function renderRows()
 		clearRows()
+		title:SetAttribute(
+			"HeaderIcon",
+			UiTheme.eventHeaderIcon(if type(event) == "table" then event.id else nil, ready)
+		)
 		if type(event) ~= "table" then
 			title.Text = ""
 			return
@@ -344,6 +371,7 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 			renderRows()
 		end
 	end
+	UiSkins.onReady(renderRows, panel)
 
 	return { render = render }
 end
