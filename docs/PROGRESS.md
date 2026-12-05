@@ -4,6 +4,11 @@ Older entries: one file per task or day in [archive/](archive/) named `PROGRESS_
 Archive pointer lines of 2026-11-25 to 2026-12-04 (one per archived entry): [archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md](archive/PROGRESS_ARCHIVE_POINTERS_2026-11-25_to_2026-12-04.md) (CM2-SLIM run 19).
 Entries of 2026-12-04 (CM2-SLIM run 19 to CM2-EVENTART Phase B, 7 entries, verbatim): [archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md](archive/PROGRESS_2026-12-04_to_2026-12-04_SLIM21.md) (CM2-SLIM run 21).
 
+## 2026-12-05 CM2-DECORECON-m L1 nine premium decor models uploaded, PC-50 done (reviewer/docs, `wip/CM2-DECORECON-b`; post-ad, not on `main`)
+- Owner uploaded the 9 models (`art.luau build`): 9 `asset.json` with `upload.modelAssetId` and `"version": 2`, 9 `.rbxm` in `assets/art/rbxm/Decor/`; IDs in MODEL_INTEGRATION "Decor art (CM2-DECORECON-m)".
+- `rojo build release.project.json` + `lune run tools/art/art.luau verify release.rbxlx`: 146 integrated, 0 pending, 0 failed (was 137 integrated, 9 pending). `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, tests 1578/1578, rojo ok.
+- PC-50 moved to Erledigt; index rows 16 and 17 updated. Studio: not run (deferred, queue "Studio-Test ausstehend": step 51c and the visual check of the 9 Robux cells; the models now exist). Studio: deferred (batch).
+
 ## 2026-12-05 CM2-DECORECON-b Amendment 2 full crate keeps a paid receipt pending (reviewer, `wip/CM2-DECORECON-b`; tier L, post-ad, not on `main`)
 - Reviewed against Amendment 2 and the A2 text ruling: `Purchases.refusal` (`DecorFull` at crate 999, premium decor only) is checked in `grantPurchase` after `hasReceipt` (a granted receipt stays granted), before `apply`; a refusal writes no receipt, no revision, no dirty flag and no save, so `_process` returns NotProcessedYet and the ledger entry stays `pending` (a retry re-binds the same save without a write). No loop in our code; the Other/peek-Free move to a save with room is unchanged. Schema stays 29, all product IDs stay 0.
 - `onRefused` hook tells the buyer with `shopDecorFullPending` (en/de, 8 words, error toast key). Closes the lost-Robux finding of the entry below.

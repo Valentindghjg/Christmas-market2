@@ -3,9 +3,13 @@
 	"artPath": "Decor/DecorToyTrain",
 	"displayName": "Toy Train",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 3600,
 	"maxMeshParts": 10,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "136642700333021",
+		"sourceSha256": "57d1ce0cd3222420eec7263f857cc3b1a8f4be2ba0898b498e92952e27266323",
+		"uploadedAt": "2026-12-05T10:17:32Z"
+	}
 }

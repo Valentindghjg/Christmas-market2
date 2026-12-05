@@ -3,9 +3,13 @@
 	"artPath": "Decor/DecorPhotoCorner",
 	"displayName": "Photo Corner",
 	"tier": "A",
-	"version": 1,
+	"version": 2,
 	"maxTriangles": 4000,
 	"maxMeshParts": 10,
 	"requiredAttachments": [],
-	"upload": {}
+	"upload": {
+		"modelAssetId": "97084079849311",
+		"sourceSha256": "95f611bd2e51a04adc802238ec1453fff11d885b4a8ea72ebf6ce72a794c2804",
+		"uploadedAt": "2026-12-05T10:18:11Z"
+	}
 }
