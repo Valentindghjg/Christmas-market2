@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GamepadFocus = require(Shared:WaitForChild("GamepadFocus")) -- CM2-GAMEPAD
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
@@ -27,6 +28,7 @@ local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local PlaceGhost = require(script.Parent:WaitForChild("PlaceGhost") :: ModuleScript) -- CM2-DECORPLACE
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav") :: ModuleScript) -- CM2-GAMEPAD
 
 local DecorPlaceMode = {}
 
@@ -111,6 +113,11 @@ type Session = {
 }
 
 local session: Session? = nil
+local unbindPad: (() -> ())? = nil -- CM2-GAMEPAD
+
+local function padKey(name: string): Enum.KeyCode
+	return (Enum.KeyCode :: any)[name]
+end
 
 -- CM2-DECORPLACE: the last confirm source that placed and the count of refused confirms; they
 -- survive exit and are read by the Studio action.
@@ -239,6 +246,10 @@ local function exit(reason: string)
 	UiKit.holdPrompts("DecorPlace", false)
 	for _, connection in current.connections do
 		connection:Disconnect()
+	end
+	if unbindPad then
+		unbindPad()
+		unbindPad = nil
 	end
 	UiKit.releaseModal(MODAL_ID)
 	current.ghostFolder:Destroy()
@@ -488,6 +499,8 @@ local function buildBar(current: Session)
 	local gui = current.gui
 	local frame = Instance.new("Frame")
 	frame.Name = "DecorPlaceBar"
+	frame:SetAttribute("GamepadFocus", false) -- CM2-GAMEPAD: the bar is reached with the D-pad up shortcut
+	frame:SetAttribute("GamepadBar", true)
 	frame.BackgroundColor3 = UiKit.Colors.Panel
 	frame.BackgroundTransparency = 0.05
 	frame.Active = true
@@ -652,6 +665,16 @@ local function begin(
 		exit("claim")
 	end)
 	buildBar(current)
+	if not pointer then
+		-- CM2-GAMEPAD: the centre reticle aims.
+		local keys = GamepadFocus.ModeKeys.DecorPlace
+		unbindPad = GamepadNav.bindMode("DecorPlace", {
+			[padKey(keys.Place)] = place,
+			[padKey(keys.Turn)] = function()
+				turn(current)
+			end,
+		}, true)
+	end
 
 	local function track(connection: RBXScriptConnection)
 		table.insert(current.connections, connection)
@@ -739,6 +762,8 @@ local function begin(
 		end
 		if current.dragInput and current.aim then
 			followPointer(current)
+		elseif not current.pointer and GamepadNav.isGamepad() then
+			aimAt(current, GamepadNav.aimRay(), false)
 		elseif
 			UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and not PlaceGhost.mouseOverGui(current.bar)
 		then
