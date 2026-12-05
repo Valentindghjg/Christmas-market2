@@ -404,6 +404,24 @@ test("N11 a serialized model survives a round trip and passes verifyPlace", func
 	eq(#failures, 0, table.concat(codes(failures), ","))
 end)
 
+test("N12 a WrapOverlay part ships hidden", function()
+	local report = probeReport()
+	report.objects[2].name = "WrapOverlay__RoofRed"
+	local model = normalized(report, probeSpec(), makeRaw(report))
+	local overlay = partOf(model, "WrapOverlay")
+	eq(overlay.ClassName, "MeshPart")
+	eq(overlay.Transparency, 1)
+	eq(overlay.CastShadow, false)
+	eq(overlay.CanCollide, false)
+	eq(overlay.CanQuery, false)
+	eq(overlay.CanTouch, false)
+	for _, name in ipairs({ "Body", "Top" }) do
+		local part = partOf(model, name)
+		eq(part.Transparency, 0)
+		eq(part.CastShadow, true)
+	end
+end)
+
 -- Verify ----------------------------------------------------------------------------------------
 test("V1 verifyPlace reports a missing asset", function()
 	local place = Instance.new("DataModel")

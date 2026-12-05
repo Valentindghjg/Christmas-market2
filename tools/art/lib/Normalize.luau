@@ -229,6 +229,14 @@ function Normalize.normalize(
 		part.CastShadow = true
 		part.CollisionFidelity = Enum.CollisionFidelity.Box
 		part.CanCollide = not hasColliders
+		-- CM2-SEASON2: a good's wrap overlay ships hidden; NetLook.showWrap reveals it.
+		if pair.partName == "WrapOverlay" then
+			part.Transparency = 1
+			part.CastShadow = false
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
 		part.Parent = model
 	end
 

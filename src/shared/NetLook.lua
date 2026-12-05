@@ -75,14 +75,20 @@ end
 
 -- CM2-SEASON2-a: a good is wrapped instead of netted; shows its WrapOverlay parts.
 local function showWrap(model: Model)
-	local overlay = model:FindFirstChild("WrapOverlay", true)
-	if overlay == nil then
-		return
+	local function reveal(part: BasePart)
+		local shown = part:GetAttribute("WrapTransparency")
+		part.Transparency = if type(shown) == "number" then shown else 0
 	end
-	for _, descendant in overlay:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			local shown = descendant:GetAttribute("WrapTransparency")
-			descendant.Transparency = if type(shown) == "number" then shown else 0
+	for _, overlay in model:GetDescendants() do
+		if overlay.Name == "WrapOverlay" then
+			if overlay:IsA("BasePart") then
+				reveal(overlay)
+			end
+			for _, descendant in overlay:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					reveal(descendant)
+				end
+			end
 		end
 	end
 end
