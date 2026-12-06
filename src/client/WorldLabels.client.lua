@@ -343,7 +343,7 @@ type LabelOriginal = {
 	size: UDim2,
 	alwaysOnTop: boolean,
 }
-local labelOriginals: { [TextLabel]: LabelOriginal } = setmetatable({}, { __mode = "k" }) :: any
+local labelOriginals: { [TextLabel]: LabelOriginal } = DeliverTarget.newOriginals() -- Amendment 2: strong keys
 local deliverLabel: TextLabel? = nil -- the label of the marked car
 local deliverGlow: Highlight? = nil
 local deliverArrow: BillboardGui? = nil
@@ -516,9 +516,7 @@ end
 -- Drops the marker, the dimming and the HUD line at once (drop, delivery, cancel, character gone).
 local function clearDeliver()
 	clearMarker()
-	for label in pairs(labelOriginals) do
-		restoreLabel(label)
-	end
+	DeliverTarget.restoreAll(labelOriginals, resetLabel)
 	showDeliverLine(nil)
 end
 

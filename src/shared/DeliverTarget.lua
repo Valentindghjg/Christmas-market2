@@ -39,4 +39,24 @@ function DeliverTarget.labelWidth(text: string, textSize: number, baseW: number)
 	)
 end
 
+-- Amendment 2: the store of the labels' original looks. A plain table: a weak key (a TextLabel proxy
+-- nothing else holds) could be collected while the label lives, and the dimmed look became "original".
+function DeliverTarget.newOriginals(): { [any]: any }
+	return {}
+end
+
+-- Amendment 2: empties `store`, calling `restore(key, original)` for every entry; returns the count.
+function DeliverTarget.restoreAll(store: { [any]: any }, restore: (any, any) -> ()): number
+	local keys = {}
+	for key in pairs(store) do
+		table.insert(keys, key)
+	end
+	for _, key in ipairs(keys) do
+		local original = store[key]
+		store[key] = nil
+		restore(key, original)
+	end
+	return #keys
+end
+
 return DeliverTarget
