@@ -937,6 +937,10 @@ Localization.Strings = {
 		vipBadge = "VIP guest · pays 10x for a tree",
 		vipThanks = "The VIP guest pays 10x!",
 		vipGone = "The VIP guest has left.",
+		vipSendAwayAction = "Send away", -- CM2-VIPDISMISS
+		vipSendAwayObject = "VIP guest",
+		vipSentAway = "The VIP guest leaves.",
+		vipPaidStays = "Paid VIP shops first.",
 	},
 	de = {
 		cash = "Geld",
@@ -1865,6 +1869,10 @@ Localization.Strings = {
 		vipBadge = "VIP-Gast · zahlt 10x für einen Baum",
 		vipThanks = "Der VIP-Gast zahlt 10x!",
 		vipGone = "Der VIP-Gast ist schon weg.",
+		vipSendAwayAction = "Wegschicken", -- CM2-VIPDISMISS
+		vipSendAwayObject = "VIP-Gast",
+		vipSentAway = "Der VIP-Gast geht.",
+		vipPaidStays = "Bezahlter VIP kauft zuerst.",
 	},
 }
 

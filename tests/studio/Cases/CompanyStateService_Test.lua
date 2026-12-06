@@ -1124,6 +1124,21 @@ return function(t)
 		expect.falsy(service:allowLike(88))
 	end)
 
+	-- CM2-VIPDISMISS: Vip.Dismiss has its own per-player limit on the service clock.
+	t.test("Vip.Dismiss has its own rate limit", function()
+		local clock = 100
+		local service = Service.new(fakePersistence(), function()
+			return clock
+		end)
+		local limit = GameConfig.VipGuest.DismissLimit
+		for _ = 1, limit.limit do
+			expect.truthy(service:allowVipDismiss(88))
+		end
+		expect.falsy(service:allowVipDismiss(88))
+		clock += limit.window + 1
+		expect.truthy(service:allowVipDismiss(88))
+	end)
+
 	t.test("loading notifies one review", function()
 		local clock = 100
 		local service = Service.new(fakePersistence(), function()

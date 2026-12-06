@@ -301,11 +301,11 @@ GameConfig.Music = {
 	SetLimit = { limit = 6, window = 30 },
 	-- CM2-RADIO1: picker order; track = TrackIds index, 0 = Off. Icons: existing UiKit icon names.
 	RadioChoices = {
-		{ track = 1, labelKey = "radioJolly", icon = "music" },
-		{ track = 2, labelKey = "radioCalm", icon = "tree" },
-		{ track = 3, labelKey = "radioDreamy", icon = "night" },
-		{ track = 4, labelKey = "radioMerry", icon = "gift" },
-		{ track = 0, labelKey = "radioOff", icon = "close" },
+		{ track = 1, labelKey = "radioJolly", icon = "radiojolly" },
+		{ track = 2, labelKey = "radioCalm", icon = "radiocalm" },
+		{ track = 3, labelKey = "radioDreamy", icon = "radiodreamy" },
+		{ track = 4, labelKey = "radioMerry", icon = "radiomerry" },
+		{ track = 0, labelKey = "radioOff", icon = "radiooff" },
 	} :: { { track: number, labelKey: string, icon: string } },
 	SwitchFadeSeconds = 1, -- fade-out when the player picks another choice
 }
@@ -1270,17 +1270,19 @@ GameConfig.Traffic = {
 
 -- VIP guest (CM2-VIP, docs/plans/CM2-VIP.md; server/Services/VipGuestService.lua): OWNER DECIDED 2026-12-03
 -- (5 Robux, 10x, first at the start then every 10 min, sports car); timings PROVISIONAL.
+-- WaitSeconds 60 and Send away: owner 2026-12-06 (CM2-VIPDISMISS).
 GameConfig.VipGuest = {
 	Enabled = true,
 	FirstDelaySeconds = 20,
 	IntervalSeconds = 600,
-	WaitSeconds = 90,
+	WaitSeconds = 60, -- OWNER DECIDED 2026-12-06 (was 90)
 	PaidRetrySeconds = 30,
 	PriceMultiplier = 10,
 	PendingCap = 20,
 	PromptDistance = 12,
 	PaidQueuePatienceSeconds = 270,
 	TickSeconds = 1,
+	DismissLimit = { limit = 3, window = 10 }, -- PROVISIONAL, per player (CM2-VIPDISMISS)
 }
 
 -- Lot appeal (CM2-35a, docs/plans/CM2-35a.md; shared/Appeal.lua): builds only while the save is loaded.

@@ -529,6 +529,28 @@ return function(t)
 		expect.equal(extraReason, "UnexpectedField")
 	end)
 
+	-- CM2-VIPDISMISS: Vip.Dismiss names only a configured plot.
+	t.test("Vip.Dismiss accepts only a known plot", function()
+		local function dismiss(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "vipdismiss_0001",
+				action = Protocol.Actions.VipDismiss,
+				payload = payload,
+			})
+		end
+		expect.truthy(dismiss({ plotId = "Plot_01" }))
+		local unknown, unknownReason = dismiss({ plotId = "Plot_99" })
+		expect.falsy(unknown)
+		expect.equal(unknownReason, "InvalidPlotId")
+		local extra, extraReason = dismiss({ plotId = "Plot_01", hack = true })
+		expect.falsy(extra)
+		expect.equal(extraReason, "UnexpectedField")
+		local empty, emptyReason = dismiss({})
+		expect.falsy(empty)
+		expect.equal(emptyReason, "InvalidPlotId")
+	end)
+
 	-- CM2-25/26 part b: x and z on the 0.5 grid within the bound, rotation a quarter turn.
 	t.test("validates Staff.MoveBreakArea payloads", function()
 		local function move(payload)

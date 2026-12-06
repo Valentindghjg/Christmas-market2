@@ -141,6 +141,8 @@ return function(ctx: any)
 	local function seasonFlip(): string
 		ctx.phase("0 reset")
 		ctx.resetCustomers()
+		-- Netting's electricCleanup leaves parkingTier 1 (CM2-109PARK).
+		call("setProgression", { userId = R.userId, parkingTier = 4 })
 		-- (a) Christmas: the reference sale.
 		setSeason({ clear = true })
 		awaitAttribute("Christmas")

@@ -28,6 +28,7 @@ local CLOSE_WIDTH = 120
 local SCROLL_BAR = 6
 local CELL_PAD = 6
 local LINE_HEIGHT = 18
+local PRICE_HEIGHT = 24 -- CM2-LIVEFIX1: the price pill
 
 local localized = UiKit.localized
 local localizedFormat = UiKit.localizedFormat
@@ -208,12 +209,13 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 	UiKit.bindDialog(gui, { frame = panel, list = grid, footer = footer, rightHeader = title }, spec)
 	UiKit.onLayout(gui, function(m)
 		status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
-		local config = UiTheme.DecorShopGrid
-		local cell = if m.compact then config.compactCell else config.cell
 		local box = UiTheme.dialogLayout(m, spec).list
 		local width = if box then box.w else grid.AbsoluteSize.X
-		gridLayout.CellSize = UDim2.fromOffset(cell, cell + 64)
-		gridLayout.FillDirectionMaxCells = UiTheme.decorShopColumns(width - SCROLL_BAR, m.compact)
+		-- CM2-LIVEFIX1: the cells share the width inside the clip padding (no empty strip).
+		local pad = UiTheme.clipPadding(SCROLL_BAR)
+		local cols, cellW, cellH = UiTheme.decorShopCell(width - pad.left - pad.right, m.compact)
+		gridLayout.CellSize = UDim2.fromOffset(cellW, cellH)
+		gridLayout.FillDirectionMaxCells = cols
 	end)
 
 	-- State ---------------------------------------------------------------------------------
@@ -242,10 +244,20 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 		UiKit.card(cell)
 
 		local share = UiTheme.DecorShopGrid.pictureShare
-		if buildPicture(cell, id, share) == nil then
+		-- CM2-LIVEFIX1: the picture sits in a well plate (main-shop art-plate style).
+		local well = Instance.new("Frame")
+		well.Name = "PictureWell"
+		well.Position = UDim2.fromOffset(CELL_PAD, CELL_PAD)
+		well.Size = UDim2.new(1, -2 * CELL_PAD, share, -CELL_PAD)
+		well.BackgroundColor3 = UiKit.Colors.ListWell
+		well.BorderSizePixel = 0
+		UiKit.corner(well, UiTheme.CornerRadius.Button)
+		UiKit.setCardKind(well, "well")
+		well.Parent = cell
+		if buildPicture(well, id, 1) == nil then
 			-- Studio override only: the gate is open without a landed model.
-			local picture = textLabel(cell, "Picture", "", UiTheme.TextSize.Small)
-			picture.Size = UDim2.fromScale(1, share)
+			local picture = textLabel(well, "Picture", "", UiTheme.TextSize.Small)
+			picture.Size = UDim2.fromScale(1, 1)
 			UiKit.setIcon(picture, "decorshop", "top")
 		end
 
@@ -265,13 +277,24 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 		local name = textLabel(body, "Name", localized(DecorShop.nameKey(id)), UiTheme.TextSize.Body)
 		name.Size = UDim2.new(1, 0, 0, LINE_HEIGHT)
 
-		local price = textLabel(body, "Price", "", UiTheme.TextSize.Small)
+		-- CM2-LIVEFIX1: a prominent price pill and the owned count at the right.
+		local price = textLabel(body, "Price", "", UiTheme.TextSize.Body)
 		price.Position = UDim2.fromOffset(0, LINE_HEIGHT)
-		price.Size = UDim2.new(0.5, 0, 0, LINE_HEIGHT)
+		price.Size = UDim2.fromOffset(0, PRICE_HEIGHT)
+		price.AutomaticSize = Enum.AutomaticSize.X
+		price.TextScaled = false
+		price.TextSize = UiTheme.TextSize.Body
+		local pricePadding = Instance.new("UIPadding")
+		pricePadding.PaddingLeft = UDim.new(0, 8)
+		pricePadding.PaddingRight = UDim.new(0, 8)
+		pricePadding.Parent = price
+		UiKit.setCardKind(price, "tint", "Header")
 
 		local owned = textLabel(body, "Owned", "", UiTheme.TextSize.Small)
-		owned.Position = UDim2.new(0.5, 0, 0, LINE_HEIGHT)
-		owned.Size = UDim2.new(0.5, 0, 0, LINE_HEIGHT)
+		owned.AnchorPoint = Vector2.new(1, 0)
+		owned.Position = UDim2.new(1, 0, 0, LINE_HEIGHT)
+		owned.Size = UDim2.new(0.4, 0, 0, PRICE_HEIGHT)
+		owned.TextXAlignment = Enum.TextXAlignment.Right
 
 		local button = textButton(body, "BuyButton", localized("shopBuy"), PRIMARY)
 		button.AnchorPoint = Vector2.new(0, 1)
@@ -286,7 +309,8 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			end
 		end)
 
-		DecorBadge.attach(cell, id) -- CM2-DECORECON-a: "+X% customers"
+		-- CM2-DECORECON-a: "+X% customers"; CM2-LIVEFIX1: taller chip at the well bottom.
+		DecorBadge.attach(cell, id, { height = UiTheme.DecorShopGrid.badgeHeight })
 		if DecorShop.isPremium(id) then
 			addRobuxTag(cell) -- CM2-DECORECON-b
 		end

@@ -129,12 +129,13 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 	UiKit.bindDialog(gui, { frame = panel, list = grid, footer = footer, rightHeader = title }, spec)
 	UiKit.onLayout(gui, function(m)
 		placedLabel.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
-		local config = UiTheme.DecorShopGrid
-		local cell = if m.compact then config.compactCell else config.cell
 		local box = UiTheme.dialogLayout(m, spec).list
 		local width = if box then box.w else grid.AbsoluteSize.X
-		gridLayout.CellSize = UDim2.fromOffset(cell, cell + 64)
-		gridLayout.FillDirectionMaxCells = UiTheme.decorShopColumns(width - SCROLL_BAR, m.compact)
+		-- CM2-LIVEFIX1: the cells share the width inside the clip padding (no empty strip).
+		local pad = UiTheme.clipPadding(SCROLL_BAR)
+		local cols, cellW, cellH = UiTheme.decorShopCell(width - pad.left - pad.right, m.compact)
+		gridLayout.CellSize = UDim2.fromOffset(cellW, cellH)
+		gridLayout.FillDirectionMaxCells = cols
 	end)
 
 	-- State ---------------------------------------------------------------------------------

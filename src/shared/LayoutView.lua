@@ -115,11 +115,12 @@ function LayoutView.step(state: State, event: Event): (State, { string })
 end
 
 -- CM2-LAYOUT5 R5: the bar's hint key; an empty lot wins, then a selection, then the input kind.
--- CM2-RC10-FULLFIX: a selected HQ (`hq`) gets its own hint (it cannot be put away).
-function LayoutView.hintKey(selected: boolean, empty: boolean, touch: boolean, hq: boolean?): string
+-- CM2-RC10-FULLFIX: a selected HQ gets its own hint (it cannot be put away). CM2-LAYOUTFREE-a: so
+-- does every selected fixture without Put away (`fixture`).
+function LayoutView.hintKey(selected: boolean, empty: boolean, touch: boolean, fixture: boolean?): string
 	if empty then
 		return "layoutEmpty"
-	elseif selected and hq == true then
+	elseif selected and fixture == true then
 		return "layoutHintHq"
 	elseif selected then
 		return "layoutHintSelected"
@@ -135,6 +136,22 @@ function LayoutView.barButtons(inner: number, gap: number, maxUnit: number): (nu
 	local unit = math.max(0, math.min(maxUnit, math.floor((inner - 3 * gap) / 4.5)))
 	local done = math.floor(1.5 * unit)
 	return unit, done
+end
+
+-- CM2-LAYOUTFREE-a: the selection id of a direct plot child: "hq" for the HQ (StarterSalesTent) and every
+-- checkout counter, "breakArea" for the break area, else nil.
+function LayoutView.fixtureId(childName: string): string?
+	if childName == "StarterSalesTent" or string.sub(childName, 1, 15) == "CheckoutCounter" then
+		return "hq"
+	elseif childName == "BreakArea" then
+		return "breakArea"
+	end
+	return nil
+end
+
+-- CM2-LAYOUTFREE-a: whether a selection can be put away (only decorations; not the fixtures).
+function LayoutView.canPutAway(id: string?): boolean
+	return type(id) == "string" and id ~= "hq" and id ~= "breakArea"
 end
 
 export type PickKind = "Own" | "Fixed" | "Other" | "Ground" | "Outside" | "Busy"

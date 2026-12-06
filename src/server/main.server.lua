@@ -1972,6 +1972,27 @@ local function likeLot(player: Player, request)
 	return response
 end
 
+-- Vip.Dismiss (CM2-VIPDISMISS): validated, rate-limited, only on the player's own active lot; the
+-- server decides from the VIP state (session state only, no save change, no money moves).
+local function dismissVip(player: Player, request)
+	local valid, validationError = Protocol.validateRequest(request)
+	if not valid then
+		return { ok = false, errorCode = validationError }
+	end
+	if not companies:allowVipDismiss(player.UserId) then
+		return { ok = false, errorCode = "RateLimited" }
+	end
+	local companyId = saveSlots:activeCompanyId(player.UserId)
+	if companyId == nil or plots:getPlot(companyId) ~= request.payload.plotId then
+		return { ok = false, errorCode = "Forbidden" }
+	end
+	local ok, code = vip:dismiss(companyId)
+	if not ok then
+		return { ok = false, errorCode = code }
+	end
+	return { ok = true, data = { left = true } }
+end
+
 -- CM2-SHOPAPPEAL-a: the cash purchases whose InsufficientFunds is an offer moment.
 local SHORTFALL_ACTIONS: { [string]: boolean } = {
 	[Protocol.Actions.SupplierPlaceOrder] = true,
@@ -1990,6 +2011,9 @@ local function handleBusinessAction(player: Player, request)
 	end
 	if type(request) == "table" and request.action == Protocol.Actions.LotLike then
 		return likeLot(player, request)
+	end
+	if type(request) == "table" and request.action == Protocol.Actions.VipDismiss then
+		return dismissVip(player, request)
 	end
 	if type(request) == "table" and request.action == Protocol.Actions.DailyClaim then
 		return dailyRewards:handle(player.UserId, request)

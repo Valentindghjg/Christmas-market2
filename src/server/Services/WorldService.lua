@@ -2082,9 +2082,19 @@ function WorldService.detachNpcTree(model: Model)
 end
 
 -- CM2-VIP: the VIP guest's badge `VipBadge` in the speech-bubble style, always on top, `height`
--- studs above the adornee; it stays until removed.
+-- studs above the adornee; it stays until removed. CM2-LIVEFIX1: its own layout "Vip" and scaled text
+-- (capped at the layout's text size) so a longer or translated text still fits the bar.
 function WorldService.vipBadge(adornee: BasePart, text: string, height: number): BillboardGui
-	local label = billboard(adornee, "VipBadge", text, "Speech", height, {})
+	local label = billboard(adornee, "VipBadge", text, "Vip", height, {})
+	label.TextScaled = true
+	local constraint = Instance.new("UITextSizeConstraint")
+	constraint.MaxTextSize = UiTheme.WorldLabels.Vip.textSize
+	constraint.MinTextSize = 10
+	constraint.Parent = label
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.Parent = label
 	local gui = label.Parent :: BillboardGui
 	gui.Name = "VipBadge"
 	gui.AlwaysOnTop = true
