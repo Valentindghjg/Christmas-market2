@@ -73,3 +73,25 @@ H8 Before the fix: goal card of a complete goal and of HireStaff: record kind, h
 
 ## Out of scope
 CM2-HOTFIX1-B (VIP window, buttons, Lot Manager tabs, electric netting); off-screen edge arrow; tree StockingMode.
+
+## Amendment 1 (2026-12-06, implementer questions after steps 1-11)
+**A1 Winter text.** Option (a): add `deliverLine = "Bring item #%d to car #%d",` to the Winter `en` override table in `src/shared/LocalizationWinter.lua` (alphabetical, next to `promptCarry`); no Allowlist change. German stays as planned. Files: add `src/shared/LocalizationWinter.lua` (1 line). LocalizationWinter_Test must pass unchanged.
+
+**A2 Target label width (H6 overflow).** Replace the plain width ×`labelScale` in `emphasiseLabel`:
+- `UiTheme.Deliver` gains `labelPad = 10, labelMaxW = 300, labelMinText = 12, charW = 0.6`.
+- New pure `DeliverTarget.labelWidth(text: string, textSize: number, baseW: number): number` = `math.clamp(math.ceil(utf8.len(text) * textSize * charW) + 2 * labelPad, math.floor(baseW * labelScale + 0.5), labelMaxW)` (reads `UiTheme.Deliver`).
+- `emphasiseLabel`: scaled size `s = floor(textSize × labelScale + 0.5)` (21); `gui.Size = fromOffset(labelWidth(label.Text, s, original.size.X.Offset), floor(h × labelScale + 0.5))`; `label.TextScaled = true` plus one child `UITextSizeConstraint` named `DeliverTextSize` (`MaxTextSize = s`, `MinTextSize = labelMinText`), so text shrinks instead of clipping when the clamp hits. `resetLabel`/`restoreLabel`: `TextScaled = false`, destroy `DeliverTextSize`, restore size and TextSize as before.
+- Test (adds to DeliverTarget_Test, no new test count): `labelWidth("#12 · Deliver here!", 21, 130) >= 19*21*0.6`; `labelWidth("#12 · Hier abliefern!", 21, 130) >= 21*21*0.6` and `<= 300`; `labelWidth("#1", 21, 130) == 169`; 40-char text → 300.
+- H6 adds: en and de label fully readable, no clipping, for a two-digit order.
+
+**A3 Implementer decisions: all accepted.**
+| Item | Decision |
+|---|---|
+| `EmployeesTab.lua:406` 4th `BreakAreaMode.start` caller | gets the same mouse placing; add file to Files; H3 also covers placing a break area from the Employees tab |
+| `tests/headless/run.luau` registers DeliverTarget_Test | accepted; add to Files |
+| UiTheme_Test goal-bar expectations 13 / >= 28 → 18 / >= 20 (GoalBar.bottom = 10) | accepted; the plan's `>= 20` rule stands |
+| `priorityFor(kind, reserved, deliverTarget?)` optional 3rd arg | accepted |
+| `clickAt()` without argument, guarded by `session == current` | accepted |
+| Glow parented to the car Model, arrow adorned to the car body part | accepted |
+| HUD `deliverLine` text size `TextSize.Body` | accepted |
+Expected count unchanged: baseline + 4.
