@@ -425,11 +425,31 @@ local function buildReceiving(plot: Model)
 	setCollisionGroup(folder, STRUCTURE_GROUP)
 end
 
+-- CM2-32/33b, CM2-LAYOUTFREE-b: the world transform of fixture `id` at `p`: about its anchor's
+-- world point, turned by the yaw (mirrored on -Z plots), moved to the spot.
+local function fixtureTransform(plot: Model, id: string, p: HqFrame.Placement): CFrame
+	local anchor = HqFrame.defaultOf(id) -- the anchor of fixture `id`
+	return CFrame.new(lotPosition(plot, p.x, p.z, 0))
+		* CFrame.Angles(0, HqFrame.worldTurn(plotFacing(plot), p.yaw), 0)
+		* CFrame.new(lotPosition(plot, anchor.x, anchor.z, 0)):Inverse()
+end
+
+-- CM2-LAYOUTFREE-b: the fixture layout the server replicated on the plot.
+local function plotLayout(plot: Model): HqFrame.Layout
+	return HqFrame.layoutFrom(function(name: string): unknown
+		return plot:GetAttribute(name)
+	end)
+end
+
 -- The manual netting machine right of the bays (CM2-NET1); its prompt's hold events go to the
 -- handlers main.server sets with setNettingHandlers.
 -- CM2-NET4: `electric` builds the electric machine; its DropTree prompt goes to the `dropTree` handler.
+-- CM2-LAYOUTFREE-b: built at its default pivot (DefaultPivot), then placed at the plot's Netting spot.
 local function buildNetting(plot: Model, electric: boolean?)
 	local model = NettingWorld.machine(plot, ART_CTX, electric)
+	local defaultPivot = model:GetPivot()
+	model:SetAttribute("DefaultPivot", defaultPivot)
+	model:PivotTo(fixtureTransform(plot, "Netting", HqFrame.placementOf(plotLayout(plot), "Netting")) * defaultPivot)
 	local plotId = plot:GetAttribute("PlotId")
 	local function relay(kind: string)
 		return function(player: Player)
@@ -858,48 +878,51 @@ local function syncStations(plot: Model, level: number)
 	end
 end
 
--- CM2-32/33b: the world transform of the HQ frame `hq`: about the anchor's world point, turned by
--- the yaw (mirrored on -Z plots), moved to the spot.
-local function hqTransform(plot: Model, hq: HqFrame.Placement): CFrame
-	local anchor = GameConfig.HqMove.Anchor
-	return CFrame.new(lotPosition(plot, hq.x, hq.z, 0))
-		* CFrame.Angles(0, HqFrame.worldTurn(plotFacing(plot), hq.yaw), 0)
-		* CFrame.new(lotPosition(plot, anchor.x, anchor.z, 0)):Inverse()
-end
+-- CM2-LAYOUTFREE-b: the fixture of each checkout counter model (CheckoutCounter, _2, _3).
+local COUNTER_FIXTURES = {
+	CheckoutCounter = "Checkout",
+	CheckoutCounter_2 = "Checkout2",
+	CheckoutCounter_3 = "Checkout3",
+}
 
--- CM2-32/33b: every checkout counter stands at its default pivot in the HQ frame `hq`.
-local function placeCounters(plot: Model, hq: HqFrame.Placement)
-	local transform = hqTransform(plot, hq)
-	for _, child in plot:GetChildren() do
-		if child:IsA("Model") and string.sub(child.Name, 1, 15) == "CheckoutCounter" then
-			local pivot = child:GetAttribute("DefaultPivot")
-			if typeof(pivot) == "CFrame" then
-				child:PivotTo(transform * pivot)
-			end
-		end
+-- A model at its default pivot (attribute DefaultPivot) in the frame of fixture `id`.
+local function placeFixtureModel(plot: Model, model: Instance?, id: string, layout: HqFrame.Layout)
+	if model == nil or not model:IsA("Model") then
+		return
+	end
+	local pivot = model:GetAttribute("DefaultPivot")
+	if typeof(pivot) == "CFrame" then
+		model:PivotTo(fixtureTransform(plot, id, HqFrame.placementOf(layout, id)) * pivot)
 	end
 end
 
 -- The stand of HQ level 1-4 (CM2-G9a): the sales tent art at 1, a Part primitive above.
--- CM2-32/33b: the HQ and the counters stand in the HQ frame `hq` (nil = today's spot).
-function WorldService.applyHQVisual(plotId: string, level: number, hq: HqFrame.Placement?): boolean
+-- CM2-32/33b, CM2-LAYOUTFREE-b: the HQ, each counter and the netting machine stand at their spots
+-- of the layout `hq` (nil = the default layout); the plot gets the 15 Fixture<Id>X/Z/Yaw attributes.
+function WorldService.applyHQVisual(plotId: string, level: number, hq: HqFrame.Layout?): boolean
 	local plot = findPlot(plotId)
 	if not plot then
 		return false
 	end
-	local frame = hq or HqFrame.default()
+	local layout = hq or HqFrame.defaultLayout()
 	local existing = plot:FindFirstChild("StarterSalesTent")
 	if existing then
 		existing:Destroy()
 	end
 	local model = buildHQ(plot, level)
-	model:PivotTo(hqTransform(plot, frame) * model:GetPivot())
+	model:PivotTo(fixtureTransform(plot, "Stand", HqFrame.placementOf(layout, "Stand")) * model:GetPivot())
 	syncStations(plot, level)
-	placeCounters(plot, frame)
+	for name, id in pairs(COUNTER_FIXTURES) do
+		placeFixtureModel(plot, plot:FindFirstChild(name), id, layout)
+	end
+	placeFixtureModel(plot, plot:FindFirstChild("NettingMachine"), "Netting", layout)
 	plot:SetAttribute("HqLevel", LotArt.hqLevel(level))
-	plot:SetAttribute("HqX", frame.x)
-	plot:SetAttribute("HqZ", frame.z)
-	plot:SetAttribute("HqYaw", frame.yaw)
+	for _, id in ipairs(GameConfig.HqMove.FixtureIds) do
+		local spot = HqFrame.placementOf(layout, id)
+		plot:SetAttribute(HqFrame.attributeName(id, "X"), spot.x)
+		plot:SetAttribute(HqFrame.attributeName(id, "Z"), spot.z)
+		plot:SetAttribute(HqFrame.attributeName(id, "Yaw"), spot.yaw)
+	end
 	return true
 end
 
@@ -1459,8 +1482,10 @@ function WorldService.syncCustomerOrders(plotId: string, summary, callbacks)
 	local center = (plot.PrimaryPart :: BasePart).Position
 	local artRoot = ArtLibrary.root(ReplicatedStorage)
 	-- CM2-32/33b Amendment 2 B3: counter pickup spots follow the replicated HQ frame.
-	local hq = HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw"))
-	local hqSpot = string.format("%s,%s,%s", tostring(hq.x), tostring(hq.z), tostring(hq.yaw))
+	-- CM2-LAYOUTFREE-b: the Checkout's spot of the replicated layout.
+	local hq = plotLayout(plot)
+	local checkout = HqFrame.placementOf(hq, "Checkout")
+	local hqSpot = string.format("%s,%s,%s", tostring(checkout.x), tostring(checkout.z), tostring(checkout.yaw))
 	local wanted = {}
 	local orders = if type(summary) == "table" and type(summary.orders) == "table" then summary.orders else {}
 	for _, order in ipairs(orders) do

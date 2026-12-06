@@ -846,29 +846,56 @@ return function(t)
 		end
 	end)
 
-	-- CM2-32/33b: Hq.Move {x, z, yaw} on the HQ grid.
-	t.test("Hq.Move", function()
-		local function check(payload)
-			return Protocol.validateRequest({
-				version = 1,
-				requestId = "hq_request",
-				action = Protocol.Actions.HqMove,
-				payload = payload,
-			})
-		end
-		expect.equal(Protocol.Actions.HqMove, "Hq.Move")
-		expect.truthy(check({ x = -8, z = -12, yaw = 270 }))
+	-- CM2-32/33b: the HQ spot {x, z, yaw} on the HQ grid (CM2-LAYOUTFREE-b: Fixture.Move of the Stand).
+	local function checkFixtureMove(payload)
+		return Protocol.validateRequest({
+			version = 1,
+			requestId = "hq_request",
+			action = Protocol.Actions.FixtureMove,
+			payload = payload,
+		})
+	end
+
+	t.test("Fixture.Move on the HQ grid", function()
+		expect.truthy(checkFixtureMove({ fixtureId = "Stand", x = -8, z = -12, yaw = 270 }))
 		local codes = {
-			{ { x = -8, z = -12, yaw = 0, extra = 1 }, "UnexpectedField" },
-			{ { x = -8, z = -12 }, "UnexpectedField" },
-			{ { x = -8, z = -12, yaw = 45 }, "InvalidPlacement" },
-			{ { x = 0.5, z = -12, yaw = 0 }, "InvalidPlacement" },
+			{ { fixtureId = "Stand", x = -8, z = -12, yaw = 0, extra = 1 }, "UnexpectedField" },
+			{ { fixtureId = "Stand", x = -8, z = -12 }, "UnexpectedField" },
+			{ { fixtureId = "Stand", x = -8, z = -12, yaw = 45 }, "InvalidPlacement" },
+			{ { fixtureId = "Stand", x = 0.5, z = -12, yaw = 0 }, "InvalidPlacement" },
 		}
 		for _, case in ipairs(codes) do
-			local ok, code = check(case[1])
+			local ok, code = checkFixtureMove(case[1])
 			expect.falsy(ok)
 			expect.equal(code, case[2])
 		end
+	end)
+
+	-- CM2-LAYOUTFREE-b: exactly {fixtureId, x, z, yaw}; the old HQ action is gone.
+	t.test("Fixture.Move payload", function()
+		expect.equal(Protocol.Actions.FixtureMove, "Fixture.Move")
+		for _, id in ipairs({ "Stand", "Checkout", "Checkout2", "Checkout3", "Netting" }) do
+			expect.truthy(checkFixtureMove({ fixtureId = id, x = 12, z = 18, yaw = 90 }))
+		end
+		local codes = {
+			{ { fixtureId = "Checkout2", x = 12, z = 18, yaw = 0, spare = true }, "UnexpectedField" },
+			{ { fixtureId = "Bays", x = 36, z = -13, yaw = 0 }, "UnknownFixture" },
+			{ { fixtureId = 1, x = 36, z = -13, yaw = 0 }, "UnknownFixture" },
+			{ { fixtureId = "Netting", x = 0.5, z = 5, yaw = 0 }, "InvalidPlacement" },
+		}
+		for _, case in ipairs(codes) do
+			local ok, code = checkFixtureMove(case[1])
+			expect.falsy(ok)
+			expect.equal(code, case[2])
+		end
+		local ok, code = Protocol.validateRequest({
+			version = 1,
+			requestId = "hq_request",
+			action = "Hq.Move",
+			payload = { x = -8, z = -12, yaw = 0 },
+		})
+		expect.falsy(ok)
+		expect.equal(code, "UnknownAction")
 	end)
 
 	-- CM2-NET3: Employee.Hire accepts the Netter; the payload stays exactly { employeeId }.

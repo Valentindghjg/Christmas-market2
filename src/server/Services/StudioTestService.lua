@@ -14,7 +14,7 @@ local AdventCalendar = require(ReplicatedStorage:WaitForChild("Shared"):WaitForC
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
 local DailyRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DailyRewards"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
-local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b
+local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b, CM2-LAYOUTFREE-b
 local NpcPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NpcPath"))
 local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol"))
 local SaveProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SaveProfile"))
@@ -2258,16 +2258,23 @@ function StudioTestService.install(context)
 		return success(true)
 	end
 
-	-- CM2-32/33b: sets the HQ frame of a user's active save without checks ({userId?, reset = true}
-	-- = the default frame, or {userId?, x, z, yaw}); returns the frame now saved.
-	function commands.hqPlacement(arg)
+	-- CM2-LAYOUTFREE-b: sets one fixture's spot of a user's active save without checks ({userId?,
+	-- reset = true} = the default layout, or {userId?, fixtureId, x, z, yaw}), then the world and
+	-- the staff follow (the moved handler); returns the layout now saved.
+	function commands.fixturePlacement(arg)
 		if type(arg) ~= "table" or (arg.userId ~= nil and type(arg.userId) ~= "number") then
 			return failure("BadArgument")
 		end
+		local fixtureId: string? = nil
 		local spot: HqFrame.Placement? = nil
-		if arg.reset == true and arg.x == nil and arg.z == nil and arg.yaw == nil then
-			spot = nil
-		elseif arg.reset == nil and HqFrame.isPlacement({ x = arg.x, z = arg.z, yaw = arg.yaw }) then
+		if arg.reset == true and arg.fixtureId == nil and arg.x == nil and arg.z == nil and arg.yaw == nil then
+			fixtureId = nil
+		elseif
+			arg.reset == nil
+			and HqFrame.isFixtureId(arg.fixtureId)
+			and HqFrame.isPlacement({ x = arg.x, z = arg.z, yaw = arg.yaw })
+		then
+			fixtureId = arg.fixtureId
 			spot = { x = arg.x, z = arg.z, yaw = arg.yaw }
 		else
 			return failure("BadArgument")
@@ -2276,11 +2283,10 @@ function StudioTestService.install(context)
 		if companyId == nil then
 			return failure("NoActiveSave")
 		end
-		if not companies:setHqPlacementForTest(companyId, spot) then
+		if not companies:setFixtureForTest(companyId, fixtureId, spot) then
 			return failure("BadArgument")
 		end
-		local frame = spot or HqFrame.default()
-		return { ok = true, x = frame.x, z = frame.z, yaw = frame.yaw }
+		return { ok = true, fixtures = companies:npcLayout(companyId) }
 	end
 
 	-- CM2-COCOA1: forces the cocoa roll ({mode = "buy"} roll 0, "skip" roll 1, "auto" random).

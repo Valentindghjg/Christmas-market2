@@ -235,6 +235,21 @@ function CompanyNetting.install(CompanyStateService)
 		return ok, result
 	end
 
+	-- CM2-LAYOUTFREE-b: true while the machine is held or a tree waits in its input rack, runs in it
+	-- or waits in its output rack (Fixture.Move of the Netting answers NetBusy). No session: false.
+	-- Read-only; runs inside the company's critical section (the move guard).
+	function CompanyStateService:nettingBusy(companyId: string): boolean
+		local session = self._sessions[companyId]
+		if not session then
+			return false
+		end
+		if session.netLock ~= nil then
+			return true
+		end
+		local lists = ElectricNetting.lists(session.state)
+		return #lists.input > 0 or lists.machine ~= nil or #lists.output > 0
+	end
+
 	-- Studio test instrument only (StudioTestService `netBusy`): a foreign holder (TEST_HOLDER) takes or frees the machine.
 	function CompanyStateService:netLockForTest(companyId: string, held: boolean): boolean
 		local entered = withLive(self, companyId, function(_state, session)

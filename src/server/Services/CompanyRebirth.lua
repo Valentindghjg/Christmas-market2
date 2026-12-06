@@ -95,7 +95,7 @@ function CompanyRebirth.install(CompanyStateService)
 		state.cash = GameConfig.StartingCash + keptPaidCash
 		state.progression = Progression.new()
 		state.layout = { placements = {} }
-		state.hqPlacement = HqFrame.default() -- CM2-32/33b: the HQ back at today's spot, before the break area
+		state.fixtures = HqFrame.defaultLayout() -- CM2-LAYOUTFREE-b: every fixture back at its default, before the break area
 		state.reservations = {}
 		state.pendingOrders = {}
 		state.customerOrders = {}

@@ -79,7 +79,7 @@ function Staff.checkBreakArea(input: Stocking.LayoutInput, x: number, z: number)
 	then
 		return false, "OutsideLot"
 	end
-	for _, keepClear in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b: the group in the HQ frame
+	for _, keepClear in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b, CM2-LAYOUTFREE-b: each fixture in its frame
 		if overlaps(box, keepClear) then
 			return false, "KeepClear"
 		end
@@ -151,7 +151,7 @@ end
 -- CM2-CHECKOUTCARRY: where staff stand to take the tree of parking space `space` (the counter
 -- spot with Customers.CheckoutCarry on, today's pickup row off). CM2-32/33b Amendment 2 B3: the
 -- counter spot follows the HQ frame `hq` (nil = the default frame); the pickup row does not.
-function Staff.orderApproach(space: number, hq: HqFrame.Placement?): Point
+function Staff.orderApproach(space: number, hq: HqFrame.Layout?): Point
 	if GameConfig.Customers.CheckoutCarry then
 		return NpcPath.counterApproach(space, hq)
 	end

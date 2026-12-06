@@ -1,14 +1,19 @@
 --!strict
--- The HQ frame (CM2-32/33b, docs/plans/CM2-32-33b.md): where the HQ group (HQ, checkout
--- stations, queues, cashier posts) stands on the lot. A placement {x, z, yaw} is the lot-frame
--- spot of the Stand centre (GameConfig.HqMove.Anchor) and a turn in 90-degree steps; the group
--- turns rigidly about the anchor. Pure; requires only GameConfig.
+-- The fixture frames (CM2-32/33b; CM2-LAYOUTFREE-b, docs/plans/CM2-LAYOUTFREE-b.md): where each
+-- fixture (the HQ "Stand", the checkout stations "Checkout", "Checkout2", "Checkout3" and the
+-- "Netting" machine) stands on the lot. A placement {x, z, yaw} is the lot-frame spot of the
+-- fixture's anchor (the Anchors of GameConfig.HqMove) and a turn in 90-degree steps; each fixture turns
+-- alone and rigidly about its own anchor. A layout holds one placement per fixture id. Pure;
+-- requires only GameConfig.
 local GameConfig = require(script.Parent.GameConfig)
 
 local HqFrame = {}
 
 export type Placement = { x: number, z: number, yaw: number }
 export type Box = { id: string?, minX: number, maxX: number, minZ: number, maxZ: number }
+export type Layout = { [string]: Placement }
+
+type Anchor = { x: number, z: number }
 
 local KEYS = { x = true, z = true, yaw = true }
 
@@ -32,10 +37,36 @@ local function validYaw(value: unknown): boolean
 	return value == 0 or value == 90 or value == 180 or value == 270
 end
 
--- Today's spot: the anchor, yaw 0 (a new table).
-function HqFrame.default(): Placement
-	local anchor = config().Anchor
+local function anchorOf(id: string): Anchor
+	local anchor = config().Anchors[id]
+	if anchor == nil then
+		error("HqFrame: unknown fixture " .. tostring(id))
+	end
+	return anchor :: any
+end
+
+local function copy(p: Placement): Placement
+	return { x = p.x, z = p.z, yaw = p.yaw }
+end
+
+-- True for the fixture ids of GameConfig.HqMove.FixtureIds.
+function HqFrame.isFixtureId(id: unknown): boolean
+	return type(id) == "string" and table.find(config().FixtureIds, id) ~= nil
+end
+
+-- The default spot of fixture `id`: its anchor, yaw 0 (a new table).
+function HqFrame.defaultOf(id: string): Placement
+	local anchor = anchorOf(id)
 	return { x = anchor.x, z = anchor.z, yaw = 0 }
+end
+
+-- Every fixture at its default spot (new tables).
+function HqFrame.defaultLayout(): Layout
+	local layout: Layout = {}
+	for _, id in ipairs(config().FixtureIds) do
+		layout[id] = HqFrame.defaultOf(id)
+	end
+	return layout
 end
 
 -- Exactly the keys x, z, yaw; x and z finite multiples of Grid within CoordinateLimit; yaw 0/90/180/270.
@@ -52,22 +83,53 @@ function HqFrame.isPlacement(value: unknown): boolean
 	return onGrid(entry.x) and onGrid(entry.z) and validYaw(entry.yaw)
 end
 
--- A copy of a valid state.hqPlacement, else the default.
-function HqFrame.of(state: any): Placement
-	local value = if type(state) == "table" then state.hqPlacement else nil
-	if HqFrame.isPlacement(value) then
-		return { x = value.x, z = value.z, yaw = value.yaw }
+-- Exactly the fixture ids as keys, each a valid placement.
+function HqFrame.isLayout(value: unknown): boolean
+	if type(value) ~= "table" then
+		return false
 	end
-	return HqFrame.default()
+	local entries = value :: { [any]: any }
+	for key in pairs(entries) do
+		if not HqFrame.isFixtureId(key) then
+			return false
+		end
+	end
+	for _, id in ipairs(config().FixtureIds) do
+		if not HqFrame.isPlacement(entries[id]) then
+			return false
+		end
+	end
+	return true
 end
 
--- The triple when it is a valid placement, else the default (client: the plot attributes).
-function HqFrame.fromAttributes(x: unknown, z: unknown, yaw: unknown): Placement
-	local candidate = { x = x, z = z, yaw = yaw }
-	if HqFrame.isPlacement(candidate) then
-		return { x = x :: number, z = z :: number, yaw = yaw :: number }
+-- A deep copy of a valid state.fixtures, else the default layout.
+function HqFrame.layoutOf(state: any): Layout
+	local value = if type(state) == "table" then state.fixtures else nil
+	if not HqFrame.isLayout(value) then
+		return HqFrame.defaultLayout()
 	end
-	return HqFrame.default()
+	local layout: Layout = {}
+	for _, id in ipairs(config().FixtureIds) do
+		layout[id] = copy(value[id])
+	end
+	return layout
+end
+
+-- A copy of `value` when it is a valid placement, else the Stand's default spot.
+function HqFrame.placementOrDefault(value: unknown): Placement
+	if HqFrame.isPlacement(value) then
+		return copy(value :: any)
+	end
+	return HqFrame.defaultOf("Stand")
+end
+
+-- A copy of the layout's entry for fixture `id` when valid, else its default spot.
+function HqFrame.placementOf(layout: Layout?, id: string): Placement
+	local entry = if type(layout) == "table" then (layout :: any)[id] else nil
+	if HqFrame.isPlacement(entry) then
+		return copy(entry)
+	end
+	return HqFrame.defaultOf(id)
 end
 
 -- An offset turned by yaw degrees, as CFrame.Angles(0, rad(yaw), 0) turns (x, z).
@@ -82,31 +144,39 @@ function HqFrame.rotate(dx: number, dz: number, yaw: number): (number, number)
 	return dx, dz
 end
 
--- A default-frame lot point in the frame `hq` (nil = the default frame, unchanged).
-function HqFrame.point(hq: Placement?, x: number, z: number): (number, number)
-	if hq == nil then
-		return x, z
-	end
-	local anchor = config().Anchor
-	local rx, rz = HqFrame.rotate(x - anchor.x, z - anchor.z, hq.yaw)
-	return rx + hq.x, rz + hq.z
+-- A default-frame lot point in the frame `p` about `anchor`.
+local function about(anchor: Anchor, p: Placement, x: number, z: number): (number, number)
+	local rx, rz = HqFrame.rotate(x - anchor.x, z - anchor.z, p.yaw)
+	return rx + p.x, rz + p.z
 end
 
--- The inverse of point: a lot point in the frame `hq` back to the default frame.
-function HqFrame.inverse(hq: Placement?, x: number, z: number): (number, number)
-	if hq == nil then
-		return x, z
-	end
-	local anchor = config().Anchor
-	local back = (360 - hq.yaw) % 360
-	local dx, dz = HqFrame.rotate(x - hq.x, z - hq.z, back)
+-- The inverse of about: a lot point in the frame `p` back to the default frame.
+local function aboutInverse(anchor: Anchor, p: Placement, x: number, z: number): (number, number)
+	local back = (360 - p.yaw) % 360
+	local dx, dz = HqFrame.rotate(x - p.x, z - p.z, back)
 	return dx + anchor.x, dz + anchor.z
 end
 
--- A default-frame box in the frame `hq`: the AABB of both turned corners; keeps `id`.
-function HqFrame.box(hq: Placement?, box: Box): Box
-	local ax, az = HqFrame.point(hq, box.minX, box.minZ)
-	local bx, bz = HqFrame.point(hq, box.maxX, box.maxZ)
+-- A default-frame lot point in the frame of fixture `id` (nil layout = the default frame, unchanged).
+function HqFrame.memberPoint(layout: Layout?, id: string, x: number, z: number): (number, number)
+	if layout == nil then
+		return x, z
+	end
+	return about(anchorOf(id), HqFrame.placementOf(layout, id), x, z)
+end
+
+-- The inverse of memberPoint: a lot point in the frame of fixture `id` back to the default frame.
+function HqFrame.memberInverse(layout: Layout?, id: string, x: number, z: number): (number, number)
+	if layout == nil then
+		return x, z
+	end
+	return aboutInverse(anchorOf(id), HqFrame.placementOf(layout, id), x, z)
+end
+
+-- A default-frame box in the frame of fixture `id`: the AABB of both turned corners; keeps `id`.
+function HqFrame.memberBox(layout: Layout?, id: string, box: Box): Box
+	local ax, az = HqFrame.memberPoint(layout, id, box.minX, box.minZ)
+	local bx, bz = HqFrame.memberPoint(layout, id, box.maxX, box.maxZ)
 	return {
 		id = box.id,
 		minX = math.min(ax, bx),
@@ -114,11 +184,6 @@ function HqFrame.box(hq: Placement?, box: Box): Box
 		minZ = math.min(az, bz),
 		maxZ = math.max(az, bz),
 	}
-end
-
--- True for the KeepClear ids of the HQ group (H1).
-function HqFrame.isGroupId(id: unknown): boolean
-	return type(id) == "string" and table.find(config().GroupIds, id) ~= nil
 end
 
 local function keepClearById(id: string): Box?
@@ -130,32 +195,77 @@ local function keepClearById(id: string): Box?
 	return nil
 end
 
--- The HQ group's KeepClear boxes in the frame `hq`, in GroupIds order.
-function HqFrame.groupBoxes(hq: Placement?): { Box }
-	local list = {}
-	for _, id in ipairs(config().GroupIds) do
-		local box = keepClearById(id)
-		if box ~= nil then
-			table.insert(list, HqFrame.box(hq, box))
-		end
+-- The boxes of fixture `id` in its frame: its KeepClear box; the Netting also has the browse
+-- netting zone (id "NettingBrowse").
+function HqFrame.memberBoxes(layout: Layout?, id: string): { Box }
+	local list: { Box } = {}
+	local box = keepClearById(id)
+	if box ~= nil then
+		table.insert(list, HqFrame.memberBox(layout, id, box))
+	end
+	if id == "Netting" then
+		local zone = GameConfig.Customers.Npc.BrowseNettingZone
+		table.insert(
+			list,
+			HqFrame.memberBox(
+				layout,
+				id,
+				{ id = "NettingBrowse", minX = zone.minX, maxX = zone.maxX, minZ = zone.minZ, maxZ = zone.maxZ }
+			)
+		)
 	end
 	return list
 end
 
--- The KeepClear boxes in their order with the group ids in the frame `hq`; nil = the config table.
-function HqFrame.keepClear(hq: Placement?): { Box }
-	if hq == nil then
+-- The KeepClear boxes in their order, each fixture id turned in its own frame, the others
+-- unchanged; nil = the config table.
+function HqFrame.keepClear(layout: Layout?): { Box }
+	if layout == nil then
 		return GameConfig.Placement.KeepClear :: any
 	end
 	local list = {}
 	for _, box in ipairs(GameConfig.Placement.KeepClear) do
-		if HqFrame.isGroupId(box.id) then
-			table.insert(list, HqFrame.box(hq, box :: any))
+		if HqFrame.isFixtureId(box.id) then
+			table.insert(list, HqFrame.memberBox(layout, box.id, box :: any))
 		else
 			table.insert(list, box :: any)
 		end
 	end
 	return list
+end
+
+-- The plot attribute of fixture `id` for axis "X", "Z" or "Yaw".
+function HqFrame.attributeName(id: string, axis: string): string
+	return "Fixture" .. id .. axis
+end
+
+-- The layout from the plot attributes (`get` reads one); an invalid triple gives that fixture's
+-- default spot.
+function HqFrame.layoutFrom(get: (name: string) -> unknown): Layout
+	local layout: Layout = {}
+	for _, id in ipairs(config().FixtureIds) do
+		local candidate = {
+			x = get(HqFrame.attributeName(id, "X")),
+			z = get(HqFrame.attributeName(id, "Z")),
+			yaw = get(HqFrame.attributeName(id, "Yaw")),
+		}
+		layout[id] = if HqFrame.isPlacement(candidate) then copy(candidate :: any) else HqFrame.defaultOf(id)
+	end
+	return layout
+end
+
+-- The layout of a schema-33 group frame `hq`: the Stand at `hq`, each station anchor turned with
+-- the group (so every station point keeps its world spot), the Netting at its default.
+function HqFrame.migrateLayout(hq: Placement): Layout
+	local layout: Layout = { Stand = copy(hq) }
+	local stand = anchorOf("Stand")
+	for _, id in ipairs(config().StationIds) do
+		local anchor = anchorOf(id)
+		local x, z = about(stand, hq, anchor.x, anchor.z)
+		layout[id] = { x = x, z = z, yaw = hq.yaw }
+	end
+	layout.Netting = HqFrame.defaultOf("Netting")
+	return layout
 end
 
 -- The world turn (radians) of the yaw on a plot facing `facing` (lot z is mirrored on -1 plots).

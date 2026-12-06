@@ -98,17 +98,23 @@ local function elapsed(now: number, since: number, seconds: number): boolean
 	return now - since >= seconds - EPSILON
 end
 
-local function nettingApproach(): Point
-	return { x = Config.NettingApproach.x, z = Config.NettingApproach.z }
+-- CM2-LAYOUTFREE-b: a lot point of the netting config in the Netting frame of the layout `hq`.
+local function nettingFramed(hq: HqFrame.Layout?, p: { x: number, z: number }): Point
+	local x, z = HqFrame.memberPoint(hq, "Netting", p.x, p.z)
+	return { x = x, z = z }
+end
+
+local function nettingApproach(hq: HqFrame.Layout?): Point
+	return nettingFramed(hq, Config.NettingApproach)
 end
 
 -- CM2-NET4: where staff stand at the electric machine's racks.
-local function inputRackApproach(): Point
-	return { x = Config.InputRackApproach.x, z = Config.InputRackApproach.z }
+local function inputRackApproach(hq: HqFrame.Layout?): Point
+	return nettingFramed(hq, Config.InputRackApproach)
 end
 
-local function outputRackApproach(): Point
-	return { x = Config.OutputRackApproach.x, z = Config.OutputRackApproach.z }
+local function outputRackApproach(hq: HqFrame.Layout?): Point
+	return nettingFramed(hq, Config.OutputRackApproach)
 end
 
 -- CM2-G9d-b: the checkout station a role serves (index in Staff.StationCashiers), or nil.
@@ -117,14 +123,15 @@ local function stationOf(role: string): number?
 end
 
 -- CM2-32/33b: the station posts stand in the HQ frame `hq` (nil = the default frame).
-local function postOf(role: string, hq: HqFrame.Placement?): Point
+-- CM2-LAYOUTFREE-b: `hq` is the fixture layout; the Netter's post follows the Netting.
+local function postOf(role: string, hq: HqFrame.Layout?): Point
 	local station = stationOf(role)
 	if station ~= nil then
 		return NpcPath.staffPoint(station, hq)
 	end
 	-- CM2-NET3: the Netter waits at the machine.
 	if role == "Netter" then
-		return nettingApproach()
+		return nettingApproach(hq)
 	end
 	-- CM2-STAFF2
 	if role == "LotWorker2" then
@@ -133,15 +140,14 @@ local function postOf(role: string, hq: HqFrame.Placement?): Point
 	return { x = Config.LotWorkerPost.x, z = Config.LotWorkerPost.z }
 end
 
-local function postFacing(role: string, hq: HqFrame.Placement?): Point
+local function postFacing(role: string, hq: HqFrame.Layout?): Point
 	local station = stationOf(role)
 	if station ~= nil then
 		return NpcPath.queueSlot(1, station, hq)
 	end
 	-- CM2-NET3
 	if role == "Netter" then
-		local machine = GameConfig.Netting.Machine
-		return { x = machine.x, z = machine.z }
+		return nettingFramed(hq, GameConfig.Netting.Machine)
 	end
 	return LOT_WORKER_FACING
 end
@@ -218,17 +224,17 @@ function StaffNpcService:_ordered()
 	return list
 end
 
--- CM2-32/33b: the HQ frame of the record's save (nil for load tests = the default frame).
-function StaffNpcService:_hqOf(record): HqFrame.Placement?
+-- CM2-32/33b: the fixture layout of the record's save (nil for load tests = the default frame).
+function StaffNpcService:_hqOf(record): HqFrame.Layout?
 	if record.loadTest then
 		return nil
 	end
-	return self._companies:npcHqPlacement(record.companyId)
+	return self._companies:npcLayout(record.companyId)
 end
 
--- CM2-32/33b (H9): a lot-frame point of the Lot Manager job config in the record's HQ frame.
+-- CM2-32/33b (H9): a lot-frame point of the Lot Manager job config in the record's Stand frame.
 function StaffNpcService:_framed(record, p: Point): Point
-	local x, z = HqFrame.point(self:_hqOf(record), p.x, p.z)
+	local x, z = HqFrame.memberPoint(self:_hqOf(record), "Stand", p.x, p.z)
 	return { x = x, z = z }
 end
 
@@ -366,8 +372,8 @@ function StaffNpcService:_computerStand(record)
 	if door == nil then
 		-- CM2-32/33b (H9): the fallback door follows the HQ frame.
 		local hq = self:_hqOf(record)
-		local dx = HqFrame.inverse(hq, desk.x, desk.z)
-		local x, z = HqFrame.point(hq, dx, Job.DoorFallbackZ)
+		local dx = HqFrame.memberInverse(hq, "Stand", desk.x, desk.z)
+		local x, z = HqFrame.memberPoint(hq, "Stand", dx, Job.DoorFallbackZ)
 		door = { x = x, z = z }
 	end
 	return { door = door, desk = desk, face = face }
@@ -459,7 +465,7 @@ function StaffNpcService:_nextJob(record, now: number): boolean
 		}
 		-- CM2-NET4: a tree on the output rack is taken there
 		local pickup = if order.rackOut == true
-			then outputRackApproach()
+			then outputRackApproach(self:_hqOf(record))
 			else Staff.orderApproach(order.parkingSpace, self:_hqOf(record))
 		self:_walk(record, "WalkingToPickup", pickup, now)
 		return true
@@ -567,9 +573,9 @@ function STEP.WalkingToPickup(self, record, now: number)
 		if job.netted and record.role ~= "Netter" then
 			self:_walk(record, "CarryingToCar", NpcPath.door(job.space), now)
 		elseif record.electric then -- CM2-NET4
-			self:_walk(record, "CarryingToRack", inputRackApproach(), now)
+			self:_walk(record, "CarryingToRack", inputRackApproach(self:_hqOf(record)), now)
 		else
-			self:_walk(record, "CarryingToMachine", nettingApproach(), now)
+			self:_walk(record, "CarryingToMachine", nettingApproach(self:_hqOf(record)), now)
 		end
 	else
 		self:_afterJob(record, now)
@@ -586,8 +592,8 @@ function STEP.CarryingToMachine(self, record, now: number)
 		return
 	end
 	if self:_legDone(record, now) then
-		local machine = GameConfig.Netting.Machine
-		self:_stand(record, "Netting", nettingApproach(), { x = machine.x, z = machine.z }, now)
+		local hq = self:_hqOf(record)
+		self:_stand(record, "Netting", nettingApproach(hq), nettingFramed(hq, GameConfig.Netting.Machine), now)
 	end
 end
 
@@ -977,7 +983,7 @@ end
 
 -- CM2-32/33b (H8): after an HQ move the station Cashiers on duty or on the way and the Lot Manager
 -- on its way to or at the HQ computer walk to their posts in the new frame; other legs finish.
--- Returns the number of records sent.
+-- CM2-LAYOUTFREE-b: the Netter on duty or on the way too. Returns the number of records sent.
 local REPOST_STATION = { OnDuty = true, WalkingToPost = true }
 local REPOST_MANAGER = { WalkingToPost = true, EnteringHQ = true, AtComputer = true, LeavingHQ = true }
 
@@ -986,7 +992,7 @@ function StaffNpcService:repost(companyId: string): number
 	local count = 0
 	for _, record in ipairs(self:_ordered()) do
 		if not record.loadTest and record.companyId == companyId then
-			local station = stationOf(record.role) ~= nil
+			local station = stationOf(record.role) ~= nil or record.role == "Netter"
 			if
 				(station and REPOST_STATION[record.state])
 				or (record.role == "LotManager" and REPOST_MANAGER[record.state])
@@ -997,6 +1003,19 @@ function StaffNpcService:repost(companyId: string): number
 		end
 	end
 	return count
+end
+
+-- CM2-LAYOUTFREE-b: true while a live staff record of the company carries a tree to the netting
+-- machine or its rack or stands netting (Fixture.Move of the Netting answers NetBusy).
+local NETTING_BUSY = { CarryingToMachine = true, Netting = true, CarryingToRack = true }
+
+function StaffNpcService:nettingBusy(companyId: string): boolean
+	for _, record in pairs(self._records) do
+		if not record.loadTest and record.companyId == companyId and NETTING_BUSY[record.state] then
+			return true
+		end
+	end
+	return false
 end
 
 -- Hot Cider Round (CM2-46a): every live staff record of the company is fully rested at once.

@@ -4,7 +4,7 @@
 -- the obstacles are the known keep-clear boxes, so no navmesh is needed and routes are
 -- headless-testable. toWorld/fromWorld mirror plots north of the road (Stocking.facing).
 local GameConfig = require(script.Parent.GameConfig)
-local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
+local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b; CM2-LAYOUTFREE-b: the fixture layout
 local LotArt = require(script.Parent.LotArt)
 local Stocking = require(script.Parent.Stocking)
 
@@ -63,6 +63,11 @@ function NpcPath.aisle(space: number): Point
 	return point(config().Path.EntryX[space], config().Path.EntryDepth)
 end
 
+-- CM2-LAYOUTFREE-b: the fixture id of checkout station `station` (nil = station 1).
+local function stationId(station: number?): string
+	return GameConfig.HqMove.StationIds[station or 1]
+end
+
 -- The counter box and queue slots of checkout station `station` (nil/1 = station 1, CM2-G9d-b).
 local function stationPath(station: number?): { Counter: any, QueueSlots: any }
 	local path = config().Path
@@ -76,27 +81,32 @@ local function stationPath(station: number?): { Counter: any, QueueSlots: any }
 	return { Counter = extra.Counter, QueueSlots = extra.QueueSlots }
 end
 
--- Queue slot `index` (1 = at the counter) of checkout station `station` (default 1), in the HQ
--- frame `hq` (CM2-32/33b; nil = the default frame).
-function NpcPath.queueSlot(index: number, station: number?, hq: HqFrame.Placement?): Point
+-- Queue slot `index` (1 = at the counter) of checkout station `station` (default 1), in the
+-- station's frame of the layout `hq` (CM2-32/33b, CM2-LAYOUTFREE-b; nil = the default frame).
+function NpcPath.queueSlot(index: number, station: number?, hq: HqFrame.Layout?): Point
 	local slot = stationPath(station).QueueSlots[index]
-	local x, z = HqFrame.point(hq, slot.x, slot.z)
+	local x, z = HqFrame.memberPoint(hq, stationId(station), slot.x, slot.z)
 	return point(x, z)
 end
 
 -- Where the cashier stands behind the counter of station `station` (CM2-N2, CM2-25/26, CM2-G9d-b),
--- in the HQ frame `hq` (CM2-32/33b).
-function NpcPath.staffPoint(station: number?, hq: HqFrame.Placement?): Point
+-- in the station's frame of the layout `hq` (CM2-32/33b, CM2-LAYOUTFREE-b).
+function NpcPath.staffPoint(station: number?, hq: HqFrame.Layout?): Point
 	local counter = stationPath(station).Counter
-	local x, z = HqFrame.point(hq, (counter.minX + counter.maxX) / 2, config().Path.StaffDepth)
+	local x, z =
+		HqFrame.memberPoint(hq, stationId(station), (counter.minX + counter.maxX) / 2, config().Path.StaffDepth)
 	return point(x, z)
 end
 
 -- The counter body of checkout station `station` (default 1) as a lot-frame box (CM2-G9d-b), in the
--- HQ frame `hq` (CM2-32/33b).
-function NpcPath.counterBox(station: number?, hq: HqFrame.Placement?): Box
+-- station's frame of the layout `hq` (CM2-32/33b, CM2-LAYOUTFREE-b).
+function NpcPath.counterBox(station: number?, hq: HqFrame.Layout?): Box
 	local counter = stationPath(station).Counter
-	local box = HqFrame.box(hq, { minX = counter.minX, maxX = counter.maxX, minZ = counter.minZ, maxZ = counter.maxZ })
+	local box = HqFrame.memberBox(
+		hq,
+		stationId(station),
+		{ minX = counter.minX, maxX = counter.maxX, minZ = counter.minZ, maxZ = counter.maxZ }
+	)
 	return { minX = box.minX, maxX = box.maxX, minZ = box.minZ, maxZ = box.maxZ }
 end
 
@@ -108,25 +118,25 @@ local function counterIndex(space: number): number
 	return math.clamp(math.floor(space), 1, 4)
 end
 
--- The spot next to the counter where the uncarried tree of parking space `space` waits, in the HQ
--- frame `hq` (CM2-32/33b Amendment 2 B3; nil = the default frame).
-function NpcPath.counterSpot(space: number, hq: HqFrame.Placement?): Point
+-- The spot next to the counter where the uncarried tree of parking space `space` waits, in the
+-- Checkout frame of the layout `hq` (CM2-32/33b Amendment 2 B3, CM2-LAYOUTFREE-b; nil = the default frame).
+function NpcPath.counterSpot(space: number, hq: HqFrame.Layout?): Point
 	local spot = GameConfig.Customers.CounterPickup.Spots[counterIndex(space)]
-	local x, z = HqFrame.point(hq, spot.x, spot.z)
+	local x, z = HqFrame.memberPoint(hq, "Checkout", spot.x, spot.z)
 	return point(x, z)
 end
 
--- Where staff stand to pick up the tree on counter spot `space`, in the HQ frame `hq` (CM2-32/33b
--- Amendment 2 B3).
-function NpcPath.counterApproach(space: number, hq: HqFrame.Placement?): Point
+-- Where staff stand to pick up the tree on counter spot `space`, in the Checkout frame of the
+-- layout `hq` (CM2-32/33b Amendment 2 B3, CM2-LAYOUTFREE-b).
+function NpcPath.counterApproach(space: number, hq: HqFrame.Layout?): Point
 	local spot = GameConfig.Customers.CounterPickup.Approach[counterIndex(space)]
-	local x, z = HqFrame.point(hq, spot.x, spot.z)
+	local x, z = HqFrame.memberPoint(hq, "Checkout", spot.x, spot.z)
 	return point(x, z)
 end
 
--- Horizontal distance from `p` to the counter body box (0 inside), in the HQ frame `hq` (CM2-32/33b
--- Amendment 2 B3: the box of `counterBox(1, hq)`).
-function NpcPath.counterGap(p: Point, hq: HqFrame.Placement?): number
+-- Horizontal distance from `p` to the counter body box (0 inside), in the Checkout frame of the
+-- layout `hq` (CM2-32/33b Amendment 2 B3: the box of `counterBox(1, hq)`).
+function NpcPath.counterGap(p: Point, hq: HqFrame.Layout?): number
 	local counter = NpcPath.counterBox(1, hq)
 	local dx = math.max(counter.minX - p.x, 0, p.x - counter.maxX)
 	local dz = math.max(counter.minZ - p.z, 0, p.z - counter.maxZ)
@@ -174,7 +184,9 @@ end
 -- CounterClearance (Counter2, Counter3; CM2-G9d-b). `stations` (default 3) is the number of built
 -- checkout stations: Counter2 only when it is >= 2, Counter3 only when it is >= 3 (Amendment 1 A3).
 -- CM2-32/33b: Stand and the counters stand in the HQ frame `hq` (turned before inflating).
-function NpcPath.obstacles(stations: number?, hq: HqFrame.Placement?): { Box }
+-- CM2-LAYOUTFREE-b: `hq` is the fixture layout; Stand, each counter and the Netting stand in their
+-- own frames; Bays and the fences stay fixed.
+function NpcPath.obstacles(stations: number?, hq: HqFrame.Layout?): { Box }
 	local built = stations or 3
 	local clearance = config().Clearance
 	local byId = {}
@@ -182,10 +194,10 @@ function NpcPath.obstacles(stations: number?, hq: HqFrame.Placement?): { Box }
 		byId[box.id] = box
 	end
 	local list = {
-		inflate(HqFrame.box(hq, byId.Stand), "Stand", clearance),
+		inflate(HqFrame.memberBox(hq, "Stand", byId.Stand), "Stand", clearance),
 		inflate(NpcPath.counterBox(1, hq), "Counter", config().CounterClearance),
 		inflate(byId.Bays, "Bays", clearance),
-		inflate(byId.Netting, "Netting", clearance),
+		inflate(HqFrame.memberBox(hq, "Netting", byId.Netting), "Netting", clearance),
 	}
 	for _, fence in ipairs(NpcPath.gateFences()) do
 		table.insert(list, inflate(fence, fence.id :: string, clearance))
@@ -201,14 +213,14 @@ end
 
 -- Where a browsing customer may not stand (CM2-BROWSE): every KeepClear box (in its order) and
 -- the netting zone (id "Netting"), each inflated by Clearance. CM2-32/33b: the group boxes in the
--- HQ frame `hq`.
-function NpcPath.browseKeepOut(hq: HqFrame.Placement?): { Box }
+-- HQ frame `hq`. CM2-LAYOUTFREE-b: each fixture in its own frame, the zone in the Netting frame.
+function NpcPath.browseKeepOut(hq: HqFrame.Layout?): { Box }
 	local clearance = config().Clearance
 	local list = {}
 	for _, box in ipairs(HqFrame.keepClear(hq)) do
 		table.insert(list, inflate(box, box.id :: string, clearance))
 	end
-	table.insert(list, inflate(config().BrowseNettingZone, "Netting", clearance))
+	table.insert(list, inflate(HqFrame.memberBox(hq, "Netting", config().BrowseNettingZone), "Netting", clearance))
 	return list
 end
 
@@ -320,7 +332,7 @@ local function solve(
 	to: Point,
 	level: number,
 	stations: number?,
-	hq: HqFrame.Placement?
+	hq: HqFrame.Layout?
 ): ({ Point }, boolean)
 	local boxes = NpcPath.obstacles(stations, hq)
 	local start = pushOut(from, boxes)
@@ -411,20 +423,20 @@ local function solve(
 end
 
 -- The waypoints of `solve`; `hq` (CM2-32/33b) is the HQ frame (nil = the default frame).
-function NpcPath.route(from: Point, to: Point, level: number, stations: number?, hq: HqFrame.Placement?): { Point }
+function NpcPath.route(from: Point, to: Point, level: number, stations: number?, hq: HqFrame.Layout?): { Point }
 	local points = solve(from, to, level, stations, hq)
 	return points
 end
 
 -- CM2-32/33b (H5): true when the direct segment is clear or the router reaches the goal.
-function NpcPath.routeFound(from: Point, to: Point, level: number, stations: number?, hq: HqFrame.Placement?): boolean
+function NpcPath.routeFound(from: Point, to: Point, level: number, stations: number?, hq: HqFrame.Layout?): boolean
 	local _, found = solve(from, to, level, stations, hq)
 	return found
 end
 
 -- Where a customer stands to pick up a tree: beside it, inside the lot and outside every
 -- obstacle; else the tree centre. nil without a numeric position.
-function NpcPath.approach(tree, level: number, hq: HqFrame.Placement?): Point?
+function NpcPath.approach(tree, level: number, hq: HqFrame.Layout?): Point?
 	if type(tree) ~= "table" or not finite(tree.x) or not finite(tree.z) then
 		return nil
 	end
@@ -455,7 +467,7 @@ end
 -- Where a browsing customer looks at a tree (CM2-BROWSE): the candidates of `approach`, the
 -- first inside the lot and outside every obstacle and browse keep-out box; nil when none is
 -- valid (no centre fallback) or the tree has no numeric position.
-function NpcPath.browseSpot(tree, level: number, hq: HqFrame.Placement?): Point?
+function NpcPath.browseSpot(tree, level: number, hq: HqFrame.Layout?): Point?
 	if type(tree) ~= "table" or not finite(tree.x) or not finite(tree.z) then
 		return nil
 	end

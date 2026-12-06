@@ -370,6 +370,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Checkout",
 				"Stations", -- CM2-G9d-b
 				"HqMove", -- CM2-32/33b
+				"Fixtures", -- CM2-LAYOUTFREE-b (step 113)
 				"SaveTolerant", -- CM2-SAVETOLERANT
 				"Reviews",
 				"Staff",

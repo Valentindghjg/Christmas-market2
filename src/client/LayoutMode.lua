@@ -12,7 +12,7 @@
 -- decoration selects it (outline, bar Move/Turn/Put away/Done); only Move starts the ghost. Any other
 -- tap clears the selection and names the reason. The own decorations glow and pulse (R6).
 -- CM2-32/33b (H10): the HQ and every checkout counter are selectable too (selection id "hq"): Move
--- starts the HQ ghost (Hq.Move), Turn sends Hq.Move with yaw + 90; the HQ has no Put away.
+-- starts the HQ ghost (Fixture.Move of the Stand), Turn sends it with yaw + 90; the HQ has no Put away.
 -- CM2-LAYOUTFREE-a: the break area (selection id "breakArea") is selectable: Move starts BreakAreaMode, Turn sends Staff.MoveBreakArea with rotation + 90; no Put away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -63,7 +63,7 @@ local TURN_REASON_KEYS: { [string]: string } = {
 	KeepClear = "stockKeepClear",
 }
 
--- CM2-32/33b: Hq.Move error codes (and turn refusals) and the sentence for each one; a copy of
+-- CM2-32/33b: Fixture.Move error codes (and turn refusals) and the sentence for each one; a copy of
 -- DecorPlaceMode's HQ_ERROR_KEYS.
 local HQ_ID = "hq"
 local HQ_ERROR_KEYS: { [string]: string } = {
@@ -178,9 +178,12 @@ end
 
 -- Render ---------------------------------------------------------------------------------------
 
--- CM2-32/33b: the HQ frame the server replicated on the plot.
+-- CM2-32/33b: the HQ spot the server replicated on the plot (CM2-LAYOUTFREE-b: the Stand's).
 local function hqSpot(plot: Model): HqFrame.Placement
-	return HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw"))
+	local layout = HqFrame.layoutFrom(function(name: string): unknown
+		return plot:GetAttribute(name)
+	end)
+	return HqFrame.placementOf(layout, "Stand")
 end
 
 local function render(current: Mode)
@@ -444,11 +447,11 @@ local function errorKey(response: any, keys: { [string]: string }): string
 	return key or "rewardErrorFailed"
 end
 
--- CM2-32/33b: turns the HQ group by 90 degrees on its spot (Hq.Move).
+-- CM2-32/33b: turns the HQ by 90 degrees on its spot (CM2-LAYOUTFREE-b: Fixture.Move of the Stand).
 local function turnHq(current: Mode)
 	local spot = hqSpot(current.plot)
 	local turned = { x = spot.x, z = spot.z, yaw = (spot.yaw + GameConfig.HqMove.YawStep) % 360 }
-	local fits, code = HqMove.checkInput(DecorPlaceMode.plotInput(current.plot), turned)
+	local fits, code = HqMove.checkInput(DecorPlaceMode.plotInput(current.plot), "Stand", turned)
 	if not fits then
 		current.result = UiKit.localized(HQ_ERROR_KEYS[code or ""] or "decorBlocked")
 		render(current)
@@ -457,7 +460,7 @@ local function turnHq(current: Mode)
 	current.inFlight = true
 	current.result = nil
 	render(current)
-	local response = request("Hq.Move", turned)
+	local response = request("Fixture.Move", { fixtureId = "Stand", x = turned.x, z = turned.z, yaw = turned.yaw })
 	if mode ~= current then
 		return
 	end

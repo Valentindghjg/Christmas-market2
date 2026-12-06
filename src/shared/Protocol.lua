@@ -31,7 +31,7 @@ Protocol.Actions = {
 	DecorPlace = "Decor.Place",
 	DecorPickUp = "Decor.PickUp",
 	DecorMove = "Decor.Move", -- CM2-32/33a (companies:handle)
-	HqMove = "Hq.Move", -- CM2-32/33b (companies:handle)
+	FixtureMove = "Fixture.Move", -- CM2-LAYOUTFREE-b, replaces the HQ group move (companies:handle)
 	CocoaBuy = "Cocoa.Buy", -- CM2-COCOA1 (companies:handle)
 	RebirthConfirm = "Rebirth.Confirm", -- CM2-REBIRTH (companies:handle, owner only)
 	OrderCarry = "Order.Carry",
@@ -88,7 +88,7 @@ local actionSet = {
 	[Protocol.Actions.DecorPlace] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorPickUp] = true, -- CM2-DECO3
 	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
-	[Protocol.Actions.HqMove] = true, -- CM2-32/33b
+	[Protocol.Actions.FixtureMove] = true, -- CM2-LAYOUTFREE-b
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	[Protocol.Actions.RebirthConfirm] = true, -- CM2-REBIRTH
 	[Protocol.Actions.LotLike] = true,
@@ -661,12 +661,16 @@ function Protocol.validateRequest(request)
 		end
 		return true, nil
 	end
-	if request.action == Protocol.Actions.HqMove then
-		-- CM2-32/33b: exactly { x, z, yaw } on the HQ grid; the spot is checked on the server.
-		if not hasExactKeys(request.payload, { x = true, z = true, yaw = true }) then
+	if request.action == Protocol.Actions.FixtureMove then
+		-- CM2-LAYOUTFREE-b: exactly { fixtureId, x, z, yaw } on the HQ grid; the spot is checked on the server.
+		local payload = request.payload
+		if not hasExactKeys(payload, { fixtureId = true, x = true, z = true, yaw = true }) then
 			return false, "UnexpectedField"
 		end
-		if not HqFrame.isPlacement(request.payload) then
+		if not HqFrame.isFixtureId(payload.fixtureId) then
+			return false, "UnknownFixture"
+		end
+		if not HqFrame.isPlacement({ x = payload.x, z = payload.z, yaw = payload.yaw }) then
 			return false, "InvalidPlacement"
 		end
 		return true, nil

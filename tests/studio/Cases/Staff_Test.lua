@@ -4,6 +4,7 @@ return function(t)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local BusinessState = require(Shared:WaitForChild("BusinessState"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
+	local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-LAYOUTFREE-b
 	local NpcPath = require(Shared:WaitForChild("NpcPath"))
 	local Staff = require(Shared:WaitForChild("Staff"))
 	local expect = t.expect
@@ -242,7 +243,7 @@ return function(t)
 
 	-- CM2-32/33b: the HQ group's keep-clear boxes follow the HQ frame.
 	t.test("moved boxes", function()
-		local moved = { lotExpansion = 0, trees = {}, hq = { x = -8, z = -12, yaw = 0 } }
+		local moved = { lotExpansion = 0, trees = {}, hq = HqFrame.migrateLayout({ x = -8, z = -12, yaw = 0 }) }
 		local _, defaultCode = Staff.checkBreakArea({ lotExpansion = 0, trees = {} }, -12, 23)
 		expect.equal(defaultCode, "KeepClear")
 		expect.truthy(Staff.checkBreakArea(moved, -12, 23))
@@ -273,7 +274,7 @@ return function(t)
 
 	-- CM2-32/33b Amendment 2 B3: the counter approach follows the HQ frame; the pickup row does not.
 	t.test("orderApproach follows the HQ (A2)", function()
-		local V0 = { x = -8, z = -12, yaw = 0 }
+		local V0 = HqFrame.migrateLayout({ x = -8, z = -12, yaw = 0 }) -- CM2-LAYOUTFREE-b
 		local original = GameConfig.Customers.CheckoutCarry
 		local ok, err = pcall(function()
 			GameConfig.Customers.CheckoutCarry = true

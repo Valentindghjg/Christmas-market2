@@ -9,6 +9,7 @@ return function(t)
 	local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
 	local EventConfig = require(Shared:WaitForChild("EventConfig"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
+	local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-LAYOUTFREE-b
 	local Staff = require(Shared:WaitForChild("Staff"))
 	local Stocking = require(Shared:WaitForChild("Stocking"))
 	local expect = t.expect
@@ -439,11 +440,27 @@ return function(t)
 
 	-- CM2-32/33b: the HQ group's keep-clear boxes follow the HQ frame.
 	t.test("moved boxes", function()
-		local moved: Stocking.LayoutInput = { lotExpansion = 0, trees = {}, hq = { x = -8, z = -12, yaw = 0 } }
+		local moved: Stocking.LayoutInput =
+			{ lotExpansion = 0, trees = {}, hq = HqFrame.migrateLayout({ x = -8, z = -12, yaw = 0 }) }
 		local _, defaultCode = DecorPlacement.check(emptyInput(0), GIFT, -12, 23, 0)
 		expect.equal(defaultCode, "KeepClear")
 		expect.truthy(DecorPlacement.check(moved, GIFT, -12, 23, 0))
 		local _, code = DecorPlacement.check(moved, GIFT, -12, 10, 0)
 		expect.equal(code, "KeepClear")
+	end)
+
+	-- CM2-LAYOUTFREE-b: the netting box and the browse netting zone follow the Netting.
+	t.test("decor follows the moved netting zone", function()
+		local layout = HqFrame.defaultLayout()
+		layout.Netting = { x = 14, z = -10, yaw = 0 }
+		local moved: Stocking.LayoutInput = { lotExpansion = 0, trees = {}, hq = layout }
+		local _, homeCode = DecorPlacement.check(emptyInput(0), GIFT, 35, 5, 0)
+		expect.equal(homeCode, "KeepClear")
+		expect.truthy(DecorPlacement.check(moved, GIFT, 35, 5, 0))
+		-- The zone's west strip (no machine box) moves along: x 30..32 at home, 8..10 here.
+		local _, stripCode = DecorPlacement.check(moved, GIFT, 9, -10, 0)
+		expect.equal(stripCode, "KeepClear")
+		local _, boxCode = DecorPlacement.check(moved, GIFT, 14, -10, 0)
+		expect.equal(boxCode, "KeepClear")
 	end)
 end

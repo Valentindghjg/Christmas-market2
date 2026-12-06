@@ -8,6 +8,7 @@ return function(t)
 	local BusinessState = require(Shared:WaitForChild("BusinessState"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
 	local NpcPath = require(Shared:WaitForChild("NpcPath"))
+	local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-LAYOUTFREE-b
 	local Staff = require(Shared:WaitForChild("Staff"))
 	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 	local CompanyStateService = require(Services:WaitForChild("CompanyStateService"))
@@ -354,14 +355,15 @@ return function(t)
 
 	-- CM2-CHECKOUTCARRY A1-3: the Lot Worker takes the order at Staff.orderApproach (switch on: counter spot).
 	-- CM2-32/33b Amendment 2 B3: `hq` (optional) is the save's HQ frame, set before the orders.
-	local function loadsOldestOnce(carryOn: boolean, hq: { x: number, z: number, yaw: number }?)
+	-- CM2-LAYOUTFREE-b: `hq` is the fixture layout.
+	local function loadsOldestOnce(carryOn: boolean, hq: HqFrame.Layout?)
 		local original = GameConfig.Customers.CheckoutCarry
 		GameConfig.Customers.CheckoutCarry = carryOn
 		local ok, err = pcall(function()
 			local h = harness()
 			local state = addCompany(h)
 			if hq ~= nil then
-				state.hqPlacement = { x = hq.x, z = hq.z, yaw = hq.yaw }
+				state.fixtures = hq
 			end
 			local first = addOrder(h, state, 2)
 			local second = addOrder(h, state, 1)
@@ -418,7 +420,7 @@ return function(t)
 
 	-- CM2-32/33b Amendment 2 B3: with the HQ at V0 the Lot Worker takes the tree at the moved counter.
 	t.test("pickup at the moved counter (A2)", function()
-		loadsOldestOnce(true, { x = -8, z = -12, yaw = 0 })
+		loadsOldestOnce(true, HqFrame.migrateLayout({ x = -8, z = -12, yaw = 0 }))
 	end)
 
 	t.test("a player cannot take an order the Lot Worker carries", function()
@@ -1290,14 +1292,14 @@ return function(t)
 
 	-- CM2-32/33b (H8): after an HQ move the on-duty Cashier walks to its post in the new frame.
 	t.test("repost", function()
-		local V0 = { x = -8, z = -12, yaw = 0 }
+		local V0 = HqFrame.migrateLayout({ x = -8, z = -12, yaw = 0 }) -- CM2-LAYOUTFREE-b
 		local h = harness()
 		local state = addCompany(h)
 		hire(h, "Cashier")
 		tick(h)
 		runUntil(h, CASHIER, "OnDuty", 30)
 		expect.equal(h.staff:repost("save:other"), 0)
-		state.hqPlacement = { x = V0.x, z = V0.z, yaw = V0.yaw }
+		state.fixtures = V0
 		expect.equal(h.staff:repost(A), 1)
 		expect.equal(stateOf(h, CASHIER), "WalkingToPost")
 		runUntil(h, CASHIER, "OnDuty", 30)

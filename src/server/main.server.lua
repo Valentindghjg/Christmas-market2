@@ -818,8 +818,13 @@ companies:setDecorChangedHandler(function(companyId: string, placements)
 	end
 end)
 
--- CM2-32/33b (H6): Hq.Move waits while a customer of the plot walks to, waits in or stands at a queue.
-companies:setHqMoveGuard(function(companyId: string): boolean
+-- CM2-32/33b (H6): Fixture.Move of the HQ or a checkout waits while a customer of the plot walks
+-- to, waits in or stands at a queue. CM2-LAYOUTFREE-b: the Netting waits while the machine is held,
+-- a tree is in its racks or in it, or staff carry a tree to it.
+companies:setFixtureMoveGuard(function(companyId: string, fixtureId: string): boolean
+	if fixtureId == "Netting" then
+		return companies:nettingBusy(companyId) or staff:nettingBusy(companyId)
+	end
 	local plotId = plots:getPlot(companyId)
 	if plotId == nil then
 		return false
@@ -827,11 +832,12 @@ companies:setHqMoveGuard(function(companyId: string): boolean
 	return npc:checkoutBusy(plotId)
 end)
 
--- CM2-32/33b (H8): the HQ and the counters follow the move; station Cashiers and the Lot Manager re-post.
-companies:setHqMovedHandler(function(companyId: string, hq, hqLevel: number)
+-- CM2-32/33b (H8): the HQ, the counters and the netting machine follow the move; station Cashiers,
+-- the Netter and the Lot Manager re-post (CM2-LAYOUTFREE-b).
+companies:setFixtureMovedHandler(function(companyId: string, layout, hqLevel: number)
 	local plotId = plots:getPlot(companyId)
 	if plotId then
-		WorldService.applyHQVisual(plotId, hqLevel, hq)
+		WorldService.applyHQVisual(plotId, hqLevel, layout)
 		-- CM2-32/33b Amendment 2 B3: the counter pickup trees follow the moved HQ.
 		resyncNettingOrders(plotId, companyId)
 	end
@@ -869,7 +875,7 @@ companies:setProgressionChangedHandler(function(companyId: string, progression)
 	end
 	local plotId = plots:getPlot(companyId)
 	if plotId then
-		WorldService.applyHQVisual(plotId, progression.hqLevel, companies:npcHqPlacement(companyId)) -- CM2-32/33b
+		WorldService.applyHQVisual(plotId, progression.hqLevel, companies:npcLayout(companyId)) -- CM2-LAYOUTFREE-b
 		WorldService.applyLotExpansionVisual(plotId, progression.lotExpansion)
 		WorldService.applyParkingVisual(plotId, config.Progression.Parking.tiers[progression.parkingTier].spaces)
 		-- CM2-NET4: the machine follows the purchase; a rebuilt machine gets its rack and machine trees back at once.
@@ -1619,7 +1625,7 @@ end
 
 -- Mirrors a loaded company into its plot: stand, lot, parking, displayed trees and orders.
 local function syncPlotWorld(plotId: string, companyId: string, state)
-	WorldService.applyHQVisual(plotId, Progression.hqLevel(state), HqFrame.of(state)) -- CM2-32/33b
+	WorldService.applyHQVisual(plotId, Progression.hqLevel(state), HqFrame.layoutOf(state)) -- CM2-LAYOUTFREE-b
 	WorldService.applyLotExpansionVisual(plotId, Progression.lotLevel(state))
 	WorldService.applyParkingVisual(plotId, Progression.parkingSpaces(state))
 	WorldService.setNettingElectric(plotId, state.progression.electricNetter == 1) -- CM2-NET4

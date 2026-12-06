@@ -437,18 +437,19 @@ return function(t)
 	-- CM2-32/33b: checkout points, counters and obstacles in the HQ frame; the H5 route check.
 	t.test("frame", function()
 		local HqFrame = require(Shared:WaitForChild("HqFrame"))
-		local V0 = { x = -8, z = -12, yaw = 0 }
-		local V270 = { x = -11, z = -4, yaw = 270 }
+		-- CM2-LAYOUTFREE-b: the schema-33 group spots as migrated layouts; the Stand frame is the old group frame.
+		local V0 = HqFrame.migrateLayout({ x = -8, z = -12, yaw = 0 })
+		local V270 = HqFrame.migrateLayout({ x = -11, z = -4, yaw = 270 })
 		for station = 1, 3 do
 			for index = 1, 4 do
 				local slot = NpcPath.queueSlot(index, station)
-				local x, z = HqFrame.point(V270, slot.x, slot.z)
+				local x, z = HqFrame.memberPoint(V270, "Stand", slot.x, slot.z)
 				samePoint(NpcPath.queueSlot(index, station, V270), x, z)
 			end
 			local post = NpcPath.staffPoint(station)
-			local px, pz = HqFrame.point(V270, post.x, post.z)
+			local px, pz = HqFrame.memberPoint(V270, "Stand", post.x, post.z)
 			samePoint(NpcPath.staffPoint(station, V270), px, pz)
-			local box = HqFrame.box(V270, NpcPath.counterBox(station))
+			local box = HqFrame.memberBox(V270, "Stand", NpcPath.counterBox(station))
 			local turned = NpcPath.counterBox(station, V270)
 			near(turned.minX, box.minX)
 			near(turned.maxX, box.maxX)
@@ -536,17 +537,34 @@ return function(t)
 	-- CM2-32/33b Amendment 2 B3: the counter pickup spots and approaches turn with the HQ frame.
 	t.test("counter pickup follows the HQ (A2)", function()
 		local HqFrame = require(Shared:WaitForChild("HqFrame"))
-		local V270 = { x = -11, z = -4, yaw = 270 }
+		local V270 = HqFrame.migrateLayout({ x = -11, z = -4, yaw = 270 }) -- CM2-LAYOUTFREE-b
 		local pickup = GameConfig.Customers.CounterPickup
 		for k = 1, 4 do
 			local spot, approach = pickup.Spots[k], pickup.Approach[k]
-			local sx, sz = HqFrame.point(V270, spot.x, spot.z)
+			local sx, sz = HqFrame.memberPoint(V270, "Stand", spot.x, spot.z)
 			samePoint(NpcPath.counterSpot(k, V270), sx, sz)
-			local ax, az = HqFrame.point(V270, approach.x, approach.z)
+			local ax, az = HqFrame.memberPoint(V270, "Stand", approach.x, approach.z)
 			samePoint(NpcPath.counterApproach(k, V270), ax, az)
 			samePoint(NpcPath.counterSpot(k), spot.x, spot.z)
 			samePoint(NpcPath.counterApproach(k), approach.x, approach.z)
 			near(NpcPath.counterGap(NpcPath.counterSpot(k, V270), V270), NpcPath.counterGap(NpcPath.counterSpot(k)))
 		end
+	end)
+
+	-- CM2-LAYOUTFREE-b: a station's points follow only its own fixture.
+	t.test("a station follows only its own fixture", function()
+		local HqFrame = require(Shared:WaitForChild("HqFrame"))
+		local layout = HqFrame.defaultLayout()
+		layout.Checkout3 = { x = -26, z = 17, yaw = 0 }
+		for station = 1, 3 do
+			local before = NpcPath.staffPoint(station)
+			local after = NpcPath.staffPoint(station, layout)
+			local dx, dz = if station == 3 then -2 else 0, if station == 3 then -2 else 0
+			samePoint(after, before.x + dx, before.z + dz)
+			local slot = NpcPath.queueSlot(1, station)
+			samePoint(NpcPath.queueSlot(1, station, layout), slot.x + dx, slot.z + dz)
+		end
+		local approach = NpcPath.counterApproach(1)
+		samePoint(NpcPath.counterApproach(1, layout), approach.x, approach.z)
 	end)
 end

@@ -273,12 +273,13 @@ function CustomerNpcService:_builtStations(visit): number
 	return self._companies:npcCheckoutStations(visit.companyId)
 end
 
--- CM2-32/33b: the HQ frame the visit's routes and checkout points use (nil for load tests = default).
-function CustomerNpcService:_hqOf(visit): HqFrame.Placement?
+-- CM2-32/33b: the fixture layout the visit's routes and checkout points use (CM2-LAYOUTFREE-b; nil
+-- for load tests = default).
+function CustomerNpcService:_hqOf(visit): HqFrame.Layout?
 	if visit.loadTest then
 		return nil
 	end
-	return self._companies:npcHqPlacement(visit.companyId)
+	return self._companies:npcLayout(visit.companyId)
 end
 
 -- CM2-32/33b (H6): true while a visit of the plot walks to, waits in or stands at a checkout queue.
@@ -510,7 +511,7 @@ function CustomerNpcService.browseRoute(
 	chosenId: string?,
 	count: number,
 	level: number,
-	hq: HqFrame.Placement?
+	hq: HqFrame.Layout?
 ): { BrowseStop }
 	local wanted = if count < 1 then 1 else count
 	local candidates: { BrowseStop } = {}

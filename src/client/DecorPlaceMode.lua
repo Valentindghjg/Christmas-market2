@@ -10,8 +10,8 @@
 -- bindPickUp enables the `DecorPickUp` prompts of the own plot and sends Decor.PickUp.
 -- CM2-32/33a: startMove runs the same ghost for one placed entry and sends Decor.Move.
 -- CM2-LAYOUTCAM: with `pointer` a held touch also drags the ghost over the lot.
--- CM2-32/33b: startHqMove runs the ghost for the HQ group (4 footprint plates, no art) and sends
--- Hq.Move; the server checks the spot again and decides.
+-- CM2-32/33b: startHqMove runs the ghost for the HQ (CM2-LAYOUTFREE-b: the Stand alone, one
+-- footprint plate, no art) and sends Fixture.Move; the server checks the spot again and decides.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -76,7 +76,7 @@ local MOVE_ERROR_KEYS: { [string]: string } = {
 	DuplicateRequest = "shopErrorBusy",
 }
 
--- CM2-32/33b: Hq.Move error codes (and preview refusals) and the sentence shown for each one
+-- CM2-32/33b: Fixture.Move error codes (and preview refusals) and the sentence shown for each one
 -- (else rewardErrorFailed; the preview falls back to decorBlocked).
 local HQ_ERROR_KEYS: { [string]: string } = {
 	OutsideLot = "stockOutsideLot",
@@ -128,7 +128,7 @@ type Session = {
 	bar: Frame?, -- CM2-DECORPLACE Amendment 2: the bar frame; the mouse over it keeps the ghost
 	holdMouse: Vector2?, -- CM2-DECORPLACE Amendment 1: the mouse location when a spot was set
 	hq: boolean, -- CM2-32/33b: the session moves the HQ group
-	hqParts: { [string]: Part }, -- CM2-32/33b: one plate per GroupIds box (HqGhost_<id>)
+	hqParts: { [string]: Part }, -- CM2-32/33b: one plate per Stand box (HqGhost_<id>; CM2-LAYOUTFREE-b)
 }
 
 local session: Session? = nil
@@ -340,8 +340,10 @@ local function plotInput(plot: Model, ignoreId: string?): Stocking.LayoutInput
 		trees = trees,
 		breakArea = if type(areaX) == "number" and type(areaZ) == "number" then { x = areaX, z = areaZ } else nil,
 		decor = decor,
-		-- CM2-32/33b: the HQ frame the server replicated on the plot.
-		hq = HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw")),
+		-- CM2-32/33b, CM2-LAYOUTFREE-b: the fixture layout the server replicated on the plot.
+		hq = HqFrame.layoutFrom(function(name: string): unknown
+			return plot:GetAttribute(name)
+		end),
 	}
 end
 
@@ -367,7 +369,7 @@ end
 -- The preview check of the lot spot (x, z) at the session's turn (CM2-32/33b: HqMove for the HQ).
 local function checkSpot(current: Session, x: number, z: number): (boolean, string?)
 	if current.hq then
-		return HqMove.checkInput(current.input, { x = x, z = z, yaw = current.yaw })
+		return HqMove.checkInput(current.input, "Stand", { x = x, z = z, yaw = current.yaw })
 	end
 	return DecorPlacement.check(current.input, current.itemId, x, z, current.yaw)
 end
@@ -428,7 +430,7 @@ end
 local function renderHq(current: Session)
 	local plot = current.plot
 	local spot: HqFrame.Placement = { x = current.x, z = current.z, yaw = current.yaw }
-	for _, box in ipairs(HqFrame.groupBoxes(spot)) do
+	for _, box in ipairs(HqFrame.memberBoxes({ Stand = spot }, "Stand")) do
 		local plate = current.hqParts[box.id :: string]
 		if plate then
 			local base = worldPoint(plot, (box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2)
@@ -514,7 +516,9 @@ local function place()
 	local response
 	if current.hq then
 		-- CM2-32/33b: the server checks the spot again against the saved state.
-		response = current.request("Hq.Move", { x = current.x, z = current.z, yaw = current.yaw })
+		-- CM2-LAYOUTFREE-b: only the Stand moves here (b2 adds the other fixtures).
+		response =
+			current.request("Fixture.Move", { fixtureId = "Stand", x = current.x, z = current.z, yaw = current.yaw })
 	elseif moving then
 		-- CM2-32/33a: the moved entry keeps its id; the server checks the spot again.
 		response = current.request("Decor.Move", {
@@ -676,10 +680,13 @@ local function buildGhost(itemId: string, folder: Folder): (Model?, Part)
 	return art, footprint
 end
 
--- CM2-32/33b: the HQ ghost, one footprint plate per GroupIds box (HqGhost_<GroupId>), no art.
+-- CM2-32/33b: the HQ ghost, one footprint plate per box (HqGhost_<id>), no art. CM2-LAYOUTFREE-b:
+-- the Stand alone.
+local HQ_GHOST_IDS = { "Stand" }
+
 local function buildHqGhost(folder: Folder): { [string]: Part }
 	local plates: { [string]: Part } = {}
-	for _, id in ipairs(GameConfig.HqMove.GroupIds) do
+	for _, id in ipairs(HQ_GHOST_IDS) do
 		local plate = Instance.new("Part")
 		plate.Name = "HqGhost_" .. id
 		plate.Size = Vector3.new(1, FOOTPRINT_HEIGHT, 1)
@@ -735,7 +742,7 @@ local function begin(
 	local hqParts: { [string]: Part } = {}
 	if hqSpot then
 		hqParts = buildHqGhost(ghostFolder)
-		footprint = hqParts[GameConfig.HqMove.GroupIds[1]] :: Part
+		footprint = hqParts[HQ_GHOST_IDS[1]] :: Part
 	else
 		art, footprint = buildGhost(itemId, ghostFolder)
 	end
@@ -931,8 +938,8 @@ function DecorPlaceMode.startMove(
 	return begin(entry.itemId, request, refresh, entry, onExit, pointer == true, nil)
 end
 
--- CM2-32/33b: moves the HQ group from `spot` with a ghost of its four boxes; Turn adds YawStep and
--- Place! sends Hq.Move {x, z, yaw}. onExit runs deferred with the exit reason; returns false when
+-- CM2-32/33b: moves the HQ from `spot` with a ghost of its box (CM2-LAYOUTFREE-b: the Stand
+-- alone); Turn adds YawStep and Place! sends Fixture.Move {fixtureId = "Stand", x, z, yaw}. onExit runs deferred with the exit reason; returns false when
 -- the mode did not start.
 function DecorPlaceMode.startHqMove(
 	spot: HqFrame.Placement,

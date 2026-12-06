@@ -1,20 +1,21 @@
 --!strict
 -- Playtest step 105 (full mode): the free HQ move in layout mode (CM2-32/33b,
--- docs/plans/CM2-32-33b.md). Installed by RunPlaytest.execute after Steps/Stations (it uses
--- npcVisit and ensureDouglas).
+-- docs/plans/CM2-32-33b.md; CM2-LAYOUTFREE-b: the HQ moves alone, docs/plans/CM2-LAYOUTFREE-b.md).
+-- Installed by RunPlaytest.execute after Steps/Stations (it uses npcVisit and ensureDouglas).
 -- `105 HQ_MOVE` (needs 03, 104): (1) customers paused; R's HQ level, cash, Cashier and Cashier2
 -- remembered; `setProgression {hqLevel = 2, lotExpansion = max(1, saved), cash = 20000}`,
--- `decorClear`, one Medium Douglas Fir on the lot, Cashier and Cashier2 1; HqMove.checkInput on the
--- snapshot's lot says V0 and V90 are free (else FAIL "V0/V90 blocked: <code>"); trees that hit V0/V90 go back to
--- receiving (`Stock.Store`) before and after the Douglas Fir is ensured. (2) Hq.Move V0 ok;
--- within 5 s the plot's HqX/HqZ/HqYaw are V0, CheckoutCounter.CounterBase stands within 0.5 stud
--- (XZ) of HqFrame.point(V0, -14, 16.5) and ComputerSpot moved by world z -8 x facing. (3) the
--- replay is DuplicateRequest, (-6, -4, 0) KeepClear; one customer; while it walks to, waits in or
--- stands at the queue V90 is HqBusy. (4) within 30 s both cashiers are OnDuty within 2 studs of
--- staffPoint(k, V0); the visit is sold once. (5) V90 ok; after `flush` and `rejoin` the attributes
--- are V90 and the HQ's HqLevel is 2. (6) With ServerStorage `PlaytestHoldLayout` it holds up to
--- 180 s for the playtester's client checks (`layout select hq`, Turn, Move ghost, Place!).
--- Cleanup always: `hqPlacement {reset = true}`, HQ level, staff, cash and the pause state.
+-- `decorClear`, one Medium Douglas Fir on the lot, Cashier and Cashier2 1; HqMove.checkInput of the
+-- Stand on the snapshot's lot says V0 and V90 are free (else FAIL "V0/V90 blocked: <code>"); trees
+-- that hit V0/V90 go back to receiving (`Stock.Store`) before and after the Douglas Fir is ensured.
+-- (2) Fixture.Move {fixtureId = "Stand"} V0 ok; within 5 s the plot's FixtureStandX/Z/Yaw are V0,
+-- every CheckoutCounter*.CounterBase stays within 0.5 stud (XZ) of where it stood and ComputerSpot
+-- moved by world z -8 x facing. (3) the replay is DuplicateRequest, (-8, 2, 0) KeepClear; one
+-- customer; while it walks to, waits in or stands at the queue V90 is HqBusy. (4) within 30 s both
+-- cashiers are OnDuty within 2 studs of their unmoved staffPoint(k); the visit is sold once. (5) V90
+-- ok; after `flush` and `rejoin` the attributes are V90 and the HQ's HqLevel is 2. (6) With
+-- ServerStorage `PlaytestHoldLayout` it holds up to 180 s for the playtester's client checks
+-- (`layout select hq`, Turn, Move ghost, Place!).
+-- Cleanup always: `fixturePlacement {reset = true}`, HQ level, staff, cash and the pause state.
 return function(ctx: any)
 	local HttpService = ctx.HttpService
 	local NpcPath = ctx.NpcPath
@@ -44,7 +45,7 @@ return function(ctx: any)
 	local HqMove = require(Shared:WaitForChild("HqMove"))
 
 	local V0 = { x = -8, z = -12, yaw = 0 }
-	local V90 = { x = -9, z = -4, yaw = 90 }
+	local V90 = { x = -8, z = -12, yaw = 90 } -- CM2-LAYOUTFREE-b: the Stand turned alone keeps the aisle open
 	local WORLD_WAIT = 5
 	local STORE_BATCH = 8
 	local STORE_PAUSE = 11
@@ -59,7 +60,12 @@ return function(ctx: any)
 	end
 
 	local function moveHq(spot, requestId: string?): any
-		return act(R.userId, "Hq.Move", { x = spot.x, z = spot.z, yaw = spot.yaw }, requestId or newId())
+		return act(
+			R.userId,
+			"Fixture.Move",
+			{ fixtureId = "Stand", x = spot.x, z = spot.z, yaw = spot.yaw },
+			requestId or newId()
+		)
 	end
 
 	local function plot(): Model
@@ -79,9 +85,23 @@ return function(ctx: any)
 
 	local function attributesAre(spot): boolean
 		local p = plot()
-		return p:GetAttribute("HqX") == spot.x
-			and p:GetAttribute("HqZ") == spot.z
-			and p:GetAttribute("HqYaw") == spot.yaw
+		return p:GetAttribute(HqFrame.attributeName("Stand", "X")) == spot.x
+			and p:GetAttribute(HqFrame.attributeName("Stand", "Z")) == spot.z
+			and p:GetAttribute(HqFrame.attributeName("Stand", "Yaw")) == spot.yaw
+	end
+
+	-- CM2-LAYOUTFREE-b: the world position of every CheckoutCounter*'s CounterBase by model name.
+	local function counterBases(): { [string]: Vector3 }
+		local found: { [string]: Vector3 } = {}
+		for _, child in plot():GetChildren() do
+			if child:IsA("Model") and string.sub(child.Name, 1, 15) == "CheckoutCounter" then
+				local base = child:FindFirstChild("CounterBase", true)
+				if base and base:IsA("BasePart") then
+					found[child.Name] = base.Position
+				end
+			end
+		end
+		return found
 	end
 
 	local function computerSpot(): BasePart?
@@ -124,8 +144,8 @@ return function(ctx: any)
 		for _, placement in snapshot.placements do
 			if type(placement.x) == "number" and type(placement.z) == "number" then
 				local input = singleTreeInput(snapshot, placement)
-				local okV0, codeV0 = HqMove.checkInput(input, V0)
-				local okV90, codeV90 = HqMove.checkInput(input, V90)
+				local okV0, codeV0 = HqMove.checkInput(input, "Stand", V0)
+				local okV90, codeV90 = HqMove.checkInput(input, "Stand", V90)
 				if not (okV0 and okV90) then
 					return placement, codeV0 or codeV90
 				end
@@ -172,8 +192,8 @@ return function(ctx: any)
 			for _, placement in snapshot.placements do
 				if type(placement.x) == "number" and type(placement.z) == "number" then
 					local input = singleTreeInput(snapshot, placement)
-					local okV0, codeV0 = HqMove.checkInput(input, V0)
-					local okV90, codeV90 = HqMove.checkInput(input, V90)
+					local okV0, codeV0 = HqMove.checkInput(input, "Stand", V0)
+					local okV90, codeV90 = HqMove.checkInput(input, "Stand", V90)
 					if (not okV0 and codeV0 == "TooClose") or (not okV90 and codeV90 == "TooClose") then
 						local r = act(R.userId, "Stock.Store", { placementId = placement.placementId })
 						check(
@@ -213,8 +233,8 @@ return function(ctx: any)
 		call("setStaff", { userId = R.userId, employeeId = "Cashier", count = 1 })
 		call("setStaff", { userId = R.userId, employeeId = "Cashier2", count = 1 })
 		local input = snapshotInput()
-		local okV0, codeV0 = HqMove.checkInput(input, V0)
-		local okV90, codeV90 = HqMove.checkInput(input, V90)
+		local okV0, codeV0 = HqMove.checkInput(input, "Stand", V0)
+		local okV90, codeV90 = HqMove.checkInput(input, "Stand", V90)
 		if not (okV0 and okV90) then
 			local code = tostring(codeV0 or codeV90)
 			local blocker, blockerCode = firstBlocker()
@@ -233,36 +253,32 @@ return function(ctx: any)
 			check(false, string.format("V0/V90 blocked: %s", code))
 		end
 
-		-- 2. Hq.Move V0: attributes, counter 1 and the computer follow.
+		-- 2. Fixture.Move of the Stand to V0: attributes and the computer follow, every counter stays.
 		ctx.phase("2 move V0")
 		local computerBefore = computerSpot()
 		check(computerBefore ~= nil, "no ComputerSpot before the move")
 		local fromPosition = (computerBefore :: BasePart).Position
+		local countersBefore = counterBases()
+		check(next(countersBefore) ~= nil, "no CheckoutCounter before the move")
 		local requestId = newId()
 		local moved = moveHq(V0, requestId)
-		check(type(moved) == "table" and moved.ok == true, "Hq.Move V0 failed: " .. codeOf(moved))
+		check(type(moved) == "table" and moved.ok == true, "Fixture.Move Stand V0 failed: " .. codeOf(moved))
 		check(
 			poll(function()
 				return attributesAre(V0)
 			end, WORLD_WAIT),
-			"HqX/HqZ/HqYaw not V0 within 5 s"
+			"FixtureStandX/Z/Yaw not V0 within 5 s"
 		)
-		local cx, cz = HqFrame.point(V0, -14, 16.5)
-		local counterWorld = NpcPath.toWorld(plotCenter(), { x = cx, z = cz })
-		local counterGap = math.huge
-		check(
-			poll(function()
-				local counter = plot():FindFirstChild("CheckoutCounter")
-				local base = counter and counter:FindFirstChild("CounterBase")
-				if not (base and base:IsA("BasePart")) then
-					return false
-				end
-				local p = (base :: BasePart).Position
-				counterGap = math.sqrt((p.X - counterWorld.x) ^ 2 + (p.Z - counterWorld.z) ^ 2)
-				return counterGap <= 0.5
-			end, WORLD_WAIT),
-			string.format("CounterBase %.2f studs from HqFrame.point(V0, -14, 16.5)", counterGap)
-		)
+		task.wait(1)
+		local counterGap = 0
+		local countersAfter = counterBases()
+		for name, position in countersBefore do
+			local after = countersAfter[name]
+			check(after ~= nil, name .. " gone after the HQ move")
+			local gap = math.sqrt((after.X - position.X) ^ 2 + (after.Z - position.Z) ^ 2)
+			counterGap = math.max(counterGap, gap)
+			check(gap <= 0.5, string.format("%s moved %.2f studs with the HQ", name, gap))
+		end
 		local computerAfter = computerSpot()
 		check(computerAfter ~= nil, "no ComputerSpot after the move")
 		local toPosition = (computerAfter :: BasePart).Position
@@ -277,8 +293,8 @@ return function(ctx: any)
 		ctx.phase("3 refusals")
 		local replay = moveHq(V0, requestId)
 		check(codeOf(replay) == "DuplicateRequest", "replay returned " .. codeOf(replay))
-		local blocked = moveHq({ x = -6, z = -4, yaw = 0 })
-		check(codeOf(blocked) == "KeepClear", "(-6, -4, 0) returned " .. codeOf(blocked))
+		local blocked = moveHq({ x = -8, z = 2, yaw = 0 })
+		check(codeOf(blocked) == "KeepClear", "(-8, 2, 0) returned " .. codeOf(blocked))
 		local salesBefore = snap(R.userId).sales
 		local visitId = npcVisit(8)
 		local busyState: string? = nil
@@ -297,12 +313,12 @@ return function(ctx: any)
 		check(codeOf(busy) == "HqBusy", string.format("V90 while %s returned %s", tostring(busyState), codeOf(busy)))
 		check(attributesAre(V0), "the HQ left V0 on a busy refusal")
 
-		-- 4. Both cashiers re-post to V0; the visit is sold once.
+		-- 4. Both cashiers stay at their unmoved posts; the visit is sold once.
 		ctx.phase("4 cashiers")
 		local center = plotCenter()
 		local distances = { math.huge, math.huge }
 		for station, role in ipairs({ "Cashier", "Cashier2" }) do
-			local post = NpcPath.toWorld(center, NpcPath.staffPoint(station, V0))
+			local post = NpcPath.toWorld(center, NpcPath.staffPoint(station))
 			check(
 				poll(function()
 					local entry = staffEntry(role)
@@ -315,7 +331,7 @@ return function(ctx: any)
 					distances[station] = math.sqrt((position.X - post.x) ^ 2 + (position.Z - post.z) ^ 2)
 					return distances[station] <= 2
 				end, 30),
-				string.format("%s not OnDuty within 2 studs of staffPoint(%d, V0) in 30 s", role, station)
+				string.format("%s not OnDuty within 2 studs of staffPoint(%d) in 30 s", role, station)
 			)
 		end
 		check(
@@ -338,7 +354,7 @@ return function(ctx: any)
 			visitId .. " still at the checkout"
 		)
 		local turned = moveHq(V90)
-		check(type(turned) == "table" and turned.ok == true, "Hq.Move V90 failed: " .. codeOf(turned))
+		check(type(turned) == "table" and turned.ok == true, "Fixture.Move Stand V90 failed: " .. codeOf(turned))
 		call("flush", nil)
 		rejoin(R.userId)
 		check(
@@ -349,7 +365,7 @@ return function(ctx: any)
 			"HQ not at V90 with HqLevel 2 after the rejoin"
 		)
 		local detail = string.format(
-			"V0 moved, counter %.2f studs, computer z %+d; replay DuplicateRequest, (-6,-4) KeepClear, "
+			"V0 moved, counters stayed (max %.2f studs), computer z %+d; replay DuplicateRequest, (-8,2) KeepClear, "
 				.. "V90 HqBusy while %s; cashiers %.2f/%.2f studs; sold once; V90 kept after rejoin, stored %d",
 			counterGap,
 			-8 * facing(),
@@ -376,7 +392,7 @@ return function(ctx: any)
 
 	-- Cleanup: the HQ frame, HQ level, staff, cash and the pause state are always restored.
 	local function cleanup()
-		pcall(call, "hqPlacement", { userId = R.userId, reset = true })
+		pcall(call, "fixturePlacement", { userId = R.userId, reset = true })
 		if remembered ~= nil then
 			pcall(call, "setStaff", { userId = R.userId, employeeId = "Cashier2", count = remembered.Cashier2 })
 			pcall(call, "setStaff", { userId = R.userId, employeeId = "Cashier", count = remembered.Cashier })

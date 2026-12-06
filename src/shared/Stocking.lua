@@ -13,13 +13,13 @@ export type Position = { x: number, z: number }
 -- breakArea (CM2-25/26): the centre of the staff break area; trees may not stand in it.
 export type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
 -- decor (CM2-DECO3): the footprint boxes of the placed decor; trees may not reach into them.
--- hq (CM2-32/33b): the HQ frame; nil = the default frame.
+-- hq (CM2-32/33b; CM2-LAYOUTFREE-b): the fixture layout; nil = the default frame.
 export type LayoutInput = {
 	lotExpansion: number,
 	trees: { Tree },
 	breakArea: Position?,
 	decor: { Box }?,
-	hq: HqFrame.Placement?,
+	hq: HqFrame.Layout?,
 }
 
 -- Error codes of stocking actions and the localization key that explains each one.
@@ -110,7 +110,7 @@ function Stocking.layoutInput(state): LayoutInput
 			end
 		end
 	end
-	return { lotExpansion = level, trees = trees, breakArea = breakArea, decor = decor, hq = HqFrame.of(state) }
+	return { lotExpansion = level, trees = trees, breakArea = breakArea, decor = decor, hq = HqFrame.layoutOf(state) }
 end
 
 -- The break area's square (CM2-25/26) for a table with finite x and z, else nil.
@@ -165,7 +165,7 @@ function Stocking.check(input: LayoutInput, x: number, z: number, sizeId: string
 	then
 		return false, "OutsideLot"
 	end
-	for _, box in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b: the group in the HQ frame
+	for _, box in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b, CM2-LAYOUTFREE-b: each fixture in its frame
 		if hitsBox(x, z, r, box) then
 			return false, "KeepClear"
 		end

@@ -479,12 +479,10 @@ local function render(current: Session)
 			trees = current.trees,
 			breakArea = current.breakArea,
 			decor = current.decor, -- CM2-DECO3
-			-- CM2-32/33b: the HQ frame the server replicated on the plot.
-			hq = HqFrame.fromAttributes(
-				current.plot:GetAttribute("HqX"),
-				current.plot:GetAttribute("HqZ"),
-				current.plot:GetAttribute("HqYaw")
-			),
+			-- CM2-32/33b, CM2-LAYOUTFREE-b: the fixture layout the server replicated on the plot.
+			hq = HqFrame.layoutFrom(function(name: string): unknown
+				return current.plot:GetAttribute(name)
+			end),
 		}
 		local wanted = if current.rowOn then math.min(available, PLACEMENT.RowMax) else 1
 		local positions = Stocking.rowPositions(

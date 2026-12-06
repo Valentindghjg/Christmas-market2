@@ -1603,15 +1603,22 @@ GameConfig.Placement = {
 	DecorFenceRadius = 5.5, -- covers the 8.6 x 0.6 FenceRail8 art from its centre at any yaw
 }
 
--- CM2-32/33b (PROVISIONAL, DECISION_LOG H1-H4): the free HQ move in layout mode. The HQ group (the
--- GroupIds KeepClear boxes, the station paths and the HQ art) turns rigidly about Anchor (the Stand
--- centre); x/z on Grid studs, yaw in YawStep degrees. WorkYard keeps bays, delivery approach,
--- staff posts, racks and the pickup row clear.
+-- CM2-32/33b (PROVISIONAL, DECISION_LOG H1-H4): the free move in layout mode; x/z on Grid studs,
+-- yaw in YawStep degrees. WorkYard keeps bays, delivery approach, staff posts, racks and the pickup
+-- row clear. CM2-LAYOUTFREE-b (PROVISIONAL): each fixture (its KeepClear box, its paths and its
+-- art) turns alone about its own anchor in Anchors; StationIds[s] is checkout station s.
 GameConfig.HqMove = {
 	Grid = 1,
 	YawStep = 90,
-	Anchor = { x = -8, z = -4 },
-	GroupIds = { "Stand", "Checkout", "Checkout2", "Checkout3" },
+	FixtureIds = { "Stand", "Checkout", "Checkout2", "Checkout3", "Netting" },
+	Anchors = {
+		Stand = { x = -8, z = -4 },
+		Checkout = { x = -12, z = 19 },
+		Checkout2 = { x = 12, z = 19 },
+		Checkout3 = { x = -24, z = 19 },
+		Netting = { x = 36, z = 5 },
+	},
+	StationIds = { "Checkout", "Checkout2", "Checkout3" },
 	IgnoredIds = { "Spawn" },
 	WorkYard = { minX = 20, maxX = 40, minZ = -75, maxZ = 27 },
 }

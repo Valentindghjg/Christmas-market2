@@ -224,8 +224,10 @@ local function render(current: Session)
 		lotExpansion = current.level,
 		trees = current.trees,
 		decor = current.decor, -- CM2-DECO3
-		-- CM2-32/33b: the HQ frame the server replicated on the plot.
-		hq = HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw")),
+		-- CM2-32/33b, CM2-LAYOUTFREE-b: the fixture layout the server replicated on the plot.
+		hq = HqFrame.layoutFrom(function(name: string): unknown
+			return plot:GetAttribute(name)
+		end),
 	}
 	local valid, code = Staff.checkBreakArea(input, current.pointer.x, current.pointer.z)
 	current.valid = valid

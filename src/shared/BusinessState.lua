@@ -26,7 +26,7 @@ local SupplierCart = require(script.Parent.SupplierCart)
 local Tutorial = require(script.Parent.Tutorial)
 
 local BusinessState = {}
-BusinessState.SCHEMA_VERSION = 33 -- CM2-REBIRTH: rebirth
+BusinessState.SCHEMA_VERSION = 34 -- CM2-LAYOUTFREE-b
 
 local SAVE_SIZES = { Solo = true, Duo = true, Trio = true, Quad = true }
 local MEMBER_ROLES = { Owner = true, Member = true }
@@ -206,7 +206,7 @@ function BusinessState.new(companyId: string?, ownerUserId: number?, saveName: s
 		cocoaMachine = false, -- Schema 28 (CM2-COCOA1): the vending machine is owned
 		appeal = Appeal.new(), -- Schema 29 (CM2-35a): lot appeal 0..100
 		salesStats = SalesStats.new(), -- Schema 29 (CM2-35a): bounded sales stats
-		hqPlacement = HqFrame.default(), -- Schema 32 (CM2-32/33b): the HQ frame
+		fixtures = HqFrame.defaultLayout(), -- Schema 34 (CM2-LAYOUTFREE-b): one spot per fixture
 		rebirth = Rebirth.new(), -- Schema 33 (CM2-REBIRTH): rebirths done and paid cash
 	}
 end
@@ -286,11 +286,21 @@ local function boxesOverlap(a: Stocking.Box, b: Stocking.Box): boolean
 	return a.minX < b.maxX and a.maxX > b.minX and a.minZ < b.maxZ and a.maxZ > b.minZ
 end
 
+-- CM2-LAYOUTFREE-b: the KeepClear box `id` in the save's fixture layout (older chain steps: the default).
+local function framedKeepClearBox(state, id: string): Stocking.Box
+	for _, framed in ipairs(HqFrame.keepClear(HqFrame.layoutOf(state))) do
+		if framed.id == id then
+			return { minX = framed.minX, maxX = framed.maxX, minZ = framed.minZ, maxZ = framed.maxZ }
+		end
+	end
+	error("BusinessState: unknown KeepClear id " .. tostring(id))
+end
+
 -- Every displayed tree whose circle reaches into the KeepClear box `id` goes back to its bay, or
 -- is refunded at wholesale when no bay or storage is left; a break area on the box moves to the
 -- default. Returns the number of trees moved (CM2-NET1; extracted for CM2-G9d-b).
 local function clearKeepClearBox(state, id: string): number
-	local box = Stocking.keepClearBox(id)
+	local box = framedKeepClearBox(state, id)
 	local layout = state.layout
 	local placements = if type(layout) == "table" and type(layout.placements) == "table" then layout.placements else {}
 	local ids: { string } = {}
@@ -593,12 +603,18 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	-- Schema 32 (CM2-32/33b): the HQ stands at today's spot.
 	if state.schemaVersion == 31 then
 		state.schemaVersion = 32
-		state.hqPlacement = HqFrame.default()
+		state.hqPlacement = HqFrame.defaultOf("Stand")
 	end
 	-- Schema 33 (CM2-REBIRTH): no rebirth yet, paid cash backfilled (RB4).
 	if state.schemaVersion == 32 then
 		state.schemaVersion = 33
 		state.rebirth = Rebirth.migrated(state)
+	end
+	-- Schema 34 (CM2-LAYOUTFREE-b): each fixture gets the spot the schema-33 group frame gave it.
+	if state.schemaVersion == 33 then
+		state.schemaVersion = 34
+		state.fixtures = HqFrame.migrateLayout(HqFrame.placementOrDefault(state.hqPlacement))
+		state.hqPlacement = nil
 	end
 	if state.schemaVersion == BusinessState.SCHEMA_VERSION then
 		-- CM2-SAVETOLERANT: put back what this build knows again, then hold what it does not.
@@ -671,7 +687,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 	state.cocoaMachine = false -- CM2-COCOA1
 	state.appeal = Appeal.new() -- CM2-35a
 	state.salesStats = SalesStats.new() -- CM2-35a
-	state.hqPlacement = HqFrame.default() -- CM2-32/33b
+	state.fixtures = HqFrame.defaultLayout() -- CM2-LAYOUTFREE-b
 	state.rebirth = Rebirth.new() -- CM2-REBIRTH
 	GoalLadder.normalize(state)
 	return validated(state)
@@ -1111,7 +1127,7 @@ function BusinessState.validate(state)
 	if not Appeal.isValid(state.appeal) or not SalesStats.isValid(state.salesStats) then -- CM2-35a
 		return false
 	end
-	if not HqFrame.isPlacement(state.hqPlacement) then -- CM2-32/33b
+	if not HqFrame.isLayout(state.fixtures) then -- CM2-LAYOUTFREE-b
 		return false
 	end
 	if not Rebirth.isValid(state.rebirth) then -- CM2-REBIRTH

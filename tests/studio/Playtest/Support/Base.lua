@@ -551,8 +551,8 @@ return function(ctx: any)
 
 	-- CM2-CHECKOUTCARRY: PickupTree_<number> of userId stands on its counter spot (within 1 stud of
 	-- NpcPath.counterSpot(parkingSpace)) and within 6 studs of the counter body. The text names
-	-- the tree's lot-frame position and gap for details. CM2-32/33b Amendment 2 B3: in the plot's HQ
-	-- frame (HqX/HqZ/HqYaw).
+	-- the tree's lot-frame position and gap for details. CM2-32/33b Amendment 2 B3: in the plot's
+	-- replicated fixture layout (CM2-LAYOUTFREE-b: the Fixture<Id>X/Z/Yaw attributes).
 	local function atCounterSpot(plotId: string, number: number, userId: number): (boolean, string)
 		local part = orderPart(plotId, "PickupTree_" .. number)
 		local plot = plotFolder(plotId)
@@ -571,8 +571,9 @@ return function(ctx: any)
 		local ground = ((plot :: Model).PrimaryPart :: BasePart).Position
 		local position = (part :: BasePart).Position
 		local lot = NpcPath.fromWorld({ x = ground.X, z = ground.Z }, position.X, position.Z)
-		local hq =
-			HqFrame.fromAttributes(plot:GetAttribute("HqX"), plot:GetAttribute("HqZ"), plot:GetAttribute("HqYaw"))
+		local hq = HqFrame.layoutFrom(function(name: string): unknown
+			return plot:GetAttribute(name)
+		end)
 		local spot = NpcPath.counterSpot(row.parkingSpace, hq)
 		local gap = NpcPath.counterGap(lot, hq)
 		local text = string.format("#%d at (%.1f, %.1f), gap %.1f", number, lot.x, lot.z, gap)

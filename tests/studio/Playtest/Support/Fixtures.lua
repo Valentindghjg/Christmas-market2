@@ -26,7 +26,8 @@
 -- sets every employee of R (CM2-50FIX, `RunPlaytest.staffResetRoles`) to 0 (`setStaff` with `userId`) and names the reset in its
 -- detail. CM2-STORM: PREFLIGHT holds the snowstorm calm (soak: starts it), CLEANUP sets `stormNow`
 -- mode auto. CM2-VIPID: shadowJoin sets vipOffers off, CLEANUP auto. CM2-32/33b: PREFLIGHT also puts R's HQ back
--- to the default frame (`hqPlacement` with `reset`) and names the frame it found ("hq reset: <x,z,yaw before>").
+-- to the default frame (CM2-LAYOUTFREE-b: every fixture, `fixturePlacement` with `reset`) and names the Stand
+-- spot it found ("hq reset: <x,z,yaw before>").
 return function(ctx: any)
 	local Players = ctx.Players
 	local R = ctx.R
@@ -279,18 +280,19 @@ return function(ctx: any)
 		return if #notes == 0 then "none" else table.concat(notes, ", ")
 	end
 
-	-- CM2-32/33b: R's HQ back to the default frame; returns the frame the plot showed before.
+	-- CM2-32/33b: R's HQ back to the default frame (CM2-LAYOUTFREE-b: every fixture); returns the
+	-- Stand spot the plot showed before.
 	local function resetPlayerHq(): string
 		local plot = plotFolder(R.plotId)
 		local found = if plot
 			then string.format(
 				"%s,%s,%s",
-				tostring(plot:GetAttribute("HqX")),
-				tostring(plot:GetAttribute("HqZ")),
-				tostring(plot:GetAttribute("HqYaw"))
+				tostring(plot:GetAttribute("FixtureStandX")),
+				tostring(plot:GetAttribute("FixtureStandZ")),
+				tostring(plot:GetAttribute("FixtureStandYaw"))
 			)
 			else "no plot"
-		call("hqPlacement", { userId = R.userId, reset = true })
+		call("fixturePlacement", { userId = R.userId, reset = true })
 		return found
 	end
 

@@ -7,6 +7,7 @@ return function(t)
 	local BusinessState = require(Shared:WaitForChild("BusinessState"))
 	local GameConfig = require(Shared:WaitForChild("GameConfig"))
 	local NpcPath = require(Shared:WaitForChild("NpcPath"))
+	local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-LAYOUTFREE-b
 	local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 	local CompanyStateService = require(Services:WaitForChild("CompanyStateService"))
 	local CustomerNpcService = require(Services:WaitForChild("CustomerNpcService"))
@@ -1392,10 +1393,10 @@ return function(t)
 
 	-- CM2-32/33b: the visit queues in the save's HQ frame; checkoutBusy covers the queue states.
 	t.test("frame, busy", function()
-		local V0 = { x = -8, z = -12, yaw = 0 }
+		local V0 = HqFrame.migrateLayout({ x = -8, z = -12, yaw = 0 }) -- CM2-LAYOUTFREE-b
 		local h = harness()
 		local state = addCompany(h, A, PLOT_1, 1)
-		state.hqPlacement = { x = V0.x, z = V0.z, yaw = V0.yaw }
+		state.fixtures = V0
 		expect.falsy(h.npc:checkoutBusy(PLOT_1))
 		local visitId = spawn(h, A, 8)
 		runUntil(h, visitId, "Queued", 120)

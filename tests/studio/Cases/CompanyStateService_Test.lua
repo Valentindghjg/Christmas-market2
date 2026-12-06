@@ -2091,7 +2091,7 @@ return function(t)
 		end)
 		local state = service:loadCompany(companyId, 42)
 		expect.truthy(state ~= nil)
-		expect.equal(state.schemaVersion, 33)
+		expect.equal(state.schemaVersion, 34)
 		expect.equal(#state.decorPlacements, 1)
 		local entry = state.decorPlacements[1]
 		expect.equal(entry.id, "decor:full_000001")

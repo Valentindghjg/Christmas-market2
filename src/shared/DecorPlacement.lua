@@ -143,12 +143,13 @@ function DecorPlacement.check(
 	then
 		return false, "OutsideLot"
 	end
-	for _, keepClear in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b: the group in the HQ frame
+	for _, keepClear in ipairs(HqFrame.keepClear(input.hq)) do -- CM2-32/33b, CM2-LAYOUTFREE-b: each fixture in its frame
 		if overlaps(box, keepClear) then
 			return false, "KeepClear"
 		end
 	end
-	if overlaps(box, GameConfig.Customers.Npc.BrowseNettingZone) then
+	-- CM2-LAYOUTFREE-b: the browse netting zone follows the Netting.
+	if overlaps(box, HqFrame.memberBox(input.hq, "Netting", GameConfig.Customers.Npc.BrowseNettingZone :: any)) then
 		return false, "KeepClear"
 	end
 	local breakBox = Stocking.breakAreaBox(input.breakArea)

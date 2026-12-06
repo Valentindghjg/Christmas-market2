@@ -63,7 +63,7 @@ CompanyQuests.install(CompanyStateService)
 CompanyEvents.install(CompanyStateService)
 CompanyDecor.install(CompanyStateService) -- CM2-DECO1: cash decor shop
 CompanyDecorPlace.install(CompanyStateService) -- CM2-DECO3: place decor from the crate
-CompanyHqMove.install(CompanyStateService) -- CM2-32/33b: free HQ move in layout mode
+CompanyHqMove.install(CompanyStateService) -- CM2-32/33b, CM2-LAYOUTFREE-b: free fixture move in layout mode
 CompanyCocoa.install(CompanyStateService) -- CM2-COCOA1: hot chocolate vending machine
 CompanyDecorVisit.install(CompanyStateService) -- CM2-35c: decor appeal, sightseers and tips
 CompanyRebirth.install(CompanyStateService) -- CM2-REBIRTH: restart the market for a cash bonus
@@ -947,7 +947,7 @@ local MEMBER_ACTIONS = {
 	[Protocol.Actions.DecorPlace] = true,
 	[Protocol.Actions.DecorPickUp] = true,
 	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
-	[Protocol.Actions.HqMove] = true, -- CM2-32/33b
+	[Protocol.Actions.FixtureMove] = true, -- CM2-LAYOUTFREE-b
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	-- CM2-NET4
 	[Protocol.Actions.OrderDrop] = true,
@@ -1174,8 +1174,8 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 		succeeded, result = self:_pickUpDecor(state, payload)
 	elseif action == Protocol.Actions.DecorMove then -- CM2-32/33a
 		succeeded, result = self:_moveDecor(state, payload)
-	elseif action == Protocol.Actions.HqMove then -- CM2-32/33b
-		succeeded, result = self:_moveHq(state, payload, companyId)
+	elseif action == Protocol.Actions.FixtureMove then -- CM2-LAYOUTFREE-b
+		succeeded, result = self:_moveFixture(state, payload, companyId)
 	elseif action == Protocol.Actions.CocoaBuy then -- CM2-COCOA1
 		succeeded, result = self:_buyCocoa(state)
 	elseif action == Protocol.Actions.RebirthConfirm then -- CM2-REBIRTH
@@ -1207,7 +1207,7 @@ function CompanyStateService:_dispatch(session, state, userId: number, request, 
 			or action == Protocol.Actions.DecorMove -- CM2-32/33a
 			or action == Protocol.Actions.ProgressionBuyElectricNetter -- CM2-NET4 Amendment 1
 			or rebirth,
-		hqMoved = action == Protocol.Actions.HqMove or rebirth, -- CM2-32/33b; CM2-REBIRTH RB9
+		fixtureMoved = action == Protocol.Actions.FixtureMove or rebirth, -- CM2-LAYOUTFREE-b; CM2-REBIRTH RB9
 	}
 end
 
@@ -1260,8 +1260,8 @@ function CompanyStateService:handle(companyId: string, userId: number, request)
 	if response.decorChanged then -- CM2-DECO3
 		self:_notifyDecor(companyId, session)
 	end
-	if response.hqMoved then -- CM2-32/33b
-		self:_notifyHqMoved(companyId, session)
+	if response.fixtureMoved then -- CM2-LAYOUTFREE-b
+		self:_notifyFixtureMoved(companyId, session)
 	end
 	self:_syncProgression(companyId, session, response)
 	response.placementsChanged = nil
@@ -1269,7 +1269,7 @@ function CompanyStateService:handle(companyId: string, userId: number, request)
 	response.receivingChanged = nil
 	response.breakAreaChanged = nil
 	response.decorChanged = nil -- CM2-DECO3
-	response.hqMoved = nil -- CM2-32/33b
+	response.fixtureMoved = nil -- CM2-LAYOUTFREE-b
 	return response
 end
 
