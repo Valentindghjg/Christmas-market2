@@ -712,11 +712,13 @@ return function(ctx: any)
 		return x + r > box.minX and x - r < box.maxX and z + r > box.minZ and z - r < box.maxZ
 	end
 
+	-- CM2-RUNNERDECOR: also skips a slot Stocking.check rejects for the placed decor footprints.
 	local function freeSlot(userId: number): { x: number, z: number }?
 		local snapshot = snap(userId)
 		local placements = snapshot.placements
 		for _, slot in SLOTS do
 			local free = not breakAreaCovers(snapshot.breakArea, slot.x, slot.z)
+				and not ctx.decorBlocks(snapshot.decorPlacements, slot.x, slot.z, SIZE)
 			for _, placement in placements do
 				if type(placement.x) == "number" and type(placement.z) == "number" then
 					local dx, dz = placement.x - slot.x, placement.z - slot.z

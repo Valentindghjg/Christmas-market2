@@ -153,6 +153,17 @@ function RunPlaytest.staffResetRoles(employees: { [string]: any }): { string }
 	return ids
 end
 
+-- CM2-RUNNERDECOR: whether Stocking.check rejects a sizeId tree at (x, z) on a lot that holds
+-- only the placed decor (default HQ, no trees, no break area). The runner's freeSlot skips such
+-- slots. Requires Stocking on the call, so nothing touches a game service at load time.
+function RunPlaytest.decorBlocks(decorPlacements: any, x: number, z: number, sizeId: string): boolean
+	local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local Stocking = require(shared:WaitForChild("Stocking")) :: any
+	local input = Stocking.layoutInput({ decorPlacements = decorPlacements })
+	local ok = Stocking.check(input, x, z, sizeId)
+	return not ok
+end
+
 -- Validates the options of runPlaytest. Returns mode, minutes, holdSeconds, only; all nil on failure.
 function RunPlaytest.parseOptions(options: any): (string?, number?, number?, { string }?)
 	if type(options) ~= "table" then
@@ -351,6 +362,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 	ctx.addStep = addStep
 	ctx.describeVisits = RunPlaytest.describeVisits
 	ctx.staffResetRoles = RunPlaytest.staffResetRoles
+	ctx.decorBlocks = RunPlaytest.decorBlocks -- CM2-RUNNERDECOR
 	ctx.hookTimeout = RunPlaytest.hookTimeout
 	-- Phase marker: steps call ctx.phase(text); a hung run shows where in ServerStorage.PlaytestPhase.
 	local currentId = ""

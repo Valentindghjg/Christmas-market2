@@ -16,6 +16,12 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md](archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md)
 
+## 2026-12-06 CM2-RUNNERDECOR playtest runner skips decor footprints (reviewer, tier S, no plan)
+- Test tooling only, nothing under `src/`: `freeSlot` (Base.lua) skips slots where the new `RunPlaytest.decorBlocks` (Stocking.layoutInput + Stocking.check on a decor-only lot) is true; new headless test in `Playtest_Test.lua`.
+- `lune run tools/check.luau --fix`: CHECK PASS stylua=ok selene=ok tests=1875/1875 rojo=ok.
+- Studio (playtester, place 92354134900807, Rojo synced, save "Playtest A" with 23 decor placements): smoke `steps=13 pass=13 fail=0 skip=0 result=PASS`; 07 PLACE, 41 CHECKOUT_MANUAL and 13 LOAD PASS; no console errors; save restored (hq 3, lot 6, park 4, cash 31478).
+- Not run: the full run. Backlog 54n ticked, index row 6a removed, queue note updated.
+
 ## 2026-12-06 Update 3 live from 45e821e1 (CM2-TREEICONS, CM2-BOOSTHUD; reviewer/docs, facts relayed by the base chat, not checked by engineering)
 - Owner published update 3 on 2026-12-06 in the evening from `main` 45e821e1 and confirmed verbatim "Ja, veröffentlicht" (relayed by the base chat).
 - Owner look-checks stay open in "Studio-Test ausstehend" (Update 3 owner look-checks): Cash Rush chip, supplier tree pictures, the 5 Robux trees; queue line now says "live, owner look-checks open".

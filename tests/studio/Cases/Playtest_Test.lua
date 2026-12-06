@@ -246,4 +246,22 @@ return function(t)
 		expect.truthy(string.find(text, "visit:5", 1, true))
 		expect.falsy(string.find(text, "visit:6", 1, true))
 	end)
+
+	-- CM2-RUNNERDECOR: freeSlot skips a runner slot that placed decor blocks.
+	t.test("decorBlocks follows Stocking.check for decor footprints", function()
+		for _, xz in { { -35, -13 }, { -28, -13 }, { -35, -6 }, { -28, 8 }, { 25.5, -1 } } do
+			expect.falsy(RunPlaytest.decorBlocks({}, xz[1], xz[2], "Medium"))
+			expect.falsy(RunPlaytest.decorBlocks(nil, xz[1], xz[2], "Medium"))
+		end
+		local decor = {
+			{ id = "decor-1", itemId = "DecorFarmTruck", x = -35, z = -6, yaw = 0 },
+			{ id = "decor-2", itemId = "FrostIgloo", x = -28, z = 8, yaw = 90 },
+		}
+		expect.truthy(RunPlaytest.decorBlocks(decor, -35, -6, "Medium"))
+		expect.truthy(RunPlaytest.decorBlocks(decor, -28, 8, "Medium"))
+		expect.falsy(RunPlaytest.decorBlocks(decor, 25.5, -1, "Medium"))
+		-- An unknown item has no footprint, so it blocks nothing.
+		local unknown = { { id = "decor-3", itemId = "NoSuchDecor", x = -35, z = -13, yaw = 0 } }
+		expect.falsy(RunPlaytest.decorBlocks(unknown, -35, -13, "Medium"))
+	end)
 end
