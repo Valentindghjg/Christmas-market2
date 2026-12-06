@@ -15,6 +15,12 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B partial cut, 13 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md).
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 
+## 2026-12-06 CM2-ART22 wiring: PC-58 uploads, big buttons, day tiles, VIP window art (reviewer, tier S, `wip/CM2-ART22-WIRE`)
+- uploads.json +9 entries only (matches the 9 PC-58 keys); `generate` -> UiAssets.lua; 9 ART_NAMES (158 -> 167).
+- `btn_go` -> `art_btn_big_green` (all users are primary green actions: Pick, both Start, active tab, VIP "Let him shop"); new kind "wood" (gold fallback) on ReturnPanel and Advent OK; day tiles by state, square, uniform slice scale; VIP portrait icon 64 px.
+- `lune run tools/check.luau`: CHECK PASS stylua/selene/rojo ok, tests=1855/1855; ui_assets check ok (167).
+- Studio: deferred (hidden check next, combined update 2); queued in "Studio-Test ausstehend".
+
 ## 2026-12-06 CM2-ART22 Batches 22 and 23 cut (implementer/reviewer, tier S; PC-58 upload pending)
 - 9 pieces cut by `tools/ui/cut_raw.py` from `festive_buttons_cards.png` (btn_big_green/wood, 4 day tiles) and `shopper_bag_goodbye.png` (3 VIP icons); manifest only adds 9 entries, 186 existing PNGs byte-identical; PNGs checked: transparent, no text.
 - Known: `day_tile_today` bow and `day_tile_big` gift sit in the top edge band, so they stretch with width (54j).

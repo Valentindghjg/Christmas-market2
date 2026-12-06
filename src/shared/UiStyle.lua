@@ -139,6 +139,7 @@ export type SkinState = {
 	corner: boolean?,
 	ownedArt: boolean?,
 	goArt: boolean?, -- CM2-HOTFIX1-B: the green "go" art is ready
+	woodArt: boolean?, -- CM2-ART22: the big wood art is ready
 }
 
 local SecondaryFills: { [string]: boolean } = {
@@ -159,6 +160,12 @@ function UiStyle.buttonSkin(fill: string?, state: SkinState): string?
 	elseif state.kind == "go" then
 		-- CM2-HOTFIX1-B: the green art once it is ready; the flat fill until then.
 		return if state.goArt == true then "btn_go" else nil
+	elseif state.kind == "wood" then
+		-- CM2-ART22: the big wood art once it is ready; the gold art until then.
+		if state.woodArt == true then
+			return "btn_wood"
+		end
+		return if state.pressed then "btn_primary_pressed" else "btn_primary"
 	elseif state.kind == "gold" then
 		return if state.pressed then "btn_primary_pressed" else "btn_primary"
 	elseif state.kind == "close" then
@@ -184,7 +191,7 @@ end
 function UiStyle.skinText(piece: string?): string?
 	if piece == "btn_disabled" then
 		return "Muted"
-	elseif piece == "btn_owned" or piece == "btn_go" then
+	elseif piece == "btn_owned" or piece == "btn_go" or piece == "btn_wood" then
 		return "Cream"
 	end
 	return nil
@@ -194,6 +201,7 @@ end
 function UiStyle.skinOutlined(fill: string?, piece: string): boolean
 	return piece == "btn_owned"
 		or piece == "btn_go"
+		or piece == "btn_wood"
 		or (fill ~= nil and UiStyle.outlined(fill) and piece ~= "btn_disabled")
 end
 

@@ -391,7 +391,16 @@ local function guiCompact(item: GuiObject): boolean
 	return gui ~= nil and gui:GetAttribute("KitCompact") == true
 end
 
-local function sliceScale(target: GuiObject, info: UiAssets.Piece): number
+local function sliceScale(target: GuiObject, info: UiAssets.Piece, piece: string?): number
+	-- CM2-ART22: some pieces draw at one uniform scale fitted to the target (UiTheme.SkinFit).
+	if piece ~= nil and UiTheme.SkinFit[piece] == true then
+		return UiTheme.fitSliceScale(
+			target.AbsoluteSize.X,
+			target.AbsoluteSize.Y,
+			info.size[1] * UiAssets.Scale,
+			info.size[2] * UiAssets.Scale
+		)
+	end
 	local scale = skinTheme.sliceScale
 	if guiCompact(target) then
 		scale *= skinTheme.compactDecor
@@ -623,7 +632,7 @@ local function applySkin(target: GuiObject, record: SkinRecord)
 			sliceBusy = true
 			local current = if record.piece then UiSkins.piece(record.piece) else nil
 			if current then
-				skin.SliceScale = sliceScale(target, current)
+				skin.SliceScale = sliceScale(target, current, record.piece)
 			end
 			sliceBusy = false
 		end
@@ -727,6 +736,7 @@ local function refreshButtonSkin(button: GuiButton)
 		corner = button:GetAttribute("KitCorner") == true,
 		ownedArt = UiSkins.ready("btn_owned"),
 		goArt = UiSkins.ready("btn_go"), -- CM2-HOTFIX1-B
+		woodArt = UiSkins.ready("btn_wood"), -- CM2-ART22
 	})
 	textShift[button] = if isPressed then skinTheme.pressShift else 0
 	skinWith(button, piece, if piece == "badge_white" then colors.Valid else nil, nil)
@@ -735,12 +745,12 @@ end
 -- CM2-OWNEDART: owned (and CM2-HOTFIX1-B go) buttons re-skin when the green art loads late or a skins retry lands.
 local ownedWatch: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
--- kind "close", "card", "owned", "go" or "gold" overrides the skin a button takes from its fill (nil: by fill).
--- CM2-HOTFIX1-B: "go" (green art) also re-skins when its art loads late.
+-- kind "close", "card", "owned", "go", "wood" or "gold" overrides the skin a button takes from its fill (nil: by fill).
+-- CM2-HOTFIX1-B: "go" (green art) also re-skins when its art loads late; CM2-ART22: "wood" likewise.
 function UiKit.setButtonKind(button: GuiButton, kind: string?)
 	button:SetAttribute("KitKind", kind)
 	refreshButtonSkin(button)
-	if (kind == "owned" or kind == "go") and ownedWatch[button] == nil then
+	if (kind == "owned" or kind == "go" or kind == "wood") and ownedWatch[button] == nil then
 		ownedWatch[button] = true
 		UiSkins.onReady(function()
 			if button.Parent ~= nil then

@@ -14,6 +14,7 @@ local GoalPop = require(Shared:WaitForChild("GoalPop"))
 local SpawnPopups = require(Shared:WaitForChild("SpawnPopups"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 
 local QuestPanel = {}
@@ -171,6 +172,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	stripLayout.FillDirection = Enum.FillDirection.Horizontal
 	stripLayout.Padding = UDim.new(0, 4)
 	stripLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	stripLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center -- CM2-ART22: square tiles, centred
 	stripLayout.Parent = strip
 	local dayLabels: { TextLabel } = {}
 	for index = 1, DAY_COUNT do
@@ -187,6 +189,10 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		label.TextWrapped = true
 		label.TextTruncate = Enum.TextTruncate.None
 		corner(label, UiTheme.CornerRadius.Button)
+		-- CM2-ART22: square tiles, so the Batch 22 tile art (bow, gift) draws undistorted (UiTheme.SkinFit).
+		local square = Instance.new("UIAspectRatioConstraint")
+		square.AspectRatio = 1
+		square.Parent = label
 		dayLabels[index] = label
 	end
 
@@ -391,7 +397,10 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		for index, label in ipairs(dayLabels) do
 			local color = if index == nextDay and claimable then PRIMARY elseif index < nextDay then SAND else ROW
 			label.BackgroundColor3 = color
-			label.TextColor3 = UiKit.textOn(color)
+			-- CM2-ART22: the tile art by state (flat fill until it is ready); dark text on the cream art.
+			local piece = UiTheme.dailyTilePiece(index, nextDay, claimable, DAY_COUNT)
+			UiKit.skin(label, piece)
+			label.TextColor3 = if UiSkins.ready(piece) then UiKit.Colors.DarkText else UiKit.textOn(color)
 		end
 		if claimable then
 			setButton(dailyButton, localizedFormat("dailyClaim", nextDay), not inFlight)
@@ -633,6 +642,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	end
 	updateReady()
 	updateDaily()
+	UiSkins.onReady(updateDaily, panel) -- CM2-ART22: the day tile text turns dark once the tile art is ready
 	renderBoard()
 	if player:GetAttribute("CompanyReady") == true then
 		scheduleAutoOpen()
