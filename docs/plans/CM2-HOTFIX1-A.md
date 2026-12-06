@@ -126,3 +126,38 @@ for _, d in plot:GetDescendants() do
 end
 ```
 PASS: every line shows `0  0.04  nil`. Repeat with 3 cars (deliver the middle one); rest of H7 unchanged.
+
+## Amendment 3 (2026-12-06, Studio H7 FAIL on 04d5edcd)
+**Cause.** Car labels are UiKit-skinned: the label's own `TextTransparency` is held at 1 and the visible text is the child `KitText`. UiKit's mirror (`UiKit.lua` ~486) moves only values `< 1` to the proxy. So `rememberLabel` records `textTransparency = 1`; `dimLabel` writes 0.55 (the mirror moves it to `KitText`); `resetLabel` writes 1, which fires nothing, so `KitText` stays at 0.55.
+
+**Fix.** Record and write the visible text transparency.
+1. `src/shared/DeliverTarget.lua` adds:
+   - `DeliverTarget.textTransparency(label: any): number`: `local kit = label:FindFirstChild("KitText")`; if `kit ~= nil and kit:IsA("TextLabel")` return `kit.TextTransparency`, else `label.TextTransparency`.
+   - `DeliverTarget.setTextTransparency(label: any, value: number)`: `label.TextTransparency = value` (the mirror syncs `wantedText`); then the same `KitText` lookup and, if found, `kit.TextTransparency = value`.
+2. `WorldLabels.client.lua`:
+   - `rememberLabel`: `textTransparency = DeliverTarget.textTransparency(label)`.
+   - `resetLabel`, `emphasiseLabel`: `label.TextTransparency = original.textTransparency` becomes `DeliverTarget.setTextTransparency(label, original.textTransparency)`.
+   - `dimLabel`: `label.TextTransparency = DELIVER.dim` becomes `DeliverTarget.setTextTransparency(label, DELIVER.dim)`.
+
+**Test (DeliverTarget_Test, new case `skinned label restores KitText`)**. Fakes:
+```lua
+local kit = { TextTransparency = 0, IsA = function(_, c) return c == "TextLabel" end }
+local skinned = { TextTransparency = 1, FindFirstChild = function(_, n) return if n == "KitText" then kit else nil end }
+local plain = { TextTransparency = 0, FindFirstChild = function() return nil end }
+```
+- `DeliverTarget.textTransparency(skinned) == 0`; `DeliverTarget.textTransparency(plain) == 0`.
+- Store `{ [skinned] = { textTransparency = textTransparency(skinned) }, [plain] = { textTransparency = textTransparency(plain) } }`; `setTextTransparency(skinned, 0.55)`, `setTextTransparency(plain, 0.55)`; assert `kit.TextTransparency == 0.55`.
+- `restoreAll(store, function(l, o) DeliverTarget.setTextTransparency(l, o.textTransparency) end)` returns 2; `kit.TextTransparency == 0`, `plain.TextTransparency == 0`.
+
+**Studio re-check of H7 (hidden, client context)**. 3 waiting cars; carry the middle car's tree >= 60 s (net it, walk); deliver; wait 1 s; run:
+```lua
+local p = game:GetService("Players").LocalPlayer
+local plot = workspace.ChristmasMarketWorld.Plots[p:GetAttribute("PlotId")]
+for _, d in plot:GetDescendants() do
+	if d:IsA("TextLabel") and d:GetAttribute("LabelKind") == "CarNumber" then
+		local kit = d:FindFirstChild("KitText")
+		print(d:GetAttribute("OrderNumber"), kit and kit.TextTransparency, d.BackgroundTransparency, d:GetAttribute("DeliverTarget"))
+	end
+end
+```
+PASS: every remaining car prints `0  0.04  nil` (unskinned: `kit` nil, check `d.TextTransparency == 0`). This snippet replaces Amendment 2's.
