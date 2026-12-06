@@ -89,7 +89,7 @@ UiKit.window(panel)
 UiKit.padding(panel, 12)
 
 local title = UiKit.label(panel, "Title", localized("radioTitle"), 22)
-UiKit.headerBand(title, "music", "center")
+UiKit.headerBand(title, "radioheader", "center")
 title.Size = UDim2.new(1, 0, 0, 30)
 
 local controls = Instance.new("Frame")
@@ -98,21 +98,24 @@ controls.BackgroundTransparency = 1
 controls.BorderSizePixel = 0
 controls.Parent = panel
 
-local layout = Instance.new("UIListLayout")
+-- CM2-LIVEFIX1: the tiles fill the list box (cell size and icon size set on layout).
+local TILES = UiTheme.RadioTiles
+local layout = Instance.new("UIGridLayout")
+layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.FillDirection = Enum.FillDirection.Horizontal
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.VerticalAlignment = Enum.VerticalAlignment.Center
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Padding = UDim.new(0, 8)
+layout.CellPadding = UDim2.fromOffset(TILES.gap, TILES.gap)
 layout.Parent = controls
 
 local buttons: { [number]: TextButton } = {}
+local icons: { [number]: string } = {}
 for position, choice in ipairs(GameConfig.Music.RadioChoices) do
 	local button = UiKit.button(controls, "Choice" .. choice.track, localized(choice.labelKey), SAND)
-	button.Size = UDim2.new(0.2, -7, 0, 76)
 	button.LayoutOrder = position
-	UiKit.setIcon(button, choice.icon, "top")
+	button.TextYAlignment = Enum.TextYAlignment.Bottom
 	buttons[choice.track] = button
+	icons[choice.track] = choice.icon
 end
 
 local footer = Instance.new("Frame")
@@ -135,8 +138,24 @@ UiKit.cornerClose(closeButton)
 
 UiKit.bindDialog(gui, { frame = panel, list = controls, footer = footer, rightHeader = title }, UiTheme.Dialogs.Radio)
 -- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
+-- CM2-LIVEFIX1: tile and icon size from the list box; the old icon badge goes before the new one.
 UiKit.onLayout(gui, function(m)
 	status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
+	local box = UiTheme.dialogLayout(m, UiTheme.Dialogs.Radio).list
+	local w = if box then box.w else controls.AbsoluteSize.X
+	local h = if box then box.h else controls.AbsoluteSize.Y
+	local cols, cellW, cellH, iconPx = UiTheme.radioTiles(#GameConfig.Music.RadioChoices, w, h, m.compact)
+	layout.CellSize = UDim2.fromOffset(cellW, cellH)
+	layout.FillDirectionMaxCells = cols
+	for choiceTrack, button in pairs(buttons) do
+		local old = button:FindFirstChild("Badge")
+		if old then
+			old:Destroy()
+		end
+		local badge = UiKit.iconBadge(button, icons[choiceTrack], iconPx, "Header", "Cream")
+		badge.AnchorPoint = Vector2.new(0.5, 0)
+		badge.Position = UDim2.new(0.5, 0, 0, TILES.iconPad)
+	end
 end)
 
 -- State --------------------------------------------------------------------------------------
@@ -154,7 +173,6 @@ local function render()
 	local current = currentTrack()
 	for choiceTrack, button in pairs(buttons) do
 		UiKit.setSelected(button, choiceTrack == current)
-		UiKit.setIconAccent(button, choiceTrack == current)
 	end
 end
 

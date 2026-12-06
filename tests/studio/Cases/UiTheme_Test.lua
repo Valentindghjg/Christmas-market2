@@ -167,7 +167,7 @@ return function(t)
 	end)
 
 	t.test("world label layouts are complete", function()
-		for _, id in ipairs({ "Bay", "DisplayTree", "CarNumber", "PickupOrder", "Speech" }) do
+		for _, id in ipairs({ "Bay", "DisplayTree", "CarNumber", "PickupOrder", "Speech", "Vip" }) do
 			local layout = UiTheme.WorldLabels[id]
 			expect.truthy(layout ~= nil)
 			expect.truthy(layout.w > 0)
@@ -179,6 +179,42 @@ return function(t)
 		end
 		expect.equal(UiTheme.WorldLabels.PickupOrder.wrap, false)
 		expect.equal(UiTheme.WorldLabels.CarNumber.wrap, false)
+		-- CM2-LIVEFIX1: the VIP badge is wide enough for its text on one line.
+		expect.truthy(UiTheme.WorldLabels.Vip.w >= 280)
+		expect.equal(UiTheme.WorldLabels.Vip.wrap, false)
+	end)
+
+	-- CM2-LIVEFIX1: the five radio tiles fill the list box (one row on desktop, 3 + 2 on phones) and the
+	-- Batch 21 pieces fall back to today's glyphs.
+	t.test("radio tiles fill the window (CM2-LIVEFIX1)", function()
+		local tiles = UiTheme.RadioTiles
+		for _, size in ipairs({ { 1920, 1080, false }, { 666, 295, true } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local label = string.format("%dx%d", size[1], size[2])
+			expect.equal(m.compact, size[3])
+			local list = UiTheme.dialogLayout(m, UiTheme.Dialogs.Radio).list
+			assert(list ~= nil, label .. ": no list box")
+			local cols, cellW, cellH, iconPx = UiTheme.radioTiles(5, list.w, list.h, m.compact)
+			local rows = math.ceil(5 / cols)
+			local usedW = cols * cellW + (cols - 1) * tiles.gap
+			local usedH = rows * cellH + (rows - 1) * tiles.gap
+			assert(usedW <= list.w and usedW > list.w - cols - 1, label .. ": tiles do not fill the width")
+			assert(usedH <= list.h and usedH > list.h - rows - 1, label .. ": tiles do not fill the height")
+			if m.compact then
+				expect.equal(cols, 3)
+				assert(cellH >= 44, label .. ": tile below MinTouch")
+				assert(iconPx >= 32, label .. ": icon too small")
+			else
+				expect.equal(cols, 5)
+				assert(iconPx >= 64, label .. ": icon too small")
+			end
+		end
+		local art, tinted = UiTheme.iconPieces("radiojolly")
+		expect.equal(art, "art_radio_jolly")
+		expect.equal(tinted, "icon_music")
+		art, tinted = UiTheme.iconPieces("radioheader")
+		expect.equal(art, "art_radio_header")
+		expect.equal(tinted, "icon_music")
 	end)
 
 	t.test("toast height follows its text (CM2-TOASTFIT)", function()
@@ -3793,6 +3829,23 @@ return function(t)
 		expect.equal(UiTheme.decorShopColumns(100, true), 1)
 		expect.equal(UiTheme.decorShopColumns(1920, false), 3)
 		expect.equal(UiTheme.decorShopColumns(346, false), 2)
+		-- CM2-LIVEFIX1: the cells share the inner width (clip padding off), 3 columns on desktop.
+		local grid = UiTheme.DecorShopGrid
+		local pad = UiTheme.clipPadding(6)
+		local desktop = UiTheme.metrics(1920, 1080)
+		local desktopList = UiTheme.dialogLayout(desktop, UiTheme.Dialogs.Decor).list
+		assert(desktopList ~= nil, "no desktop decor list")
+		local inner = desktopList.w - pad.left - pad.right
+		local cols, cellW, cellH = UiTheme.decorShopCell(inner, false)
+		expect.equal(cols, 3)
+		expect.truthy(3 * cellW + 2 * grid.gap <= inner)
+		expect.truthy(3 * cellW + 2 * grid.gap >= inner - 3)
+		expect.equal(cellH, cellW + grid.bodyExtra)
+		local phone = UiTheme.metrics(666, 295)
+		local phoneList = UiTheme.dialogLayout(phone, UiTheme.Dialogs.Decor).list
+		assert(phoneList ~= nil, "no phone decor list")
+		local _, phoneW = UiTheme.decorShopCell(phoneList.w - pad.left - pad.right, phone.compact)
+		expect.truthy(phoneW >= grid.compactCell)
 	end)
 
 	-- CM2-ADVREVEAL
@@ -3904,10 +3957,12 @@ return function(t)
 		local grid = UiTheme.DecorShopGrid
 		local badge = UiTheme.DecorBadge
 		for _, cell in ipairs({ grid.cell, grid.compactCell }) do
-			local picture = (cell + 64) * grid.pictureShare
-			local top = picture - badge.bottomGap - badge.height - badge.glowPad
+			local picture = (cell + grid.bodyExtra) * grid.pictureShare
+			local top = picture - badge.bottomGap - grid.badgeHeight - badge.glowPad
 			expect.truthy(top > 24 + 4)
 			expect.truthy(cell - 2 * badge.inset >= 100)
+			-- CM2-LIVEFIX1: the body holds name 18 + price 24 + Buy 44 above the 6 px pad.
+			expect.truthy((cell + grid.bodyExtra) * (1 - grid.pictureShare) - 6 >= 86)
 		end
 	end)
 

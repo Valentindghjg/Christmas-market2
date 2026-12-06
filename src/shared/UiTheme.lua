@@ -636,6 +636,16 @@ UiTheme.WorldLabels = {
 		stagger = 0,
 		maxDistance = 60,
 	},
+	-- CM2-LIVEFIX1: the VIP guest's badge (scaled text, textSize is its cap).
+	Vip = {
+		w = 300,
+		h = 34,
+		textSize = UiTheme.TextSize.Body,
+		wrap = false,
+		height = 3,
+		stagger = 0,
+		maxDistance = 60,
+	},
 } :: { [string]: WorldLabelLayout }
 
 -- The lot sign's SurfaceGuis (CM2-G15, PROVISIONAL): sizes in px, maxDistance in studs.
@@ -1277,19 +1287,40 @@ UiTheme.Dialogs = {
 		widthScale = 0.92,
 		heightScale = 0.6,
 	},
-	-- HQ radio picker (CM2-RADIO1): title, one row of five choice buttons.
+	-- HQ radio picker (CM2-RADIO1): title, a grid of five choice tiles (CM2-LIVEFIX1).
 	Radio = {
 		plaque = true,
 		keepTiles = true,
 		listTop = 40,
-		footerHeight = 52,
-		minList = 84,
-		maxWidth = 440,
-		maxHeight = 230,
+		footerHeight = 24,
+		compactFooterHeight = 52,
+		minList = 120,
+		maxWidth = 560,
+		maxHeight = 240,
 		widthScale = 0.94,
 		heightScale = 0.6,
 	},
 } :: { [string]: DialogSpec }
+
+-- CM2-LIVEFIX1 (PROVISIONAL): the radio picker's choice tiles fill its list box; gap between tiles, the
+-- label strip at the tile bottom, the icon's top/side pad and its size range (px).
+UiTheme.RadioTiles = { gap = 8, labelHeight = 28, iconPad = 8, minIcon = 24, maxIcon = 84 }
+
+-- Columns, cell width, cell height and icon size of `count` radio tiles in a w x h box: one row on
+-- desktop, three columns on phones (5 tiles reflow to 3 + 2).
+function UiTheme.radioTiles(count: number, w: number, h: number, compact: boolean): (number, number, number, number)
+	local tiles = UiTheme.RadioTiles
+	local cols = if compact then 3 else count
+	local rows = math.ceil(count / cols)
+	local cellW = math.floor((w - tiles.gap * (cols - 1)) / cols)
+	local cellH = math.floor((h - tiles.gap * (rows - 1)) / rows)
+	local iconPx = math.clamp(
+		math.min(cellW - 2 * tiles.iconPad, cellH - tiles.labelHeight - 2 * tiles.iconPad),
+		tiles.minIcon,
+		tiles.maxIcon
+	)
+	return cols, cellW, cellH, iconPx
+end
 
 -- Shop category bar (CM2-UVF8): fixed bar, seven tabs share the width; text scales between minText and maxText.
 UiTheme.ShopCategoryBar = { gap = 6, maxText = 13, minText = 9 }
@@ -1378,13 +1409,38 @@ UiTheme.RailAlert = table.freeze({ size = 24, inset = 2, text = 16 })
 UiTheme.ComputerPage.DecorButton = "Main"
 UiTheme.ArtIcons.decorshop = "art_icon_decor_shop"
 UiTheme.IconFallback.decorshop = "decor"
-UiTheme.DecorShopGrid = { cell = 168, compactCell = 120, gap = 10, pictureShare = 0.5, maxCols = 3 }
+-- CM2-LIVEFIX1: the HQ radio's Batch 21 pieces (not cut yet) and the glyphs shown until they are ready.
+UiTheme.PendingArt.radiojolly = "art_radio_jolly"
+UiTheme.PendingArt.radiocalm = "art_radio_calm"
+UiTheme.PendingArt.radiodreamy = "art_radio_dreamy"
+UiTheme.PendingArt.radiomerry = "art_radio_merry"
+UiTheme.PendingArt.radiooff = "art_radio_off"
+UiTheme.PendingArt.radioheader = "art_radio_header"
+UiTheme.IconFallback.radiojolly = "music"
+UiTheme.IconFallback.radiocalm = "tree"
+UiTheme.IconFallback.radiodreamy = "night"
+UiTheme.IconFallback.radiomerry = "gift"
+UiTheme.IconFallback.radiooff = "close"
+UiTheme.IconFallback.radioheader = "music"
+-- CM2-LIVEFIX1: cell is the minimum cell width (the grid stretches cells to fill the width), bodyExtra
+-- the px of the cell height below a square, badgeHeight the "+X% customers" chip height.
+UiTheme.DecorShopGrid =
+	{ cell = 150, compactCell = 120, gap = 10, pictureShare = 0.55, bodyExtra = 90, badgeHeight = 34, maxCols = 3 }
 
 -- Columns of the decor shop grid for a grid `width` in px.
 function UiTheme.decorShopColumns(width: number, compact: boolean): number
 	local grid = UiTheme.DecorShopGrid
 	local cell = if compact then grid.compactCell else grid.cell
 	return math.clamp(math.floor((width + grid.gap) / (cell + grid.gap)), 1, grid.maxCols)
+end
+
+-- CM2-LIVEFIX1: columns, cell width and cell height of the decor grid for its inner width (clip padding
+-- already taken off); the cells share the width.
+function UiTheme.decorShopCell(inner: number, compact: boolean): (number, number, number)
+	local grid = UiTheme.DecorShopGrid
+	local cols = UiTheme.decorShopColumns(inner, compact)
+	local cellW = math.floor((inner - grid.gap * (cols - 1)) / cols)
+	return cols, cellW, cellW + grid.bodyExtra
 end
 
 -- CM2-DECORBADGE: the glowing gold "+X% customers" pill on decor cells (PROVISIONAL look values,
