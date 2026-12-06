@@ -124,4 +124,25 @@ return function(t)
 		GoalLadder.normalize(kept)
 		expect.equal(kept.onboarding.goalStep, 1)
 	end)
+
+	-- CM2-HOTFIX1-A: the goal card's bar shows only for a goal in progress with more than one step.
+	t.test("showsBar", function()
+		local function view(kind: string, have: number, base: number, target: number, complete: boolean): any
+			return {
+				step = 1,
+				count = 8,
+				kind = kind,
+				textKey = "x",
+				have = have,
+				base = base,
+				target = target,
+				rewardCash = 0,
+				complete = complete,
+			}
+		end
+		expect.equal(GoalLadder.showsBar(view("SellTrees", 5, 0, 15, false)), true)
+		expect.equal(GoalLadder.showsBar(view("SellTrees", 15, 0, 15, true)), false)
+		expect.equal(GoalLadder.showsBar(view("HireStaff", 0, 0, 1, false)), false)
+		expect.equal(GoalLadder.showsBar(view("ParkingTier", 1, 1, 2, false)), false)
+	end)
 end

@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GamepadFocus = require(Shared:WaitForChild("GamepadFocus")) -- CM2-GAMEPAD
 local DecorFootprint = require(Shared:WaitForChild("DecorFootprint")) -- CM2-DECO3
 local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
+local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-HOTFIX1-A
 local Staff = require(Shared:WaitForChild("Staff"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -56,6 +57,7 @@ type Session = {
 	valid: boolean,
 	code: string?,
 	lastPreviewAt: number,
+	startedAt: number, -- CM2-HOTFIX1-A: the arm window of a mouse click starts here
 	bar: Frame?, -- CM2-DECORPLACE Amendment 2: the bar frame; the mouse over it keeps the pointer
 	inFlight: boolean,
 	done: boolean,
@@ -237,9 +239,11 @@ local function render(current: Session)
 	ghost.Color = if valid then VALID_COLOR else INVALID_COLOR
 
 	current.header.Text = UiKit.localized("breakAreaMove")
+	-- CM2-HOTFIX1-A: PC players click to place; touch keeps tap-then-Place.
 	local validText = if GamepadNav.isGamepad()
 		then UiKit.localizedFormat("breakAreaHintGamepad", GamepadNav.keyText(Enum.KeyCode.ButtonR2))
-		else UiKit.localized("breakAreaHint")
+		elseif UserInputService.PreferredInput == Enum.PreferredInput.Touch then UiKit.localized("breakAreaHint")
+		else UiKit.localized("breakAreaHintClick")
 	local text = if valid then validText else reasonText(code)
 	if current.result and (current.done or os.clock() - current.resultAt < RESULT_SECONDS) then
 		text = current.result :: string
@@ -422,6 +426,7 @@ function BreakAreaMode.start(
 		valid = false,
 		code = nil,
 		lastPreviewAt = 0,
+		startedAt = os.clock(), -- CM2-HOTFIX1-A
 		bar = nil,
 		inFlight = false,
 		done = false,
@@ -467,13 +472,34 @@ function BreakAreaMode.start(
 		exit("plot")
 	end))
 
+	-- CM2-HOTFIX1-A: a left click or a short right click places at the mouse spot.
+	local function clickPlace()
+		if session ~= current or current.done or current.inFlight then
+			return
+		end
+		local mouse = UserInputService:GetMouseLocation()
+		local hit = raycastLot(plot, workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y))
+		if hit then
+			current.pointer = toLotFrame(plot, hit)
+		end
+		render(current)
+		place()
+	end
+
 	local touchStarts: { [InputObject]: { at: number, position: Vector3 } } = {}
+	local mouseStarts: { [InputObject]: { at: number, position: Vector3 } } = {} -- CM2-HOTFIX1-A
 	track(UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or session ~= current then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.Touch then
 			touchStarts[input] = { at = os.clock(), position = input.Position }
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if PlacePointer.mouseConfirm("left", current.startedAt, os.clock(), 0, 0) then
+				clickPlace()
+			end
+		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+			mouseStarts[input] = { at = os.clock(), position = input.Position }
 		elseif input.UserInputType == Enum.UserInputType.Keyboard then
 			local key = input.KeyCode
 			if key == Enum.KeyCode.R then
@@ -486,6 +512,19 @@ function BreakAreaMode.start(
 		end
 	end))
 	track(UserInputService.InputEnded:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			local pressed = mouseStarts[input]
+			mouseStarts[input] = nil
+			if processed or pressed == nil or session ~= current or current.done then
+				return
+			end
+			local held = os.clock() - pressed.at
+			local moved = (input.Position - pressed.position).Magnitude
+			if PlacePointer.mouseConfirm("right", current.startedAt, os.clock(), held, moved) then
+				clickPlace()
+			end
+			return
+		end
 		if input.UserInputType ~= Enum.UserInputType.Touch then
 			return
 		end

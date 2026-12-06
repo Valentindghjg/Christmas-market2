@@ -154,4 +154,10 @@ function GoalLadder.fraction(view: View): number
 	return math.clamp((view.have - view.base) / math.max(1, view.target - view.base), 0, 1)
 end
 
+-- CM2-HOTFIX1-A: the goal card shows a progress bar only for a goal in progress with more than one
+-- step (a complete goal and a one-step goal show none).
+function GoalLadder.showsBar(view: View): boolean
+	return view.complete ~= true and view.target - view.base > 1
+end
+
 return GoalLadder

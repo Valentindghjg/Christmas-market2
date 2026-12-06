@@ -123,6 +123,7 @@ local sourcePaths = {
 	GamepadFocus = "src/shared/GamepadFocus.lua", -- CM2-GAMEPAD
 	GameConfig = "src/shared/GameConfig.lua",
 	GoalLadder = "src/shared/GoalLadder.lua",
+	DeliverTarget = "src/shared/DeliverTarget.lua", -- CM2-HOTFIX1-A
 	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
 	HqFrame = "src/shared/HqFrame.lua", -- CM2-32/33b
 	HqMove = "src/shared/HqMove.lua", -- CM2-32/33b
