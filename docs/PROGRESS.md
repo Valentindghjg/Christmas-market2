@@ -15,6 +15,12 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B partial cut, 13 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md).
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 
+## 2026-12-06 CM2-HOTFIX1-A/-B merged to main (reviewer; merge a4e51f40, not published)
+- `main` e5ad6698 + `wip/CM2-HOTFIX1` 04d5edcd (HOTFIX1-A ce48447e, HOTFIX1-B ab08b7fe). `lune run tools/check.luau`: CHECK PASS stylua/selene/rojo ok, tests=1851/1851; release art verify 159 integrated, 20 pending, 0 failed; src, tests, assets/art and default.project.json clean after the check.
+- Studio on b3b24568/986158c0/04d5edcd: smoke 13/13 (x2). A: H1-H5 PASS (left-click and short right-click place in break area, decor and Cocoa Machine; right-drag does not place; Enter works; red spot refused; HQ group placement not checked, no valid spot on the test save), H6 PASS (glow, arrow, label "#N · Deliver here!", HUD line), H7 FAIL (other cars' labels stay dimmed, KitText.TextTransparency 0.55, after delivery; cosmetic, Amendment 3 in progress), H8 partial (no stray bar on "Reward ready!").
+- B: runner 102/102r 15/15 PASS; VIP window shows one prompt and all buttons; "Let him shop" opened the purchase dialog (cancelled, nothing bought); "Send away" at once. Not run: B buttons, Lot Manager tabs, electric netting: owner's live check (also the HQ group).
+- Status: CM2-HOTFIX1-A open (Amendment 3, second publish); CM2-HOTFIX1-B code merged. Merge is not a publish; the owner publishes.
+
 ## 2026-12-06 CM2-ART22 Batches 22 and 23 cut (implementer/reviewer, tier S; PC-58 upload pending)
 - 9 pieces cut by `tools/ui/cut_raw.py` from `festive_buttons_cards.png` (btn_big_green/wood, 4 day tiles) and `shopper_bag_goodbye.png` (3 VIP icons); manifest only adds 9 entries, 186 existing PNGs byte-identical; PNGs checked: transparent, no text.
 - Known: `day_tile_today` bow and `day_tile_big` gift sit in the top edge band, so they stretch with width (54j).
