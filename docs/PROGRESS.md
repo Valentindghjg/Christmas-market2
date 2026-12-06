@@ -104,3 +104,11 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 - Order leak (test state, not a game bug): Netting `electricCleanup` (steps 94/94b) leaves R at parkingTier 1; 109's Christmas sale fills the only space, so the Winter visit correctly gets NoParking. Fix deferred as CM2-109PARK (backlog 48c3, index row 15a, green before SEASON2-c2, before 2026-12-26).
 - Winter-off evidence (existing, no new test): GameConfig WinterEnabled false, MarketSeason_Test "config ships Winter off" and "active waits for readiness", main.server.lua:144 ready gate, force only in Studio.
 - Base-chat gate ruling: 126/127 accepted if 109 passes alone, Winter verifiably off, console otherwise clean, and POLISH Amendment 2 (F1-F6) passes S1-S8 plus a smoke run on the final SHA; no further full run before RC10. Headless count unchanged (1829/1829, not re-run, docs only). Studio: not run in this commit.
+
+## 2026-12-06 RC10-FINAL chain merged to main (reviewer: REBIRTH, SEASON2-a/-c, POLISH, RC10-FULLFIX2/3, SHOPART17B-gen)
+- `wip/CM2-RC10-FINAL` f490485b merged into `main` 43502199 as 40a2d116 (--no-ff, no conflicts). Schema 33; `WinterEnabled` false.
+- Checks on the merge: `check.luau --fix` PASS tests 1829/1829; `ui_assets check` ok (152 pieces); `art.luau verify release.rbxlx` 159 integrated, 20 pending, 0 failed.
+- Studio (8438eca1): full run at 82252827 `SUMMARY mode=full steps=127 pass=126 fail=1`, the only fail 109 SEASON_FLIP NoParking (full-run order leak; 109 PASS alone; console clean); accepted by the base chat as the RC10 gate with conditions (a)-(d), follow-up CM2-109PARK open (green before SEASON2-c2).
+- S1-S8 at 99268efc all PASS (smoke 13/13); f490485b over it is docs only. Earlier on the chain: REBIRTH 107 PASS incl. the migration to schema 33, POLISH Part 1 phone checks and the 4 product cards PASS, 51c/105/112 repeat PASS.
+- Visual notes from S1-S8 added to CM2-POLISH-2: "Get cash" icon overlaps its label, phone computer tray close shows no X, OfferState stays "Shown" after X, low contrast of "Let's go!", "Place order" looks active with cash short.
+- Ticked: REBIRTH, SEASON2-a, SEASON2-c, POLISH, RC10-FULLFIX2/3; merge chain DONE. Open: SEASON2-c2, 109PARK, POLISH-2, SHOPART17B (7 pictures), UISTYLEAUDIT, CM2-RC10.
