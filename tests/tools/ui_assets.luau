@@ -245,7 +245,7 @@ end)
 
 test("art pieces are required", function()
 	local names = Pipeline.requiredNames()
-	eq(#names, 138)
+	eq(#names, 158) -- CM2-LIVEFIX1: + 6 Batch 21 radio pieces (was 138, stale by 14 before)
 	local have = {}
 	for _, name in ipairs(names) do
 		have[name] = true

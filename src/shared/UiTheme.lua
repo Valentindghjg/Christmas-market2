@@ -1409,7 +1409,7 @@ UiTheme.RailAlert = table.freeze({ size = 24, inset = 2, text = 16 })
 UiTheme.ComputerPage.DecorButton = "Main"
 UiTheme.ArtIcons.decorshop = "art_icon_decor_shop"
 UiTheme.IconFallback.decorshop = "decor"
--- CM2-LIVEFIX1: the HQ radio's Batch 21 pieces (not cut yet) and the glyphs shown until they are ready.
+-- CM2-LIVEFIX1: the HQ radio's Batch 21 pieces (uploaded with PC-57) and the glyphs shown if one is not ready.
 UiTheme.PendingArt.radiojolly = "art_radio_jolly"
 UiTheme.PendingArt.radiocalm = "art_radio_calm"
 UiTheme.PendingArt.radiodreamy = "art_radio_dreamy"

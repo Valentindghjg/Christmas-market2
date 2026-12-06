@@ -134,6 +134,21 @@ return function(t)
 			"art_product_DecorSnowMaker",
 			"art_product_DecorFatherChristmas",
 			"art_product_DecorPhotoCorner",
+			-- CM2-SHOPART17B: the last seven product pictures (PC-57).
+			"art_product_DecorVillageExpress",
+			"art_product_TreeFrostcrown",
+			"art_product_TreeHollyberry",
+			"art_product_EventTreeCandlelight",
+			"art_product_EventTreeStarlight",
+			"art_product_EventTreeSnowberry",
+			"art_product_EventDecorPack",
+			-- CM2-LIVEFIX1 Batch 21: the radio window (PC-57).
+			"art_radio_jolly",
+			"art_radio_calm",
+			"art_radio_dreamy",
+			"art_radio_merry",
+			"art_radio_off",
+			"art_radio_header",
 		}) do
 			expect.truthy(UiAssets.Pieces[key], key)
 		end

@@ -173,6 +173,13 @@ local ART_NAMES = {
 	"art_settings_sound",
 	"art_btn_owned",
 	"art_badge_owned",
+	-- CM2-LIVEFIX1 Batch 21: the HQ radio window.
+	"art_radio_jolly",
+	"art_radio_calm",
+	"art_radio_dreamy",
+	"art_radio_merry",
+	"art_radio_off",
+	"art_radio_header",
 }
 
 function Pipeline.requiredNames(): { string }
