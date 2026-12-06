@@ -72,3 +72,8 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - Smoke 8 PASS, 3 FAIL, 2 SKIP (07 PLACE, 41 CHECKOUT_MANUAL "TooClose", 13 LOAD follow-on): pre-existing runner issue, `freeSlot` ignores decor footprints that `Stocking.check` counts; filed as CM2-RUNNERDECOR.
 - Not run: owner look-checks at 1564x730 and the 666x374 phone emulator, and a live check with a real same-session group join (queued in "Studio-Test ausstehend").
 
+
+## 2026-12-06 Hotfix 2+3 live (reviewer/docs, docs only)
+- `main` 39c2141b (contains 8b1bcd4e CM2-HOTFIX3 and 39c2141b CM2-HOTFIX2) published by the owner on 2026-12-06 evening; owner confirmed "Ja, veröffentlicht" via the base chat.
+- Live checks still open: door HQ 3/4 (door leaf still looks closed, follow-up CM2-HQDOOR); upgrade 2 to 3 from the desk without a fall; the community pop-up on PC and phone; a real group join giving the daily 2x.
+- Backlog (54m, 54o, look-check bullets) and `docs/BACKLOG_INDEX.md` (row 6b, queue line) marked live. No code change, checks not run (docs only). Studio: not run.
