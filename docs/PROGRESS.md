@@ -75,3 +75,9 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
   3. More checkouts: open checkout stations 2 and 3 as your HQ grows and hire a cashier for each to serve your queue faster.
   4. Rebirth: at HQ level 4 you can start your market again for a money bonus that lasts forever. Your Robux items and decor stay yours.
   5. Gamepad support: place and rotate trees and decor and use the menus with a controller.
+
+## 2026-12-06 RC10 live as place version 598, prices set, game name (CM2-RC10; reviewer/docs, facts relayed by the base chat ~11:55 CET, not checked by engineering)
+- RC10 is live: Place version 598 (Place 92354134900807), published 2026-12-06 11:24 CET by the owner (base chat checked the Creator Hub version history, filter "published only"). Published build = `main` 367e4c22 (code `21e4582c`), served by Rojo. B6b steps 5 and 7 satisfied for the version number; step 6 (own-account join and save) and live checks (a)-(g) still open.
+- PC-31 step 3 done after the publish: the base chat changed the Creator Hub prices on the owner's instruction ("mach du") and checked them in the product list afterwards: Tree Lot Starter Kit 79 to 49, Pinecone Purse 29 to 19, Sleigh Sack 99 to 79, Cabin Chest 249 to 199, Village Vault 599 to 499, Mountain Treasury 1499 to 699, Cash Rush 10 to 9; Hot Cider Round and VIP stay 5.
+- Game name (owner): EN "Sell Christmas Trees [2nd Advent Special]", DE "Weihnachtsbäume verkaufen [2. Advent Special]"; FR/ES/PT stay at the "1" name (owner: "So lassen").
+- Open: the owner's live checks a-g before 21:00 CET (PC-31 steps 4-6); the base chat relays "RC10 live passt" or findings. CM2-RC10 is not ticked and "Studio-Test ausstehend" is untouched until then. Studio: not run (docs only); checks not run (docs only).
