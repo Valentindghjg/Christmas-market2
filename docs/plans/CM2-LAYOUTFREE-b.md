@@ -136,3 +136,10 @@ Smoke run plus:
 
 ## Out of scope
 b2 work; display trees; gamepad layout mode (CM2-GAMEPAD2).
+
+## Amendment 1 (2026-12-06, after b1 implementation)
+1. **Step id:** the new step is `113 FIXTURE_MOVE` (106 is SAVE_TOLERANT, 110-112 SHOPAPPEAL; 113 is free). Every "106 FIXTURE_MOVE" above reads 113.
+2. **(c) acceptance:** "a staff-netted order reaches the output rack and the counter" is replaced by: the order appears in the output rack within 90 s, then `loadedOrders` rises by exactly 1 within 90 s (as implemented in Steps/Fixtures.lua).
+3. **Step 11 grep:** the grep must list only these allowed hits, nothing else: `src/shared/BusinessState.lua` legacy/migration path (`hqPlacement` in the 32->33 and 33->34 steps), `tests/studio/Cases/BusinessState_Test.lua` migration tests (`hqPlacement`), `tests/studio/Cases/Protocol_Test.lua` negative test (`"Hq.Move"` is unknown). Acceptance line "step 11 grep empty" reads "step 11 grep shows only the allowed hits".
+4. **Accepted out-of-list files:** `tests/studio/Playtest/RunPlaytest.lua` (registers Fixtures), `tests/studio/Playtest/Support/Base.lua` and `Support/Fixtures.lua` (read the new plot attributes via `fixturePlacement`), the 8 Cases files with the 33->34 schema checks.
+5. **Accepted implementer decisions:** `setFixtureForTest` refuses an unknown id or bad spot; `fixturePlacement` returns `{ok, fixtures}`; WorldService anchors from `HqFrame.defaultOf(id)`; step 105 uses V90 (-8,-12,90), refused spot (-8,2,0), counters stay; HqMove_Test: Stand alone at V270/V90 expects `HqUnreachable`, a migrated group passes per fixture.
