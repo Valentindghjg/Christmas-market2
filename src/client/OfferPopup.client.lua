@@ -97,6 +97,7 @@ local badge: GuiObject? = nil
 local shownProduct: ShopConfig.Product? = nil
 local layout: UiTheme.OfferPopupLayout? = nil
 local getCashBox: UiTheme.Box? = nil
+local getCashMetrics: UiTheme.Metrics? = nil
 
 local function setBox(item: GuiObject, placed: UiTheme.Box)
 	item.AnchorPoint = Vector2.new(0, 0)
@@ -130,6 +131,14 @@ local function updateGetCash()
 		setBox(getCashButton, placed)
 	end
 	getCashButton.Visible = visible
+end
+
+-- CM2-RC10-FIX4: Get cash follows the open window (Lot Manager header, hidden over any other window).
+local function placeGetCash()
+	getCashBox = if getCashMetrics
+		then UiTheme.getCashBox(getCashMetrics, UiKit.heldModal() or (if UiKit.baseLayerOpen() then "Base" else nil))
+		else nil
+	updateGetCash()
 end
 
 local function hideGetCash()
@@ -231,8 +240,8 @@ UiKit.onLayout(gui, function(m)
 	else
 		applyLayout(placed)
 	end
-	getCashBox = UiTheme.getCashBox(m)
-	updateGetCash()
+	getCashMetrics = m
+	placeGetCash()
 end)
 
 -- Content ------------------------------------------------------------------------------------
@@ -523,6 +532,7 @@ UiKit.onShortfall(function()
 		end
 	end)
 end)
+UiKit.onModalsChanged(placeGetCash)
 UiKit.onActivated(getCashButton, function()
 	hideGetCash()
 	UiKit.requestShop("Cash")

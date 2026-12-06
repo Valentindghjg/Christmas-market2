@@ -23,6 +23,7 @@
 -- client, CM2-RC5FIX), 0 snaps (customers and staff) and none left; `04 LEAK_CHECK` waits up to 180 s + `Npc.BrowseMaxSeconds` (CM2-BROWSE) for every walking
 -- customer to leave, expiring open orders from the server clock while one waits at its car, without
 -- an NPC reset).
+-- CM2-RC10-FIX4: R's held tree is loaded after each counter sale and released before each placement.
 return function(ctx: any)
 	local GameConfig = ctx.GameConfig
 	local R = ctx.R
@@ -52,6 +53,7 @@ return function(ctx: any)
 	local plotFolder = ctx.plotFolder
 	local preflight = ctx.preflight
 	local prompt = ctx.prompt
+	local releaseHeld = ctx.releaseHeld
 	local net = ctx.net
 	local resetCustomers = ctx.resetCustomers
 	local serveCounter = ctx.serveCounter
@@ -127,6 +129,9 @@ return function(ctx: any)
 		end
 
 		local function stockAndPlace(userId: number)
+			if userId == R.userId then
+				releaseHeld()
+			end
 			local snapshot = snap(userId)
 			local count = snapshot.placementCount
 			local stored = snapshot.stock[STOCK_KEY] or 0
@@ -247,6 +252,9 @@ return function(ctx: any)
 			end
 			servePlayerOrders()
 			local result = serveCounter()
+			if result == "served" then
+				servePlayerOrders()
+			end
 			if result == "served" then
 				served += 1
 			elseif result == "handsFull" or result == "refused" then

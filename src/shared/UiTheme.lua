@@ -2344,7 +2344,25 @@ end
 
 -- CM2-SHOPAPPEAL-a: the Get cash button (140 x 44) centred 4 px under the toast row. nil where it leaves the
 -- screen or touches the rail, the sign or the reminder cards. The offer popup hides it while it shows.
-function UiTheme.getCashBox(m: Metrics): Box?
+-- CM2-RC10-FIX4: `modal` is the open window. "LotManager" docks it at the right end of the header's
+-- company-name slot (left of the cash pill; nil without room); any other window hides it (nil).
+function UiTheme.getCashBox(m: Metrics, modal: string?): Box?
+	if modal == "LotManager" then
+		local manager = UiTheme.hudLayout(m, 0).manager
+		local L = UiTheme.managerLayout(m, manager)
+		local company = L.company
+		if company == nil or company.w < 140 then
+			return nil
+		end
+		local docked =
+			box(manager.x + L.padding + company.x + company.w - 140, manager.y + L.padding + company.y, 140, 44)
+		if not UiTheme.inside(docked, m.width, m.height) then
+			return nil
+		end
+		return docked
+	elseif modal ~= nil then
+		return nil
+	end
 	local toast = UiTheme.hudLayout(m, 0).toast
 	local width, height = 140, 44
 	local placed = box(math.floor((m.width - width) / 2), toast.y + toast.h + 4, width, height)

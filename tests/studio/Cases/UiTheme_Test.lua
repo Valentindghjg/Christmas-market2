@@ -2647,6 +2647,60 @@ return function(t)
 		expect.equal(UiTheme.getCashBox(UiTheme.metrics(200, 60)), nil)
 	end)
 
+	-- CM2-RC10-FIX4: Get cash hides over any window but the Lot Manager, where it docks in the header left of
+	-- the cash pill, clear of every Lot Manager control.
+	t.test("Get cash docks in the Lot Manager header (CM2-RC10-FIX4)", function()
+		local sizes = {}
+		for _, size in ipairs(MATRIX) do
+			table.insert(sizes, { w = size.w, h = size.h })
+		end
+		table.insert(sizes, { w = 1919, h = 1080 })
+		table.insert(sizes, { w = 666, h = 374 })
+		local function shifted(manager, b)
+			return { x = manager.x + b.x, y = manager.y + b.y, w = b.w, h = b.h }
+		end
+		for _, size in ipairs(sizes) do
+			local m = UiTheme.metrics(size.w, size.h)
+			expect.equal(UiTheme.getCashBox(m, "Decor"), nil)
+			expect.equal(UiTheme.getCashBox(m, "Shop"), nil)
+			expect.equal(UiTheme.getCashBox(m, "Base"), nil)
+			local old = UiTheme.getCashBox(m)
+			local plain = UiTheme.getCashBox(m, nil)
+			expect.equal(plain == nil, old == nil)
+			if old ~= nil and plain ~= nil then
+				expect.equal(plain.x, old.x)
+				expect.equal(plain.y, old.y)
+				expect.equal(plain.w, old.w)
+				expect.equal(plain.h, old.h)
+			end
+			local manager = UiTheme.hudLayout(m, 0).manager
+			local L = UiTheme.managerLayout(m, manager)
+			local docked = UiTheme.getCashBox(m, "LotManager")
+			if L.company == nil or (L.company :: any).w < 140 then
+				expect.equal(docked, nil)
+			end
+			if size.w == 1919 or size.w == 666 then
+				expect.truthy(docked ~= nil)
+			end
+			if docked ~= nil then
+				expect.equal(docked.w, 140)
+				expect.equal(docked.h, 44)
+				expect.truthy(UiTheme.inside(docked, m.width, m.height))
+				expect.equal(docked.y, manager.y + L.padding)
+				local content = { x = manager.x + L.padding, y = manager.y + L.padding }
+				expect.falsy(UiTheme.overlaps(docked, shifted(content, L.close)))
+				expect.falsy(UiTheme.overlaps(docked, shifted(content, L.cash)))
+				expect.falsy(UiTheme.overlaps(docked, shifted(content, L.title)))
+				-- Tab tiles are relative to the tab bar.
+				local tabBar = shifted(content, L.tabBar)
+				for _, tab in ipairs(L.tabs) do
+					expect.falsy(UiTheme.overlaps(docked, shifted(tabBar, tab)))
+				end
+				expect.falsy(UiTheme.overlaps(docked, shifted(content, L.body)))
+			end
+		end
+	end)
+
 	-- CM2-SHOPAPPEAL-b: the HUD "+" left of the cash pill: a tap area of at least HitMin, on screen, clear of
 	-- the toast row and the rail.
 	t.test("cash plus: tap area on screen, clear of toast and rail", function()
