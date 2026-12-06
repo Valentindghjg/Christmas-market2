@@ -26,4 +26,30 @@ return function(t)
 		expect.equal(DeliverTarget.labelWidth("#1", 21, 130), 169)
 		expect.equal(DeliverTarget.labelWidth(string.rep("x", 40), 21, 130), 300)
 	end)
+
+	-- Amendment 2: a weak store lost entries in a GC cycle, so a dimmed label stayed dimmed (H7).
+	t.test("originals survive GC and restoreAll restores every label", function()
+		local store = DeliverTarget.newOriginals()
+		expect.equal(getmetatable(store), nil)
+		store[{}] = { textTransparency = 0 }
+		pcall(collectgarbage, "collect")
+		local count = 0
+		for _ in pairs(store) do
+			count += 1
+		end
+		expect.equal(count, 1)
+
+		local labels = DeliverTarget.newOriginals()
+		local a = { TextTransparency = 0.55 }
+		local b = { TextTransparency = 0.55 }
+		labels[a] = { textTransparency = 0 }
+		labels[b] = { textTransparency = 0 }
+		local restored = DeliverTarget.restoreAll(labels, function(label: any, original: any)
+			label.TextTransparency = original.textTransparency
+		end)
+		expect.equal(restored, 2)
+		expect.equal(a.TextTransparency, 0)
+		expect.equal(b.TextTransparency, 0)
+		expect.equal(next(labels), nil)
+	end)
 end
