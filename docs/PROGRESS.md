@@ -96,3 +96,11 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - TREEICONS PASS: Supplier shows 16 normal species at hqLevel 4 with the right `art_tree_*` id, no glyph fallback, Douglas/Fraser/Noble/BlueSpruce unchanged. The 5 Robux trees use `art_product_*` through the same path; not seen in the real Supplier (test save owns none).
 - BOOSTHUD PASS: step 114 CashRushLeft 65→60→0; `BoostChip_CashX2` "x2 Cash" 01:05→00:53, per second, hides within 0.8 s at 0; no chip for permanent passes; no overlap at 602x721 (chip (466,53)-(594,77)). Console: no [ChristmasMarket2] errors.
 - Not run: the chip and Supplier pictures at >= 720 px and on the "CM2 Phone 666x374" emulator, the 5 Robux trees in the real Supplier (owner look-checks, queued in "Studio-Test ausstehend"). 54l and 54q ticked, PC-59 moved to Erledigt, index row 0a removed.
+
+## 2026-12-06 CM2-HQDOOR Phase A: HQ 3 and HQ 4 door leaf stands open (reviewer)
+- `wip/CM2-HQDOOR` 60c414b6 (from `main` 6ded3f96, pushed, not merged): leaf of AlpineHut and MountainChalet turned 90 degrees inward at the hinge jamb (new `K.mark` / `K.turn_since` in the kit); `.rbxm` and `asset.json` unchanged (version 4), `src/` untouched. Phase B (upload) = PC-60.
+- Modeler: REPORTCHECK ok for both (colliders, attachments, size, bbox, triangles, MeshPart names equal to baseline; negative test caught a change); SalesTent rebuilt with the new kit identical.
+- Reviewer reran: `lune run tools/check.luau` CHECK PASS tests=1875/1875; `art_pipeline` 25/25 (H1, H2 PASS); modeler `art.luau verify` 159/20/0.
+- Look: door renders (`*_door.png`) pass for both, room visible through the doorway, leaf with wreath at the jamb. Rulings: Chalet wreath 0.12 into the Entrance x+-1 band is visual only (no collider), accepted; Hut hatch counter 0.06 through the leaf edge is close-up only, accepted.
+- Follow-up for the owner: the row `K.mark()` / `K.turn_since(index, pivot, degrees, offset)` in `.claude/skills/cm2-modeling/SKILL.md` kit table is still missing (edit denied to agents).
+- Studio: not run (Phase B after PC-60; MESHCHECK and the playtest H1, H2, H5 follow).
