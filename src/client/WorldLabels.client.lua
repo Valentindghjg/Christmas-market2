@@ -379,7 +379,7 @@ local function rememberLabel(label: TextLabel, gui: BillboardGui): LabelOriginal
 			gui = gui,
 			backgroundColor = label.BackgroundColor3,
 			backgroundTransparency = label.BackgroundTransparency,
-			textTransparency = label.TextTransparency,
+			textTransparency = DeliverTarget.textTransparency(label), -- Amendment 3: KitText when skinned
 			textSize = label.TextSize,
 			size = gui.Size,
 			alwaysOnTop = gui.AlwaysOnTop,
@@ -393,7 +393,7 @@ end
 local function resetLabel(label: TextLabel, original: LabelOriginal)
 	label.BackgroundColor3 = original.backgroundColor
 	label.BackgroundTransparency = original.backgroundTransparency
-	label.TextTransparency = original.textTransparency
+	DeliverTarget.setTextTransparency(label, original.textTransparency) -- Amendment 3
 	label.TextSize = original.textSize
 	label.TextScaled = false -- Amendment 1
 	local constraint = label:FindFirstChild("DeliverTextSize")
@@ -422,7 +422,7 @@ local function emphasiseLabel(label: TextLabel, gui: BillboardGui)
 	label.Text = UiKit.localizedFormat("deliverHere", number(label, "OrderNumber"))
 	label.BackgroundColor3 = UiKit.Colors.Gold
 	label.BackgroundTransparency = original.backgroundTransparency
-	label.TextTransparency = original.textTransparency
+	DeliverTarget.setTextTransparency(label, original.textTransparency) -- Amendment 3
 	local size = math.floor(original.textSize * scale + 0.5)
 	label.TextSize = size
 	-- Amendment 1: the width follows the text; past the max width the text shrinks instead of clipping.
@@ -450,7 +450,7 @@ local function dimLabel(label: TextLabel, gui: BillboardGui)
 	if label:GetAttribute("DeliverTarget") ~= nil then
 		resetLabel(label, original) -- it was the target a moment ago
 	end
-	label.TextTransparency = DELIVER.dim
+	DeliverTarget.setTextTransparency(label, DELIVER.dim) -- Amendment 3
 	label.BackgroundTransparency = DELIVER.dim
 end
 
