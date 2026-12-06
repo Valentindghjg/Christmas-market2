@@ -16,6 +16,11 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md](archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md)
 
+## 2026-12-06 Update 3 live from 45e821e1 (CM2-TREEICONS, CM2-BOOSTHUD; reviewer/docs, facts relayed by the base chat, not checked by engineering)
+- Owner published update 3 on 2026-12-06 in the evening from `main` 45e821e1 and confirmed verbatim "Ja, veröffentlicht" (relayed by the base chat).
+- Owner look-checks stay open in "Studio-Test ausstehend" (Update 3 owner look-checks): Cash Rush chip, supplier tree pictures, the 5 Robux trees; queue line now says "live, owner look-checks open".
+- Docs only; no check run, no Studio run.
+
 ## 2026-12-06 CM2-HOTFIX2 walk into HQ 3 and HQ 4, no fling on HQ rebuild (reviewer)
 - Cause: HQ 3/4 `Collider_Body` was one solid box over the hut; replaced by hollow wall colliders with a 4-wide door gap (Blender 5.2.2 rebuild, report.json equal to baseline except colliders, normalized from existing raw.rbxm, no upload; MESHCHECK ok both). Amendment 1: `HqClearance` + `clearHqForCharacters` in `applyHQVisual` (solids non-colliding 0.5 s, a blocked player is moved to the exit point, `HqCleared` attribute).
 - `lune run tools/check.luau --fix`: CHECK PASS tests=1866/1866 (baseline 1861 + 5 HqClearance); `art_pipeline`: 25 run, 25 passed (H1, H2 new; H1 fails on HEAD's rbxm); release build + `art.luau verify`: 159 integrated, 20 pending, 0 failed.
