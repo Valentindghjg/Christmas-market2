@@ -65,7 +65,7 @@ Archived detail (budgets, measured sizes, clearances): `docs/archive/MODEL_INTEG
 - The forest already uses `Environment/ForestFir` (CM2-10W) and stays unchanged.
 
 ## HQ art (CM2-13a)
-- Paths: `Buildings/{SalesTent,TimberPavilion,AlpineHut,MountainChalet}` (tier A, maxMeshParts 10); sources `assets/art/source/Buildings/<Tier>/` built with the shared `assets/art/source/Buildings/hq_common.py`, previews `assets/art/previews/Buildings/<Tier>.png`.
+- Paths: `Buildings/{SalesTent,TimberPavilion,AlpineHut,MountainChalet}` (tier A, maxMeshParts 10); sources `assets/art/source/Buildings/<Tier>/` built with the shared `assets/art/source/Buildings/hq_common.py`, previews `assets/art/previews/Buildings/<Tier>.png`. CM2-HQDOOR (v5, door leaf open 90° inward, colliders and attachments unchanged): AlpineHut asset 111890471046107, MountainChalet asset 119078508564907.
 Archived detail (budgets, measured sizes, clearances): `docs/archive/MODEL_INTEGRATION_2026-11-28.md`, same heading.
 - Tier H (CM2-HQART0): 8000 triangles / 16 MeshParts, allowed only on these four paths, quality rules of tier A; the HQART tasks switch each `asset.json` to H (maxTriangles Tent 5000, Pavilion 6000, Hut 7000, Chalet 8000, maxMeshParts 16).
 - Attachments: `Entrance` at ground on the front floor edge of the counter opening or door, `Computer` on the desk top at the keyboard, in front of the monitor, all tiers (CM2-13D); 2.5 studs free in front, `Radio` at the radio. Colliders: unrotated `COL_` boxes, one body box on Hut and Chalet.
