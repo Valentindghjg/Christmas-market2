@@ -433,7 +433,7 @@ return function(t)
 		expect.equal(#with.cells, 5)
 		expect.equal(with.cells[5].id, "HollyberrySpruce")
 		expect.equal(with.cells[5].label, "Hollyberry Spruce")
-		expect.equal(with.cells[5].icon, "treespruce")
+		expect.equal(with.cells[5].icon, "treehollyberry")
 		local without = LotStatsView.catalog({
 			pricing = PricingService.summary(state),
 			stock = {},

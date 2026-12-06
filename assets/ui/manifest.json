@@ -3563,6 +3563,62 @@
    "source": "icon_sheet_14.png r2c3"
   },
   {
+   "name": "art_tree_balsam",
+   "file": "art/tree_balsam.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "evergreen_tree_icons.png r1c1"
+  },
+  {
+   "name": "art_tree_cedar",
+   "file": "art/tree_cedar.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "special_tree_icons.png r2c2"
+  },
+  {
+   "name": "art_tree_concolor",
+   "file": "art/tree_concolor.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "evergreen_tree_icons.png r2c1"
+  },
+  {
+   "name": "art_tree_cypress",
+   "file": "art/tree_cypress.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "special_tree_icons.png r2c1"
+  },
+  {
    "name": "art_tree_douglas",
    "file": "art/tree_douglas.png",
    "logicalSize": [
@@ -3591,6 +3647,48 @@
    "source": "icon_sheet_2.png r2c3"
   },
   {
+   "name": "art_tree_giantnoble",
+   "file": "art/tree_giantnoble.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "special_tree_icons.png r2c3"
+  },
+  {
+   "name": "art_tree_golden",
+   "file": "art/tree_golden.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "special_tree_icons.png r1c3"
+  },
+  {
+   "name": "art_tree_korean",
+   "file": "art/tree_korean.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "special_tree_icons.png r1c1"
+  },
+  {
    "name": "art_tree_noble",
    "file": "art/tree_noble.png",
    "logicalSize": [
@@ -3605,6 +3703,62 @@
    "source": "icon_sheet_2.png r2c4"
   },
   {
+   "name": "art_tree_nordmann",
+   "file": "art/tree_nordmann.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "evergreen_tree_icons.png r2c3"
+  },
+  {
+   "name": "art_tree_norway",
+   "file": "art/tree_norway.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "evergreen_tree_icons.png r1c2"
+  },
+  {
+   "name": "art_tree_serbian",
+   "file": "art/tree_serbian.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "evergreen_tree_icons.png r2c2"
+  },
+  {
+   "name": "art_tree_spanish",
+   "file": "art/tree_spanish.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "special_tree_icons.png r1c2"
+  },
+  {
    "name": "art_tree_spruce",
    "file": "art/tree_spruce.png",
    "logicalSize": [
@@ -3617,6 +3771,20 @@
    ],
    "tint": false,
    "source": "icon_sheet_2.png r2c5"
+  },
+  {
+   "name": "art_tree_whitepine",
+   "file": "art/tree_whitepine.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "evergreen_tree_icons.png r1c3"
   },
   {
    "name": "art_vip_guest",

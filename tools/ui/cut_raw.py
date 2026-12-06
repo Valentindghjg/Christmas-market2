@@ -33,6 +33,8 @@ MIN_COMPONENT = 5000
 # gutter: half-width in px of the blank strip the sheet has on each inner cell border; an extra island
 # (min_part) whose bounding box reaches that strip is an overhang of a neighbour cell or a splinter and
 # is dropped. The cell's main island always stays. Rows without "gutter" cut exactly as before.
+# shift_rows: (first, last, down) moves sheet rows first..last (full width) down by `down` px before the cut;
+# for a sheet whose bottom-row tips were drawn above the row border with a blank gap below them.
 SOURCES = [
     {
         "file": "icon_sheet_1.png",
@@ -496,6 +498,32 @@ SOURCES = [
         "names": ["vip_portrait", "vip_shop", "vip_send_away"],
     },
     {
+        # Batch 24/25, supplier tree icons (CM2-TREEICONS; docs name it icon_sheet_24); optional: skipped while
+        # the raw file is missing.
+        "file": "evergreen_tree_icons.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "optional": True,
+        "names": ["tree_balsam", "tree_norway", "tree_whitepine", "tree_concolor", "tree_serbian", "tree_nordmann"],
+    },
+    {
+        # Batch 24/25, supplier tree icons (CM2-TREEICONS; docs name it icon_sheet_25); optional: skipped while
+        # the raw file is missing. The bottom row's tips sit at y 450-477 above a blank gap; shift_rows rejoins
+        # them to their trees at y 546 so the top cells stay clean and the bottom trees keep their tips.
+        "file": "special_tree_icons.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "shift_rows": (438, 477, 68),
+        "optional": True,
+        "names": ["tree_korean", "tree_spanish", "tree_golden", "tree_cypress", "tree_cedar", "tree_giantnoble"],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,
@@ -713,6 +741,16 @@ def finish_layout(piece, size, trim_bottom=0):
     return bleed(Image.merge("RGBA", (r, g, b, a)))
 
 
+def shift_rows(img, first, last, down):
+    """Moves rows first..last (full width) down by `down` px; the vacated rows become transparent."""
+    width = img.size[0]
+    band = img.crop((0, first, width, last + 1))
+    out = img.copy()
+    out.paste((0, 0, 0, 0), (0, first, width, last + 1))
+    out.paste(band, (0, first + down))
+    return out
+
+
 def cut_source(source):
     path = os.path.join(RAW_DIR, source["file"])
     if not os.path.isfile(path):
@@ -722,6 +760,8 @@ def cut_source(source):
         fail("CUT_RAW_MISSING " + source["file"])
     img = remap_alpha(Image.open(path).convert("RGBA"), source["low"], source["high"])
     width, height = img.size
+    if "shift_rows" in source:
+        img = shift_rows(img, *source["shift_rows"])
     cols, rows = source["cols"], source["rows"]
     alpha = pixels(img.getchannel("A"))
     labels, sizes, sums, boxes = components(alpha, width, height)
