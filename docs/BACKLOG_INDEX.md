@@ -6,7 +6,7 @@ Updated: 2026-12-06 (planner: rows 0a CM2-HOTFIX1-A (first), 0a2 CM2-HOTFIX1-B (
 | # | ID | Tier | Status | Depends | PC | Title |
 |---|---|---|---|---|---|---|
 | 0a | CM2-HOTFIX1-A | M | ready | none (update 1 live from 1ae16bc4); plan `docs/plans/CM2-HOTFIX1-A.md`; `wip/CM2-HOTFIX1-A`, merge after Studio PASS | — | Click to place in layout mode, target-car marker, goal-card bar (first) |
-| 0a2 | CM2-HOTFIX1-B | L | deps | HOTFIX1-A merged; plan `docs/plans/CM2-HOTFIX1-B.md` (B + C decided; V VIP window and N electric netting need a `planner-high` amendment; open: Send-away delay vs WaitSeconds 60) | — | VIP window, button art, Lot Manager tabs, electric netting |
+| 0a2 | CM2-HOTFIX1-B | L | deps | HOTFIX1-A merged; plan `docs/plans/CM2-HOTFIX1-B.md` (B + C decided; V VIP window and N electric netting settled by Amendment 1, Send-away delay settled) | — | VIP window, button art, Lot Manager tabs, electric netting |
 | 0b | CM2-ART22 | S | owner | HOTFIX1-B merged; owner's sheets `icon_sheet_22.png` and `icon_sheet_23.png` (OWNER_UI_PROMPTS), then a PC upload entry | — | Cut, upload and wire Batches 22 (big buttons, daily tiles) and 23 (VIP icons) |
 | 1 | CM2-DECORBADGE-ART | S | pc | PC-46, DECORBADGE | PC-46 | Cut and show the owner's optional badge picture (`art_decor_badge`) |
 | 2 | CM2-49T | S | pc | PC-12 (TUT5 on `main` since 2026-12-05; the phone time applies to the TUT5 tutorial) | PC-12 | Record the owner's phone time for line 14 (docs only; RC10 scope, owner 2026-12-03) |

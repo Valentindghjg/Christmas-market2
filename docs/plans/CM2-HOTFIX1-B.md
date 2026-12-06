@@ -94,3 +94,10 @@ H8. Electric netting: HQ level 2 with the electric netter, drop a tree: through 
 
 ## Out of scope
 CM2-HOTFIX1-A; Batch 22/23 art cut/upload (CM2-ART22); other screens (CM2-UISTYLEAUDIT); hiding the VIP prompt for visitors; rack tree orientation.
+
+## Amendment 1 (2026-12-06, after implementation, CHECK PASS 1846/1846)
+| # | Ruling |
+|---|---|
+| 1 | Confirmed: Winter override `vipWindowPays = "Pays %dx for an item"` in `src/shared/LocalizationWinter.lua`, matching Winter `vipBadge` (same pattern as CM2-HOTFIX1-A Amendment 1). H4 in the Winter season reads "Pays 10x for an item". |
+| 2 | Accepted: `UiAssets_Test` NO_V2_FALLBACK gets `btn_go = true`; `UiTheme_Test` "phone boxes stay within the CM2-UI3 baseline" gets a Vip entry per phone at the current sizes (466/546/525/466/546 x 220). |
+| 3 | Accepted: `CustomerNpcWorld.new(_deps)` rename and removed unused ShopConfig require; NettingFx copies `current.flow` into a local `flow`; Lot Manager TabTextMax constraint replaced instead of edited; VIP window Close button SAND fill (as CommunityPopup). |
