@@ -2257,6 +2257,65 @@ return function(t)
 		end
 	end)
 
+	-- CM2-TREEICONS: every species shows its own picture (the tree glyph until it is ready).
+	t.test("CM2-TREEICONS every species has a picture", function()
+		local GameConfig = require(Shared:WaitForChild("GameConfig"))
+		local MarketGoods = require(Shared:WaitForChild("MarketGoods"))
+		local UiAssets = require(Shared:WaitForChild("UiAssets"))
+		local seen = {}
+		local distinct = 0
+		for _, speciesId in ipairs(GameConfig.SpeciesOrder) do
+			local icon = UiTheme.SpeciesIcons[speciesId]
+			expect.truthy(icon, speciesId)
+			expect.truthy(UiTheme.ArtIcons[icon] or UiTheme.PendingArt[icon], speciesId)
+			expect.equal(UiTheme.IconFallback[icon], "tree", speciesId)
+			if icon == "treespruce" then
+				expect.equal(speciesId, "BlueSpruce")
+			end
+			if not seen[icon] then
+				seen[icon] = true
+				distinct += 1
+			end
+		end
+		expect.equal(#GameConfig.SpeciesOrder, 21)
+		expect.equal(distinct, 21)
+		local pending = {
+			treebalsam = "art_tree_balsam",
+			treenorway = "art_tree_norway",
+			treewhitepine = "art_tree_whitepine",
+			treeconcolor = "art_tree_concolor",
+			treeserbian = "art_tree_serbian",
+			treenordmann = "art_tree_nordmann",
+			treekorean = "art_tree_korean",
+			treespanish = "art_tree_spanish",
+			treegolden = "art_tree_golden",
+			treecypress = "art_tree_cypress",
+			treecedar = "art_tree_cedar",
+			treegiantnoble = "art_tree_giantnoble",
+			treefrostcrown = "art_product_TreeFrostcrown",
+			treehollyberry = "art_product_TreeHollyberry",
+			treecandlelight = "art_product_EventTreeCandlelight",
+			treestarlight = "art_product_EventTreeStarlight",
+			treesnowberry = "art_product_EventTreeSnowberry",
+		}
+		for icon, key in pairs(pending) do
+			expect.equal(UiTheme.PendingArt[icon], key, icon)
+		end
+		for _, key in ipairs({
+			"art_product_TreeFrostcrown",
+			"art_product_TreeHollyberry",
+			"art_product_EventTreeCandlelight",
+			"art_product_EventTreeStarlight",
+			"art_product_EventTreeSnowberry",
+		}) do
+			local piece = UiAssets.Pieces[key]
+			expect.truthy(piece, key)
+			expect.truthy(piece.id ~= 0, key)
+		end
+		expect.equal(MarketGoods.icon("BalsamFir"), "treebalsam")
+		expect.equal(MarketGoods.icon("FrostcrownFir"), "treefrostcrown")
+	end)
+
 	-- CM2-UIREF-ICONS3: staff role, pricing sentiment and Advent door icon maps.
 	t.test("batch 3 icon maps", function()
 		local GameConfig = require(Shared:WaitForChild("GameConfig"))

@@ -496,6 +496,28 @@ SOURCES = [
         "names": ["vip_portrait", "vip_shop", "vip_send_away"],
     },
     {
+        # Batch 24/25, supplier tree icons (CM2-TREEICONS); optional: skipped while the raw file is missing.
+        "file": "icon_sheet_24.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "optional": True,
+        "names": ["tree_balsam", "tree_norway", "tree_whitepine", "tree_concolor", "tree_serbian", "tree_nordmann"],
+    },
+    {
+        # Batch 24/25, supplier tree icons (CM2-TREEICONS); optional: skipped while the raw file is missing.
+        "file": "icon_sheet_25.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "optional": True,
+        "names": ["tree_korean", "tree_spanish", "tree_golden", "tree_cypress", "tree_cedar", "tree_giantnoble"],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,

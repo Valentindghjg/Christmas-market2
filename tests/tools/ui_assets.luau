@@ -343,6 +343,38 @@ test("the committed manifest passes check", function()
 	eq(#problems, 0, table.concat(problems, "; "))
 end)
 
+-- CM2-TREEICONS: the optional Batch 24/25 cut rows are ready; their pieces join ART_NAMES only at the cut.
+test("batch 24/25 cut rows are ready", function()
+	local source = fs.readFile("tools/ui/cut_raw.py")
+	truthy(string.find(source, '"icon_sheet_24.png"', 1, true), "icon_sheet_24.png")
+	truthy(string.find(source, '"icon_sheet_25.png"', 1, true), "icon_sheet_25.png")
+	truthy(string.find(source, '"optional": True', 1, true), "optional")
+	local stems = {
+		"balsam",
+		"norway",
+		"whitepine",
+		"concolor",
+		"serbian",
+		"nordmann",
+		"korean",
+		"spanish",
+		"golden",
+		"cypress",
+		"cedar",
+		"giantnoble",
+	}
+	local names = Pipeline.requiredNames()
+	eq(#names, 167)
+	local have = {}
+	for _, name in ipairs(names) do
+		have[name] = true
+	end
+	for _, stem in ipairs(stems) do
+		truthy(string.find(source, '"tree_' .. stem .. '"', 1, true), "tree_" .. stem)
+		eq(have["art_tree_" .. stem], nil, "art_tree_" .. stem)
+	end
+end)
+
 print(string.format("[UI-TEST] SUMMARY %d run, %d passed, %d failed", run, passed, failed))
 if failed > 0 then
 	process.exit(1)
