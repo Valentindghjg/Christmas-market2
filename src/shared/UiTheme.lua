@@ -96,6 +96,8 @@ export type ManagerLayout = {
 	tabs: { Box },
 	body: Box,
 	tabScrolls: boolean,
+	tabIcon: number, -- CM2-HOTFIX1-B: tab icon size in px
+	tabText: number, -- CM2-HOTFIX1-B: tab text max size in px (desktop; phones are icon-only)
 }
 
 -- CM2-LMFIX: pill is a screen box inside the header slot; badge and value are relative to the pill.
@@ -720,6 +722,8 @@ UiTheme.ArtSkins = {
 	snow_cap = "art_snow_cap",
 	-- CM2-OWNEDART: the green "Owned" button (UiStyle.buttonSkin only picks it once the art is ready).
 	btn_owned = "art_btn_owned",
+	-- CM2-HOTFIX1-B: the green "go" button (UiStyle.buttonSkin only picks it once the art is ready).
+	btn_go = "art_btn_green",
 } :: { [string]: string }
 
 -- Skin name -> the next skin name tried when its art is not ready (default: the name's own v2 piece).
@@ -1239,6 +1243,18 @@ UiTheme.Dialogs = {
 		heightScale = 0.86,
 		compactMaxHeight = 200,
 	},
+	-- CM2-HOTFIX1-B: the VIP window (portrait, "pays 10x" line, Let him shop / Send away).
+	Vip = {
+		plaque = true,
+		listTop = 40,
+		footerHeight = 52,
+		minList = 96,
+		maxWidth = 440,
+		maxHeight = 300,
+		widthScale = 0.92,
+		heightScale = 0.86,
+		compactMaxHeight = 220,
+	},
 	-- Advent calendar panel (CM2-A1): the Quests dialog with room for title and hint.
 	Advent = {
 		plaque = true,
@@ -1423,6 +1439,13 @@ UiTheme.IconFallback.radiodreamy = "night"
 UiTheme.IconFallback.radiomerry = "gift"
 UiTheme.IconFallback.radiooff = "close"
 UiTheme.IconFallback.radioheader = "music"
+-- CM2-HOTFIX1-B: the VIP window's pieces (Batch 23, CM2-ART22) and the glyphs shown until they are ready.
+UiTheme.PendingArt.vipportrait = "art_vip_portrait"
+UiTheme.PendingArt.vipshop = "art_vip_shop"
+UiTheme.PendingArt.vipsendaway = "art_vip_send_away"
+UiTheme.IconFallback.vipportrait = "employees"
+UiTheme.IconFallback.vipshop = "shop"
+UiTheme.IconFallback.vipsendaway = "chevronleft"
 -- CM2-LIVEFIX1: cell is the minimum cell width (the grid stretches cells to fill the width), bodyExtra
 -- the px of the cell height below a square, badgeHeight the "+X% customers" chip height.
 UiTheme.DecorShopGrid =
@@ -2687,6 +2710,9 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 			tabs = tabs,
 			body = box(58, 50, cw - 58, ch - 50),
 			tabScrolls = scrolls,
+			-- CM2-HOTFIX1-B: icon-only tiles; tabText is unused here.
+			tabIcon = math.min(28, tileWidth - 16, tileHeight - 16),
+			tabText = UiTheme.TextSize.Title,
 		}
 	end
 	local tabBar = box(0, 56, 240, ch - 56)
@@ -2705,6 +2731,9 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 		tabs = tabs,
 		body = box(256, 56, cw - 256, ch - 56),
 		tabScrolls = count * tileHeight + (count - 1) * 12 > tabBar.h,
+		-- CM2-HOTFIX1-B: tile 240x120 (1920x1080) gives icon 45 / text 30.
+		tabIcon = math.clamp(math.floor(tileHeight * 0.38), 24, 46),
+		tabText = math.clamp(math.floor(tileHeight * 0.25), UiTheme.TextSize.Title, 30),
 	}
 end
 

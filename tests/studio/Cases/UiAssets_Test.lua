@@ -179,7 +179,7 @@ return function(t)
 	t.test("art skins", function()
 		local UiTheme = require(Shared:WaitForChild("UiTheme"))
 		local count = 0
-		local NO_V2_FALLBACK: { [string]: boolean } = { btn_owned = true } -- CM2-OWNEDART: art-only skin; missing art keeps today's piece via state.ownedArt, not a chain
+		local NO_V2_FALLBACK: { [string]: boolean } = { btn_owned = true, btn_go = true } -- CM2-HOTFIX1-B: btn_go likewise; CM2-OWNEDART: art-only skin; missing art keeps today's piece via state.ownedArt, not a chain
 		for name in pairs(NO_V2_FALLBACK) do
 			expect.equal(UiTheme.SkinFallback[name], nil, name)
 			expect.truthy(UiAssets.Pieces[UiTheme.ArtSkins[name]], name)

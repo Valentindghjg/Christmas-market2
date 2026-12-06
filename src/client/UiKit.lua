@@ -726,19 +726,21 @@ local function refreshButtonSkin(button: GuiButton)
 		kind = button:GetAttribute("KitKind") :: string?,
 		corner = button:GetAttribute("KitCorner") == true,
 		ownedArt = UiSkins.ready("btn_owned"),
+		goArt = UiSkins.ready("btn_go"), -- CM2-HOTFIX1-B
 	})
 	textShift[button] = if isPressed then skinTheme.pressShift else 0
 	skinWith(button, piece, if piece == "badge_white" then colors.Valid else nil, nil)
 end
 
--- CM2-OWNEDART: owned buttons re-skin when the green art loads late or a skins retry lands.
+-- CM2-OWNEDART: owned (and CM2-HOTFIX1-B go) buttons re-skin when the green art loads late or a skins retry lands.
 local ownedWatch: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
--- kind "close", "card" or "owned" overrides the skin a button takes from its fill (nil: by fill).
+-- kind "close", "card", "owned", "go" or "gold" overrides the skin a button takes from its fill (nil: by fill).
+-- CM2-HOTFIX1-B: "go" (green art) also re-skins when its art loads late.
 function UiKit.setButtonKind(button: GuiButton, kind: string?)
 	button:SetAttribute("KitKind", kind)
 	refreshButtonSkin(button)
-	if kind == "owned" and ownedWatch[button] == nil then
+	if (kind == "owned" or kind == "go") and ownedWatch[button] == nil then
 		ownedWatch[button] = true
 		UiSkins.onReady(function()
 			if button.Parent ~= nil then
@@ -1058,6 +1060,11 @@ local function layoutIcon(target: GuiObject)
 	local padPx = if compact then iconTheme.padCompact else iconTheme.pad
 	local gapPx = if compact then iconTheme.gapCompact else iconTheme.gap
 	local size = if placement == "top" then iconTheme.top elseif compact then iconTheme.leftCompact else iconTheme.left
+	-- CM2-HOTFIX1-B: a number attribute IconSize overrides the size (Lot Manager tabs).
+	local sizeOverride = target:GetAttribute("IconSize")
+	if type(sizeOverride) == "number" then
+		size = sizeOverride
+	end
 	local hasBadge = type(badgeName) == "string"
 	local occupied = if hasBadge then size + iconTheme.badgePad else size
 
@@ -1166,6 +1173,9 @@ local function bindIcon(target: GuiObject)
 		layoutIcon(target)
 	end)
 	target:GetAttributeChangedSignal("IconCenter"):Connect(function()
+		layoutIcon(target)
+	end)
+	target:GetAttributeChangedSignal("IconSize"):Connect(function()
 		layoutIcon(target)
 	end)
 	UiSkins.onReady(function()
@@ -1321,7 +1331,15 @@ local function clearIcon(target: GuiObject)
 	if target:GetAttribute("IconName") == nil then
 		return
 	end
-	for _, attribute in ipairs({ "IconName", "IconPlacement", "IconCompact", "IconBadge", "IconAccent", "IconCenter" }) do
+	for _, attribute in ipairs({
+		"IconName",
+		"IconPlacement",
+		"IconCompact",
+		"IconBadge",
+		"IconAccent",
+		"IconCenter",
+		"IconSize",
+	}) do
 		target:SetAttribute(attribute, nil)
 	end
 	removeIconParts(target)

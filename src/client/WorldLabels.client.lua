@@ -21,6 +21,7 @@ local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
+local VipWindow = require(script.Parent:WaitForChild("VipWindow") :: ModuleScript) -- CM2-HOTFIX1-B
 
 -- The locale rule lives in UiKit (one place for CM2-43).
 
@@ -179,6 +180,11 @@ local function localizePrompt(prompt: ProximityPrompt)
 		prompt.ActionText = UiKit.localized("decorPickUp")
 		local itemId = prompt:GetAttribute("ItemId")
 		prompt.ObjectText = if type(itemId) == "string" then UiKit.localized(DecorShop.nameKey(itemId)) else ""
+		return
+	elseif kind == "VipGuest" then
+		-- CM2-HOTFIX1-B: the VIP guest's one prompt opens the VIP window.
+		prompt.ActionText = UiKit.localized("vipPromptTalk")
+		prompt.ObjectText = UiKit.localized("vipWindowTitle")
 		return
 	else
 		return
@@ -802,29 +808,13 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt,
 	end
 end)
 
--- CM2-VIPDISMISS: the "Send away" prompt sends Vip.Dismiss; the server checks everything.
-local VIP_DISMISS_ERROR_KEYS = {
-	VipPaid = "vipPaidStays",
-	RateLimited = "saveErrorRateLimited",
-	VipGone = "vipGone",
-}
-local vipDismissInFlight = false
+-- CM2-HOTFIX1-B: the VIP guest's "Talk" prompt opens the VIP window (Let him shop / Send away);
+-- the window sends Shop.Prompt or Vip.Dismiss and the server checks everything.
 ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
-	if player ~= Players.LocalPlayer or prompt:GetAttribute("PromptKind") ~= "VipDismiss" then
+	if player ~= Players.LocalPlayer or prompt:GetAttribute("PromptKind") ~= "VipGuest" then
 		return
 	end
-	local plotId = prompt:GetAttribute("PlotId")
-	if type(plotId) ~= "string" or vipDismissInFlight then
-		return
-	end
-	vipDismissInFlight = true
-	local response = UiKit.request(businessAction, "Vip.Dismiss", { plotId = plotId })
-	vipDismissInFlight = false
-	if response.ok then
-		showToast(UiKit.localized("vipSentAway"), false)
-	elseif response.errorCode ~= "Forbidden" then
-		showToast(UiKit.localized(VIP_DISMISS_ERROR_KEYS[response.errorCode] or "vipGone"), true)
-	end
+	VipWindow.open(prompt, showToast)
 end)
 
 -- CM2-SEASON2-a: a season flip re-renders the world labels and prompts in place. Deferred, so the

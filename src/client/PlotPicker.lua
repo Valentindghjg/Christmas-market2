@@ -490,6 +490,7 @@ local function buildScreen(withBack: boolean): Parts
 	local status = centered(card, "Status", "", textPx(CONFIG.statusText), PINE)
 	local line = centered(card, "Line", "", textPx(CONFIG.lineText), Colors.Muted)
 	local pick = UiKit.button(card, "Pick", localized("plotPickerPick"), PINE, textPx(CONFIG.pickText))
+	UiKit.setButtonKind(pick, "go") -- CM2-HOTFIX1-B: green art
 	pick.TextColor3 = CREAM
 	local hint = centered(card, "Hint", localized("plotPickerHint"), textPx(CONFIG.hintText), Colors.Muted)
 

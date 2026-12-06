@@ -963,6 +963,61 @@ for _, fileName in ipairs({ "default.project.json", "release.project.json" }) do
 		warn("[FAIL] " .. fileName .. " > Lighting matches GameConfig.Lighting | " .. tostring(err))
 	end
 end
+-- CM2-HOTFIX1-B: the VIP guest has one prompt; the client VIP window requests Shop.Prompt or Vip.Dismiss.
+total += 1
+do
+	local ok, err = pcall(function()
+		local world = fs.readFile("src/server/Services/CustomerNpcWorld.lua")
+		assert(string.find(world, 'SetAttribute("PromptKind", "VipGuest")', 1, true), "VipGuest prompt kind missing")
+		assert(not string.find(world, '"VipDismiss"', 1, true), "VipDismiss prompt kind still created")
+		assert(not string.find(world, "_onVipPrompt", 1, true), "_onVipPrompt still present")
+		local main = fs.readFile("src/server/main.server.lua")
+		assert(not string.find(main, "onVipPrompt", 1, true), "main.server still has onVipPrompt")
+		local window = fs.readFile("src/client/VipWindow.lua")
+		assert(
+			string.find(window, '"Shop.Prompt", { productKey = "VipGuest" }', 1, true),
+			"VipWindow does not request Shop.Prompt"
+		)
+		assert(string.find(window, '"Vip.Dismiss"', 1, true), "VipWindow does not send Vip.Dismiss")
+		assert(not string.find(window, "MarketplaceService", 1, true), "VipWindow uses MarketplaceService")
+		local labels = fs.readFile("src/client/WorldLabels.client.lua")
+		assert(string.find(labels, "VipWindow.open", 1, true), "WorldLabels does not open the VIP window")
+	end)
+	if ok then
+		print("[PASS] vip > one prompt opens the VIP window (CM2-HOTFIX1-B)")
+	else
+		failures += 1
+		warn("[FAIL] vip > one prompt opens the VIP window (CM2-HOTFIX1-B) | " .. tostring(err))
+	end
+end
+-- CM2-HOTFIX1-B: the electric machine's tree passes lying, as the manual slide.
+total += 1
+do
+	local ok, err = pcall(function()
+		local source = fs.readFile("src/client/NettingFx.client.lua")
+		local count = 0
+		local from = 1
+		while true do
+			local first, last = string.find(source, "lyingRotation(flow)", from, true)
+			if first == nil then
+				break
+			end
+			count += 1
+			from = (last :: number) + 1
+		end
+		assert(count >= 2, "lyingRotation(flow) used " .. count .. " times")
+		assert(
+			not string.find(source, "rest + (pathOut.WorldPosition - pathIn.WorldPosition) * alpha", 1, true),
+			"the machine tree still slides upright"
+		)
+	end)
+	if ok then
+		print("[PASS] netting > electric tree passes lying (CM2-HOTFIX1-B)")
+	else
+		failures += 1
+		warn("[FAIL] netting > electric tree passes lying (CM2-HOTFIX1-B) | " .. tostring(err))
+	end
+end
 print(string.format("[SUMMARY] %d run, %d passed, %d failed", total, total - failures, failures))
 if failures > 0 then
 	process.exit(1)

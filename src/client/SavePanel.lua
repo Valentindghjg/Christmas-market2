@@ -526,6 +526,7 @@ local function buildCard(current: Session, row: any, order: number, selected: bo
 	end
 
 	local startButton = UiKit.button(card, "Start", localized("savePanelStart"), PINE, sizes.startText)
+	UiKit.setButtonKind(startButton, "go") -- CM2-HOTFIX1-B: green art
 	startButton.Position = UDim2.fromOffset(pad, startY)
 	startButton.Size = UDim2.new(1, -(2 * pad + (if owner then trashWidth + gap else 0)), 0, startHeight)
 	if selected then
@@ -608,6 +609,7 @@ render = function()
 	for size, tab in pairs(ui.tabButtons) do
 		local active = size == current.tab
 		setFill(tab, if active then PINE else CREAM, if active then CREAM else nil)
+		UiKit.setButtonKind(tab, if active then "go" else nil) -- CM2-HOTFIX1-B: the active tab wears green art
 	end
 
 	local maxSaves = if type(data.maxSaves) == "number" then data.maxSaves else math.huge
@@ -787,9 +789,11 @@ local function build(): Parts
 	empty.Visible = false
 
 	local newSave = UiKit.button(panel, "NewSave", localized("savePanelNew"), GOLD, textPx(CONFIG.newText))
+	UiKit.setButtonKind(newSave, "gold") -- CM2-HOTFIX1-B: gold art
 
 	local first = plain(panel, "First")
 	local firstStart = UiKit.button(first, "Start", localized("savePanelStart"), PINE, textPx(CONFIG.firstStartText))
+	UiKit.setButtonKind(firstStart, "go") -- CM2-HOTFIX1-B: green art
 
 	local bottom = plain(panel, "Bottom")
 	local joinFriend = UiKit.button(bottom, "JoinFriend", localized("joinFriendButton"), CREAM, textPx(CONFIG.tabText))
