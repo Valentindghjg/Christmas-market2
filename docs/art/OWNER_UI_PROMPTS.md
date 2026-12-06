@@ -136,3 +136,25 @@ Batch 20 (`icon_sheet_20.png`): 1 `event_newyear`, 2 `event_icefestival`, 3 `eve
 > 1. Colourful fireworks bursting over a tiny snowy village roof line at night. 2. A glossy blue ice crystal crown with small icicles and cold sparkles. 3. A wooden sled race flag and a small snowball pile with a gold medal. 4. A snow lantern: a cone of stacked snowballs glowing warmly from a candle inside. 5. An elegant swan carved from clear blue ice on a snowy base. 6. A tall old town clock with the hands near midnight, gold rim, a little snow and confetti. 7. A small snow castle with towers and a little blue flag. 8. A big white snowflake with a small golden firework burst behind it.
 
 For the agents (English): cutting with `tools/ui` (`cut_raw.py`, ART_NAMES), art keys `art_<file name>`; raw sheets stay untracked owner files; upload owner-only (PC entry filed by CM2-SEASON2-c); wiring and fallback: CM2-SEASON2-c; decor cells 4-7 are cut as `decor_<Id>` to match `art_decor_<Id>` (`decor_WinterSnowLantern`, `decor_WinterIceSculpture`, `decor_WinterCountdownClock`, `decor_WinterSnowCastle`).
+
+## Batch 21: Radio window (owner 2026-12-06, live game v598, base chat; task CM2-LIVEFIX1)
+Kurz für dich (Deutsch): im selben Icon-Chat den Prompt unten als einen Block schicken; das Blatt als PNG mit transparentem Hintergrund in `assets\ui\raw\` legen (der Agent benennt es in `icon_sheet_21.png` um). Prüfen: kein Text, keine Zahlen, keine Buchstaben, sechs Bilder in Tabellen-Reihenfolge mit Abstand; sonst "Redo only item N, keep everything else identical". Danach im Chat: "Blatt 21 liegt in assets/ui/raw". Bis das Bild hochgeladen ist, zeigt das Radio die heutigen Symbole.
+
+Sheet `icon_sheet_21.png`, **3×2 grid** (1536×1024, six cells of 512×512), cut into 6 files, transparent background, no text.
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `radio_jolly` | a golden jingle bell with a red bow and bouncing music notes | the Jolly tile of the radio window |
+| 2 | `radio_calm` | a steaming cocoa mug next to a small lit candle | the Calm tile |
+| 3 | `radio_dreamy` | a crescent moon with little stars over soft snowy hills | the Dreamy tile |
+| 4 | `radio_merry` | a wrapped red gift with a gold ribbon and music notes rising from it | the Merry tile |
+| 5 | `radio_off` | a speaker with a small red cross beside it (muted) | the Off tile |
+| 6 | `radio_header` | a festive old wooden radio with a holly sprig on top | the radio window's title plaque |
+
+Prompt (copy as one block):
+> Next, one sheet image, 1536×1024, a 3×2 grid of six separate icons in exactly this order, row by row, left to right, each centred in its cell with clear empty space between cells, same style, transparent background, no text, no letters, no numbers:
+> 1. A shiny golden jingle bell with a red bow, with a few bouncing music notes around it. 2. A steaming mug of hot cocoa with whipped cream next to a small lit candle. 3. A crescent moon with a few twinkling stars above soft rolling snowy hills. 4. A wrapped red gift box with a gold ribbon and music notes rising from it. 5. A chunky speaker seen from the side with a small red cross beside it, meaning muted. 6. A festive old-fashioned wooden radio with round knobs and a holly sprig with red berries on top.
+
+For the agents (English)
+- Art keys `art_radio_jolly`, `art_radio_calm`, `art_radio_dreamy`, `art_radio_merry`, `art_radio_off`, `art_radio_header` (all 64×64 logical, `tint = false`).
+- Wiring now (CM2-LIVEFIX1): `UiTheme.PendingArt` maps icon names `radiojolly` … `radioheader` to these keys, `UiTheme.IconFallback` to today's glyphs; no ART_NAMES or manifest entry before the sheet exists (the `ui_assets check` would fail).
+- Cut (separate step when the sheet arrives): `cut_raw.py` SOURCES/LAYOUTS as for Batch 15 (3×2, cells 512×512), then add the six names to ART_NAMES in `tools/ui/lib/Pipeline.luau` and raise the `requiredNames` count test by 6. Raw sheet stays an untracked owner file; upload is owner-only (PC entry with the command).
