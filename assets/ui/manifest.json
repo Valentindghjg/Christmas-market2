@@ -1791,6 +1791,62 @@
    "source": "icon_sheet_11.png r1c2"
   },
   {
+   "name": "art_decor_WinterCountdownClock",
+   "file": "art/decor_WinterCountdownClock.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r2c2"
+  },
+  {
+   "name": "art_decor_WinterIceSculpture",
+   "file": "art/decor_WinterIceSculpture.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r2c1"
+  },
+  {
+   "name": "art_decor_WinterSnowCastle",
+   "file": "art/decor_WinterSnowCastle.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r2c3"
+  },
+  {
+   "name": "art_decor_WinterSnowLantern",
+   "file": "art/decor_WinterSnowLantern.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r1c4"
+  },
+  {
    "name": "art_emblem_save",
    "file": "art/emblem_save.png",
    "logicalSize": [
@@ -1861,6 +1917,48 @@
    "source": "icon_sheet_13.png r1c2"
   },
   {
+   "name": "art_event_icefestival",
+   "file": "art/event_icefestival.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r1c2"
+  },
+  {
+   "name": "art_event_newyear",
+   "file": "art/event_newyear.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r1c1"
+  },
+  {
+   "name": "art_event_snowgames",
+   "file": "art/event_snowgames.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r1c3"
+  },
+  {
    "name": "art_fx_burst",
    "file": "art/fx_burst.png",
    "logicalSize": [
@@ -1919,6 +2017,174 @@
     27
    ],
    "source": "garland_strip.png r1c1"
+  },
+  {
+   "name": "art_good_firewood_bundle",
+   "file": "art/good_firewood_bundle.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_icon_sheet.png r1c1"
+  },
+  {
+   "name": "art_good_firework_fountain",
+   "file": "art/good_firework_fountain.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "new_year_icon_sheet.png r2c3"
+  },
+  {
+   "name": "art_good_ice_skates",
+   "file": "art/good_ice_skates.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_icon_sheet.png r2c3"
+  },
+  {
+   "name": "art_good_rocket_bundle",
+   "file": "art/good_rocket_bundle.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "new_year_icon_sheet.png r2c2"
+  },
+  {
+   "name": "art_good_ski_set",
+   "file": "art/good_ski_set.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "new_year_icon_sheet.png r1c3"
+  },
+  {
+   "name": "art_good_snow_boots",
+   "file": "art/good_snow_boots.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_icon_sheet.png r2c2"
+  },
+  {
+   "name": "art_good_snow_shovel",
+   "file": "art/good_snow_shovel.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_icon_sheet.png r1c3"
+  },
+  {
+   "name": "art_good_snowboard",
+   "file": "art/good_snowboard.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "new_year_icon_sheet.png r1c4"
+  },
+  {
+   "name": "art_good_snowshoes",
+   "file": "art/good_snowshoes.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_icon_sheet.png r2c4"
+  },
+  {
+   "name": "art_good_sparkler_box",
+   "file": "art/good_sparkler_box.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "new_year_icon_sheet.png r2c1"
+  },
+  {
+   "name": "art_good_winter_jacket",
+   "file": "art/good_winter_jacket.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "new_year_icon_sheet.png r1c1"
+  },
+  {
+   "name": "art_good_wool_scarf",
+   "file": "art/good_wool_scarf.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_icon_sheet.png r1c2"
   },
   {
    "name": "art_icon_cash",
@@ -2474,6 +2740,90 @@
    "source": "hollyberry_spruce.png r1c1"
   },
   {
+   "name": "art_radio_calm",
+   "file": "art/radio_calm.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "festive_music_icons.png r1c2"
+  },
+  {
+   "name": "art_radio_dreamy",
+   "file": "art/radio_dreamy.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "festive_music_icons.png r1c3"
+  },
+  {
+   "name": "art_radio_header",
+   "file": "art/radio_header.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "festive_music_icons.png r2c3"
+  },
+  {
+   "name": "art_radio_jolly",
+   "file": "art/radio_jolly.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "festive_music_icons.png r1c1"
+  },
+  {
+   "name": "art_radio_merry",
+   "file": "art/radio_merry.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "festive_music_icons.png r2c1"
+  },
+  {
+   "name": "art_radio_off",
+   "file": "art/radio_off.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "festive_music_icons.png r2c2"
+  },
+  {
    "name": "art_reveal_boost",
    "file": "art/reveal_boost.png",
    "logicalSize": [
@@ -2528,6 +2878,20 @@
    ],
    "tint": false,
    "source": "icon_sheet_8.png r2c1"
+  },
+  {
+   "name": "art_season_winter",
+   "file": "art/season_winter.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "winter_new_year_sheet_3.png r2c4"
   },
   {
    "name": "art_settings_find_players",

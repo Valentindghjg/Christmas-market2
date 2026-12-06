@@ -86,3 +86,8 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 - `tools/ui/cut_raw.py` (7 SOURCES + 7 fit LAYOUTS rows), `assets/ui/manifest.json` (7 entries), 7 new `assets/ui/png/art/product_*.png` (DecorVillageExpress, TreeFrostcrown, TreeHollyberry, EventTreeCandlelight, EventTreeStarlight, EventTreeSnowberry, EventDecorPack): 512x512 RGBA, transparent, no text (headers checked, 2 opened by eye); existing PNGs unchanged.
 - PC-57 (upload of the 7, command as PC-56) filed after PC-31; index row 5 now `pc` (PC-57). Task not ticked: `generate`, UiAssets check and the Studio look check follow after the upload.
 - Checks: `lune run tools/check.luau` CHECK PASS stylua/selene ok, tests 1830/1830, rojo ok; implementer `ui_assets check` ok (152). Studio: not run (cut only, no code change).
+
+## 2026-12-06 CM2-LIVEFIX1 art cut: Batch 21 radio (6) and Batches 18-20 winter icons (20 of 24) (reviewer, tier S, no own plan)
+- `tools/ui/cut_raw.py` (new per-row option `gutter`, components() returns bounding boxes; re-run of all 186 pieces left every existing PNG byte-identical), `assets/ui/manifest.json` (only added lines), 26 new `assets/ui/png/art/*.png` (6 radio, 20 winter; 256 px, tint false). Spot check of radio_jolly and good_ice_skates: transparent, no text.
+- 4 cells (18/4 sled, 18/5 mittens, 19/2 toboggan, 19/8 firework battery) are cut off in the source and stay open: owner redo prompt in PC-47 (partly done). PC-57 now covers one upload of 33 pictures; no ART_NAMES or `generate` change yet.
+- Checks: `lune run tools/check.luau` CHECK PASS stylua/selene ok, tests 1830/1830, rojo ok; implementer `ui_assets check` ok (152). Studio: not run (cut only, no code change).

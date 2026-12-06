@@ -29,6 +29,9 @@ MIN_COMPONENT = 5000
 
 # One row per raw sheet; names run row by row; None = cell skipped (no piece, no empty check).
 # mirrors: extra piece = flipped copy of a stem.
+# gutter: half-width in px of the blank strip the sheet has on each inner cell border; an extra island
+# (min_part) whose bounding box reaches that strip is an overhang of a neighbour cell or a splinter and
+# is dropped. The cell's main island always stays. Rows without "gutter" cut exactly as before.
 SOURCES = [
     {
         "file": "icon_sheet_1.png",
@@ -374,6 +377,60 @@ SOURCES = [
         "names": ["product_EventDecorPack"],
     },
     {
+        # Batch 21, radio window (CM2-LIVEFIX1).
+        "file": "festive_music_icons.png",
+        "cols": 3,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "names": ["radio_jolly", "radio_calm", "radio_dreamy", "radio_merry", "radio_off", "radio_header"],
+    },
+    {
+        # Batch 18, winter goods 1-8 (CM2-SEASON2). Cells 4 (sled) and 5 (mittens) are clipped by the
+        # sheet's own gutter: skipped until the owner redoes them.
+        "file": "winter_icon_sheet.png",
+        "cols": 4,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "gutter": 20,
+        "names": [
+            "good_firewood_bundle", "good_wool_scarf", "good_snow_shovel", None,
+            None, "good_snow_boots", "good_ice_skates", "good_snowshoes",
+        ],
+    },
+    {
+        # Batch 19, winter goods 9-16 (CM2-SEASON2). Cells 2 (toboggan) and 8 (firework battery) are clipped
+        # by the sheet's own gutter: skipped until the owner redoes them.
+        "file": "new_year_icon_sheet.png",
+        "cols": 4,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "gutter": 20,
+        "names": [
+            "good_winter_jacket", None, "good_ski_set", "good_snowboard",
+            "good_sparkler_box", "good_rocket_bundle", "good_firework_fountain", None,
+        ],
+    },
+    {
+        # Batch 20, winter events, decor and season emblem (CM2-SEASON2).
+        "file": "winter_new_year_sheet_3.png",
+        "cols": 4,
+        "rows": 2,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "gutter": 20,
+        "names": [
+            "event_newyear", "event_icefestival", "event_snowgames", "decor_WinterSnowLantern",
+            "decor_WinterIceSculpture", "decor_WinterCountdownClock", "decor_WinterSnowCastle", "season_winter",
+        ],
+    },
+    {
         "file": "advent_backdrop.png",
         "cols": 1,
         "rows": 1,
@@ -447,10 +504,11 @@ def remap_alpha(img, low, high):
 
 
 def components(alpha, width, height):
-    """4-connected components of alpha > 0. Returns (labels, sizes, centroid sums)."""
+    """4-connected components of alpha > 0. Returns (labels, sizes, centroid sums, bboxes x0, y0, x1, y1)."""
     labels = [0] * (width * height)
     sizes = [0]
     sums = [(0, 0)]
+    boxes = [(0, 0, 0, 0)]
     count = 0
     for start in range(width * height):
         if alpha[start] == 0 or labels[start] != 0:
@@ -461,12 +519,18 @@ def components(alpha, width, height):
         size = 0
         sx = 0
         sy = 0
+        x0, y0 = width, height
+        x1, y1 = -1, -1
         while queue:
             p = queue.popleft()
             y, x = divmod(p, width)
             size += 1
             sx += x
             sy += y
+            x0 = min(x0, x)
+            x1 = max(x1, x)
+            y0 = min(y0, y)
+            y1 = max(y1, y)
             if x > 0 and alpha[p - 1] != 0 and labels[p - 1] == 0:
                 labels[p - 1] = count
                 queue.append(p - 1)
@@ -481,7 +545,22 @@ def components(alpha, width, height):
                 queue.append(p + width)
         sizes.append(size)
         sums.append((sx, sy))
-    return labels, sizes, sums
+        boxes.append((x0, y0, x1, y1))
+    return labels, sizes, sums, boxes
+
+
+def in_gutter(box, cols, rows, width, height, gutter):
+    """True when the box reaches the blank strip (half-width gutter px) around an inner cell border."""
+    x0, y0, x1, y1 = box
+    for c in range(1, cols):
+        line = c * width // cols
+        if x0 <= line + gutter and x1 >= line - gutter - 1:
+            return True
+    for r in range(1, rows):
+        line = r * height // rows
+        if y0 <= line + gutter and y1 >= line - gutter - 1:
+            return True
+    return False
 
 
 def bleed(img):
@@ -567,7 +646,8 @@ def cut_source(source):
     width, height = img.size
     cols, rows = source["cols"], source["rows"]
     alpha = pixels(img.getchannel("A"))
-    labels, sizes, sums = components(alpha, width, height)
+    labels, sizes, sums, boxes = components(alpha, width, height)
+    gutter = source.get("gutter")
 
     best = {}
     for label in range(1, len(sizes)):
@@ -593,6 +673,8 @@ def cut_source(source):
         if min_part:
             for other in range(1, len(sizes)):
                 if sizes[other] < min_part:
+                    continue
+                if gutter is not None and other != label and in_gutter(boxes[other], cols, rows, width, height, gutter):
                     continue
                 ox = sums[other][0] / sizes[other]
                 oy = sums[other][1] / sizes[other]
