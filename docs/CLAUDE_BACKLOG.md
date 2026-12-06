@@ -231,7 +231,7 @@ Blockers only the owner can resolve (Studio, Rojo plugin, access, tools, decisio
 - Seit: 2026-12-05, planner
 
 ### PC-47 Winter-Bilder: drei ChatGPT-Blätter 18, 19 und 20 (CM2-SEASON2-c)
-- Status: teilweise erledigt (2026-12-06: die drei Blätter liegen in `assets\ui\raw` und sind zugeschnitten, 20 von 24 Bildern, Upload mit PC-57); offen: 4 Bilder neu, bis Di 2026-12-15. Im selben Icon-Chat für Blatt 18: „Redo only items 4 and 5, keep everything else identical, and keep every item fully inside its own cell with clear empty space to all cell borders“; für Blatt 19 dasselbe mit „items 2 and 8“. Die neuen Blätter mit neuem Namen in `assets\ui\raw` legen (die alten nicht überschreiben) und im Chat melden.
+- Status: teilweise erledigt (2026-12-06: drei Blätter zugeschnitten, 20 von 24 Bildern, Upload mit PC-57); offen bis Di 2026-12-15: 4 Bilder neu als EINZELBILDER, je 1024×1024 mit transparentem Hintergrund, Motiv vollständig im Bild ('keep the icon fully inside the canvas'): `good_wooden_sled.png` (Blatt 18 Nr. 4, Schlitten), `good_knit_mittens.png` (18/5, Fäustlinge), `good_toboggan.png` (19/2, Rodel), `good_firework_battery.png` (19/8, Feuerwerksbatterie), in `assets\ui\raw` legen und im Chat melden. Danach: zuschneiden (`python tools/ui/cut_raw.py`, die Zeilen stehen schon bereit) und hochladen mit einem neuen PC-Upload-Eintrag (Nachfolger von PC-57).
 - Art: bilder
 - Problem: Ab 2026-12-26 verkauft der Markt 16 Wintersachen statt Bäume, dazu neue Deko und drei Neujahrs-Events (`docs/plans/CM2-SEASON2.md`). Dafür fehlen Bilder: 16 Waren, 3 Event-Embleme, 4 Winter-Dekos, 1 Winter-Emblem.
 - Deine Schritte:
