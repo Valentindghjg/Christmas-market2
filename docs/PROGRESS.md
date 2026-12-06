@@ -15,6 +15,13 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B partial cut, 13 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md).
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 
+## 2026-12-06 Update 2 merged to main; hotfix 1 published (reviewer/docs; merge 18922cbb of `wip/CM2-UPDATE2` f225b2c7; not published)
+- Merge: main 6fa877f5 + CM2-HOTFIX1-A Amendment 3 (cba35a79) + CM2-ART22 wiring (965a2981). Checks on the merge: CHECK PASS tests=1856/1856, ui_assets check ok (167), release build + art verify 159 integrated, 20 pending, 0 failed; `git status --short src tests assets/art default.project.json` empty.
+- Hotfix 1 published by the owner ~18:06 CET from `dea5a1c2` code (owner "hab jetzt", relayed; the games-API "updated" time is no publish proof, Team Create autosaves on Rojo sync). Live check: owner "Nein, alles gut" (relayed), no findings; buttons, tabs, netting, HQ click and VIP on the phone not confirmed one by one (residual in the queue).
+- Studio (hidden, f225b2c7): smoke 13/13; H7 PASS (after delivery other cars' KitText 0, label BG reads 1 like a never-dimmed label; the plan's "0.04" assumed unskinned labels); day tiles 56x56 by state incl. today after dailySet; Welcome-back Let's go!/Open saves/OK on art_btn_big_wood; VIP portrait 64 px art_vip_portrait (values only); runner 102/102r 15/15; console clean.
+- Not run (live check, by eye): VIP window opening (needs input), lot picker Pick/Start (not reachable hidden), day-tile and button look.
+- Ticked CM2-HOTFIX1-A, CM2-HOTFIX1-B, CM2-ART22; index rows removed; "Update 2 live check residual" added.
+
 ## 2026-12-06 CM2-ART22 wiring: PC-58 uploads, big buttons, day tiles, VIP window art (reviewer, tier S, `wip/CM2-ART22-WIRE`)
 - uploads.json +9 entries only (matches the 9 PC-58 keys); `generate` -> UiAssets.lua; 9 ART_NAMES (158 -> 167).
 - `btn_go` -> `art_btn_big_green` (all users are primary green actions: Pick, both Start, active tab, VIP "Let him shop"); new kind "wood" (gold fallback) on ReturnPanel and Advent OK; day tiles by state, square, uniform slice scale; VIP portrait icon 64 px.
