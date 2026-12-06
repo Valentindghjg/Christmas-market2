@@ -104,3 +104,9 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - Look: door renders (`*_door.png`) pass for both, room visible through the doorway, leaf with wreath at the jamb. Rulings: Chalet wreath 0.12 into the Entrance x+-1 band is visual only (no collider), accepted; Hut hatch counter 0.06 through the leaf edge is close-up only, accepted.
 - Follow-up for the owner: the row `K.mark()` / `K.turn_since(index, pivot, degrees, offset)` in `.claude/skills/cm2-modeling/SKILL.md` kit table is still missing (edit denied to agents).
 - Studio: not run (Phase B after PC-60; MESHCHECK and the playtest H1, H2, H5 follow).
+
+## 2026-12-06 CM2-HQDOOR Phase B: HQ 3 and HQ 4 open-door models uploaded, v5, merged to main (reviewer/docs, facts relayed by the base chat)
+- `wip/CM2-HQDOOR` 8ac149f2 (d4ee3d89 art v5: AlpineHut 111890471046107, MountainChalet 119078508564907; merge of origin/main), fast-forwarded to `main`; only art files and docs, `src/` untouched. PC-60 done, plan 54p ticked, index row 6b removed.
+- Headless: check PASS 1875/1875; `art_pipeline` 25/25 (H1, H2); `art.luau verify` 159/20/0. MESHCHECK ok for both: 9 and 10 colliders, 5 attachments, 15 visuals match; only the door palette geometry changed, other MeshIds are new with identical geometry.
+- Studio (place 92354134900807, code 8ac149f2): ArtVersion 5, Door and Wreath ids AssetFetchStatus Success; smoke `steps=13 pass=13 fail=0 skip=0 result=PASS`; colliders equal main (9 and 10), 0 visual parts with CanCollide true; HOTFIX2 H1-H4 walk in and out at L4, L3, L2, L1 PASS (computer reachable from inside 11.70 and 11.48 < 14, opens), H5 PASS; A1/A2 at the desk no move, HP 100; A3 HqCleared +1, player at the exit point; no task errors; save restored.
+- Not run: the open-door look in game (world screenshots render black); queued as an owner look-check in "Studio-Test ausstehend".
