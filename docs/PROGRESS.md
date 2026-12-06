@@ -55,3 +55,10 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 - Base-chat ruling: RC10 keeps the safe option, no Get cash while the decor shop (or any non-Lot-Manager window) is open; this partly reverts POLISH A2 F3c for the decor shop. CM2-POLISH-2 item (20): Get cash in the decor shop header (own layout check), first post-ad update.
 - Check: `check.luau --fix` PASS stylua ok, selene ok, tests 1830/1830 (plan expects 1830), rojo ok.
 - Studio: not run. Queued in "Studio-Test ausstehend": smoke; soak mode="soak" minutes=10 fail=0; desktop 1920x1080 + phone 666x374 real clicks (Sell back toggles incl. GUI 910,162; Get cash in the Lot Manager header opens Cash; decor shop: no Get cash over the window, HUD "+" reachable if the HUD is shown). Branch pushed, not on `main` until Studio passes.
+
+## 2026-12-06 CM2-RC10-FIX4 merged to main (reviewer, tier S, Studio PASS at 21e4582c, Studio 8438eca1)
+- `main` fast-forwarded 5d920349 -> 21e4582c. Check: `check.luau --fix` PASS stylua, selene, rojo, tests 1830/1830.
+- Studio smoke `steps=13 pass=13 fail=0`; soak 10 min `steps=8 pass=8 fail=0 seconds=691` (step 03 served 18, no HandsFull).
+- Desktop 1919x1080: Get cash at 1349,67 left of the cash pill, no overlap with Sell back 683,137; real click at 910,162 -> ModeSell, Shop closed; Get cash -> Shop Cash.
+- Phone: Get cash 315,14, Sell back 248,72 clear; a tap toggles; Get cash -> Cash.
+- Decor shop: Get cash hidden while open (the HUD is hidden over the decor shop, so the HUD "+" is unreachable there; kept as is per the base-chat ruling, POLISH-2 item (20)); after close within 6 s it shows under the toast row. Console clean. Queue entry removed.
