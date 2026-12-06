@@ -1,12 +1,14 @@
 --!strict
 -- Original low-poly winter graybox built from Roblox primitives; no external assets.
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtLibrary = require(Shared:WaitForChild("ArtLibrary"))
 local ArtPalette = require(Shared:WaitForChild("ArtPalette"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local HqClearance = require(Shared:WaitForChild("HqClearance")) -- CM2-HOTFIX2
 local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local LotArt = require(Shared:WaitForChild("LotArt"))
 local MarketGoods = require(Shared:WaitForChild("MarketGoods")) -- CM2-SEASON2-a
@@ -880,6 +882,56 @@ local function placeCounters(plot: Model, hq: HqFrame.Placement)
 	end
 end
 
+-- CM2-HOTFIX2 Amendment 1: the new HQ must not appear around a player (depenetration flings him
+-- out of the world). Its solids stay non-colliding for RESTORE_SECONDS; a player whose box
+-- overlaps one is moved to the exit point in front of the entrance, facing the HQ.
+local function clearHqForCharacters(plot: Model, model: Model)
+	local solids: { BasePart } = {}
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.CanCollide then
+			descendant.CanCollide = false
+			table.insert(solids, descendant)
+		end
+	end
+	local pivot = model:GetPivot()
+	local look = Vector3.new(pivot.LookVector.X, 0, pivot.LookVector.Z).Unit
+	local entrance = model:FindFirstChild("Entrance", true)
+	local base: Vector3
+	if entrance and entrance:IsA("Attachment") then
+		base = entrance.WorldPosition
+	else
+		local _, size = model:GetBoundingBox()
+		base = pivot.Position + look * math.max(size.X, size.Z) / 2
+	end
+	local exit = Vector3.new(base.X, lotTop(plot) + HqClearance.EXIT_RISE, base.Z) + look * HqClearance.EXIT_OUT
+	local target = CFrame.lookAt(exit, exit - look)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if character and root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+			local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+			for _, solid in solids do
+				local l = solid.CFrame:PointToObjectSpace(feet)
+				local s = solid.Size
+				if HqClearance.blocks(l.X, l.Y, l.Z, s.X, s.Y, s.Z) then
+					root.AssemblyLinearVelocity = Vector3.zero
+					character:PivotTo(target)
+					player:SetAttribute("HqCleared", (tonumber(player:GetAttribute("HqCleared")) or 0) + 1)
+					break
+				end
+			end
+		end
+	end
+	task.delay(HqClearance.RESTORE_SECONDS, function()
+		for _, solid in solids do
+			if solid.Parent then
+				solid.CanCollide = true
+			end
+		end
+	end)
+end
+
 -- The stand of HQ level 1-4 (CM2-G9a): the sales tent art at 1, a Part primitive above.
 -- CM2-32/33b: the HQ and the counters stand in the HQ frame `hq` (nil = today's spot).
 function WorldService.applyHQVisual(plotId: string, level: number, hq: HqFrame.Placement?): boolean
@@ -894,6 +946,7 @@ function WorldService.applyHQVisual(plotId: string, level: number, hq: HqFrame.P
 	end
 	local model = buildHQ(plot, level)
 	model:PivotTo(hqTransform(plot, frame) * model:GetPivot())
+	clearHqForCharacters(plot, model)
 	syncStations(plot, level)
 	placeCounters(plot, frame)
 	plot:SetAttribute("HqLevel", LotArt.hqLevel(level))

@@ -127,6 +127,7 @@ local sourcePaths = {
 	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
 	HqFrame = "src/shared/HqFrame.lua", -- CM2-32/33b
 	HqMove = "src/shared/HqMove.lua", -- CM2-32/33b
+	HqClearance = "src/shared/HqClearance.lua", -- CM2-HOTFIX2
 	Inventory = "src/shared/Inventory.lua",
 	JoinRoute = "src/shared/JoinRoute.lua",
 	LabelDeclutter = "src/shared/LabelDeclutter.lua",

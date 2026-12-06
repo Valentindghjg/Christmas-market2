@@ -16,6 +16,13 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md](archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md)
 
+## 2026-12-06 CM2-HOTFIX2 walk into HQ 3 and HQ 4, no fling on HQ rebuild (reviewer)
+- Cause: HQ 3/4 `Collider_Body` was one solid box over the hut; replaced by hollow wall colliders with a 4-wide door gap (Blender 5.2.2 rebuild, report.json equal to baseline except colliders, normalized from existing raw.rbxm, no upload; MESHCHECK ok both). Amendment 1: `HqClearance` + `clearHqForCharacters` in `applyHQVisual` (solids non-colliding 0.5 s, a blocked player is moved to the exit point, `HqCleared` attribute).
+- `lune run tools/check.luau --fix`: CHECK PASS tests=1866/1866 (baseline 1861 + 5 HqClearance); `art_pipeline`: 25 run, 25 passed (H1, H2 new; H1 fails on HEAD's rbxm); release build + `art.luau verify`: 159 integrated, 20 pending, 0 failed.
+- Studio (playtester, place 92354134900807, Rojo synced): H1 HQ 4 in/out PASS (prompt 11.70 < 14), H2 HQ 3 PASS (11.48), H3 HQ 2 PASS, H4 HQ 1 PASS, H5 drop 4 to 3 inside PASS; A1 desk 2 to 3 PASS (same character, Health 100), A2 3 to 4 PASS, A3 side-wall line PASS (HqCleared 0 to 1, at exit, facing HQ), A4 real BuyHQ PASS (cash -28,000, HQ 3), A5 return panel never shown PASS. Save restored, no errors. Smoke 07/41/13 fail: pre-existing runner decor issue (CM2-RUNNERDECOR).
+- Not run: triggering the prompt UI by real input; owner look-checks (inside view HQ 3/4, live upgrade 2 to 3). Door leaf drawn closed, players pass through it; follow-up CM2-HQDOOR (mesh upload).
+- Own decisions (minor): literal collider numbers; `HqCleared` on the Player; at most one move per rebuild.
+
 ## 2026-12-06 Update 2 live from 774ee063 (CM2-ART22; reviewer/docs, facts relayed by the base chat, not checked by engineering)
 - Owner "Ja, veröffentlicht" ~18:50 CET 2026-12-06: update 2 (main 774ee063, merge 18922cbb: HOTFIX1-A Amendment 3, HOTFIX1-B, ART22 wiring) is live.
 - Live check not done yet; the "Update 2 live check residual" stays open for tomorrow: VIP window with art on the phone, lot picker Pick/Start on the big green button, day tiles by state, Welcome-back and Come-back-tomorrow wood buttons.

@@ -4,7 +4,7 @@ lanterns and garland, a wreath on the plank door and a lived-in interior seen th
 
 blender -b --factory-startup --python assets/art/source/Buildings/MountainChalet/build.py -- --out assets/art/source/Buildings/MountainChalet/model.blend
 
-Frozen gameplay values (plan docs/plans/CM2-HQART4.md): COL_Body, COL_Balcony, COL_Sill and the Entrance,
+Frozen gameplay values (plan docs/plans/CM2-HQART4.md): COL_Balcony, COL_Sill (CM2-HOTFIX2: COL_Body became hollow wall colliders) and the Entrance,
 Computer and Radio attachments are identical to version 3.
 """
 
@@ -414,7 +414,15 @@ def build():
     sled()
     top = interior()
     # pipeline objects (colliders and the first three attachments frozen since v3)
-    K.collider("Body", (2 * BX, 2 * BY, EAVE), (0, 0, EAVE / 2.0))
+    # CM2-HOTFIX2: hollow walls with a door gap (was one solid Body box)
+    K.collider("WallBack", (26.0, 1.0, 13.0), (0, 8.5, 6.5))
+    K.collider("WallL", (1.0, 16.0, 13.0), (-12.5, 0, 6.5))
+    K.collider("WallR", (1.0, 16.0, 13.0), (12.5, 0, 6.5))
+    K.collider("FrontA", (2.5, 1.0, 13.0), (-11.75, -8.5, 6.5))
+    K.collider("FrontB", (19.5, 1.0, 13.0), (3.25, -8.5, 6.5))
+    K.collider("Lintel", (4.0, 1.0, 4.8), (-8.5, -8.5, 10.6))
+    K.collider("Desk", (7.0, 0.9, 3.2), (0, 6.0, 1.6))
+    K.collider("Fireplace", (3.4, 1.2, 4.0), (-8.0, 7.9, 2.0))
     K.collider("Balcony", (2 * BX + 0.4, BALCONY_D, 1.7), (0, -BY - BALCONY_D / 2.0, 7.5 + 0.45))
     K.collider("Sill", (WINDOW[1] - WINDOW[0] + 0.8, 1.0, 0.3), ((WINDOW[0] + WINDOW[1]) / 2.0, -BY - 0.4,
                                                               WINDOW[2] - 0.15))

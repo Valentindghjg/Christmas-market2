@@ -774,6 +774,98 @@ test("P2 Blender.run refuses relative paths without starting Blender", function(
 	truthy(string.sub(Blender.artLines(result)[1] or "", 1, 17) == Blender.RELATIVE_CODE, "ART_RELATIVE_PATH line")
 end)
 
+-- HQ doorways (CM2-HOTFIX2) ---------------------------------------------------------------------
+local HQ_IDS = { "SalesTent", "TimberPavilion", "AlpineHut", "MountainChalet" } -- mirrors GameConfig.Progression.HQ.tiers
+local PROMPT_REACH = 14 -- GameConfig.Customers.InteractDistance - 2 (ComputerPrompt.MaxActivationDistance)
+local BODY = Vector3.new(2, 5, 1) -- player box (width, height, depth)
+local MAX_STEP = 1.0 -- highest ledge a player steps up without jumping
+
+local function loadHq(id: string): any
+	return roblox.deserializeModel(fs.readFile("assets/art/rbxm/Buildings/" .. id .. ".rbxm"))[1]
+end
+
+-- Axis-aligned boxes of every Collider_* BasePart (colliders are unrotated).
+local function hqColliders(model: any): { any }
+	local list = {}
+	for _, descendant in ipairs(model:GetDescendants()) do
+		if descendant:IsA("BasePart") and string.sub(descendant.Name, 1, 9) == "Collider_" then
+			local half = descendant.Size / 2
+			local position = descendant.CFrame.Position
+			table.insert(list, { name = descendant.Name, min = position - half, max = position + half })
+		end
+	end
+	return list
+end
+
+local function hqAttachment(model: any, name: string): any
+	local root = model:FindFirstChild("ArtRoot")
+	local attachment = root and root:FindFirstChild(name)
+	return attachment and attachment.CFrame.Position
+end
+
+-- Sweeps the player box from 3 studs outside the entrance to 6 studs inside (+Z is inward).
+local function walkIn(colliders: { any }, entrance: any): (boolean, number?, string?, number)
+	local prevFloor = 0
+	local t = -3
+	while t <= 6 + 1e-6 do
+		local p = entrance + Vector3.new(0, 0, t)
+		local x0, x1 = p.X - BODY.X / 2, p.X + BODY.X / 2
+		local z0, z1 = p.Z - BODY.Z / 2, p.Z + BODY.Z / 2
+		local candidates = {}
+		for _, box in ipairs(colliders) do
+			local ox = math.min(x1, box.max.X) - math.max(x0, box.min.X)
+			local oz = math.min(z1, box.max.Z) - math.max(z0, box.min.Z)
+			if ox > 1e-3 and oz > 1e-3 then
+				table.insert(candidates, box)
+			end
+		end
+		local floor = 0
+		for _, box in ipairs(candidates) do
+			if box.max.Y <= prevFloor + MAX_STEP then
+				floor = math.max(floor, box.max.Y)
+			end
+		end
+		for _, box in ipairs(candidates) do
+			if box.max.Y > floor + 0.01 and box.min.Y < floor + BODY.Y then
+				return false, t, box.name, floor
+			end
+		end
+		prevFloor = floor
+		t += 0.25
+	end
+	return true, nil, nil, prevFloor
+end
+
+test("H1 every HQ tier has a walkable doorway into its room (CM2-HOTFIX2)", function()
+	for _, id in ipairs(HQ_IDS) do
+		local model = loadHq(id)
+		local entrance = hqAttachment(model, "Entrance")
+		truthy(entrance, id .. " Entrance attachment")
+		local ok, failT, blocker = walkIn(hqColliders(model), entrance)
+		truthy(ok, string.format("%s blocked at t=%s by %s", id, tostring(failT), tostring(blocker)))
+		if id == "AlpineHut" or id == "MountainChalet" then
+			eq(model:FindFirstChild("Collider_Body", true), nil, id .. " Collider_Body")
+		end
+	end
+end)
+
+test("H2 the HQ computer is in reach from inside (CM2-HOTFIX2)", function()
+	for _, id in ipairs(HQ_IDS) do
+		local model = loadHq(id)
+		local entrance = hqAttachment(model, "Entrance")
+		local computer = hqAttachment(model, "Computer")
+		truthy(entrance, id .. " Entrance attachment")
+		truthy(computer, id .. " Computer attachment")
+		local _, _, _, endFloor = walkIn(hqColliders(model), entrance)
+		local standAt = Vector3.new(entrance.X, endFloor + 3, entrance.Z + 6)
+		local distance = (computer - standAt).Magnitude
+		truthy(
+			distance <= PROMPT_REACH,
+			string.format("%s computer %.2f studs away (reach %d)", id, distance, PROMPT_REACH)
+		)
+	end
+end)
+
 -- Blender ---------------------------------------------------------------------------------------
 local blender = Blender.resolve()
 if blender == nil then
