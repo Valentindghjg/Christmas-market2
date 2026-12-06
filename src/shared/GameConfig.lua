@@ -301,11 +301,11 @@ GameConfig.Music = {
 	SetLimit = { limit = 6, window = 30 },
 	-- CM2-RADIO1: picker order; track = TrackIds index, 0 = Off. Icons: existing UiKit icon names.
 	RadioChoices = {
-		{ track = 1, labelKey = "radioJolly", icon = "music" },
-		{ track = 2, labelKey = "radioCalm", icon = "tree" },
-		{ track = 3, labelKey = "radioDreamy", icon = "night" },
-		{ track = 4, labelKey = "radioMerry", icon = "gift" },
-		{ track = 0, labelKey = "radioOff", icon = "close" },
+		{ track = 1, labelKey = "radioJolly", icon = "radiojolly" },
+		{ track = 2, labelKey = "radioCalm", icon = "radiocalm" },
+		{ track = 3, labelKey = "radioDreamy", icon = "radiodreamy" },
+		{ track = 4, labelKey = "radioMerry", icon = "radiomerry" },
+		{ track = 0, labelKey = "radioOff", icon = "radiooff" },
 	} :: { { track: number, labelKey: string, icon: string } },
 	SwitchFadeSeconds = 1, -- fade-out when the player picks another choice
 }
