@@ -33,7 +33,10 @@
 -- `VipPrompt` and `VipBadge` within 30 s, his `VisitCar_` a "Car", `vipState` promptable, pending 0;
 -- (b) `vipGrant`: `PurchaseGranted`, the same visit becomes Paid and buys within 90 s, cash delta
 -- 10 x salePrice x P, pending 0, no second VIP; (c) the same grant again changes nothing; (d) an
--- unpaid VIP walks out after 92 s, nothing sold, cash unchanged, pending 0),
+-- unpaid VIP walks out after 62 s, nothing sold, cash unchanged, pending 0; (e) CM2-VIPDISMISS: a
+-- waiting unpaid VIP has `VipPrompt` and `VipDismissPrompt`; `Vip.Dismiss` for another plot is
+-- `Forbidden` (he still waits), for R's plot `ok` (within 3 s WalkingOut/Departing/gone, both
+-- prompts gone), again `VipGone`; cash unchanged, pending 0, nothing sold),
 -- `51r SHOP_RECEIPT_RACE` (CM2-RECEIPTCAP, needs 02a, R: (a) two CashPinecone receipts `PurchaseGranted`,
 -- cash +2400; (b) two StarterPack receipts `PurchaseGranted`, cash +40000, reputation +1500; (c)
 -- `shopSetBoost 21600`, a BoostCashX2 receipt `PurchaseGranted`, CashX2 23390-23400, after `rejoin`
@@ -89,6 +92,7 @@ return function(ctx: any)
 	local DecorFootprint = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorFootprint")) :: any
 	local DecorPlacement = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorPlacement")) :: any
 	local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig")) :: any
+	local Protocol = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Protocol")) :: any
 
 	local NO_PLAYER_USER_ID = 999000123
 	local RESTED_SECONDS = 3
@@ -456,7 +460,9 @@ return function(ctx: any)
 	local VIP_SHOW_SECONDS = 30
 	local VIP_PAID_SECONDS = 5
 	local VIP_BUY_SECONDS = 90
-	local VIP_LEAVE_SECONDS = 92
+	local VIP_LEAVE_SECONDS = 62
+	local VIP_GONE_SECONDS = 40 -- CM2-VIPDISMISS: (d)'s visit drives off before (e)
+	local VIP_DISMISS_SECONDS = 3
 
 	local function rCustomers(): { Model }
 		local plot = ctx.plotFolder(R.plotId)
@@ -615,12 +621,12 @@ return function(ctx: any)
 		check(snap(R.userId).cash == cashAfter, "cash changed after the replayed grant")
 		check(vipAvatarCount() <= 1, "a new VIP avatar appeared after the replayed grant")
 
-		-- (d) An unpaid VIP walks out after WaitSeconds.
+		-- (d) An unpaid VIP walks out after WaitSeconds (60): checked after 62 s.
 		ctx.releaseHeld() -- A1: (b)'s counter sale put the VIP tree in R's hands
 		placeTree()
 		local leaveCash = snap(R.userId).cash
 		local leaveId = call("vipSpawn", { userId = R.userId, paid = false }).visitId
-		-- The 90-s wait starts when he stands at the entrance (VipWaiting), after the drive and walk-in.
+		-- The 60-s wait starts when he stands at the entrance (VipWaiting), after the drive and walk-in.
 		check(
 			poll(function()
 				local entry = npcVisitOf(leaveId)
@@ -637,7 +643,85 @@ return function(ctx: any)
 		check(left == nil or left.sold ~= true, "the unpaid VIP bought a tree")
 		check(snap(R.userId).cash == leaveCash, "cash changed while the unpaid VIP waited")
 		check(vipState().pending == 0, "pending not 0 after the unpaid VIP")
-		return string.format("x%d vip=%d art=%s walk=%.1f", P, delta, art, walk)
+		check(
+			poll(function()
+				return npcVisitOf(leaveId) == nil
+			end, VIP_GONE_SECONDS),
+			"the unpaid VIP was not gone within 40 s after walking out"
+		)
+
+		-- (e) CM2-VIPDISMISS: "Send away" walks the waiting unpaid VIP out at once.
+		local placed = snap(R.userId).placementCount
+		if type(placed) ~= "number" or placed < 1 then
+			placeTree()
+		end
+		local dismissCash = snap(R.userId).cash
+		local dismissId = call("vipSpawn", { userId = R.userId, paid = false }).visitId
+		check(type(dismissId) == "string", "vipSpawn returned no visitId for (e)")
+		check(
+			poll(function()
+				local entry = npcVisitOf(dismissId)
+				return entry ~= nil and entry.state == "VipWaiting"
+			end, VIP_SHOW_SECONDS),
+			"the third VIP did not reach VipWaiting within 30 s"
+		)
+		local function prompts(): (boolean, boolean)
+			local avatar = vipAvatar(dismissId)
+			local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
+			return root ~= nil and root:FindFirstChild("VipPrompt") ~= nil,
+				root ~= nil and root:FindFirstChild("VipDismissPrompt") ~= nil
+		end
+		local hasPay, hasDismiss = prompts()
+		check(hasPay and hasDismiss, "the waiting VIP lacks VipPrompt or VipDismissPrompt")
+		local otherPlot = nil
+		for _, plotId in ctx.GameConfig.PersonalPlotIds do
+			if plotId ~= R.plotId then
+				otherPlot = plotId
+				break
+			end
+		end
+		check(otherPlot ~= nil, "no other PersonalPlotIds entry")
+		local function dismissRequest(plotId: string): any
+			local request = {
+				version = Protocol.VERSION,
+				requestId = "pt102_" .. ctx.HttpService:GenerateGUID(false),
+				action = "Vip.Dismiss",
+				payload = { plotId = plotId },
+			}
+			return invoke("rawAction", { userId = R.userId, remote = "Business", request = request })
+		end
+		local function codeOf(response: any): string
+			return tostring(if type(response) == "table" then response.errorCode else response)
+		end
+		local foreign = dismissRequest(otherPlot :: string)
+		check(
+			type(foreign) == "table" and foreign.ok == false and foreign.errorCode == "Forbidden",
+			"Vip.Dismiss for another plot returned " .. codeOf(foreign)
+		)
+		local still = npcVisitOf(dismissId)
+		check(still ~= nil and still.state == "VipWaiting", "the VIP left after the Forbidden Vip.Dismiss")
+		local sent = dismissRequest(R.plotId)
+		check(type(sent) == "table" and sent.ok == true, "Vip.Dismiss returned " .. codeOf(sent))
+		check(
+			poll(function()
+				local entry = npcVisitOf(dismissId)
+				local pay, dismiss = prompts()
+				return (entry == nil or entry.state == "WalkingOut" or entry.state == "Departing")
+					and not pay
+					and not dismiss
+			end, VIP_DISMISS_SECONDS),
+			"the sent-away VIP was not walking out without prompts within 3 s"
+		)
+		local twice = dismissRequest(R.plotId)
+		check(
+			type(twice) == "table" and twice.ok == false and twice.errorCode == "VipGone",
+			"a second Vip.Dismiss returned " .. codeOf(twice)
+		)
+		local gone = npcVisitOf(dismissId)
+		check(gone == nil or gone.sold ~= true, "the sent-away VIP bought a tree")
+		check(snap(R.userId).cash == dismissCash, "cash changed while sending the VIP away")
+		check(vipState().pending == 0, "pending not 0 after sending the VIP away")
+		return string.format("x%d vip=%d art=%s walk=%.1f dismiss=ok", P, delta, art, walk)
 	end
 
 	-- Step 51r (CM2-RECEIPTCAP): receipts in a race each grant in full; a Cash Rush receipt over the

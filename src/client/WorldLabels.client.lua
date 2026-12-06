@@ -536,6 +536,31 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt,
 	end
 end)
 
+-- CM2-VIPDISMISS: the "Send away" prompt sends Vip.Dismiss; the server checks everything.
+local VIP_DISMISS_ERROR_KEYS = {
+	VipPaid = "vipPaidStays",
+	RateLimited = "saveErrorRateLimited",
+	VipGone = "vipGone",
+}
+local vipDismissInFlight = false
+ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
+	if player ~= Players.LocalPlayer or prompt:GetAttribute("PromptKind") ~= "VipDismiss" then
+		return
+	end
+	local plotId = prompt:GetAttribute("PlotId")
+	if type(plotId) ~= "string" or vipDismissInFlight then
+		return
+	end
+	vipDismissInFlight = true
+	local response = UiKit.request(businessAction, "Vip.Dismiss", { plotId = plotId })
+	vipDismissInFlight = false
+	if response.ok then
+		showToast(UiKit.localized("vipSentAway"), false)
+	elseif response.errorCode ~= "Forbidden" then
+		showToast(UiKit.localized(VIP_DISMISS_ERROR_KEYS[response.errorCode] or "vipGone"), true)
+	end
+end)
+
 -- CM2-SEASON2-a: a season flip re-renders the world labels and prompts in place. Deferred, so the
 -- MarketSeason cache has taken the new value first.
 ReplicatedStorage:GetAttributeChangedSignal("MarketSeason"):Connect(function()

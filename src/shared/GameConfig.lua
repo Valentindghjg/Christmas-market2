@@ -1270,17 +1270,19 @@ GameConfig.Traffic = {
 
 -- VIP guest (CM2-VIP, docs/plans/CM2-VIP.md; server/Services/VipGuestService.lua): OWNER DECIDED 2026-12-03
 -- (5 Robux, 10x, first at the start then every 10 min, sports car); timings PROVISIONAL.
+-- WaitSeconds 60 and Send away: owner 2026-12-06 (CM2-VIPDISMISS).
 GameConfig.VipGuest = {
 	Enabled = true,
 	FirstDelaySeconds = 20,
 	IntervalSeconds = 600,
-	WaitSeconds = 90,
+	WaitSeconds = 60, -- OWNER DECIDED 2026-12-06 (was 90)
 	PaidRetrySeconds = 30,
 	PriceMultiplier = 10,
 	PendingCap = 20,
 	PromptDistance = 12,
 	PaidQueuePatienceSeconds = 270,
 	TickSeconds = 1,
+	DismissLimit = { limit = 3, window = 10 }, -- PROVISIONAL, per player (CM2-VIPDISMISS)
 }
 
 -- Lot appeal (CM2-35a, docs/plans/CM2-35a.md; shared/Appeal.lua): builds only while the save is loaded.

@@ -1276,7 +1276,7 @@ return function(t)
 		expect.equal(h.npc:busStats().active, false)
 	end)
 	-- CM2-VIP: the VIP guest waits at the entrance for the payment.
-	t.test("an unpaid VIP waits 90 s, then walks out", function()
+	t.test("an unpaid VIP waits WaitSeconds, then walks out", function()
 		local h = harness()
 		addCompany(h, A, PLOT_1, 3)
 		local ok, visitId = h.npc:spawnVip(A, PLOT_1, false)
@@ -1318,6 +1318,44 @@ return function(t)
 		expect.equal(paid.decision, "Reserved")
 		expect.equal(h.npc:vipVisit(paidId).vip, "Paid")
 		expect.equal(h.npc:vipVisit("visit:none"), nil)
+	end)
+
+	-- CM2-VIPDISMISS: "Send away" walks the waiting unpaid VIP out at once.
+	t.test("dismissVip sends the waiting VIP out", function()
+		local h = harness()
+		local state = addCompany(h, A, PLOT_1, 3)
+		local ok, visitId = h.npc:spawnVip(A, PLOT_1, false)
+		expect.truthy(ok)
+		runUntil(h, visitId, "VipWaiting", 60)
+		local cancels = countCalls(h, "npcCancel")
+		expect.truthy(h.npc:dismissVip(visitId))
+		expect.equal(stateOf(h, visitId), "WalkingOut")
+		local last = nil
+		for _, call in ipairs(h.world.calls) do
+			if call.name == "showVipPrompt" and call.args[2] == visitId then
+				last = call.args[3]
+			end
+		end
+		expect.equal(last, false)
+		expect.equal(cancels.count, 0)
+		expect.falsy(h.npc:dismissVip(visitId))
+		expect.falsy(h.npc:dismissVip("visit:none"))
+		for _ = 1, 600 * 5 do
+			if stateOf(h, visitId) == nil then
+				break
+			end
+			h.ticks += 1
+			h.npc:tick()
+		end
+		expect.equal(stateOf(h, visitId), nil)
+		expect.equal(h.npc:vipVisit(visitId), nil)
+		expect.equal(state.sales, 0)
+
+		local paidOk, paidId = h.npc:spawnVip(A, PLOT_1, true)
+		expect.truthy(paidOk)
+		run(h, 1)
+		expect.falsy(h.npc:dismissVip(paidId))
+		expect.equal(h.npc:vipVisit(paidId).vip, "Paid")
 	end)
 
 	-- CM2-G9d-b Amendment 1 (A3): at HQ 1 counter 3 is not built, so the queue route from the back

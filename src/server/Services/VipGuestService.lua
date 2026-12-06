@@ -6,8 +6,9 @@
 -- service turns the waiting VIP into a paid one, or spawns a paid VIP when none waits (retried
 -- every PaidRetrySeconds), so a late receipt is never lost. Only while the save is loaded; no
 -- offline catch-up. Money moves only in completeVisit with a pending VIP.
+-- Send away (CM2-VIPDISMISS): dismiss walks the waiting unpaid VIP out; refused while one is paid.
 --
--- deps: companies (liveCompanyIds, vipStatus), npc (spawnVip, payVip, vipVisit),
+-- deps: companies (liveCompanyIds, vipStatus), npc (spawnVip, payVip, vipVisit, dismissVip),
 -- plotOf(companyId), clock(), productReady(), notify(companyId, key). Headless-testable.
 -- Studio runs hold offers off (setOffersForTest, CM2-VIPID).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -170,6 +171,31 @@ function VipGuestService:wake(companyId: string)
 		return
 	end
 	self:_servePending(companyId, self:_runtimeOf(companyId), status.pending, self._clock())
+end
+
+-- CM2-VIPDISMISS: the lot team sends the waiting unpaid VIP away. The pending check runs before the
+-- visit check, so a granted receipt always wins. runtime.active and nextOfferAt stay as they are
+-- (step 1 clears active once the visit is gone).
+function VipGuestService:dismiss(companyId: string): (boolean, string?)
+	if not GameConfig.VipGuest.Enabled then
+		return false, "VipGone"
+	end
+	local status = self._companies:vipStatus(companyId)
+	if status == nil then
+		return false, "CompanyUnavailable"
+	end
+	if status.pending > 0 then
+		return false, "VipPaid"
+	end
+	local runtime = self._runtime[companyId]
+	local active = if runtime ~= nil then runtime.active else nil
+	if active == nil or active.kind ~= "Offer" then
+		return false, "VipGone"
+	end
+	if not self._npc:dismissVip(active.visitId) then
+		return false, "VipGone"
+	end
+	return true, nil
 end
 
 -- Studio test instrument only (StudioTestService, Amendment 2): a hook-spawned VIP becomes the

@@ -117,6 +117,8 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	-- Rebirth.Confirm has its own tighter per-player limit (CM2-REBIRTH).
 	self._rebirthLimiter =
 		Protocol.newRateLimiter(GameConfig.Rebirth.RateLimit.limit, GameConfig.Rebirth.RateLimit.window)
+	self._vipDismissLimiter =
+		Protocol.newRateLimiter(GameConfig.VipGuest.DismissLimit.limit, GameConfig.VipGuest.DismissLimit.window) -- CM2-VIPDISMISS
 	self._customerSequence = 0
 	-- Each loaded session gets a fresh token (CM2-N1): a walking customer from an earlier
 	-- session of the same company never acts on a reloaded one.
@@ -672,6 +674,7 @@ function CompanyStateService:forgetUser(userId: number)
 	Protocol.forgetUser(self._globalLimiter, userId)
 	Protocol.forgetUser(self._likeLimiter, userId)
 	Protocol.forgetUser(self._rebirthLimiter, userId) -- CM2-REBIRTH
+	Protocol.forgetUser(self._vipDismissLimiter, userId) -- CM2-VIPDISMISS
 end
 
 function CompanyStateService:_notifyPlacements(companyId: string, session)
@@ -1276,6 +1279,14 @@ function CompanyStateService:allowLike(userId: number): boolean
 	return Protocol.allowRequest(self._globalLimiter, userId, "*", self._clock())
 		and Protocol.allowRequest(self._limiter, userId, action, self._clock())
 		and Protocol.allowRequest(self._likeLimiter, userId, action, self._clock())
+end
+
+-- Shared request limits plus the Vip.Dismiss limit (CM2-VIPDISMISS); same clock as handle.
+function CompanyStateService:allowVipDismiss(userId: number): boolean
+	local action = Protocol.Actions.VipDismiss
+	return Protocol.allowRequest(self._globalLimiter, userId, "*", self._clock())
+		and Protocol.allowRequest(self._limiter, userId, action, self._clock())
+		and Protocol.allowRequest(self._vipDismissLimiter, userId, action, self._clock())
 end
 
 -- A player of another save likes this lot (CM2-G15). The liked save's record changes; the

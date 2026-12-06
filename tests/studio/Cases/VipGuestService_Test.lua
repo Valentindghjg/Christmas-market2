@@ -18,6 +18,7 @@ return function(t)
 			visits = {},
 			spawns = {},
 			pays = {},
+			dismisses = {},
 			notices = {},
 			refuse = false,
 			seq = 0,
@@ -48,10 +49,25 @@ return function(t)
 			payVip = function(_, visitId)
 				table.insert(h.pays, visitId)
 				local visit = h.visits[visitId]
-				if visit == nil or visit.vip ~= "Offer" then
+				if
+					visit == nil
+					or visit.vip ~= "Offer"
+					or visit.state == "WalkingOut"
+					or visit.state == "Departing"
+				then
 					return false
 				end
 				visit.vip = "Paid"
+				return true
+			end,
+			-- CM2-VIPDISMISS: Offer + VipWaiting -> WalkingOut, else false.
+			dismissVip = function(_, visitId)
+				table.insert(h.dismisses, visitId)
+				local visit = h.visits[visitId]
+				if visit == nil or visit.vip ~= "Offer" or visit.state ~= "VipWaiting" then
+					return false
+				end
+				visit.state = "WalkingOut"
 				return true
 			end,
 			vipVisit = function(_, visitId)
@@ -185,6 +201,83 @@ return function(t)
 		run(h, 1)
 		expect.equal(#h.spawns, 1)
 		expect.equal(h.spawns[1].paid, true)
+		expect.equal(h.service:stateForTest(A).active.kind, "Paid")
+	end)
+
+	-- CM2-VIPDISMISS: "Send away" on the waiting unpaid VIP.
+	t.test("send away leaves the waiting offer", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		run(h, Vip.FirstDelaySeconds + 1)
+		expect.equal(#h.spawns, 1)
+		local spawnAt = h.spawns[1].at
+		expect.truthy(h.service:promptable(A))
+		local ok, code = h.service:dismiss(A)
+		expect.equal(ok, true)
+		expect.equal(code, nil)
+		expect.equal(h.visits["visit:1"].state, "WalkingOut")
+		expect.falsy(h.service:promptable(A))
+		-- He drives off; the next offer keeps its time.
+		h.visits["visit:1"] = nil
+		run(h, spawnAt + Vip.IntervalSeconds - 1 - h.now)
+		expect.equal(#h.spawns, 1)
+		run(h, 1)
+		expect.equal(#h.spawns, 2)
+		expect.equal(h.spawns[2].at - spawnAt, Vip.IntervalSeconds)
+		expect.equal(#h.pays, 0)
+	end)
+
+	t.test("send away refuses while a VIP is paid", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		run(h, Vip.FirstDelaySeconds + 1)
+		expect.equal(#h.spawns, 1)
+		h.status.pending = 1
+		local ok, code = h.service:dismiss(A)
+		expect.equal(ok, false)
+		expect.equal(code, "VipPaid")
+		expect.equal(h.visits["visit:1"].state, "VipWaiting")
+		expect.equal(#h.dismisses, 0)
+	end)
+
+	t.test("send away twice and without a VIP", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		local ok, code = h.service:dismiss(A)
+		expect.equal(ok, false)
+		expect.equal(code, "VipGone")
+		run(h, Vip.FirstDelaySeconds + 1)
+		expect.equal(#h.spawns, 1)
+		ok, code = h.service:dismiss(A)
+		expect.equal(ok, true)
+		expect.equal(code, nil)
+		ok, code = h.service:dismiss(A)
+		expect.equal(ok, false)
+		expect.equal(code, "VipGone")
+		expect.equal(h.visits["visit:1"].state, "WalkingOut")
+		ok, code = h.service:dismiss("save:unknown")
+		expect.equal(ok, false)
+		expect.equal(code, "CompanyUnavailable")
+	end)
+
+	t.test("a receipt after send away still brings a paid VIP", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		run(h, Vip.FirstDelaySeconds + 1)
+		expect.equal(#h.spawns, 1)
+		local ok = h.service:dismiss(A)
+		expect.equal(ok, true)
+		h.status.pending = 1
+		h.service:wake(A)
+		expect.equal(#h.pays, 1)
+		expect.equal(h.visits["visit:1"].vip, "Offer")
+		local spawnedAt = h.now
+		if #h.spawns < 2 then
+			run(h, Vip.PaidRetrySeconds)
+		end
+		expect.equal(#h.spawns, 2)
+		expect.equal(h.spawns[2].paid, true)
+		expect.truthy(h.spawns[2].at - spawnedAt <= Vip.PaidRetrySeconds)
 		expect.equal(h.service:stateForTest(A).active.kind, "Paid")
 	end)
 end
