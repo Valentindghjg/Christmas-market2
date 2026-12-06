@@ -51,7 +51,7 @@ Tier: M. Reason: a timer display across server, shared and client; one read-only
    - `{}` if a frame is not `UiTheme.inside` or overlaps the toast or `tutorialBarLayout(m).frame`.
    - `boostStripHeight(m, count)`: 0 if count ≤ 0, otherwise `count*h + (count-1)*gap + GAP`.
    - `miniCardBoxes(m, count, chips: number?)`: first card's top + `boostStripHeight(m, chips or 0)`; other callers keep the 3-card reserve, which still holds 1 chip (40 px ≤ 70) + the 2 real cards.
-   - Slot (probed): phone 666×374 chip (530,111,128×24), shared with the sign details and the docked tutorial, so it hides while they show (`visible`); PC 1280×720 chip (1100,181,160×32), mini cards move to y 235.
+   - Slot (probed): phone 666×374 chip (530,111,128×24), shared with the sign details and the docked tutorial, so it hides while they show (`visible`); PC 1280×720 chip (1100,181,160×32), mini cards move to y 227.
 3. **main.server.lua**: require `BoostHud`. After the boosts `every` block, add `local function refreshBoostAttributes(): (boolean, number, number)`. For each player in `Players:GetPlayers()`: `companyId = saveSlots:activeCompanyId(player.UserId)`, `value = BoostHud.serverValue(if companyId then companies:boostSeconds(companyId) else nil)`, and set `CashRushLeft` only if it differs; `return true, 0, 0`.
    - The boosts pass calls `refreshBoostAttributes()` after `tickBoostsAll` and returns its results; add `every(BoostHud.RefreshSeconds, "boost attributes", refreshBoostAttributes)` (grants show within 1 s).
 4. **BoostChips.lua** (ModuleScript):
