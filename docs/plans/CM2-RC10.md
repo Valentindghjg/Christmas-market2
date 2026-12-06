@@ -26,6 +26,7 @@ Schema 33 (REBIRTH); SAVETOLERANT (`unknownHeld`, unknown top-level fields kept)
 
 ## Owner steps (content of PC-31)
 1. Before: Studio closed and reopened on place 92354134900807; B6b steps 1-4 (`git status`, docs-only diff vs the SHA, `rojo serve default.project.json`, edit-mode checks).
+   - Note (planner 2026-12-06): at `21e4582c` `art.luau verify` reads `159 integrated, 20 pending, 0 failed`; the 20 are the Winter models awaiting PC-51/52/53 (harmless while `WinterEnabled` is false). This replaces "0 pending" in step 1 (Cut) above and B6b step 2 for RC10 (RELEASE_CHECKLIST B6b "RC10"); any other pending or failed = stop.
 2. Publish (edit mode, File → Publish to Roblox, **"Restart servers for updates"**) before Sun 17:00 CET; note the version number.
 3. Right after: the 7 Creator Hub prices (RC10 (c) / RELEASE_CHECKLIST C): Starter Kit 49, Pinecone 19, Sleigh 79, Cabin 199, Village 499, Mountain 699, Cash Rush 9; Hot Cider 5 unchanged.
 4. B6b step 6 (join, save, rejoin, F9 clean, `StudioTestHook` nil).
