@@ -16,6 +16,12 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md](archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md)
 
+## 2026-12-06 Update 2 live from 774ee063 (CM2-ART22; reviewer/docs, facts relayed by the base chat, not checked by engineering)
+- Owner "Ja, veröffentlicht" ~18:50 CET 2026-12-06: update 2 (main 774ee063, merge 18922cbb: HOTFIX1-A Amendment 3, HOTFIX1-B, ART22 wiring) is live.
+- Live check not done yet; the "Update 2 live check residual" stays open for tomorrow: VIP window with art on the phone, lot picker Pick/Start on the big green button, day tiles by state, Welcome-back and Come-back-tomorrow wood buttons.
+- CM2-UISTYLEAUDIT is tomorrow (2026-12-07) with the owner's Studio time.
+- Docs only; no check run, no Studio run.
+
 ## 2026-12-06 Update 2 merged to main; hotfix 1 published (reviewer/docs; merge 18922cbb of `wip/CM2-UPDATE2` f225b2c7; not published)
 - Merge: main 6fa877f5 + CM2-HOTFIX1-A Amendment 3 (cba35a79) + CM2-ART22 wiring (965a2981). Checks on the merge: CHECK PASS tests=1856/1856, ui_assets check ok (167), release build + art verify 159 integrated, 20 pending, 0 failed; `git status --short src tests assets/art default.project.json` empty.
 - Hotfix 1 published by the owner ~18:06 CET from `dea5a1c2` code (owner "hab jetzt", relayed; the games-API "updated" time is no publish proof, Team Create autosaves on Rojo sync). Live check: owner "Nein, alles gut" (relayed), no findings; buttons, tabs, netting, HQ click and VIP on the phone not confirmed one by one (residual in the queue).
