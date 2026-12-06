@@ -63,6 +63,7 @@ type Session = {
 	resultAt: number,
 	request: Request,
 	onDone: () -> (),
+	onExit: ((string) -> ())?, -- CM2-LAYOUTFREE-a: runs deferred after every exit
 	connections: { RBXScriptConnection },
 	gui: ScreenGui,
 	ghostFolder: Folder,
@@ -160,6 +161,9 @@ local function exit(reason: string)
 	UiKit.releaseModal(MODAL_ID)
 	current.ghostFolder:Destroy()
 	current.gui:Destroy()
+	if current.onExit then
+		task.defer(current.onExit, reason)
+	end
 end
 
 -- CM2-DECO3: the footprint boxes of the placed decor in the plot's Decor folder.
@@ -363,21 +367,27 @@ end
 -- Entry ----------------------------------------------------------------------------------------
 
 -- Opens the mode on the player's own plot (closes the Lot Manager). request sends one business
--- action; onDone runs after a successful move, once the bar has closed.
-function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
+-- action; onDone runs after a successful move, once the bar has closed. CM2-LAYOUTFREE-a: onExit
+-- (optional) runs deferred with the exit reason after every exit; returns true once the session exists.
+function BreakAreaMode.start(
+	plotId: string,
+	request: Request,
+	onDone: () -> (),
+	onExit: ((reason: string) -> ())?
+): boolean
 	trace("start requested " .. tostring(plotId))
 	if session ~= nil then
 		trace("start skipped session")
-		return
+		return false
 	end
 	if player:GetAttribute("CompanyReady") ~= true then
 		trace("start skipped notReady")
-		return
+		return false
 	end
 	local plot = plotModel(plotId)
 	if plot == nil then
 		trace("start skipped noPlot")
-		return
+		return false
 	end
 	local areaX, areaZ = plot:GetAttribute("BreakAreaX"), plot:GetAttribute("BreakAreaZ")
 	local areaRotation = plot:GetAttribute("BreakAreaRotation")
@@ -419,6 +429,7 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 		resultAt = 0,
 		request = request,
 		onDone = onDone,
+		onExit = onExit,
 		connections = {},
 		gui = gui,
 		ghostFolder = ghostFolder,
@@ -527,6 +538,7 @@ function BreakAreaMode.start(plotId: string, request: Request, onDone: () -> ())
 	end))
 	trace("start ok")
 	render(current)
+	return true
 end
 
 return BreakAreaMode

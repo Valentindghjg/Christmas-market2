@@ -159,6 +159,25 @@ return function(t)
 		expect.truthy(Staff.moveBreakArea(state, -32, -4, 90))
 	end)
 
+	-- CM2-LAYOUTFREE-a: layout mode's Turn sends the same spot with rotation + 90.
+	t.test("a turn keeps a valid break area valid (CM2-LAYOUTFREE-a)", function()
+		local state = BusinessState.new("save:42_x", 42)
+		local a = table.clone(state.breakArea)
+		local ok, area = Staff.moveBreakArea(state, a.x, a.z, (a.rotation + 90) % 360)
+		expect.truthy(ok)
+		expect.equal(area.x, a.x)
+		expect.equal(area.z, a.z)
+		expect.equal(area.rotation, (a.rotation + 90) % 360)
+		for _ = 1, 3 do
+			local current = state.breakArea
+			local turned = Staff.moveBreakArea(state, current.x, current.z, (current.rotation + 90) % 360)
+			expect.truthy(turned)
+		end
+		expect.equal(state.breakArea.x, a.x)
+		expect.equal(state.breakArea.z, a.z)
+		expect.equal(state.breakArea.rotation, a.rotation)
+	end)
+
 	-- CM2-NET3: the Netter's carrier ID and its seat 4 at the campfire.
 	t.test("carrier and seat of the netter", function()
 		expect.equal(Staff.carrierOf("Netter"), -999998)
