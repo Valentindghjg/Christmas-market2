@@ -43,3 +43,8 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 - Check: `check.luau --fix` PASS stylua ok, selene ok, tests 1829/1829, rojo ok (plan expects 1829).
 - Studio: not run (quick check pending before the fast-forward merge to `main`): Q1 Get cash render (art right edge <= text left edge, TextFits, desktop + phone), Q2 phone tray close shows a red X and closes, Q3 smoke. Queued in "Studio-Test ausstehend".
 - Backlog: row 54c CM2-POLISH-2 gets items (16) OfferState stays "Shown" after the X (`hide()` sets `setState("Closed")`), (17) "Let's go!" contrast, (18) restore Left alignment in the Get cash nil branch (edge case); (14)'s Get cash and tray close notes are fixed here.
+
+## 2026-12-06 CM2-POLISH Amendment 3 merged to main (reviewer, tier S, Studio PASS)
+- `wip/CM2-POLISH-A3` aee105a0 fast-forwarded onto `main` (was 74f09a4c). `check.luau --fix` PASS stylua ok, selene ok, tests 1829/1829, rojo ok.
+- Studio (8438eca1) at aee105a0: Q3 smoke `SUMMARY mode=smoke steps=13 pass=13 fail=0`; Q1 Get cash (cash=50, locked Supplier "+") desktop 1920x1080 art right edge 927 <= text left 950.5, TextFits true; phone 666x374 300 <= 323.5, TextFits true, screenshots taken; Q2 phone tray close shows a red X and a real tap closes the tray; console clean.
+- Backlog: queue entry and index clause removed, Amendment 3 ticked in row 38i; CM2-POLISH-2 (54c) item (19): on desktop the Get cash button sits over the right end of the "Sell back · 25%" toggle in the supplier tab.
