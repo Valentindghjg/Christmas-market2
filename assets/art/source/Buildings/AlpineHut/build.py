@@ -1,7 +1,8 @@
 """Alpine Hut (CM2-HQART3, HQ tier 3): a closed, snowy board-and-batten plank hut on a stone base, the
 step below the Mountain Chalet: slate gable roof with a scalloped snow layer and icicles, stone chimney
-with a snow ring, plank door with frame and wreath, two glowing side windows, an open sales hatch with a
-striped awning, garland and string lights, a lantern, a bench, and the desk with the radio on its shelf.
+with a snow ring, plank door standing open (CM2-HQDOOR) with frame and wreath, two glowing side windows,
+an open sales hatch with a striped awning, garland and string lights, a lantern, a bench, and the desk
+with the radio on its shelf.
 
 blender -b --factory-startup --python assets/art/source/Buildings/AlpineHut/build.py -- --out assets/art/source/Buildings/AlpineHut/model.blend
 
@@ -23,6 +24,8 @@ HATCH = (-5.0, 5.0, 3.6, 7.1)  # x0, x1, sill z, top z
 DOOR = (5.5, 9.5, BASE, BASE + 7.0)
 WINDOW = (-3.2, -0.8, 3.7, 6.1)  # side windows: y0, y1, z0, z1
 BATTEN_W, BATTEN_D, BATTEN_STEP, CLEAR = 0.22, 0.1, 1.6, 0.4
+# CM2-HQDOOR: the leaf (planks, crossbar, handle, wreath) swings 90 degrees inward on the left jamb
+LEAF_PIVOT, LEAF_SHIFT, LEAF_TURN = (5.52, -7.14), (0.0, 0.06, 0.0), 90
 
 
 # ---------------------------------------------------------------- walls
@@ -163,17 +166,22 @@ def chimney():
 
 def door():
     x0, x1, z0, z1 = DOOR
+    m = K.mark()
     K.planks("Door", "WoodWarm", 4, (0.96, 0.22, z1 - z0), (x0 + 0.5, -7.25, (z0 + z1) / 2.0), (1.0, 0, 0),
              jitter=0.04)
+    K.turn_since(m, LEAF_PIVOT, LEAF_TURN, LEAF_SHIFT)
     for x in (5.35, 9.65):
         K.box("DoorFrame", "WoodWarmShade", (0.3, 0.5, z1 - z0), (x, -7.25, (z0 + z1) / 2.0), bevel=0.03)
     K.box("DoorFrame", "WoodWarmShade", (4.6, 0.5, 0.3), ((x0 + x1) / 2.0, -7.25, 8.35), bevel=0.03)
+    m = K.mark()
     K.box("Door", "BarkBrownShade", (x1 - x0 - 0.4, 0.1, 0.3), ((x0 + x1) / 2.0, -7.41, z0 + 4.6))
     K.box("Door", "MetalDark", (0.12, 0.15, 0.4), (9.0, -7.45, 4.6))
+    K.turn_since(m, LEAF_PIVOT, LEAF_TURN, LEAF_SHIFT)
     K.box("Step", "StoneGrayShade", (x1 - x0 + 0.6, 1.0, BASE - 0.5), ((x0 + x1) / 2.0, -8.5, (BASE - 0.5) / 2.0),
           bevel=0.05)
     # wreath: 8 green balls on a ring, 3 gold berries, red bow at the bottom
     wx, wy, wz = 7.5, -7.6, 6.6
+    m = K.mark()
     for k in range(8):
         a = math.radians(22.5 + 45 * k)
         K.ball("Wreath", "NeedleGreen", 0.28, (wx + 0.6 * math.cos(a), wy, wz + 0.6 * math.sin(a)), detail=0)
@@ -181,6 +189,7 @@ def door():
         a = math.radians(deg)
         K.ball("Wreath", "GoldAccent", 0.1, (wx + 0.6 * math.cos(a), wy - 0.3, wz + 0.6 * math.sin(a)), detail=0)
     H.bow((7.5, -7.85, 6.0), "RoofRed", size=0.6)
+    K.turn_since(m, LEAF_PIVOT, LEAF_TURN, LEAF_SHIFT)
 
 
 def lantern():

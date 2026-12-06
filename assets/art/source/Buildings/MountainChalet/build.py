@@ -1,6 +1,7 @@
 """Mountain Chalet (CM2-HQART4, HQ tier 4): a small, warm log cabin with a stone foundation, crossed log
 corners, a snowy red gable roof with icicles, a stone chimney, a covered porch with steps, railing,
-lanterns and garland, a wreath on the plank door and a lived-in interior seen through the front windows.
+lanterns and garland, a wreath on the open plank door (CM2-HQDOOR) and a lived-in interior seen through
+the front windows.
 
 blender -b --factory-startup --python assets/art/source/Buildings/MountainChalet/build.py -- --out assets/art/source/Buildings/MountainChalet/model.blend
 
@@ -27,6 +28,8 @@ JAMB = 0.3
 WINDOW = (-3.5, 8.5, 3.6, 7.1)  # v3 sales window: only the Sill collider still uses it
 DOOR = (-10.5, -6.5, 1.2, 8.2)
 BALCONY_D = 1.8
+# CM2-HQDOOR: the leaf (planks, braces, handle, wreath) swings 90 degrees inward on the left jamb
+LEAF_PIVOT, LEAF_SHIFT, LEAF_TURN, LEAF_Z0 = (-10.5, -8.65), (0.0, 0.6, 0.0), 90, 0.1
 
 # openings per wall: (t0, t1, z0, z1); t runs along the wall (x on front/back, y on the sides)
 FRONT_OPEN = [DOOR, (-3.0, 1.5, 3.6, 7.0), (3.5, 8.0, 3.6, 7.0)]
@@ -176,7 +179,8 @@ def walls():
 def door():
     d0, d1, z0, z1 = DOOR
     casing("F", DOOR, FRONT_Z0)
-    K.planks("Door", "WoodWarm", 5, (0.76, 0.2, z1 - z0), (d0 + 0.4, -BY + 0.25, (z0 + z1) / 2.0),
+    m = K.mark()
+    K.planks("Door", "WoodWarm", 5, (0.76, 0.2, z1 - LEAF_Z0), (d0 + 0.4, -BY + 0.25, (LEAF_Z0 + z1) / 2.0),
              (0.8, 0, 0), bevel=0.0, jitter=0.04)
     for z in (z0 + 1.1, z1 - 0.7):
         K.box("Door", "WoodWarmShade", (d1 - d0 - 0.4, 0.14, 0.42), ((d0 + d1) / 2.0, -BY + 0.08, z))
@@ -196,6 +200,7 @@ def door():
         K.box("Wreath", "GoldAccent", (0.18, 0.18, 0.18), (wx + 0.6 * math.cos(r), wy - 0.28, wz + 0.6 * math.sin(r)),
               rot=(30, 20, 45))
     H.bow((wx, wy - 0.25, wz - 0.55), "RoofRed", 0.7)
+    K.turn_since(m, LEAF_PIVOT, LEAF_TURN, LEAF_SHIFT)
     # lanterns on brackets beside the door
     for x in (-11.2, -5.8):
         H.lantern((x, -BY - 0.6, 6.0), "MetalDark")

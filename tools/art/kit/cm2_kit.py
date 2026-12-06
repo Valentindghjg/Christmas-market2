@@ -116,6 +116,20 @@ def prism(part, key, width, depth, height, loc, rot=(0, 0, 0)):
     return _finish_shape(obj, part, key, loc, rot, 0.0)
 
 
+def mark():
+    """Index of the next shape; hand it to turn_since."""
+    return len(_shapes)
+
+
+def turn_since(index, pivot, degrees, offset=(0.0, 0.0, 0.0)):
+    """Turn the shapes built since mark() about Z through pivot (x, y) by degrees (CCW from above), then move by offset."""
+    turn = (Matrix.Translation((pivot[0] + offset[0], pivot[1] + offset[1], offset[2]))
+            @ Matrix.Rotation(math.radians(degrees), 4, "Z")
+            @ Matrix.Translation((-pivot[0], -pivot[1], 0.0)))
+    for _part, _key, obj in _shapes[index:]:
+        obj.matrix_basis = turn @ obj.matrix_basis
+
+
 # ---------------------------------------------------------------- building blocks
 
 def planks(part, key, count, size, start, step, bevel=0.03, jitter=0.0):
