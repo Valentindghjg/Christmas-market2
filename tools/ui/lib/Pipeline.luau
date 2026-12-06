@@ -190,6 +190,19 @@ local ART_NAMES = {
 	"art_vip_portrait",
 	"art_vip_shop",
 	"art_vip_send_away",
+	-- CM2-TREEICONS Batches 24 and 25: supplier tree icons.
+	"art_tree_balsam",
+	"art_tree_norway",
+	"art_tree_whitepine",
+	"art_tree_concolor",
+	"art_tree_serbian",
+	"art_tree_nordmann",
+	"art_tree_korean",
+	"art_tree_spanish",
+	"art_tree_golden",
+	"art_tree_cypress",
+	"art_tree_cedar",
+	"art_tree_giantnoble",
 }
 
 function Pipeline.requiredNames(): { string }

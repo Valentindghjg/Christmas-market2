@@ -245,7 +245,7 @@ end)
 
 test("art pieces are required", function()
 	local names = Pipeline.requiredNames()
-	eq(#names, 167) -- CM2-ART22: + 9 Batch 22/23 pieces (was 158 after CM2-LIVEFIX1)
+	eq(#names, 179) -- CM2-TREEICONS: + 12 Batch 24/25 pieces (was 167 after CM2-ART22)
 	local have = {}
 	for _, name in ipairs(names) do
 		have[name] = true
@@ -343,11 +343,12 @@ test("the committed manifest passes check", function()
 	eq(#problems, 0, table.concat(problems, "; "))
 end)
 
--- CM2-TREEICONS: the optional Batch 24/25 cut rows are ready; their pieces join ART_NAMES only at the cut.
+-- CM2-TREEICONS: the optional Batch 24/25 cut rows (owner files evergreen_tree_icons.png and
+-- special_tree_icons.png, docs name them icon_sheet_24/25) are cut; their pieces are in ART_NAMES.
 test("batch 24/25 cut rows are ready", function()
 	local source = fs.readFile("tools/ui/cut_raw.py")
-	truthy(string.find(source, '"icon_sheet_24.png"', 1, true), "icon_sheet_24.png")
-	truthy(string.find(source, '"icon_sheet_25.png"', 1, true), "icon_sheet_25.png")
+	truthy(string.find(source, '"evergreen_tree_icons.png"', 1, true), "evergreen_tree_icons.png")
+	truthy(string.find(source, '"special_tree_icons.png"', 1, true), "special_tree_icons.png")
 	truthy(string.find(source, '"optional": True', 1, true), "optional")
 	local stems = {
 		"balsam",
@@ -364,14 +365,14 @@ test("batch 24/25 cut rows are ready", function()
 		"giantnoble",
 	}
 	local names = Pipeline.requiredNames()
-	eq(#names, 167)
+	eq(#names, 179)
 	local have = {}
 	for _, name in ipairs(names) do
 		have[name] = true
 	end
 	for _, stem in ipairs(stems) do
 		truthy(string.find(source, '"tree_' .. stem .. '"', 1, true), "tree_" .. stem)
-		eq(have["art_tree_" .. stem], nil, "art_tree_" .. stem)
+		eq(have["art_tree_" .. stem], true, "art_tree_" .. stem)
 	end
 end)
 
