@@ -158,3 +158,42 @@ For the agents (English)
 - Art keys `art_radio_jolly`, `art_radio_calm`, `art_radio_dreamy`, `art_radio_merry`, `art_radio_off`, `art_radio_header` (all 64×64 logical, `tint = false`).
 - Wiring now (CM2-LIVEFIX1): `UiTheme.PendingArt` maps icon names `radiojolly` … `radioheader` to these keys, `UiTheme.IconFallback` to today's glyphs; no ART_NAMES or manifest entry before the sheet exists (the `ui_assets check` would fail).
 - Cut (separate step when the sheet arrives): `cut_raw.py` SOURCES/LAYOUTS as for Batch 15 (3×2, cells 512×512), then add the six names to ART_NAMES in `tools/ui/lib/Pipeline.luau` and raise the `requiredNames` count test by 6. Raw sheet stays an untracked owner file; upload is owner-only (PC entry with the command).
+
+## Batch 22: big buttons and daily-reward tiles (owner live findings 2026-12-06, base chat; task CM2-HOTFIX1-B, cut and wiring CM2-ART22)
+Kurz für dich (Deutsch): den Prompt unten (vom Base-Chat festgelegt, du hast ihn schon) im selben Icon-Chat als einen Block schicken; das Blatt als PNG mit transparentem Hintergrund in `assets\ui\raw\` legen (der Agent benennt es in `icon_sheet_22.png` um). Prüfen: kein Text, keine Zahlen, keine Buchstaben, sechs Bilder in Tabellen-Reihenfolge mit Abstand, Mitte jeweils leer; sonst "Redo only item N, keep everything else identical". Danach im Chat: "Blatt 22 liegt in assets/ui/raw". Bis dahin: Pick, "Let's go!" und OK tragen die vorhandenen grünen/goldenen Knöpfe (CM2-HOTFIX1-B), die Tages-Kacheln bleiben wie heute.
+
+Sheet `assets/ui/raw/icon_sheet_22.png`, **3×2 grid** (1536×1024, six cells of 512×512), cut into 6 files, transparent background, no text.
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `btn_big_green` | wide green pill, gold rim, 3:1, plain middle (9-slice) | Pick and the green lot-picker/save-panel buttons |
+| 2 | `btn_big_wood` | same shape, polished caramel wood, gold rim (9-slice) | "Let's go!", "OK" and the flat primary buttons of notice dialogs |
+| 3 | `day_tile` | square cream card, gold frame, holly top-left (9-slice) | daily reward tile, normal |
+| 4 | `day_tile_today` | same, glowing gold, red bow on top | today's tile |
+| 5 | `day_tile_claimed` | same, pale, green check badge bottom-right | claimed tile |
+| 6 | `day_tile_big` | same, red frame with gold trim, small gift top-right | Day 7 |
+
+Prompt (copy as one block, verbatim):
+> Next, one sheet image, 1536×1024, a 3×2 grid of six separate game UI pieces in exactly this order, row by row, left to right, each centred in its 512×512 cell with clear empty space between cells, same style as the earlier sheets, transparent background, no text, no letters, no numbers: 1. A wide rounded pill button, exactly three times as wide as tall, seen straight from the front, rich glossy evergreen green with a soft light highlight along the top, a thin warm-gold rim and a chunky darker-green lip at the bottom edge; the middle completely plain and empty. 2. The same wide pill button shape and size, but in polished warm caramel wood with a fine wood grain, a thin gold rim and a chunky dark-brown lip at the bottom edge; the middle completely plain and empty. 3. A square card with softly rounded corners, warm cream paper colour, a thin gold frame and a tiny holly sprig with two red berries in the top-left corner; the middle completely plain and empty. 4. The same square card, but glowing: a bright warm-gold frame, a soft golden glow around it and a small red ribbon bow at the top centre; the middle completely plain and empty. 5. The same square card, but faded and calm: pale cream, a muted gold frame and a small round green check-mark badge in the bottom-right corner; the rest plain and empty. 6. The same square card, slightly richer and festive: a deep red frame with gold trim and a small wrapped gift with a gold ribbon peeking from the top-right corner; the middle completely plain and empty.
+
+For the agents (English)
+- Art keys `art_btn_big_green`, `art_btn_big_wood`, `art_day_tile`, `art_day_tile_today`, `art_day_tile_claimed`, `art_day_tile_big` (`tint = false`).
+- Cut row (CM2-ART22, when the sheet arrives): `cut_raw.py` SOURCES entry `{"file": "icon_sheet_22.png", "cols": 3, "rows": 2, "low": 128, "high": 235, "min_part": 100, "names": [the six names in order]}`; LAYOUTS: `btn_big_green` and `btn_big_wood` `("slice", (600, 200), (100, 60, 500, 140))` (as `btn_owned`); the four `day_tile*` `("slice", (352, 352), (96, 96, 256, 256))` (corners wide enough for the holly, bow, check badge and gift). Then ART_NAMES +6 in `tools/ui/lib/Pipeline.luau`, the `requiredNames` count test +6, PC entry for the owner upload, `generate`.
+- Wiring (CM2-ART22): CM2-HOTFIX1-B's kind "go" on Pick, save Start and the active tab switches to `art_btn_big_green`; the notice-dialog buttons (ReturnPanel Go "Let's go!", OpenSaves, Ok) switch to `art_btn_big_wood` (a new kind, Go leaves "go"); QuestPanel Day 1-7 labels get `UiKit.skin(label, piece)` by state (normal / today claimable / claimed / day 7 unclaimed), flat look until ready. Raw sheet stays an untracked owner file; upload is owner-only.
+
+## Batch 23: VIP guest window (owner live 2026-12-06, base chat; task CM2-HOTFIX1-B, cut CM2-ART22)
+Kurz für dich (Deutsch): den Prompt unten (vom Base-Chat festgelegt, du hast ihn schon) als einen Block schicken; das Blatt als PNG mit transparentem Hintergrund in `assets\ui\raw\` legen (der Agent benennt es in `icon_sheet_23.png` um). Prüfen: kein Text, keine Zahlen, drei Bilder nebeneinander mit Abstand; sonst "Redo only item N, keep everything else identical". Danach im Chat: "Blatt 23 liegt in assets/ui/raw". Bis dahin zeigt das VIP-Fenster einfache Symbole.
+
+Sheet `assets/ui/raw/icon_sheet_23.png`, **3×1 row** (1536×512, three cells of 512×512), cut into 3 files, transparent background, no text.
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `vip_portrait` | wealthy gentleman shopper, top hat with holly band, red coat, gold coin | the VIP window header |
+| 2 | `vip_shop` | festive shopping bag with a small fir tree and a gold star | "Let him shop · 5 Robux" button |
+| 3 | `vip_send_away` | snowy wooden signpost arrow right, waving white glove | "Send away" button |
+
+Prompt (copy as one block, verbatim):
+> Next, one sheet image, 1536×512, a 3×1 row of three separate icons in exactly this order, left to right, each centred in its 512×512 cell with clear empty space between cells, same style as the earlier sheets, transparent background, no text, no letters, no numbers: 1. A friendly wealthy gentleman shopper shown from the chest up, a tall black top hat with a red holly band, a neat moustache, a warm red winter coat with a gold scarf, and a small gold coin sparkling beside him. 2. A festive paper shopping bag with rope handles, a small snowy fir tree sticking out of the top and a gold star sticker on the front. 3. A small wooden signpost with an arrow pointing to the right, a little cap of snow on top, and a waving white glove beside it, meaning goodbye.
+
+For the agents (English)
+- Art keys `art_vip_portrait`, `art_vip_shop`, `art_vip_send_away` (64×64 logical, `tint = false`).
+- Wiring now (CM2-HOTFIX1-B): `UiTheme.PendingArt` maps icon names `vipportrait`, `vipshop`, `vipsendaway` to these keys, `UiTheme.IconFallback` to glyphs (as Batch 21); no ART_NAMES or manifest entry before the sheet exists.
+- Cut (CM2-ART22, when the sheet arrives): SOURCES `{"file": "icon_sheet_23.png", "cols": 3, "rows": 1, "low": 128, "high": 235, "min_part": 100, "names": ["vip_portrait", "vip_shop", "vip_send_away"]}`, no LAYOUTS (plain icons); ART_NAMES +3, `requiredNames` count test +3; upload owner-only (PC entry).
