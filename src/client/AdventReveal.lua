@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
+local DecorShop = require(Shared:WaitForChild("DecorShop")) -- CM2-POLISH-2
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
@@ -480,6 +481,10 @@ local function track(tween: Tween): Tween
 end
 
 local function kidWordText(view: UiTheme.AdventKidView, value: number): string
+	-- CM2-POLISH-2: a decor door names its decor.
+	if view.kind == "decor" and view.decorId ~= nil then
+		return localizedFormat("adventKidDecorNamed", localized(DecorShop.nameKey(view.decorId)))
+	end
 	local key, args = UiTheme.adventKidWord(view, value)
 	return localizedFormat(key, table.unpack(args))
 end
@@ -561,7 +566,25 @@ local function showKid(items: { Item })
 	currentKind = view.kind
 
 	AdventReveal.fillPicture(p.symbol, view)
-	p.amount.TextSize = if compact then CONFIG.kidCompactWordTextSize else CONFIG.kidWordTextSize
+	local wordSize = if compact then CONFIG.kidCompactWordTextSize else CONFIG.kidWordTextSize
+	p.amount.TextSize = wordSize
+	-- CM2-POLISH-2: a named decor scales down to fit (WordFit caps it at the word size); other kinds keep their size.
+	local named = view.kind == "decor" and view.decorId ~= nil
+	p.amount.TextScaled = named
+	local fit = p.amount:FindFirstChild("WordFit") :: UITextSizeConstraint?
+	if named then
+		if fit == nil then
+			local created = Instance.new("UITextSizeConstraint")
+			created.Name = "WordFit"
+			created.Parent = p.amount
+			fit = created
+		end
+		local constraint = fit :: UITextSizeConstraint
+		constraint.MaxTextSize = wordSize
+		constraint.MinTextSize = 14
+	elseif fit ~= nil then
+		fit:Destroy()
+	end
 	local amount = view.amount or 0
 	local rolls = view.kind == "cash" or view.kind == "reputation"
 	local rollTime = if rolls then CONFIG.kidRollSeconds else 0

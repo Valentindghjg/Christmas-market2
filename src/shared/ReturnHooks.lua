@@ -31,6 +31,7 @@ export type Input = {
 ReturnHooks.KEYS = {
 	"returnWelcomeTitle",
 	"returnAdvent",
+	"returnAdventOne", -- CM2-POLISH-2
 	"returnDaily",
 	"returnQuestsReady",
 	"returnQuestsOpen",
@@ -63,7 +64,9 @@ end
 
 local function adventLine(input: Input): Line?
 	if input.adventPhase == "Open" and isCount(input.adventClaimable) and input.adventClaimable >= 1 then
-		return { id = "Advent", key = "returnAdvent", args = { input.adventClaimable }, rail = "AdventButton" }
+		-- CM2-POLISH-2: one door uses the singular key (args unchanged).
+		local key = if input.adventClaimable == 1 then "returnAdventOne" else "returnAdvent"
+		return { id = "Advent", key = key, args = { input.adventClaimable }, rail = "AdventButton" }
 	end
 	return nil
 end

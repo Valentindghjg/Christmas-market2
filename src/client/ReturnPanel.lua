@@ -25,6 +25,7 @@ local localizedFormat = UiKit.localizedFormat
 local PANEL = UiKit.Colors.Panel
 local CREAM = UiKit.Colors.Cream
 local GOLD = UiKit.Colors.Gold
+local PRIMARY = UiKit.Colors.Primary -- CM2-POLISH-2: "Let's go!" reads on the primary fill
 
 ReturnPanel.state = { welcomeShown = false, sessionShown = false }
 
@@ -76,7 +77,8 @@ local function footerButton(name: string, color: Color3): TextButton
 	return button
 end
 
-local goButton = footerButton("Go", GOLD)
+local goButton = footerButton("Go", PRIMARY)
+goButton.TextColor3 = CREAM
 local openSavesButton = footerButton("OpenSaves", GOLD)
 local stayButton = footerButton("Stay", CREAM)
 local okButton = footerButton("Ok", GOLD)

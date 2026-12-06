@@ -485,8 +485,8 @@ return function(t)
 		end
 		expect.equal(Localization.get("en", "layoutTile"), "Layout")
 		expect.equal(Localization.get("de", "layoutTile"), "Aufbau")
-		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Tap Stock!") -- CM2-TUT5
-		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Tippe auf Stock!")
+		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Press Stock!") -- CM2-TUT5, CM2-POLISH-2
+		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Drücke Stock!")
 	end)
 
 	-- CM2-G12b: the leaderboard screens.
@@ -1049,6 +1049,41 @@ return function(t)
 				expect.equal(type(text), "string")
 				expect.truthy((utf8.len(text :: string) :: number) <= 6)
 			end
+		end
+	end)
+
+	t.test("singular count keys (CM2-POLISH-2)", function()
+		for _, language in ipairs({ "en", "de" }) do
+			for _, key in ipairs({ "miniAdventSubOne", "returnAdventOne", "stockingWaitingOne" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.equal(string.find(text, "%", 1, true), nil)
+			end
+			local named = Localization.Strings[language].adventKidDecorNamed
+			expect.equal(type(named), "string")
+			local _, count = string.gsub(named, "%%", "")
+			expect.equal(count, 1)
+			expect.truthy(string.find(named, "%s", 1, true) ~= nil)
+		end
+	end)
+
+	t.test("shared hints are input-neutral (CM2-POLISH-2)", function()
+		local keys = {
+			"tutorialComputerPrompt",
+			"tutorialOrder",
+			"tutorialStockPrompt",
+			"tutorialCheckout",
+			"tutorialSkipConfirm",
+			"teamRemoveConfirm",
+			"teamLeaveConfirm",
+			"saveErrorElsewhere",
+			"saveErrorNotElsewhere",
+			"tutorialPlace",
+		}
+		for _, key in ipairs(keys) do
+			local text = Localization.Strings.en[key]
+			expect.equal(type(text), "string")
+			expect.equal(string.find(" " .. text .. " ", "%WTap%W"), nil)
 		end
 	end)
 end

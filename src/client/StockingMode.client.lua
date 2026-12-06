@@ -444,8 +444,10 @@ local function render(current: Session)
 		end
 	end
 	current.header.Text = UiKit.localizedFormat("stockingPlacing", speciesName(current.speciesId))
-	current.waiting.Text =
-		UiKit.localizedFormat("stockingWaiting", count(bay, "Small") + count(bay, "Medium") + count(bay, "Large"))
+	local waitingCount = count(bay, "Small") + count(bay, "Medium") + count(bay, "Large")
+	current.waiting.Text = if waitingCount == 1
+		then UiKit.localized("stockingWaitingOne") -- CM2-POLISH-2
+		else UiKit.localizedFormat("stockingWaiting", waitingCount)
 
 	local carrying = player.Character ~= nil and (player.Character :: Model):FindFirstChild("CarriedTree") ~= nil
 	local reasonText: string? = nil

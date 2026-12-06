@@ -201,9 +201,18 @@ return function(t)
 			assert(usedW <= list.w and usedW > list.w - cols - 1, label .. ": tiles do not fill the width")
 			assert(usedH <= list.h and usedH > list.h - rows - 1, label .. ": tiles do not fill the height")
 			if m.compact then
-				expect.equal(cols, 3)
+				expect.equal(cols, 5) -- CM2-POLISH-2: one row on phones too
 				assert(cellH >= 44, label .. ": tile below MinTouch")
 				assert(iconPx >= 32, label .. ": icon too small")
+				-- CM2-POLISH-2: the footer sits below the full-width tiles; the title stays on top.
+				local d = UiTheme.dialogLayout(m, UiTheme.Dialogs.Radio)
+				local footer = assert(d.footer, label .. ": no footer")
+				expect.equal(footer.x, 0)
+				expect.equal(footer.y, d.innerHeight - 44)
+				expect.equal(footer.w, d.innerWidth)
+				expect.equal(footer.h, 44)
+				expect.equal(d.rightHeader, nil)
+				expect.equal(list.w, d.innerWidth)
 			else
 				expect.equal(cols, 5)
 				assert(iconPx >= 64, label .. ": icon too small")
@@ -2505,6 +2514,45 @@ return function(t)
 		end
 	end)
 
+	-- CM2-POLISH-2 B1: on phones the Decor and Event lists take the full width, the footer row sits below them.
+	t.test("phone Decor and Event lists full width (CM2-POLISH-2)", function()
+		for _, size in ipairs(PHONES) do
+			local w, h = size[1], size[2]
+			for _, name in ipairs({ "Decor", "Event" }) do
+				local spec = UiTheme.Dialogs[name]
+				local d = UiTheme.dialogLayout(UiTheme.metrics(w, h), spec)
+				local list = assert(d.list, name .. ": no list")
+				local footer = assert(d.footer, name .. ": no footer")
+				local iw, ih = d.innerWidth, d.innerHeight
+				expect.equal(list.x, 0)
+				expect.equal(list.w, iw)
+				expect.equal(footer.x, 0)
+				expect.equal(footer.y, ih - 28)
+				expect.equal(footer.w, iw)
+				expect.equal(footer.h, 28)
+				expect.equal(list.y + list.h + 8, footer.y)
+				expect.equal(d.rightHeader, nil)
+				local c = UiTheme.cornerCloseBox(d.frame.w, 12, 12)
+				local corner = { x = d.frame.x + 12 + c.x, y = d.frame.y + 12 + c.y, w = 44, h = 44 }
+				local screenList = { x = d.frame.x + 12, y = d.frame.y + 12 + list.y, w = list.w, h = list.h }
+				expect.truthy(UiTheme.inside(corner, w, h))
+				expect.falsy(UiTheme.overlaps(corner, screenList))
+			end
+		end
+	end)
+
+	-- CM2-POLISH-2 B5: the community popup title starts below the festive garland.
+	t.test("community popup title clears the garland (CM2-POLISH-2)", function()
+		local pad = UiTheme.CommunityPopup.pad
+		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local placed = assert(UiTheme.communityPopupLayout(m), "community popup layout")
+			local g = UiTheme.festiveGarlandBox(placed.frame.w, m.compact)
+			expect.truthy(placed.title.y + pad >= g.y + g.h)
+			expect.falsy(UiTheme.overlaps(placed.title, placed.body))
+		end
+	end)
+
 	-- CM2-POLISH A2 (F4): on phones, with the computer menu open, the tutorial bar sits at the bottom, clear of the
 	-- menu's tiles.
 	t.test("phone tutorial bar below the computer tiles (CM2-POLISH A2)", function()
@@ -2697,7 +2745,28 @@ return function(t)
 		end
 		for _, size in ipairs(sizes) do
 			local m = UiTheme.metrics(size.w, size.h)
-			expect.equal(UiTheme.getCashBox(m, "Decor"), nil)
+			-- CM2-POLISH-2 B7: Decor docks at the decor shop footer's right end on desktop, none on phones.
+			local decor = UiTheme.getCashBox(m, "Decor")
+			if m.compact then
+				expect.equal(decor, nil)
+			else
+				local d = UiTheme.dialogLayout(m, UiTheme.Dialogs.Decor)
+				local want = {
+					x = d.frame.x + 12 + d.innerWidth - 140,
+					y = d.frame.y + 12 + d.innerHeight - 48,
+					w = 140,
+					h = 44,
+				}
+				if UiTheme.inside(want, m.width, m.height) then
+					local placed = assert(decor, "decor get cash box")
+					expect.equal(placed.x, want.x)
+					expect.equal(placed.y, want.y)
+					expect.equal(placed.w, 140)
+					expect.equal(placed.h, 44)
+				else
+					expect.equal(decor, nil)
+				end
+			end
 			expect.equal(UiTheme.getCashBox(m, "Shop"), nil)
 			expect.equal(UiTheme.getCashBox(m, "Base"), nil)
 			local old = UiTheme.getCashBox(m)
@@ -3844,8 +3913,20 @@ return function(t)
 		local phone = UiTheme.metrics(666, 295)
 		local phoneList = UiTheme.dialogLayout(phone, UiTheme.Dialogs.Decor).list
 		assert(phoneList ~= nil, "no phone decor list")
-		local _, phoneW = UiTheme.decorShopCell(phoneList.w - pad.left - pad.right, phone.compact)
+		local phoneInner = phoneList.w - pad.left - pad.right
+		local phoneCols, phoneW = UiTheme.decorShopCell(phoneInner, phone.compact)
 		expect.truthy(phoneW >= grid.compactCell)
+		-- CM2-POLISH-2: the phone list takes the full width, so three columns fill it.
+		expect.equal(phoneCols, 3)
+		expect.truthy(3 * phoneW + 2 * grid.gap <= phoneInner)
+		expect.truthy(3 * phoneW + 2 * grid.gap >= phoneInner - 3)
+		local function cell(width: number, compact: boolean): string
+			local a, b, c = UiTheme.decorShopCell(width, compact)
+			return string.format("%d,%d,%d", a, b, c)
+		end
+		expect.equal(cell(436, true), "3,138,228")
+		expect.equal(cell(100, true), "1,100,190")
+		expect.equal(cell(1000, false), "3,326,416")
 	end)
 
 	-- CM2-ADVREVEAL

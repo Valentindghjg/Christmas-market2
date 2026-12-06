@@ -3,8 +3,9 @@
 -- a Starter hero, a gold Owned and a "Coming soon" section, in one scrolling list with section headers; the
 -- tab buttons jump to their header and light up for the section in view. Buy only asks the server to open the Roblox prompt
 -- (Shop.Prompt); the server owns prices, states and every grant. The client never calls
--- MarketplaceService.
+-- MarketplaceService; it only listens for a prompt to finish (CM2-POLISH-2).
 local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -196,6 +197,7 @@ local openToken = 0
 local active = "Starter" -- the section whose tab button is lit
 local pinned: string? = nil -- a tab tapped: stays lit until the player scrolls
 local pendingJump: string? = nil -- the section to scroll to once the first render has laid out
+local promptTab: string? = nil -- CM2-POLISH-2: the tab lit when a Roblox prompt opened; restored when it finishes
 local jumpTween: Tween? = nil
 local jumpToken = 0 -- bumped by every jump, cancel and landing; a stale tween callback does nothing
 local scrollByCode = false -- true while the code sets CanvasPosition (the listener ignores it)
@@ -1050,6 +1052,7 @@ buy = function(key: string)
 	local response = UiKit.request(shopAction, "Shop.Prompt", { productKey = key })
 	buyInFlight = false
 	if response.ok then
+		promptTab = active
 		status.Text = localized("shopPromptOpen")
 		UiKit.setStatusError(status, false)
 	else
@@ -1098,6 +1101,7 @@ local function open(category: string?)
 end
 
 close = function()
+	promptTab = nil
 	UiKit.releaseModal("Shop")
 	openToken += 1
 	panel.Visible = false
@@ -1105,6 +1109,29 @@ close = function()
 	pendingJump = nil
 	clearRows(true)
 end
+
+-- CM2-POLISH-2: a finished (bought or cancelled) prompt clears its status and brings back the tab it opened on,
+-- whatever moved the list meanwhile.
+local function promptDone()
+	if status.Text == localized("shopPromptOpen") then
+		status.Text = ""
+		UiKit.setStatusError(status, false)
+	end
+	if panel.Visible and promptTab ~= nil and active ~= promptTab then
+		jumpTo(promptTab, true)
+	end
+	promptTab = nil
+end
+MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number)
+	if userId == player.UserId then
+		promptDone()
+	end
+end)
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(who: Player)
+	if who == player then
+		promptDone()
+	end
+end)
 
 for id, button in pairs(categoryButtons) do
 	UiKit.onActivated(button, function()

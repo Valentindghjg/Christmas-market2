@@ -4,6 +4,7 @@
 -- that needs a lot sends the player to the lot picker; Back always returns to it (CM2-SPAWNc).
 -- The panel only sends Save.* requests; the server validates and owns every result. Mobile first.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local JoinRoute = require(Shared:WaitForChild("JoinRoute"))
@@ -75,6 +76,7 @@ type Session = {
 	deleting: any,
 	starts: { TextButton },
 	ui: Parts,
+	scrollToEnd: boolean?, -- CM2-POLISH-2: a new save was created; the next render scrolls to its card
 }
 
 local CONFIG = UiTheme.SavePanel
@@ -108,6 +110,7 @@ local CONFIRM_HEIGHT = 76
 local MIN_TEXT = 14
 -- Phones: emblem to name, the smallest first-visit emblem, and NewSave behind the cards.
 local COMPACT_TEXT_GAP = 8
+local COMPACT_RENAME_WIDTH = 96 -- CM2-POLISH-2: "Rename" fits on one line on phones
 local MIN_FIRST_EMBLEM = 40
 local NEW_SAVE_ORDER = 1000000
 
@@ -412,7 +415,7 @@ local function cardSizes(): CardSizes
 			emblem = COMPACT.emblem,
 			nameText = COMPACT.nameText,
 			statText = COMPACT.statText,
-			renameWidth = buttonPx(CONFIG.renameSize[1]),
+			renameWidth = COMPACT_RENAME_WIDTH,
 			renameHeight = button,
 			renameText = MIN_TEXT,
 			startY = startY,
@@ -547,6 +550,7 @@ local function buildCard(current: Session, row: any, order: number, selected: bo
 	rename.AnchorPoint = Vector2.new(1, 0)
 	rename.Position = UDim2.new(1, -pad, 0, pad)
 	rename.Size = UDim2.fromOffset(renameWidth, sizes.renameHeight)
+	rename.TextWrapped = false -- CM2-POLISH-2
 	UiKit.setIcon(rename, "rename", "left", true)
 	UiKit.onActivated(rename, function()
 		if idle() == current then
@@ -640,6 +644,15 @@ render = function()
 		end
 	end
 	ui.empty.Visible = shown == 0
+	if current.scrollToEnd then
+		-- CM2-POLISH-2: the new save's card (the last one) scrolls into view once the list has laid out.
+		current.scrollToEnd = nil
+		local cards = ui.cards
+		task.defer(function()
+			RunService.Heartbeat:Wait()
+			cards.CanvasPosition = Vector2.new(0, math.max(0, cards.AbsoluteCanvasSize.Y - cards.AbsoluteWindowSize.Y))
+		end)
+	end
 end
 
 -- Start ---------------------------------------------------------------------------------------
@@ -860,6 +873,7 @@ local function connect(current: Session)
 			SavePanel.showError(errorText(response.errorCode))
 			return
 		end
+		current.scrollToEnd = true
 		SavePanel.refresh()
 	end)
 	UiKit.onActivated(ui.firstStart, function()

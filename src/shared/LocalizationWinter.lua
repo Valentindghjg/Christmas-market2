@@ -135,6 +135,7 @@ LocalizationWinter.en = {
 	stockingStoreAction = "Return item",
 	stockingStoreHint = "Tap an item, then Return item",
 	stockingWaiting = "%d items waiting",
+	stockingWaitingOne = "1 item waiting", -- CM2-POLISH-2
 	supplier = "Winter Supplier",
 	supplierModeBuy = "Buy items",
 	supplierOutOfStock = "Out of this item. Wait for restock.",

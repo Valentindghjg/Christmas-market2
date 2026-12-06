@@ -267,8 +267,9 @@ local function fadeHq(plot: Model, value: number)
 	end
 end
 
+-- CM2-POLISH-2: only with the Studio workspace attribute DecorTrace = true.
 local function trace(message: string)
-	if RunService:IsStudio() then
+	if RunService:IsStudio() and workspace:GetAttribute("DecorTrace") == true then
 		print("[DECOR] " .. message)
 	end
 end

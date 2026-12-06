@@ -53,6 +53,8 @@ export type DialogSpec = {
 	compactMaxHeight: number?,
 	-- CM2-LAYOUT5 A3 D3: a light panel that ends above the action tile row (moved up, on desktop also shrunk).
 	keepTiles: boolean?,
+	-- CM2-POLISH-2: on phones the footer sits below a full-width list (compactFooterHeight high).
+	compactFooterBelow: boolean?,
 }
 
 export type TabDef = { id: string, labelKey: string, module: string, icon: string? }
@@ -1257,7 +1259,9 @@ UiTheme.Dialogs = {
 		keepTiles = true,
 		listTop = 92,
 		footerHeight = 52,
-		minList = 100,
+		compactFooterHeight = 28, -- CM2-POLISH-2
+		compactFooterBelow = true,
+		minList = 64,
 		maxWidth = 560,
 		maxHeight = 600,
 		widthScale = 0.94,
@@ -1269,6 +1273,8 @@ UiTheme.Dialogs = {
 		keepTiles = true,
 		listTop = 40,
 		footerHeight = 52,
+		compactFooterHeight = 28, -- CM2-POLISH-2
+		compactFooterBelow = true,
 		minList = 120,
 		maxWidth = 560,
 		maxHeight = 600,
@@ -1293,8 +1299,9 @@ UiTheme.Dialogs = {
 		keepTiles = true,
 		listTop = 40,
 		footerHeight = 24,
-		compactFooterHeight = 52,
-		minList = 120,
+		compactFooterHeight = 44, -- CM2-POLISH-2: status and Close below the tiles on phones
+		compactFooterBelow = true,
+		minList = 100, -- CM2-POLISH-2 Amendment 2: the footer row below the tiles on short phones (780x281)
 		maxWidth = 560,
 		maxHeight = 240,
 		widthScale = 0.94,
@@ -1307,10 +1314,10 @@ UiTheme.Dialogs = {
 UiTheme.RadioTiles = { gap = 8, labelHeight = 28, iconPad = 8, minIcon = 24, maxIcon = 84 }
 
 -- Columns, cell width, cell height and icon size of `count` radio tiles in a w x h box: one row on
--- desktop, three columns on phones (5 tiles reflow to 3 + 2).
-function UiTheme.radioTiles(count: number, w: number, h: number, compact: boolean): (number, number, number, number)
+-- every screen (CM2-POLISH-2).
+function UiTheme.radioTiles(count: number, w: number, h: number, _compact: boolean): (number, number, number, number)
 	local tiles = UiTheme.RadioTiles
-	local cols = if compact then 3 else count
+	local cols = count
 	local rows = math.ceil(count / cols)
 	local cellW = math.floor((w - tiles.gap * (cols - 1)) / cols)
 	local cellH = math.floor((h - tiles.gap * (rows - 1)) / rows)
@@ -2416,6 +2423,17 @@ function UiTheme.getCashBox(m: Metrics, modal: string?): Box?
 			return nil
 		end
 		return docked
+	elseif modal == "Decor" then
+		-- CM2-POLISH-2 B7: desktop docks at the decor shop footer's right end; phones show none.
+		if m.compact then
+			return nil
+		end
+		local d = UiTheme.dialogLayout(m, UiTheme.Dialogs.Decor)
+		local docked = box(d.frame.x + 12 + d.innerWidth - 140, d.frame.y + 12 + d.innerHeight - 48, 140, 44)
+		if not UiTheme.inside(docked, m.width, m.height) then
+			return nil
+		end
+		return docked
 	elseif modal ~= nil then
 		return nil
 	end
@@ -2510,26 +2528,30 @@ function UiTheme.communityPopupLayout(m: Metrics, picture: boolean?): CommunityP
 	local w = if m.compact then spec.compactWidth else spec.width
 	local h = if m.compact then spec.compactHeight else spec.height
 	local bw = if m.compact then spec.compactButtonWidth else spec.buttonWidth
-	local frame = popupFrame(m, w, h)
+	-- CM2-POLISH-2: the title starts below the festive garland; the frame grows by that offset.
+	local g = UiTheme.festiveGarlandBox(w, m.compact)
+	local top = math.max(0, math.ceil(g.y + g.h) - spec.pad + 2)
+	local frame = popupFrame(m, w, h + top)
 	if frame == nil then
 		return nil
 	end
 	local cw = w - 2 * spec.pad
 	local ch = h - 2 * spec.pad
-	local body = box(0, 26, cw, ch - 74)
+	local bottom = ch + top -- the content height of the grown frame
+	local body = box(0, 26 + top, cw, ch - 74)
 	local pictureBox: Box? = nil
 	if picture == true then
 		local ph = ch - 74
-		pictureBox = box(0, 26, ph, ph)
-		body = box(ph + 8, 26, cw - ph - 8, ch - 74)
+		pictureBox = box(0, 26 + top, ph, ph)
+		body = box(ph + 8, 26 + top, cw - ph - 8, ch - 74)
 	end
 	return {
 		frame = frame,
 		close = box(cw - 44, 0, 44, 44),
-		title = box(0, 0, cw - 52, 24),
+		title = box(0, top, cw - 52, 24),
 		body = body,
-		join = box(0, ch - 44, bw, 44),
-		claim = box(cw - bw, ch - 44, bw, 44),
+		join = box(0, bottom - 44, bw, 44),
+		claim = box(cw - bw, bottom - 44, bw, 44),
 		picture = pictureBox,
 	}
 end
@@ -3204,7 +3226,14 @@ function UiTheme.dialogLayout(m: Metrics, spec: DialogSpec): DialogLayout
 	local footer: Box? = nil
 	local rightHeader: Box? = nil
 	local leftWidth = iw
-	if m.compact then
+	if m.compact and hasFooter and spec.compactFooterBelow then
+		-- CM2-POLISH-2: full-width list, the footer row below it (the desktop shape).
+		local fh = spec.compactFooterHeight or spec.footerHeight
+		leftWidth = iw
+		list = box(0, spec.listTop, iw, ih - spec.listTop - fh - GAP)
+		footer = box(0, ih - fh, iw, fh)
+		rightHeader = nil
+	elseif m.compact then
 		local footerHeight = spec.compactFooterHeight or spec.footerHeight
 		if hasFooter and footerHeight == 0 then
 			-- CM2-POLISH (a): no footer column on phones either (the Shop): the desktop shape, full-width list.

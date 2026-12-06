@@ -5,7 +5,6 @@
 -- spot). The greyed Place button is not an authority boundary.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
@@ -114,7 +113,7 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 	footer.Parent = panel
 
 	local placedLabel = textLabel(footer, "Placed", "", UiTheme.TextSize.Small)
-	placedLabel.Size = UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0)
+	placedLabel.Size = UDim2.fromScale(1, 1) -- CM2-POLISH-2: the Close sits on the corner on every screen
 	placedLabel.TextWrapped = true
 
 	local closeButton = textButton(footer, "CloseButton", localized("closeGlyph"), SAND)
@@ -123,12 +122,11 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 	closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)
 	UiKit.setButtonKind(closeButton, "close")
 	UiKit.setIcon(closeButton, "close", "left")
-	UiKit.cornerClose(closeButton)
+	UiKit.cornerClose(closeButton, true)
 
 	local spec = UiTheme.Dialogs.Decor
 	UiKit.bindDialog(gui, { frame = panel, list = grid, footer = footer, rightHeader = title }, spec)
 	UiKit.onLayout(gui, function(m)
-		placedLabel.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
 		local box = UiTheme.dialogLayout(m, spec).list
 		local width = if box then box.w else grid.AbsoluteSize.X
 		-- CM2-LIVEFIX1: the cells share the width inside the clip padding (no empty strip).
@@ -295,9 +293,6 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 		if choice == "Refresh" then
 			context.refresh()
 			choice = SocialToast.placeChoice(crate, itemId, true)
-		end
-		if RunService:IsStudio() then
-			print("[DECOR] celebrate place " .. choice .. " " .. tostring(itemId))
 		end
 		if not tile.Visible then
 			return

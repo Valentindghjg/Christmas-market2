@@ -121,7 +121,7 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 	footer.Parent = panel
 
 	local status = textLabel(footer, "Status", "", UiTheme.TextSize.Small)
-	status.Size = UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0)
+	status.Size = UDim2.fromScale(1, 1) -- CM2-POLISH-2: the Close sits on the corner on every screen
 	status.TextWrapped = true
 
 	local closeButton = textButton(footer, "CloseButton", localized("eventClose"), SAND)
@@ -130,17 +130,13 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 	closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)
 	UiKit.setButtonKind(closeButton, "close")
 	UiKit.setIcon(closeButton, "close", "left")
-	UiKit.cornerClose(closeButton)
+	UiKit.cornerClose(closeButton, true)
 
 	UiKit.bindDialog(
 		gui,
 		{ frame = panel, list = list, footer = footer, rightHeader = title, leftItems = { countdown, hint } },
 		UiTheme.Dialogs.Event
 	)
-	-- Desktop: the Close sits on the window corner, so the status line takes the whole footer.
-	UiKit.onLayout(gui, function(m)
-		status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
-	end)
 
 	-- State ---------------------------------------------------------------------------------
 

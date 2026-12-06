@@ -138,6 +138,8 @@ local function placeGetCash()
 	getCashBox = if getCashMetrics
 		then UiTheme.getCashBox(getCashMetrics, UiKit.heldModal() or (if UiKit.baseLayerOpen() then "Base" else nil))
 		else nil
+	-- CM2-POLISH-2 B7: over the decor shop (DecorUI is 15) Get cash draws on top.
+	gui.DisplayOrder = if getCashBox ~= nil and UiKit.heldModal() == "Decor" then 16 else 14
 	updateGetCash()
 end
 
@@ -155,6 +157,10 @@ local function hide()
 	shownKey = nil
 	shownTrigger = nil
 	panel.Visible = false
+	-- CM2-POLISH-2: a closed offer reads "Closed"; "Prompted" (and other states) stay.
+	if gui:GetAttribute("OfferState") == "Shown" then
+		setState("Closed")
+	end
 	UiKit.releaseModal("Offer")
 	updateGetCash()
 end
@@ -478,6 +484,7 @@ local function applyGetCashArt()
 			if pad then
 				pad.PaddingRight = UDim.new(0, 0)
 			end
+			getCashButton.TextXAlignment = Enum.TextXAlignment.Left -- CM2-POLISH-2
 		end
 		return
 	end

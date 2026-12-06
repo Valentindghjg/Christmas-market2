@@ -535,7 +535,9 @@ updateMiniCards = function()
 	if showAdvent then
 		table.insert(wanted, miniAdvent)
 		local sub = miniAdvent:FindFirstChild("Sub") :: TextLabel
-		sub.Text = localizedFormat("miniAdventSub", doorCount)
+		sub.Text = if doorCount == 1
+			then localized("miniAdventSubOne") -- CM2-POLISH-2
+			else localizedFormat("miniAdventSub", doorCount)
 	end
 	if showDaily then
 		table.insert(wanted, miniDaily)

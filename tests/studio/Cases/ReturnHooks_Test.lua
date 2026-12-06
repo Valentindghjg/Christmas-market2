@@ -162,7 +162,7 @@ return function(t)
 
 	t.test("session advent", function()
 		local ready = ReturnHooks.sessionLines(input({ adventPhase = "Open", adventToday = 5, adventClaimable = 1 }))
-		expect.equal(ready[1].key, "returnAdvent")
+		expect.equal(ready[1].key, "returnAdventOne") -- CM2-POLISH-2
 		expect.equal(join(ready[1].args), "1")
 		expect.equal(ready[1].rail, "AdventButton")
 		local tomorrow = ReturnHooks.sessionLines(input({ adventPhase = "Open", adventToday = 5 }))
@@ -197,6 +197,13 @@ return function(t)
 		for _, bad in { 0, #GameConfig.DailyRewards.Days + 1, 1.5, "2" } do
 			expect.equal(dailyLine({ dailyNext = bad }), nil)
 		end
+	end)
+
+	t.test("one Advent door uses the singular key (CM2-POLISH-2)", function()
+		local one = ReturnHooks.welcomeLines(input({ adventPhase = "Open", adventToday = 5, adventClaimable = 1 }))
+		expect.equal((find(one, "Advent") :: any).key, "returnAdventOne")
+		local three = ReturnHooks.welcomeLines(input({ adventPhase = "Open", adventToday = 5, adventClaimable = 3 }))
+		expect.equal((find(three, "Advent") :: any).key, "returnAdvent")
 	end)
 
 	t.test("bad input never errors", function()

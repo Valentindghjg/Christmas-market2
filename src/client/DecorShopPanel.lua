@@ -3,6 +3,7 @@
 -- company summary (`summary.decorShop.items`) in a grid, each with a picture of its landed model.
 -- It only sends Decor.Buy {itemId} through the validated BusinessAction remote; the server owns
 -- the gate, prices and the crate cap. The greyed Buy button is not an authority boundary.
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -194,7 +195,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 	footer.Parent = panel
 
 	local status = textLabel(footer, "Status", "", UiTheme.TextSize.Small)
-	status.Size = UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0)
+	status.Size = UDim2.fromScale(1, 1) -- CM2-POLISH-2: the Close sits on the corner on every screen
 	status.TextWrapped = true
 
 	local closeButton = textButton(footer, "CloseButton", localized("closeGlyph"), SAND)
@@ -203,12 +204,13 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 	closeButton.Size = UDim2.fromOffset(CLOSE_WIDTH, BUTTON_HEIGHT)
 	UiKit.setButtonKind(closeButton, "close")
 	UiKit.setIcon(closeButton, "close", "left")
-	UiKit.cornerClose(closeButton)
+	UiKit.cornerClose(closeButton, true)
 
 	local spec = UiTheme.Dialogs.Decor
 	UiKit.bindDialog(gui, { frame = panel, list = grid, footer = footer, rightHeader = title }, spec)
 	UiKit.onLayout(gui, function(m)
-		status.Size = if m.compact then UDim2.new(1, -(CLOSE_WIDTH + 8), 1, 0) else UDim2.fromScale(1, 1)
+		-- CM2-POLISH-2 B7: on desktop Get cash docks at the footer's right end.
+		status.Size = if m.compact then UDim2.fromScale(1, 1) else UDim2.new(1, -148, 1, 0)
 		local box = UiTheme.dialogLayout(m, spec).list
 		local width = if box then box.w else grid.AbsoluteSize.X
 		-- CM2-LIVEFIX1: the cells share the width inside the clip padding (no empty strip).
@@ -417,6 +419,24 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			UiKit.setStatusError(status, true)
 		end
 	end
+
+	-- CM2-POLISH-2: a finished (bought or cancelled) premium prompt clears its status.
+	local function promptDone()
+		if status.Text == localized("shopPromptOpen") then
+			status.Text = ""
+			UiKit.setStatusError(status, false)
+		end
+	end
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number)
+		if userId == player.UserId then
+			promptDone()
+		end
+	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(who: Player)
+		if who == player then
+			promptDone()
+		end
+	end)
 
 	buy = function(id: string)
 		if inFlight then

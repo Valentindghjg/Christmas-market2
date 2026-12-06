@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -441,6 +442,8 @@ local function layout()
 	ui.pick.Size = UDim2.fromOffset(math.min(px(CONFIG.pickSize[1]), cardWidth - 24), pickHeight)
 	ui.hint.TextSize = textPx(CONFIG.hintText)
 	row(ui.hint, hintHeight)
+	-- CM2-POLISH-2: the keyboard hint only for keyboard and mouse players.
+	ui.hint.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 
 	local back = ui.back
 	if back then
@@ -455,6 +458,7 @@ UiKit.onLayout(gui, function(m)
 	metrics = m
 	layout()
 end)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
 
 local function centered(parent: Instance, name: string, text: string, textSize: number, color: Color3): TextLabel
 	local value = UiKit.label(parent, name, text, textSize)

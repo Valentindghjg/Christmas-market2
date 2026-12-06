@@ -868,6 +868,30 @@ do
 		warn("[FAIL] client > Catalog and Analytics tabs build through StatGrid (CM2-LMTABS) | " .. tostring(err))
 	end
 end
+-- CM2-POLISH-2: prompt-finished listeners, the Closed offer state, the input-aware lot hint, the primary Go button,
+-- and no Studio celebrate print.
+total += 1
+do
+	local ok, err = pcall(function()
+		local function has(path: string, needle: string)
+			assert(string.find(fs.readFile(path), needle, 1, true), path .. " misses " .. needle)
+		end
+		has("src/client/ShopPanel.client.lua", "PromptProductPurchaseFinished")
+		has("src/client/ShopPanel.client.lua", "PromptGamePassPurchaseFinished")
+		has("src/client/DecorShopPanel.lua", "PromptProductPurchaseFinished")
+		has("src/client/OfferPopup.client.lua", 'setState("Closed")')
+		has("src/client/PlotPicker.lua", "PreferredInput")
+		has("src/client/ReturnPanel.lua", 'footerButton("Go", PRIMARY)')
+		local crate = fs.readFile("src/client/DecorCratePanel.lua")
+		assert(not string.find(crate, 'print("[DECOR] celebrate', 1, true), "DecorCratePanel still prints celebrate")
+	end)
+	if ok then
+		print("[PASS] client > POLISH-2 sources (CM2-POLISH-2)")
+	else
+		failures += 1
+		warn("[FAIL] client > POLISH-2 sources (CM2-POLISH-2) | " .. tostring(err))
+	end
+end
 -- CM2-UIPOLISH: stylua once merged two statements into `f(x)(y).Text = ...` (a call on the call result).
 -- No `name(...)(word` may appear in src; comments are stripped first.
 total += 1
