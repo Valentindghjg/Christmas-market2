@@ -83,6 +83,7 @@ listLayout.Parent = list
 local portrait = UiKit.label(list, "Portrait", "", UiTheme.TextSize.Body)
 portrait.LayoutOrder = 1
 portrait.Size = UDim2.new(1, -8, 0, PORTRAIT_HEIGHT)
+portrait:SetAttribute("IconSize", UiTheme.VipPortraitIcon) -- CM2-ART22: the Batch 23 portrait, not a small glyph
 UiKit.setIcon(portrait, "vipportrait", "top")
 
 local pays = UiKit.label(

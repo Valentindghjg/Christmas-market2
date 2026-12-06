@@ -180,6 +180,16 @@ local ART_NAMES = {
 	"art_radio_merry",
 	"art_radio_off",
 	"art_radio_header",
+	-- CM2-ART22 Batches 22 and 23: big buttons, daily-reward tiles, VIP window.
+	"art_btn_big_green",
+	"art_btn_big_wood",
+	"art_day_tile",
+	"art_day_tile_today",
+	"art_day_tile_claimed",
+	"art_day_tile_big",
+	"art_vip_portrait",
+	"art_vip_shop",
+	"art_vip_send_away",
 }
 
 function Pipeline.requiredNames(): { string }

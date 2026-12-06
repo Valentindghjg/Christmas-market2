@@ -149,6 +149,16 @@ return function(t)
 			"art_radio_merry",
 			"art_radio_off",
 			"art_radio_header",
+			-- CM2-ART22 Batches 22 and 23 (PC-58).
+			"art_btn_big_green",
+			"art_btn_big_wood",
+			"art_day_tile",
+			"art_day_tile_today",
+			"art_day_tile_claimed",
+			"art_day_tile_big",
+			"art_vip_portrait",
+			"art_vip_shop",
+			"art_vip_send_away",
 		}) do
 			expect.truthy(UiAssets.Pieces[key], key)
 		end
@@ -179,7 +189,7 @@ return function(t)
 	t.test("art skins", function()
 		local UiTheme = require(Shared:WaitForChild("UiTheme"))
 		local count = 0
-		local NO_V2_FALLBACK: { [string]: boolean } = { btn_owned = true, btn_go = true } -- CM2-HOTFIX1-B: btn_go likewise; CM2-OWNEDART: art-only skin; missing art keeps today's piece via state.ownedArt, not a chain
+		local NO_V2_FALLBACK: { [string]: boolean } = { btn_owned = true, btn_go = true, btn_wood = true } -- CM2-HOTFIX1-B: btn_go likewise; CM2-ART22: btn_wood likewise; CM2-OWNEDART: art-only skin; missing art keeps today's piece via state.ownedArt, not a chain
 		for name in pairs(NO_V2_FALLBACK) do
 			expect.equal(UiTheme.SkinFallback[name], nil, name)
 			expect.truthy(UiAssets.Pieces[UiTheme.ArtSkins[name]], name)
