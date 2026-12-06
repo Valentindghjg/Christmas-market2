@@ -2615,12 +2615,12 @@ function UiTheme.communityPopupLayout(m: Metrics, picture: boolean?): CommunityP
 	end
 	local cw = w - 2 * spec.pad
 	local ch = h - 2 * spec.pad
-	local body = box(0, 26, cw, ch - 74)
+	local body = box(0, 26, cw - 52, ch - 74) -- CM2-HOTFIX3: clear of the close button
 	local pictureBox: Box? = nil
 	if picture == true then
 		local ph = ch - 74
 		pictureBox = box(0, 26, ph, ph)
-		body = box(ph + 8, 26, cw - ph - 8, ch - 74)
+		body = box(ph + 8, 26, cw - ph - 8 - 52, ch - 74)
 	end
 	return {
 		frame = frame,

@@ -256,4 +256,49 @@ return function(t)
 		expect.equal(bad.errorCode, "UnexpectedField")
 		expect.equal(rush(env), 1800)
 	end)
+
+	-- CM2-HOTFIX3: the test override alone decides membership; groupsOf is never asked.
+	t.test("override gates membership (CM2-HOTFIX3)", function()
+		local env = setup(true)
+		env.groupsOf = function(): any
+			error("groupsOf must not be used")
+		end
+		env.boost:setGroupForTest(GROUP, false)
+		local outsider = claim(env)
+		expect.falsy(outsider.ok)
+		expect.equal(outsider.errorCode, "NotInGroup")
+		expect.equal(guard(env), nil)
+		expect.equal(storedGuard(env), nil)
+		expect.equal(rush(env), 0)
+		env.boost:setGroupForTest(GROUP, true)
+		local member = claim(env)
+		expect.truthy(member.ok)
+		expect.equal(rush(env), 1800)
+		expect.equal(guard(env), env.now)
+		expect.equal(storedGuard(env), env.now)
+		local again = claim(env)
+		expect.falsy(again.ok)
+		expect.equal(again.errorCode, "AlreadyClaimed")
+		expect.equal(rush(env), 1800)
+	end)
+
+	-- CM2-HOTFIX3: a join made in this session counts at the next claim on the same service.
+	t.test("join in session (CM2-HOTFIX3)", function()
+		local env = setup(true)
+		env.groupsOf = function(): any
+			return {}
+		end
+		local outsider = claim(env)
+		expect.falsy(outsider.ok)
+		expect.equal(outsider.errorCode, "NotInGroup")
+		expect.equal(guard(env), nil)
+		expect.equal(rush(env), 0)
+		env.now += GameConfig.CommunityBoost.ClaimLimit.window + 1
+		env.groupsOf = function(): any
+			return { { Id = GROUP } }
+		end
+		local member = claim(env)
+		expect.truthy(member.ok)
+		expect.equal(rush(env), 1800)
+	end)
 end

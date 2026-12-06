@@ -31,6 +31,8 @@ local RETRY_SECONDS = 5
 local ERROR_KEYS: { [string]: string } = {
 	NotInGroup = "communityErrorNotInGroup",
 	AlreadyClaimed = "communityErrorAlreadyClaimed",
+	BoostFull = "shopErrorBoostFull",
+	GroupCheckFailed = "communityErrorCheckFailed",
 	RateLimited = "shopErrorBusy",
 	ClaimBusy = "shopErrorBusy",
 }
@@ -153,6 +155,25 @@ local function threshold(): number
 	return configured("StudioCommunityPopupSeconds", GameConfig.CommunityBoost.PopupAfterSeconds)
 end
 
+-- Same rule as OfferPopup: a mode bar (layout, decor place, stocking, break area) shows, i.e. a
+-- visible GuiObject with GamepadBar in an enabled ScreenGui.
+local function modeBarShown(): boolean
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil then
+		return false
+	end
+	for _, screen in ipairs(playerGui:GetChildren()) do
+		if screen:IsA("ScreenGui") and screen.Enabled then
+			for _, item in ipairs(screen:GetDescendants()) do
+				if item:IsA("GuiObject") and item.Visible and item:GetAttribute("GamepadBar") == true then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 local function currentGate(): string
 	return CommunityBoost.popupGate({
 		groupId = player:GetAttribute("CommunityGroupId"),
@@ -166,6 +187,7 @@ local function currentGate(): string
 		modal = UiKit.heldModal(),
 		baseLayer = UiKit.baseLayerOpen(),
 		computerOpen = UiKit.isComputerOpen(),
+		modeBar = modeBarShown(),
 	})
 end
 
@@ -228,7 +250,7 @@ UiKit.onActivated(claimButton, function()
 		local code = response.errorCode
 		local errorKey = if type(code) == "string" and ERROR_KEYS[code] ~= nil
 			then ERROR_KEYS[code]
-			else "shopErrorUnavailable"
+			else "communityErrorUnavailable"
 		bodyLabel.Text = localized(errorKey)
 	end
 end)

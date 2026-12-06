@@ -2820,7 +2820,7 @@ return function(t)
 
 	-- CM2-COMMBOOST: the community pop-up on the PC frame and the phone.
 	t.test("community popup fits", function()
-		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do
+		for _, size in ipairs({ { 1564, 730 }, { 844, 390 }, { 666, 374 } }) do
 			local m = UiTheme.metrics(size[1], size[2])
 			local placed = assert(UiTheme.communityPopupLayout(m), "community popup layout")
 			local o = UiTheme.festiveOutset(m)
@@ -2836,6 +2836,7 @@ return function(t)
 			expect.falsy(UiTheme.overlaps(placed.title, placed.close))
 			expect.falsy(UiTheme.overlaps(placed.body, placed.join))
 			expect.falsy(UiTheme.overlaps(placed.body, placed.claim))
+			expect.falsy(UiTheme.overlaps(placed.body, placed.close)) -- CM2-HOTFIX3
 			expect.truthy(placed.body.h >= 30)
 			expect.truthy(placed.title.w >= 200)
 		end
@@ -2843,13 +2844,14 @@ return function(t)
 
 	-- CM2-EVENTART: the community picture sits left of the body and overlaps nothing; without it nothing moves.
 	t.test("community popup with picture (CM2-EVENTART)", function()
-		for _, size in ipairs({ { 1564, 730 }, { 844, 390 } }) do
+		for _, size in ipairs({ { 1564, 730 }, { 844, 390 }, { 666, 374 } }) do
 			local m = UiTheme.metrics(size[1], size[2])
 			local placed = assert(UiTheme.communityPopupLayout(m, true), "community popup layout")
 			local picture = assert(placed.picture, "picture box")
 			for _, other in ipairs({ placed.title, placed.body, placed.join, placed.claim, placed.close }) do
 				expect.falsy(UiTheme.overlaps(picture, other))
 			end
+			expect.falsy(UiTheme.overlaps(placed.body, placed.close)) -- CM2-HOTFIX3
 			expect.truthy(placed.body.w >= 200)
 			expect.truthy(placed.body.h >= 30)
 			local plain = assert(UiTheme.communityPopupLayout(m), "plain layout")
@@ -2864,10 +2866,10 @@ return function(t)
 				expect.equal(a.w, b.w)
 				expect.equal(a.h, b.h)
 			end
-			-- Without the picture the body keeps today's full width at x 0.
+			-- Without the picture the body starts at x 0 and ends 52 px before the right edge (CM2-HOTFIX3).
 			local cw = plain.frame.w - 2 * UiTheme.CommunityPopup.pad
 			expect.equal(plain.body.x, 0)
-			expect.equal(plain.body.w, cw)
+			expect.equal(plain.body.w, cw - 52)
 		end
 	end)
 

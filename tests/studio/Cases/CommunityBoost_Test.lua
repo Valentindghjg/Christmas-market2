@@ -23,26 +23,27 @@ return function(t)
 		expect.falsy(CommunityBoost.inGroups({ "x" }, 5))
 	end)
 
-	t.test("popupGate order", function()
-		local function state(overrides: { [string]: any }): any
-			local s: any = {
-				groupId = 140777119,
-				claimed = false,
-				shown = false,
-				playSeconds = 720,
-				threshold = 720,
-				companyReady = true,
-				hasPlot = true,
-				tutorialStep = "Done",
-				modal = nil,
-				baseLayer = false,
-				computerOpen = false,
-			}
-			for key, value in pairs(overrides) do
-				s[key] = value
-			end
-			return s
+	local function state(overrides: { [string]: any }): any
+		local s: any = {
+			groupId = 140777119,
+			claimed = false,
+			shown = false,
+			playSeconds = 720,
+			threshold = 720,
+			companyReady = true,
+			hasPlot = true,
+			tutorialStep = "Done",
+			modal = nil,
+			baseLayer = false,
+			computerOpen = false,
+		}
+		for key, value in pairs(overrides) do
+			s[key] = value
 		end
+		return s
+	end
+
+	t.test("popupGate order", function()
 		expect.equal(CommunityBoost.popupGate(state({ groupId = 0, claimed = true })), "NoGroup")
 		local noGroup = state({})
 		noGroup.groupId = nil
@@ -53,5 +54,11 @@ return function(t)
 		expect.equal(CommunityBoost.popupGate(state({ tutorialStep = "Intro", modal = "Shop" })), "Tutorial")
 		expect.equal(CommunityBoost.popupGate(state({ modal = "Shop" })), "Modal")
 		expect.equal(CommunityBoost.popupGate(state({})), "Show")
+	end)
+
+	t.test("popupGate mode bar (CM2-HOTFIX3)", function()
+		expect.equal(CommunityBoost.popupGate(state({ modeBar = true })), "Mode")
+		expect.equal(CommunityBoost.popupGate(state({ computerOpen = true, modeBar = true })), "Computer")
+		expect.equal(CommunityBoost.popupGate(state({ modeBar = false })), "Show")
 	end)
 end

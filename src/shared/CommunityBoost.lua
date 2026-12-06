@@ -52,9 +52,10 @@ export type PopupState = {
 	modal: string?,
 	baseLayer: boolean,
 	computerOpen: boolean,
+	modeBar: boolean?, -- CM2-HOTFIX3: a mode bar (layout, decor place, stocking, break area) shows
 }
 
--- Why the pop-up does not show, or "Show". The first reason in this order wins.
+-- Why the pop-up does not show, or "Show" (mode bars as the offer pop-up). The first reason in this order wins.
 function CommunityBoost.popupGate(s: PopupState): string
 	if type(s.groupId) ~= "number" or (s.groupId :: number) <= 0 then
 		return "NoGroup"
@@ -75,6 +76,7 @@ function CommunityBoost.popupGate(s: PopupState): string
 		modal = s.modal,
 		baseLayer = s.baseLayer,
 		computerOpen = s.computerOpen,
+		modeBar = s.modeBar == true,
 	})
 end
 

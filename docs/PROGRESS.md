@@ -57,3 +57,11 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - `lune run tools/check.luau --fix`: CHECK PASS stylua/selene/rojo ok, tests=1857/1857 (main baseline 1856 + 1; plan said +2, but `tests/tools/ui_assets.luau` is not run by check.luau, accepted).
 - `lune run tests/tools/ui_assets.luau`: 9/9; ui_assets check ok (167), no PNG/manifest/UiAssets change.
 - Batch 24/25 prompts in `docs/art/OWNER_UI_PROMPTS.md` match PC-59 verbatim. Studio: deferred (batch), not run. Waiting for PC-59 (sheets, then cut, ART_NAMES +12, upload).
+
+## 2026-12-06 CM2-HOTFIX3 group pop-up and daily group check (reviewer)
+- Daily 2x membership now via GetGroupsAsync (same-session join works); community pop-up: body clear of the close button, hidden under mode bars, per-code error texts; dailyGroupJoined text updated. Files per plan; main.server.lua and UiTheme.lua diffs hold only HOTFIX3 changes.
+- `lune run tools/check.luau`: CHECK PASS stylua/selene/rojo ok, tests=1866/1866 (plan 1861 + 5 from the uncommitted HOTFIX2 HqClearance suite in the shared tree).
+- Studio (playtester, place 92354134900807, Rojo synced): step 67 PASS; H1 non-member PASS (NotInGroup, no Cash Rush); H2 member PASS (claim ok, 0 to 1800, repeat and request-id replay give AlreadyClaimed); H3 PASS (error text, Body/Close no overlap at 602x721); H4 PASS (hidden with stocking bar and in tutorial). Console clean.
+- Smoke 8 PASS, 3 FAIL, 2 SKIP (07 PLACE, 41 CHECKOUT_MANUAL "TooClose", 13 LOAD follow-on): pre-existing runner issue, `freeSlot` ignores decor footprints that `Stocking.check` counts; filed as CM2-RUNNERDECOR.
+- Not run: owner look-checks at 1564x730 and the 666x374 phone emulator, and a live check with a real same-session group join (queued in "Studio-Test ausstehend").
+

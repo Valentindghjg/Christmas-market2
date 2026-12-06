@@ -14,6 +14,7 @@ local TextService = game:GetService("TextService")
 
 local config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
+local CommunityBoost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CommunityBoost")) -- CM2-HOTFIX3
 local EventConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EventConfig"))
 local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b
 local LeaderboardView = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LeaderboardView"))
@@ -1426,6 +1427,11 @@ every(ShopConfig.BoostTickSeconds, "boosts", function()
 	return companies:tickBoostsAll(ShopConfig.BoostTickSeconds)
 end)
 -- Daily reward streak (CM2-G11): paid into the active save, 2x for group members.
+-- CM2-HOTFIX3: group membership through GetGroupsAsync, which sees a join made in this session
+-- (Player:IsInGroup is cached per server). Used by daily rewards; may yield or error.
+local function groupMember(userId: number, groupId: number): boolean
+	return CommunityBoost.inGroups(GroupService:GetGroupsAsync(userId), groupId)
+end
 local dailyRewards = DailyRewardService.new({
 	saveSlots = saveSlots,
 	companies = companies,
@@ -1435,7 +1441,7 @@ local dailyRewards = DailyRewardService.new({
 		if not player then
 			return false
 		end
-		return player:IsInGroup(groupId)
+		return groupMember(userId, groupId)
 	end,
 	setAttribute = function(userId: number, name: string, value: any)
 		local player = Players:GetPlayerByUserId(userId)
@@ -1474,7 +1480,7 @@ local welcomeGift = WelcomeGiftService.new({
 	end,
 })
 -- Community boost (CM2-COMMBOOST): once per player, group members claim Cash Rush in the active
--- save. GetGroupsAsync (not the server-cached IsInGroup) sees a join made in this session.
+-- save. GetGroupsAsync (as the daily check) sees a join made in this session.
 local communityBoost = CommunityBoostService.new({
 	saveSlots = saveSlots,
 	companies = companies,

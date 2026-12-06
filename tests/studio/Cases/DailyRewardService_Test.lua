@@ -301,4 +301,59 @@ return function(t)
 		env.daily:onPlayerJoined(USER) -- refresh alone reads only the cached membership
 		expect.equal(env.attributes[USER].DailyGroup, "Active")
 	end)
+
+	-- CM2-HOTFIX3: every claim asks the group check, so a join made in this session doubles the
+	-- next claim without a rejoin.
+	t.test("join in session doubles the next claim (CM2-HOTFIX3)", function()
+		withGroup(123, function()
+			local env = setup(true)
+			env.daily:onPlayerJoined(USER)
+			expect.equal(env.attributes[USER].DailyGroup, "Join")
+			local before = cash(env)
+			local first = claim(env)
+			expect.truthy(first.ok)
+			expect.equal(first.data.day, 1)
+			expect.equal(first.data.cash, 400)
+			expect.equal(first.data.doubled, false)
+			expect.equal(cash(env), before + 400)
+			env.isInGroup = function(_userId: number, _groupId: number): boolean
+				return true
+			end
+			env.now += DAY
+			local second = claim(env)
+			expect.truthy(second.ok)
+			expect.equal(second.data.day, 2)
+			expect.equal(second.data.cash, 1000)
+			expect.equal(second.data.doubled, true)
+			expect.equal(cash(env), before + 400 + 1000)
+			expect.equal(env.attributes[USER].DailyGroup, "Active")
+			expect.equal(env.groupCalls, 3)
+		end)
+	end)
+
+	-- CM2-HOTFIX3: the test override decides membership; the group call is never made.
+	t.test("override non-member gets no bonus (CM2-HOTFIX3)", function()
+		local env = setup(true)
+		env.isInGroup = function(_userId: number, _groupId: number): boolean
+			return true
+		end
+		env.daily:setGroupForTest(123, false)
+		local before = cash(env)
+		local first = claim(env)
+		expect.truthy(first.ok)
+		expect.equal(first.data.day, 1)
+		expect.equal(first.data.cash, 400)
+		expect.equal(first.data.doubled, false)
+		expect.equal(cash(env), before + 400)
+		expect.equal(env.attributes[USER].DailyGroup, "Join")
+		env.now += DAY
+		env.daily:setGroupForTest(123, true)
+		local second = claim(env)
+		expect.truthy(second.ok)
+		expect.equal(second.data.day, 2)
+		expect.equal(second.data.cash, 1000)
+		expect.equal(second.data.doubled, true)
+		expect.equal(cash(env), before + 400 + 1000)
+		expect.equal(env.groupCalls, 0)
+	end)
 end
