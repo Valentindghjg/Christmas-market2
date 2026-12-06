@@ -14,6 +14,10 @@ Entries of 2026-12-05 (CM2-SHOPAPPEAL-a to CM2-SAVETOLERANT Amendment 2, 12 entr
 Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md](archive/PROGRESS_2026-12-05_to_2026-12-05_SEASON2-merge-move.md)
 Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B partial cut, 13 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md).
 
+## 2026-12-06 CM2-109PARK committed on wip/CM2-109PARK (reviewer, tier S, test only; not on main)
+- `Season.lua` `seasonFlip` (109): `setProgression {parkingTier = 4}` after `ctx.resetCustomers()`; cures the Netting parkingTier 1 leak from 94/94b. Code 4e56150f; no src change, headless count unchanged.
+- Check: `lune run tools/check.luau` PASS stylua, selene, rojo, tests 1830/1830. Studio: deferred, not run (after the RC10 publish: smoke, `only {"94b","109"}`, 109 in the next full run); queued.
+
 ## 2026-12-05 Merge wip/CM2-POLISH c8551e0c into wip/CM2-RC10-FINAL (CM2-POLISH; reviewer, merge only, no feature edits)
 - `wip/CM2-RC10-FINAL` = `wip/CM2-SEASON2` e37fda2c (main bc7421c9 + REBIRTH Amendment 2, schema 33, + FULLFIX2 + SEASON2-a/-c) + POLISH Part 1. Only doc conflicts (BACKLOG_INDEX, PROGRESS), kept both sides; UiTheme.lua, Localization.lua and their tests merged automatically.
 - Check: `lune run tools/check.luau --fix` PASS stylua, selene, rojo, tests 1825/1825 (1823 + 2 from POLISH); `ui_assets.luau check` ok (152 pieces).
