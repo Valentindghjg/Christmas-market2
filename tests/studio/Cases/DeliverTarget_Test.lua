@@ -52,4 +52,41 @@ return function(t)
 		expect.equal(b.TextTransparency, 0)
 		expect.equal(next(labels), nil)
 	end)
+
+	-- Amendment 3: a skinned car label shows its text in KitText; dim and restore reach it.
+	t.test("skinned label restores KitText", function()
+		local kit = {
+			TextTransparency = 0,
+			IsA = function(_: any, className: string): boolean
+				return className == "TextLabel"
+			end,
+		}
+		local skinned = {
+			TextTransparency = 1,
+			FindFirstChild = function(_: any, name: string): any
+				return if name == "KitText" then kit else nil
+			end,
+		}
+		local plain = {
+			TextTransparency = 0,
+			FindFirstChild = function(): any
+				return nil
+			end,
+		}
+		expect.equal(DeliverTarget.textTransparency(skinned), 0)
+		expect.equal(DeliverTarget.textTransparency(plain), 0)
+		local store: { [any]: any } = {
+			[skinned] = { textTransparency = DeliverTarget.textTransparency(skinned) },
+			[plain] = { textTransparency = DeliverTarget.textTransparency(plain) },
+		}
+		DeliverTarget.setTextTransparency(skinned, 0.55)
+		DeliverTarget.setTextTransparency(plain, 0.55)
+		expect.equal(kit.TextTransparency, 0.55)
+		local restored = DeliverTarget.restoreAll(store, function(label: any, original: any)
+			DeliverTarget.setTextTransparency(label, original.textTransparency)
+		end)
+		expect.equal(restored, 2)
+		expect.equal(kit.TextTransparency, 0)
+		expect.equal(plain.TextTransparency, 0)
+	end)
 end

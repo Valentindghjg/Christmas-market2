@@ -59,4 +59,32 @@ function DeliverTarget.restoreAll(store: { [any]: any }, restore: (any, any) -> 
 	return #keys
 end
 
+-- Amendment 3: a UiKit-skinned label shows its text in the child KitText (the label's own text
+-- transparency is held at 1), so the visible value is read from KitText when it exists.
+local function kitText(label: any): any
+	local kit = label:FindFirstChild("KitText")
+	if kit ~= nil and kit:IsA("TextLabel") then
+		return kit
+	end
+	return nil
+end
+
+-- Amendment 3: the visible text transparency of a world label.
+function DeliverTarget.textTransparency(label: any): number
+	local kit = kitText(label)
+	if kit ~= nil then
+		return kit.TextTransparency
+	end
+	return label.TextTransparency
+end
+
+-- Amendment 3: writes the label (UiKit's mirror syncs its wanted value), then KitText if present.
+function DeliverTarget.setTextTransparency(label: any, value: number)
+	label.TextTransparency = value
+	local kit = kitText(label)
+	if kit ~= nil then
+		kit.TextTransparency = value
+	end
+end
+
 return DeliverTarget
