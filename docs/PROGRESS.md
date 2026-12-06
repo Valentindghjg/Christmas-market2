@@ -66,3 +66,8 @@ Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9
 - Checks: `lune run tools/check.luau` CHECK PASS stylua/selene ok, tests 1841/1841, rojo ok; `ui_assets` tool test 8/8, status 240 ok/0 pending, check ok 158; implementer art verify 159/20/0.
 - Winter keys are wired but nothing shows while `WinterEnabled` is false; the NewYear/IceFestival/SnowGames event headers show by date from 2026-12-26 (pre-existing timing).
 - Studio: not run; the look check of the 7 product pictures and 6 radio icons goes to the owner's live check of update 1 (queue bullet "Update 1 live check residual", items f and g). PC-57 done.
+
+## 2026-12-06 CM2-HOTFIX1-A Amendment 2 and runner step 91 note (reviewer/docs)
+- `docs/plans/CM2-HOTFIX1-A.md` Amendment 2: H7 FAIL in Studio on b3b24568; cause the weak-keyed `labelOriginals` (proxy keys collected, a later pass re-captures the dimmed 0.55 as original); fix A3 with a plain table and `DeliverTarget.restoreAll`, new test case, Studio re-check script.
+- New `later` row CM2-RUNNER91 (backlog + index row 48): in the same Studio run the runner's step 91 bought decor test items on "Playtest A", cash fell from about $21k to about $9k (test save only, not live). Base-chat ruling: record now, do not fix now.
+- Docs only; no check run.

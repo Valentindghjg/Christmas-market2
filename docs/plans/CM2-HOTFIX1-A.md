@@ -95,3 +95,34 @@ CM2-HOTFIX1-B (VIP window, buttons, Lot Manager tabs, electric netting); off-scr
 | Glow parented to the car Model, arrow adorned to the car body part | accepted |
 | HUD `deliverLine` text size `TextSize.Body` | accepted |
 Expected count unchanged: baseline + 4.
+
+## Amendment 2 (2026-12-06, Studio H7 FAIL on b3b24568)
+**Cause.** `labelOriginals` in `WorldLabels.client.lua` is a weak-keyed map (`__mode = "k"`, from step 6 "weak table"; planner error). Its keys are TextLabel proxies that nothing else in Lua holds (the pass re-fetches them via `gui:FindFirstChild("Text")`), so Roblox may collect the proxy while the label still exists and the entry vanishes. On a long carry (walk, net, walk) this happens; the next pass's `dimLabel` then re-captures the already dimmed label (0.55) as its "original", and the clear restores 0.55. The short respawn repro rarely lives through a GC cycle, so it looks fine.
+
+**Fix (A3).**
+1. `src/shared/DeliverTarget.lua` adds:
+   - `DeliverTarget.newOriginals(): { [any]: any }` returns a plain `{}` (no metatable).
+   - `DeliverTarget.restoreAll(store: { [any]: any }, restore: (any, any) -> ()): number`: first copies the keys to a list, then for each key sets `store[key] = nil` and calls `restore(key, original)`; returns the count.
+2. `WorldLabels.client.lua`:
+   - `local labelOriginals: { [TextLabel]: LabelOriginal } = DeliverTarget.newOriginals()` (drop `setmetatable` and `__mode`).
+   - `clearDeliver`: replace the `for label in pairs(labelOriginals)` loop with `DeliverTarget.restoreAll(labelOriginals, resetLabel)`.
+   - The per-pass loop `for label in pairs(labelOriginals) do if not touched[label] ...` stays (it calls `restoreLabel`, which removes the entry, so the map cannot grow; destroyed labels leave it on the next pass or the clear).
+   - No other change; the other weak maps (UiKit, NettingFx, DecorPlaceMode) are out of scope.
+
+**Test (DeliverTarget_Test, new case `originals survive GC and restoreAll restores every label`)**:
+- `getmetatable(DeliverTarget.newOriginals()) == nil`.
+- `store[{}] = { textTransparency = 0 }` (key held nowhere else, like a recycled proxy); `pcall(collectgarbage, "collect")` (Studio rejects it, Lune runs it); then the store still has 1 entry.
+- Two fake labels `a`, `b` = `{ TextTransparency = 0.55 }` with originals `{ textTransparency = 0 }`; `restoreAll(store, function(l, o) l.TextTransparency = o.textTransparency end)` returns 2; both labels are back at 0; `next(store) == nil`.
+- Before the fix, the GC step leaves 0 entries (that is the repro).
+
+**Studio re-check of H7 (hidden, execute_luau in the client context)**: spawn 2 waiting cars A and B. Pick up B's tree and carry it at least 60 s (net it, walk around). Deliver to B, wait 1 s, then run:
+```lua
+local p = game:GetService("Players").LocalPlayer
+local plot = workspace.ChristmasMarketWorld.Plots[p:GetAttribute("PlotId")]
+for _, d in plot:GetDescendants() do
+	if d:IsA("TextLabel") and d:GetAttribute("LabelKind") == "CarNumber" then
+		print(d:GetAttribute("OrderNumber"), d.TextTransparency, d.BackgroundTransparency, d:GetAttribute("DeliverTarget"))
+	end
+end
+```
+PASS: every line shows `0  0.04  nil`. Repeat with 3 cars (deliver the middle one); rest of H7 unchanged.

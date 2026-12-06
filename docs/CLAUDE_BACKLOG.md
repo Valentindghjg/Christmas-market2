@@ -444,6 +444,7 @@ N7. **Owner actions outside a task**: the friends test (line 15, `docs/archive/F
 - 25c. [ ] **CM2-SPLIT-c Split CompanyStateService, BusinessState and their tests** · L (`planner-high`; save, money and inventory paths) · Depends: CM2-SPLIT-b. Full entry: archive.
 - 25d. [ ] **CM2-SPLIT-d Split the other Luau files over 800 lines** · M · Depends: SPLIT-c. Full entry: `docs/BACKLOG_LATER.md`.
 - [ ] **CM2-SLIM11 Protocol actions no code sends** · L · Depends: launch. Full entry: `docs/BACKLOG_LATER.md`.
+- [ ] **CM2-RUNNER91 Playtest runner step 91 spends the test save's cash** (filed 2026-12-06; base-chat ruling: record now, do not fix now) · S · Depends: none. Observed: in the CM2-HOTFIX1 Studio run on 2026-12-06 the runner's step 91 bought the decor test items on "Playtest A"; cash fell from about $21k to about $9k (test save only, not the live game). Goal: step 91 restores the cash it spent (or uses a hook grant instead of buying). Accept: the test save's cash before a full runner run equals the cash after it.
 
 **Gate C — December scope by Sun 2026-12-06, in CM2-RC10** (owner 2026-12-02, second decision; 12-13 briefly): notes and full entries in `docs/BACKLOG_LATER.md` (CM2-SLIM run 13, 2026-12-02).
 27b2. [x] **CM2-G9d-b Checkout stations 2 and 3** (done 2026-12-05: merged to `main` with 32/33b; `wip/CM2-G9d-b` @ 0ed3fe0, schema 31; Studio PASS step 104) · L + MODEL · Depends: G9d-a, STAFF2. Full entry: `docs/BACKLOG_LATER.md`.
