@@ -124,3 +124,33 @@ Client only; no server, save or purchase-path change; tier M.
 Tests (+3): UiTheme_Test "phone tutorial bar below the computer tiles (CM2-POLISH A2)": each `PHONES`, n 2-4: `b = tutorialBarLayout(m, false, true).frame`, bottom = `m.height - m.margin`, no overlap with `computerMenuLayout(m, n)` tiles. `run.luau`, 2 source blocks after A1: no `cached` in MarketSeason; `UiKit.noteShortfall()` in UiKit and the 3 F3 files, `requestShop("Event")`, `"KitTextOutline", true`. Check **1829/1829**.
 
 Studio (smoke; 1920x1080 and 666x374): S1 `marketSeason` Winter/clear ×3: AdventButton hides/shows ≤ 1 s. S2 Event shop open, `eventNow` 1796515199 → 1796515201: Advent1 → Advent2 rows; 1797119999 → 1797120001: Advent3; `adventNow` 1796515199 → 1796515201: AdventToday 5 → 6. S3 Advent1: tree "Buy" → Shop Event. S4 `setProgression {cash=50}`: locked Supplier "+", suggested order, decor Buy, Hire → GetCash → Shop Cash. S5 phone "Tap Lot Manager!": bar at the bottom, clear of tray tiles, text shown. S6 `probe` Shop/Decor/EventUI 0. S7 offer: clear OfferUI Studio attributes, `offer`, screenshots 0.5/2/5 s, read Visible, Absolute box, ancestors, DisplayOrder ≥ 14 guis; not drawn → MUST, readings to the planner. S8 rejoin a Done save: close Quests at once, and once after 40 s: Welcome ≤ 2 s after closing.
+
+## Amendment 3 (2026-12-06): Get cash label, tray close X
+Base chat, before RC10, on `wip/CM2-RC10-FINAL`. Client only; tier S (two local look fixes, no server or purchase path).
+
+Rulings:
+| # | Finding | Cause (code) | Ruling |
+|---|---|---|---|
+| G1 | "Get cash" reads "G●ash" | `applyGetCashArt`: `OfferArt` x 6 is inside the cash icon's UIPadding (38, text Left), so it lands at x 44-76 on the text | fix now |
+| G2 | `OfferState` stays "Shown" after X / timeout | written only, never read; `runSlot` gates on `panel.Visible`; the server budget is set by `markShown` at ask time, X sends nothing | cosmetic, no revenue effect: post-ad |
+| G3 | phone tray close shows no X | `trayClose` lacks `setIcon(…, "close", "left")` (all other `cornerClose` callers have it): `applyGlyphOnly` hides the text, `layoutIcon` draws nothing | fix now (one line) |
+
+Steps:
+| # | File | Change |
+|---|---|---|
+| G1a | `client/OfferPopup.client.lua` | top of the Get cash section: `local GET_CASH_ART_INSET = 44 -- 6 + 32 art + 6 gap` |
+| G1b | same, `applyGetCashArt` art branch (after the IconHidden block) | pad = `getCashButton:FindFirstChildWhichIsA("UIPadding")`; none → new UIPadding `Name = "IconInset"`, parent the button, `getCashButton:SetAttribute("IconOwnPad", true)`. Then `pad.PaddingLeft = UDim.new(0, GET_CASH_ART_INSET)`, `pad.PaddingRight = UDim.new(0, 6)`, `getCashButton.TextXAlignment = Enum.TextXAlignment.Center` |
+| G1c | same, `OfferArt` | set every call (not only on create): `image.Position = UDim2.new(0, 6 - GET_CASH_ART_INSET, 0.5, 0)` (art at x 6, text centred in x 44-134) |
+| G1d | same, nil branch | after its `setIcon`: the UIPadding, if any, `PaddingRight = UDim.new(0, 0)` |
+| G3 | `client/UiKit.lua` tray build | insert `UiKit.setIcon(trayClose, "close", "left")` between `UiKit.setButtonKind(trayClose, "close")` and `UiKit.cornerClose(trayClose)` |
+
+Test: no new test, **1829/1829**. Extend the `run.luau` block "Get cash on cash-locked taps … (CM2-POLISH A2)": OfferPopup has `6 - GET_CASH_ART_INSET`; UiKit has `UiKit.setIcon(trayClose, "close", "left")`. Check green.
+
+Studio quick check (now, real render; 1920x1080, then 666x374):
+- Q1 `setProgression {cash=50}`, tap a locked Supplier "+" → GetCash shown. Screenshot; `OfferArt` right edge ≤ `KitText` text left edge, `TextFits` true. No `OfferArt` or no box on the phone: record it.
+- Q2 open the computer tray: `ComputerCloseButton` shows a red X (`Icon` child or corner art), screenshot; a tap closes it.
+- Q3 smoke. Readings and screenshots to PROGRESS.
+
+Post-ad, docs step appends to row 54c CM2-POLISH-2: (15) `OfferState` stays "Shown" after X or the timeout: `hide()` sets `setState("Closed")`; (16) Welcome card "Let's go!" text contrast. "Place order" active while cash is short stays (intended).
+
+Acceptance: G1 and G3 as above on both screens, button 140 x 44; no other file changed; check 1829/1829; Q1-Q3 PASS.

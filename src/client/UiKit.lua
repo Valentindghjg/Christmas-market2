@@ -3829,6 +3829,7 @@ local function ensureRail(): ScrollingFrame
 	trayClose.Position = UDim2.fromScale(1, 0)
 	trayClose.Size = UDim2.fromOffset(UiTheme.ComputerMenu.close, UiTheme.ComputerMenu.close)
 	UiKit.setButtonKind(trayClose, "close")
+	UiKit.setIcon(trayClose, "close", "left")
 	UiKit.cornerClose(trayClose)
 	UiKit.onActivated(trayClose, function()
 		UiKit.setComputerOpen(false)

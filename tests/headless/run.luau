@@ -461,6 +461,12 @@ do
 		assert(string.find(event, "item.ready == true", 1, true), "EventShopPanel ignores item.ready")
 		local badge = fs.readFile("src/client/DecorBadge.lua")
 		assert(string.find(badge, '"KitTextOutline", true', 1, true), "DecorBadge stroke is no kit outline")
+		local offer = fs.readFile("src/client/OfferPopup.client.lua")
+		assert(string.find(offer, "6 - GET_CASH_ART_INSET", 1, true), "OfferPopup art is not left of the inset")
+		assert(
+			string.find(kit, 'UiKit.setIcon(trayClose, "close", "left")', 1, true),
+			"UiKit tray close misses its close icon"
+		)
 	end)
 	if ok then
 		print("[PASS] client > Get cash on cash-locked taps, Event Buy, badge outline (CM2-POLISH A2)")

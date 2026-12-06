@@ -112,3 +112,9 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 - S1-S8 at 99268efc all PASS (smoke 13/13); f490485b over it is docs only. Earlier on the chain: REBIRTH 107 PASS incl. the migration to schema 33, POLISH Part 1 phone checks and the 4 product cards PASS, 51c/105/112 repeat PASS.
 - Visual notes from S1-S8 added to CM2-POLISH-2: "Get cash" icon overlaps its label, phone computer tray close shows no X, OfferState stays "Shown" after X, low contrast of "Let's go!", "Place order" looks active with cash short.
 - Ticked: REBIRTH, SEASON2-a, SEASON2-c, POLISH, RC10-FULLFIX2/3; merge chain DONE. Open: SEASON2-c2, 109PARK, POLISH-2, SHOPART17B (7 pictures), UISTYLEAUDIT, CM2-RC10.
+
+## 2026-12-06 CM2-POLISH Amendment 3 committed on wip/CM2-POLISH-A3 (reviewer, tier S, client only; not on main)
+- Fixes: G1 Get cash label (`applyGetCashArt`: 44 px left inset, 6 px right, text centred, art position set on every call, `PaddingRight` reset in the nil branch); G3 phone tray close gets `UiKit.setIcon(trayClose, "close", "left")`. 2 source checks in the run.luau POLISH A2 block. No server, save or purchase path change.
+- Check: `check.luau --fix` PASS stylua ok, selene ok, tests 1829/1829, rojo ok (plan expects 1829).
+- Studio: not run (quick check pending before the fast-forward merge to `main`): Q1 Get cash render (art right edge <= text left edge, TextFits, desktop + phone), Q2 phone tray close shows a red X and closes, Q3 smoke. Queued in "Studio-Test ausstehend".
+- Backlog: row 54c CM2-POLISH-2 gets items (16) OfferState stays "Shown" after the X (`hide()` sets `setState("Closed")`), (17) "Let's go!" contrast, (18) restore Left alignment in the Get cash nil branch (edge case); (14)'s Get cash and tray close notes are fixed here.

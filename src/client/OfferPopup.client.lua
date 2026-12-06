@@ -452,6 +452,7 @@ UiKit.onActivated(buyButton, function()
 end)
 
 -- Get cash (R6): shown getCashSeconds after every "Not enough cash" (a repeat restarts the time).
+local GET_CASH_ART_INSET = 44 -- 6 + 32 art + 6 gap
 UiKit.setIcon(getCashButton, "cash", "left")
 -- The owner's art_offer_cash icon replaces the cash icon once it is ready (today's look until then).
 local function applyGetCashArt()
@@ -464,6 +465,10 @@ local function applyGetCashArt()
 		if getCashButton:GetAttribute("IconHidden") == true then
 			getCashButton:SetAttribute("IconHidden", nil)
 			UiKit.setIcon(getCashButton, "cash", "left")
+			local pad = getCashButton:FindFirstChildWhichIsA("UIPadding")
+			if pad then
+				pad.PaddingRight = UDim.new(0, 0)
+			end
 		end
 		return
 	end
@@ -471,6 +476,17 @@ local function applyGetCashArt()
 		getCashButton:SetAttribute("IconHidden", true)
 		UiKit.setIcon(getCashButton, "cash", "left")
 	end
+	-- The art sits in the padding's left inset; the text centres in the rest (CM2-POLISH A3 G1).
+	local pad = getCashButton:FindFirstChildWhichIsA("UIPadding")
+	if not pad then
+		pad = Instance.new("UIPadding")
+		pad.Name = "IconInset"
+		pad.Parent = getCashButton
+		getCashButton:SetAttribute("IconOwnPad", true)
+	end
+	pad.PaddingLeft = UDim.new(0, GET_CASH_ART_INSET)
+	pad.PaddingRight = UDim.new(0, 6)
+	getCashButton.TextXAlignment = Enum.TextXAlignment.Center
 	local image: ImageLabel
 	if found and found:IsA("ImageLabel") then
 		image = found
@@ -486,10 +502,10 @@ local function applyGetCashArt()
 		image.Interactable = false
 		image.ScaleType = Enum.ScaleType.Fit
 		image.AnchorPoint = Vector2.new(0, 0.5)
-		image.Position = UDim2.new(0, 6, 0.5, 0)
 		image.Size = UDim2.fromOffset(32, 32)
 		image.Parent = getCashButton
 	end
+	image.Position = UDim2.new(0, 6 - GET_CASH_ART_INSET, 0.5, 0)
 	image.Image = content
 end
 applyGetCashArt()
