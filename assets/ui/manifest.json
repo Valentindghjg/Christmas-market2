@@ -1035,6 +1035,48 @@
    "source": "icon_sheet_6.png r3c4"
   },
   {
+   "name": "art_btn_big_green",
+   "file": "art/btn_big_green.png",
+   "logicalSize": [
+    150,
+    50
+   ],
+   "pixelSize": [
+    600,
+    200
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    100,
+    60,
+    500,
+    140
+   ],
+   "sliceScale": 0.25,
+   "source": "festive_buttons_cards.png r1c1"
+  },
+  {
+   "name": "art_btn_big_wood",
+   "file": "art/btn_big_wood.png",
+   "logicalSize": [
+    150,
+    50
+   ],
+   "pixelSize": [
+    600,
+    200
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    100,
+    60,
+    500,
+    140
+   ],
+   "sliceScale": 0.25,
+   "source": "festive_buttons_cards.png r1c2"
+  },
+  {
    "name": "art_btn_cash_plus",
    "file": "art/btn_cash_plus.png",
    "logicalSize": [
@@ -1439,6 +1481,90 @@
    ],
    "tint": false,
    "source": "icon_sheet_13.png r2c2"
+  },
+  {
+   "name": "art_day_tile",
+   "file": "art/day_tile.png",
+   "logicalSize": [
+    88,
+    88
+   ],
+   "pixelSize": [
+    352,
+    352
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    96,
+    96,
+    256,
+    256
+   ],
+   "sliceScale": 0.25,
+   "source": "festive_buttons_cards.png r1c3"
+  },
+  {
+   "name": "art_day_tile_big",
+   "file": "art/day_tile_big.png",
+   "logicalSize": [
+    88,
+    88
+   ],
+   "pixelSize": [
+    352,
+    352
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    96,
+    96,
+    256,
+    256
+   ],
+   "sliceScale": 0.25,
+   "source": "festive_buttons_cards.png r2c3"
+  },
+  {
+   "name": "art_day_tile_claimed",
+   "file": "art/day_tile_claimed.png",
+   "logicalSize": [
+    88,
+    88
+   ],
+   "pixelSize": [
+    352,
+    352
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    96,
+    96,
+    256,
+    256
+   ],
+   "sliceScale": 0.25,
+   "source": "festive_buttons_cards.png r2c2"
+  },
+  {
+   "name": "art_day_tile_today",
+   "file": "art/day_tile_today.png",
+   "logicalSize": [
+    88,
+    88
+   ],
+   "pixelSize": [
+    352,
+    352
+   ],
+   "tint": false,
+   "sliceCenterPx": [
+    96,
+    96,
+    256,
+    256
+   ],
+   "sliceScale": 0.25,
+   "source": "festive_buttons_cards.png r2c1"
   },
   {
    "name": "art_decor_AdventCandyLamp",
@@ -3505,6 +3631,48 @@
    ],
    "tint": false,
    "source": "icon_sheet_13.png r2c3"
+  },
+  {
+   "name": "art_vip_portrait",
+   "file": "art/vip_portrait.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "shopper_bag_goodbye.png r1c1"
+  },
+  {
+   "name": "art_vip_send_away",
+   "file": "art/vip_send_away.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "shopper_bag_goodbye.png r1c3"
+  },
+  {
+   "name": "art_vip_shop",
+   "file": "art/vip_shop.png",
+   "logicalSize": [
+    64,
+    64
+   ],
+   "pixelSize": [
+    256,
+    256
+   ],
+   "tint": false,
+   "source": "shopper_bag_goodbye.png r1c2"
   },
   {
    "name": "art_window_frame",

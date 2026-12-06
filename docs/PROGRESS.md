@@ -15,6 +15,12 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B partial cut, 13 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md).
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 
+## 2026-12-06 CM2-ART22 Batches 22 and 23 cut (implementer/reviewer, tier S; PC-58 upload pending)
+- 9 pieces cut by `tools/ui/cut_raw.py` from `festive_buttons_cards.png` (btn_big_green/wood, 4 day tiles) and `shopper_bag_goodbye.png` (3 VIP icons); manifest only adds 9 entries, 186 existing PNGs byte-identical; PNGs checked: transparent, no text.
+- Known: `day_tile_today` bow and `day_tile_big` gift sit in the top edge band, so they stretch with width (54j).
+- `lune run tools/check.luau`: CHECK PASS stylua/selene/rojo ok, tests=1841/1841; ui_assets check ok (158).
+- Upload (PC-58), `generate` and wiring still open. Studio: not run (art only, no code change).
+
 ## 2026-12-06 Update 1 live; CM2-HOTFIX1 planned (planner, docs only)
 - Update 1 is live: the owner published `main` 1ae16bc4 at 2026-12-06T15:34:45Z (games-API "updated"; the place version number was not readable by the base chat). Facts relayed by the base chat, not checked by engineering.
 - Owner live findings on update 1 and scope additions 1-6 (base chat) → final split: CM2-HOTFIX1-A (backlog 54i, index 0a, first; plan `docs/plans/CM2-HOTFIX1-A.md`, tier M: click/right-click to place in layout mode, target-car marker while carrying, goal-card bar) and CM2-HOTFIX1-B (54k, 0a2; plan `docs/plans/CM2-HOTFIX1-B.md`: button art and Lot Manager tabs decided, VIP window and electric-netting orientation tier L, to `planner-high`). Batches 22 (big buttons, daily tiles) and 23 (VIP icons; prompts fixed by the base chat) in `docs/art/OWNER_UI_PROMPTS.md`; cut/upload/wire → CM2-ART22 (54j, 0b, owner art gate). No code or Studio run in this entry.
@@ -60,3 +66,8 @@ Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9
 - Checks: `lune run tools/check.luau` CHECK PASS stylua/selene ok, tests 1841/1841, rojo ok; `ui_assets` tool test 8/8, status 240 ok/0 pending, check ok 158; implementer art verify 159/20/0.
 - Winter keys are wired but nothing shows while `WinterEnabled` is false; the NewYear/IceFestival/SnowGames event headers show by date from 2026-12-26 (pre-existing timing).
 - Studio: not run; the look check of the 7 product pictures and 6 radio icons goes to the owner's live check of update 1 (queue bullet "Update 1 live check residual", items f and g). PC-57 done.
+
+## 2026-12-06 CM2-HOTFIX1-A Amendment 2 and runner step 91 note (reviewer/docs)
+- `docs/plans/CM2-HOTFIX1-A.md` Amendment 2: H7 FAIL in Studio on b3b24568; cause the weak-keyed `labelOriginals` (proxy keys collected, a later pass re-captures the dimmed 0.55 as original); fix A3 with a plain table and `DeliverTarget.restoreAll`, new test case, Studio re-check script.
+- New `later` row CM2-RUNNER91 (backlog + index row 48): in the same Studio run the runner's step 91 bought decor test items on "Playtest A", cash fell from about $21k to about $9k (test save only, not live). Base-chat ruling: record now, do not fix now.
+- Docs only; no check run.
