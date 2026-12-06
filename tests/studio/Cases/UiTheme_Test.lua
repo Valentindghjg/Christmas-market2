@@ -4100,4 +4100,41 @@ return function(t)
 		expect.equal(UiTheme.IconFallback.vipshop, "shop")
 		expect.equal(UiTheme.IconFallback.vipsendaway, "chevronleft")
 	end)
+
+	-- CM2-ART22: big button skins, the VIP portrait size and the daily tiles by state.
+	t.test("ART22 button skins and VIP portrait", function()
+		expect.equal(UiTheme.ArtSkins.btn_go, "art_btn_big_green")
+		expect.equal(UiTheme.ArtSkins.btn_wood, "art_btn_big_wood")
+		expect.equal(UiTheme.SkinFallback.btn_wood, nil)
+		expect.truthy(UiTheme.VipPortraitIcon >= 56)
+	end)
+
+	t.test("ART22 daily tile pieces", function()
+		local days = 7
+		-- next day 3, claimable: days 1-2 claimed, 3 today, 4-6 plain, 7 the gift
+		expect.equal(UiTheme.dailyTilePiece(1, 3, true, days), "art_day_tile_claimed")
+		expect.equal(UiTheme.dailyTilePiece(2, 3, true, days), "art_day_tile_claimed")
+		expect.equal(UiTheme.dailyTilePiece(3, 3, true, days), "art_day_tile_today")
+		expect.equal(UiTheme.dailyTilePiece(4, 3, true, days), "art_day_tile")
+		expect.equal(UiTheme.dailyTilePiece(7, 3, true, days), "art_day_tile_big")
+		-- not claimable: the next day is not highlighted
+		expect.equal(UiTheme.dailyTilePiece(3, 3, false, days), "art_day_tile")
+		-- day 7 to claim: today wins over the gift; claimed wins once past
+		expect.equal(UiTheme.dailyTilePiece(7, 7, true, days), "art_day_tile_today")
+		expect.equal(UiTheme.dailyTilePiece(7, 7, false, days), "art_day_tile_big")
+		expect.equal(UiTheme.dailyTilePiece(6, 7, true, days), "art_day_tile_claimed")
+		for _, piece in UiTheme.DailyTileArt do
+			expect.equal(UiTheme.SkinFit[piece], true, piece)
+		end
+	end)
+
+	t.test("ART22 fitted slice scale", function()
+		-- a square 56 px tile draws the 352 px art at 56/352 on both axes (no stretched edge band)
+		expect.equal(UiTheme.fitSliceScale(56, 56, 352, 352), 56 / 352)
+		expect.equal(UiTheme.fitSliceScale(88, 88, 352, 352), 0.25)
+		-- not square: the smaller fit wins
+		expect.equal(UiTheme.fitSliceScale(80, 56, 352, 352), 56 / 352)
+		expect.equal(UiTheme.fitSliceScale(0, 56, 352, 352), 0)
+		expect.equal(UiTheme.fitSliceScale(56, 56, 0, 352), 0)
+	end)
 end

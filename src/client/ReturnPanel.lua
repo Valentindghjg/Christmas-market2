@@ -80,10 +80,10 @@ local goButton = footerButton("Go", GOLD)
 local openSavesButton = footerButton("OpenSaves", GOLD)
 local stayButton = footerButton("Stay", CREAM)
 local okButton = footerButton("Ok", GOLD)
--- CM2-HOTFIX1-B: "Let's go!" wears the green art, OpenSaves and "Come back tomorrow!" OK the gold art.
-UiKit.setButtonKind(goButton, "go")
-UiKit.setButtonKind(openSavesButton, "gold")
-UiKit.setButtonKind(okButton, "gold")
+-- CM2-ART22: "Let's go!", OpenSaves and "Come back tomorrow!" OK wear the big wood art (gold art until it is ready).
+UiKit.setButtonKind(goButton, "wood")
+UiKit.setButtonKind(openSavesButton, "wood")
+UiKit.setButtonKind(okButton, "wood")
 
 UiKit.bindDialog(gui, { frame = panel, list = list, footer = footer, rightHeader = title }, UiTheme.Dialogs.Return)
 

@@ -723,7 +723,10 @@ UiTheme.ArtSkins = {
 	-- CM2-OWNEDART: the green "Owned" button (UiStyle.buttonSkin only picks it once the art is ready).
 	btn_owned = "art_btn_owned",
 	-- CM2-HOTFIX1-B: the green "go" button (UiStyle.buttonSkin only picks it once the art is ready).
-	btn_go = "art_btn_green",
+	-- CM2-ART22: the big green pill of Batch 22 (was art_btn_green).
+	btn_go = "art_btn_big_green",
+	-- CM2-ART22: the big wood pill of Batch 22 (UiStyle.buttonSkin only picks it once the art is ready).
+	btn_wood = "art_btn_big_wood",
 } :: { [string]: string }
 
 -- Skin name -> the next skin name tried when its art is not ready (default: the name's own v2 piece).
@@ -1446,6 +1449,47 @@ UiTheme.PendingArt.vipsendaway = "art_vip_send_away"
 UiTheme.IconFallback.vipportrait = "employees"
 UiTheme.IconFallback.vipshop = "shop"
 UiTheme.IconFallback.vipsendaway = "chevronleft"
+-- CM2-ART22: the VIP window portrait's icon size in px (Batch 23 art; the glyph keeps the same box).
+UiTheme.VipPortraitIcon = 64
+
+-- CM2-ART22: the daily-reward day tiles (Batch 22, 9-slice). A claimed day shows the tick, the day to claim
+-- now the bow, the last day of the streak the gift, every other day the plain tile.
+UiTheme.DailyTileArt = table.freeze({
+	normal = "art_day_tile",
+	today = "art_day_tile_today",
+	claimed = "art_day_tile_claimed",
+	big = "art_day_tile_big",
+})
+
+-- The day tile piece for day `index` of `dayCount` (claimed wins over today, today over the last day's gift).
+function UiTheme.dailyTilePiece(index: number, nextDay: number, claimable: boolean, dayCount: number): string
+	local art = UiTheme.DailyTileArt
+	if index < nextDay then
+		return art.claimed
+	elseif index == nextDay and claimable then
+		return art.today
+	elseif index == dayCount then
+		return art.big
+	end
+	return art.normal
+end
+
+-- CM2-ART22: 9-slice pieces drawn at one uniform scale fitted to the target (no stretched edge bands; the
+-- day tiles carry their bow and gift in the top band). The targets keep the piece's aspect (square tiles).
+UiTheme.SkinFit = table.freeze({
+	art_day_tile = true,
+	art_day_tile_today = true,
+	art_day_tile_claimed = true,
+	art_day_tile_big = true,
+})
+
+-- SliceScale that draws a pixelWidth x pixelHeight image uniformly inside a width x height target.
+function UiTheme.fitSliceScale(width: number, height: number, pixelWidth: number, pixelHeight: number): number
+	if pixelWidth <= 0 or pixelHeight <= 0 then
+		return 0
+	end
+	return math.max(0, math.min(width / pixelWidth, height / pixelHeight))
+end
 -- CM2-LIVEFIX1: cell is the minimum cell width (the grid stretches cells to fill the width), bodyExtra
 -- the px of the cell height below a square, badgeHeight the "+X% customers" chip height.
 UiTheme.DecorShopGrid =

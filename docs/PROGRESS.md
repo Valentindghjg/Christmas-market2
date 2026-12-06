@@ -15,6 +15,12 @@ Entries of 2026-12-05 (CM2-SEASON2-m2 to CM2-SHOPART15 Phase B, 18 entries, verb
 Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B partial cut, 13 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_POLISHA3-move.md).
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 
+## 2026-12-06 CM2-ART22 wiring: PC-58 uploads, big buttons, day tiles, VIP window art (reviewer, tier S, `wip/CM2-ART22-WIRE`)
+- uploads.json +9 entries only (matches the 9 PC-58 keys); `generate` -> UiAssets.lua; 9 ART_NAMES (158 -> 167).
+- `btn_go` -> `art_btn_big_green` (all users are primary green actions: Pick, both Start, active tab, VIP "Let him shop"); new kind "wood" (gold fallback) on ReturnPanel and Advent OK; day tiles by state, square, uniform slice scale; VIP portrait icon 64 px.
+- `lune run tools/check.luau`: CHECK PASS stylua/selene/rojo ok, tests=1855/1855; ui_assets check ok (167).
+- Studio: deferred (hidden check next, combined update 2); queued in "Studio-Test ausstehend".
+
 ## 2026-12-06 CM2-HOTFIX1-A/-B merged to main (reviewer; merge a4e51f40, not published)
 - `main` e5ad6698 + `wip/CM2-HOTFIX1` 04d5edcd (HOTFIX1-A ce48447e, HOTFIX1-B ab08b7fe). `lune run tools/check.luau`: CHECK PASS stylua/selene/rojo ok, tests=1851/1851; release art verify 159 integrated, 20 pending, 0 failed; src, tests, assets/art and default.project.json clean after the check.
 - Studio on b3b24568/986158c0/04d5edcd: smoke 13/13 (x2). A: H1-H5 PASS (left-click and short right-click place in break area, decor and Cocoa Machine; right-drag does not place; Enter works; red spot refused; HQ group placement not checked, no valid spot on the test save), H6 PASS (glow, arrow, label "#N · Deliver here!", HUD line), H7 FAIL (other cars' labels stay dimmed, KitText.TextTransparency 0.55, after delivery; cosmetic, Amendment 3 in progress), H8 partial (no stray bar on "Reward ready!").

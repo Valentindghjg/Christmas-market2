@@ -227,6 +227,20 @@ return function(t)
 		expect.equal(UiStyle.skinOutlined("Primary", "btn_go"), true)
 	end)
 
+	-- CM2-ART22: big wood art once ready; the gold art until then.
+	t.test("wood kind", function()
+		local function state(disabled: boolean, pressed: boolean, woodArt: boolean?)
+			return { selected = false, disabled = disabled, pressed = pressed, kind = "wood", woodArt = woodArt }
+		end
+		expect.equal(UiStyle.buttonSkin("Gold", state(false, false, true)), "btn_wood")
+		expect.equal(UiStyle.buttonSkin("Gold", state(false, true, true)), "btn_wood")
+		expect.equal(UiStyle.buttonSkin("Gold", state(false, false, nil)), "btn_primary")
+		expect.equal(UiStyle.buttonSkin("Gold", state(false, true, false)), "btn_primary_pressed")
+		expect.equal(UiStyle.buttonSkin("Gold", state(true, false, true)), "btn_disabled")
+		expect.equal(UiStyle.skinText("btn_wood"), "Cream")
+		expect.equal(UiStyle.skinOutlined("Gold", "btn_wood"), true)
+	end)
+
 	t.test("skin text and outline", function()
 		expect.equal(UiStyle.skinText("btn_owned"), "Cream")
 		expect.equal(UiStyle.skinText("btn_disabled"), "Muted")
