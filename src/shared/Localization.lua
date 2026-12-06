@@ -941,6 +941,10 @@ Localization.Strings = {
 		vipSendAwayObject = "VIP guest",
 		vipSentAway = "The VIP guest leaves.",
 		vipPaidStays = "Paid VIP shops first.",
+		vipPromptTalk = "Talk", -- CM2-HOTFIX1-B: the VIP window
+		vipWindowTitle = "VIP guest",
+		vipWindowPays = "Pays %dx for a tree",
+		vipWindowShop = "Let him shop · %d Robux",
 	},
 	de = {
 		cash = "Geld",
@@ -1873,6 +1877,10 @@ Localization.Strings = {
 		vipSendAwayObject = "VIP-Gast",
 		vipSentAway = "Der VIP-Gast geht.",
 		vipPaidStays = "Bezahlter VIP kauft zuerst.",
+		vipPromptTalk = "Ansprechen", -- CM2-HOTFIX1-B: the VIP window
+		vipWindowTitle = "VIP-Gast",
+		vipWindowPays = "Zahlt %dx für einen Baum",
+		vipWindowShop = "Einkaufen lassen · %d Robux",
 	},
 }
 

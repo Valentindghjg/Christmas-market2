@@ -179,20 +179,13 @@ local staff = StaffNpcService.new({
 	now = os.clock,
 })
 
--- CM2-VIP: a player triggered a VIP guest's prompt (assigned below, once the shop exists).
-local onVipPrompt: (Player, string) -> () = function() end
-
 -- Walking customer NPCs (CM2-N1): arrive by car, browse, pick, queue, pay, wait at the car.
 local npc = CustomerNpcService.new({
 	companies = companies,
 	plotOf = function(companyId: string): string?
 		return plots:getPlot(companyId)
 	end,
-	world = CustomerNpcWorld.new({
-		onVipPrompt = function(player: Player, plotId: string)
-			onVipPrompt(player, plotId)
-		end,
-	}),
+	world = CustomerNpcWorld.new(),
 	now = os.clock,
 	staff = staff,
 	-- Fewer arrivals at night (CM2-G12a).
@@ -1586,17 +1579,6 @@ task.spawn(function()
 	monetization:refreshPrices()
 end)
 
--- CM2-VIP: the player's own lot only; the shop's rate limiter and VIP guard decide the prompt.
-onVipPrompt = function(player: Player, plotId: string)
-	local companyId = saveSlots:activeCompanyId(player.UserId)
-	if companyId == nil or plots:getPlot(companyId) ~= plotId then
-		return
-	end
-	local response = monetization:promptKey(player.UserId, "VipGuest")
-	if type(response) == "table" and response.errorCode == "VipGone" then
-		tell(player, "vipGone")
-	end
-end
 -- CM2-VIP: the VIP schedule, once per TickSeconds; an error warns once per text.
 task.spawn(function()
 	local warned: { [string]: boolean } = {}

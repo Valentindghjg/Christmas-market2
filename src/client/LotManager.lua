@@ -360,15 +360,36 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 				local tabBox = layout.tabs[index]
 				local tabButton = tabButtons[tab.id]
 				local icon = tab.icon
+				-- CM2-HOTFIX1-B: icon ~45 px and text up to 30 px on PC; phones keep icon-only tiles.
+				tabButton:SetAttribute("IconSize", layout.tabIcon)
+				local textMax = tabButton:FindFirstChild("TabTextMax")
 				if m.compact then
 					tabButton.Text = ""
+					tabButton.TextScaled = false
+					if textMax then
+						textMax:Destroy()
+					end
 					if icon then
 						UiKit.setIcon(tabButton, icon, "left", true)
 					end
 					tabButton:SetAttribute("IconCenter", true)
 				else
 					tabButton.Text = UiKit.localized(tab.labelKey)
-					tabButton.TextSize = UiTheme.TextSize.Title
+					tabButton.TextScaled = true
+					tabButton.TextWrapped = true
+					-- Replaced (not edited) on a new size: the skin's text proxy clones it when it is added.
+					if
+						not (textMax and textMax:IsA("UITextSizeConstraint") and textMax.MaxTextSize == layout.tabText)
+					then
+						if textMax then
+							textMax:Destroy()
+						end
+						local constraint = Instance.new("UITextSizeConstraint")
+						constraint.Name = "TabTextMax"
+						constraint.MaxTextSize = layout.tabText
+						constraint.MinTextSize = 14
+						constraint.Parent = tabButton
+					end
 					if icon then
 						UiKit.setIcon(tabButton, icon, "left", false)
 					end

@@ -11,7 +11,6 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local NpcLook = require(Shared:WaitForChild("NpcLook"))
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
-local ShopConfig = require(Shared:WaitForChild("ShopConfig")) -- CM2-VIP
 local Stocking = require(Shared:WaitForChild("Stocking")) -- CM2-COCOA1
 local TreeHeight = require(Shared:WaitForChild("TreeHeight"))
 local NpcAvatar = require(script.Parent:WaitForChild("NpcAvatar"))
@@ -24,10 +23,8 @@ CustomerNpcWorld.__index = CustomerNpcWorld
 
 type Point = NpcPath.Point
 
--- deps (CM2-VIP, optional): onVipPrompt(player, plotId) runs when a player triggers a VIP prompt.
-function CustomerNpcWorld.new(deps)
+function CustomerNpcWorld.new(_deps)
 	local self = setmetatable({}, CustomerNpcWorld)
-	self._onVipPrompt = if type(deps) == "table" then deps.onVipPrompt else nil
 	-- visitId -> plot ID; the avatar and the visit car, while they exist.
 	self._plots = {} :: { [string]: string }
 	self._avatars = {} :: { [string]: Model }
@@ -348,10 +345,10 @@ local VIP_DISMISS_PROMPT = "VipDismissPrompt" -- CM2-VIPDISMISS
 local VIP_BADGE = "VipBadge"
 local VIP_BADGE_HEIGHT = 3.5
 
--- CM2-VIP: on shows the VIP's payment prompt on his root part and the badge above his head;
--- off (or a gone avatar) removes both. A trigger calls deps.onVipPrompt(player, plotId).
--- CM2-VIPDISMISS: a second prompt "Send away" (F / ButtonY); the client sends Vip.Dismiss, the
--- server decides (no Triggered connection here).
+-- CM2-VIP: on shows the VIP's prompt on his root part and the badge above his head; off (or a
+-- gone avatar) removes both. CM2-HOTFIX1-B: one prompt "Talk" (E / ButtonX), no Triggered
+-- connection; the client opens the VIP window, which sends Shop.Prompt or Vip.Dismiss and the
+-- server decides. A leftover VipDismissPrompt (CM2-VIPDISMISS) is still cleaned up.
 function CustomerNpcWorld:showVipPrompt(plotId: string, visitId: string, on: boolean)
 	local model = self:_avatar(visitId)
 	local root = model and model:FindFirstChild("HumanoidRootPart")
@@ -375,33 +372,18 @@ function CustomerNpcWorld:showVipPrompt(plotId: string, visitId: string, on: boo
 	if not on or model == nil or not (root and root:IsA("BasePart")) then
 		return
 	end
-	local product = ShopConfig.byKey("VipGuest")
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = VIP_PROMPT
-	prompt.ActionText = Localization.get("en", "vipPromptAction")
-	prompt.ObjectText = Localization.format("en", "vipPromptObject", if product then product.price else 0)
+	prompt.ActionText = Localization.get("en", "vipPromptTalk")
+	prompt.ObjectText = Localization.get("en", "vipWindowTitle")
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = GameConfig.VipGuest.PromptDistance
 	prompt.RequiresLineOfSight = false
-	prompt.Triggered:Connect(function(player: Player)
-		local onVipPrompt = self._onVipPrompt
-		if type(onVipPrompt) == "function" then
-			onVipPrompt(player, plotId)
-		end
-	end)
+	prompt:SetAttribute("PromptKind", "VipGuest")
+	prompt:SetAttribute("PlotId", plotId)
 	prompt.Parent = root
-	local dismissPrompt = Instance.new("ProximityPrompt")
-	dismissPrompt.Name = VIP_DISMISS_PROMPT
-	dismissPrompt.ActionText = Localization.get("en", "vipSendAwayAction")
-	dismissPrompt.ObjectText = Localization.get("en", "vipSendAwayObject")
-	dismissPrompt.KeyboardKeyCode = Enum.KeyCode.F
-	dismissPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
-	dismissPrompt.HoldDuration = 0
-	dismissPrompt.MaxActivationDistance = GameConfig.VipGuest.PromptDistance
-	dismissPrompt.RequiresLineOfSight = false
-	dismissPrompt:SetAttribute("PromptKind", "VipDismiss")
-	dismissPrompt:SetAttribute("PlotId", plotId)
-	dismissPrompt.Parent = root
 	if head and head:IsA("BasePart") then
 		WorldService.vipBadge(head, Localization.get("en", "vipBadge"), VIP_BADGE_HEIGHT)
 	end

@@ -21,8 +21,11 @@ local player = Players.LocalPlayer
 local SHAKE_STUDS = 0.03
 local SHAKE_HZ = 12
 
--- Rest poses of the trees and motors this client moved (weak keys: destroyed instances drop out).
-local treeRest: { [Model]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+-- Shapes of the machine trees this client poses and rest poses of the motors it shakes (weak keys:
+-- destroyed instances drop out). CM2-HOTFIX1-B: length and pivot-to-centre offset from the server's
+-- upright pose, read on first sight.
+type TreeShape = { length: number, centreOffset: Vector3 }
+local treeShape: { [Model]: TreeShape } = setmetatable({}, { __mode = "k" }) :: any
 local motorRest: { [BasePart]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
 
 local function findAttachment(root: Instance, name: string): Attachment?
@@ -40,23 +43,52 @@ local function plots(): { Instance }
 	return if folder then folder:GetChildren() else {}
 end
 
-local function moveTree(machine: Instance, alpha: number): Model?
+-- CM2-HOTFIX1-B: a tree lying along `flow`, trunk first (the manual slide's rotation).
+local function lyingRotation(flow: Vector3): CFrame
+	return CFrame.lookAt(Vector3.zero, flow) * CFrame.Angles(math.rad(90), 0, 0)
+end
+
+-- CM2-HOTFIX1-B: the electric machine's tree passes lying, trunk first, posed each frame from
+-- PathIn/PathOut (no cached world pose, so a turned or moved HQ stays right). The net is added
+-- once, with the tree briefly upright at PathIn so NetLook sizes it along the trunk.
+local function poseMachineTree(machine: Instance, alpha: number)
 	local tree = machine:FindFirstChild("MachineTree")
 	if tree == nil or not tree:IsA("Model") then
-		return nil
+		return
 	end
 	local pathIn = findAttachment(machine, "PathIn")
 	local pathOut = findAttachment(machine, "PathOut")
 	if pathIn == nil or pathOut == nil then
-		return nil
+		return
 	end
-	local rest = treeRest[tree]
-	if rest == nil then
-		rest = tree:GetPivot()
-		treeRest[tree] = rest
+	local travel = pathOut.WorldPosition - pathIn.WorldPosition
+	if travel.Magnitude <= 0 then
+		return
 	end
-	tree:PivotTo(rest + (pathOut.WorldPosition - pathIn.WorldPosition) * alpha)
-	return tree
+	local flow = travel.Unit
+	local shape = treeShape[tree]
+	if shape == nil then
+		local boxFrame, boxSize = tree:GetBoundingBox()
+		shape = {
+			length = boxSize.Y,
+			centreOffset = tree:GetPivot():ToObjectSpace(boxFrame).Position,
+		}
+		treeShape[tree] = shape
+	end
+	local known = shape :: TreeShape
+	if
+		NetSlide.isNetted(alpha)
+		and tree:FindFirstChild("TreeNet") == nil
+		and tree:FindFirstChild("NetOverlay") == nil
+	then
+		tree:PivotTo(CFrame.new(pathIn.WorldPosition) * CFrame.lookAt(Vector3.zero, flow))
+		NetLook.addNet(tree)
+	end
+	tree:PivotTo(
+		CFrame.new(pathIn.WorldPosition + flow * NetSlide.travel(alpha, known.length, travel.Magnitude))
+			* lyingRotation(flow)
+			* CFrame.new(-known.centreOffset)
+	)
 end
 
 local function shakeMotor(machine: Instance, working: boolean, now: number)
@@ -227,8 +259,9 @@ local function stepSlide(current: Slide)
 		current.bare.Parent = nil
 	end
 	shown.Parent = localFolder()
-	local rotation = CFrame.lookAt(Vector3.zero, current.flow) * CFrame.Angles(math.rad(90), 0, 0)
-	local centre = current.mouth + current.flow * NetSlide.travel(alpha, current.length, current.gap)
+	local flow = current.flow
+	local rotation = lyingRotation(flow)
+	local centre = current.mouth + flow * NetSlide.travel(alpha, current.length, current.gap)
 	shown:PivotTo(CFrame.new(centre) * rotation * CFrame.new(-current.centreOffset))
 end
 
@@ -280,10 +313,7 @@ RunService.RenderStepped:Connect(function()
 					machine:GetAttribute("CycleSeconds")
 				)
 				if alpha ~= nil then
-					local tree = moveTree(machine, alpha)
-					if tree ~= nil and NetSlide.isNetted(alpha) then
-						NetLook.addNet(tree)
-					end
+					poseMachineTree(machine, alpha)
 				end
 			end
 			shakeMotor(machine, working, clockNow)
