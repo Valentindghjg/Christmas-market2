@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FavoritePrompt = require(Shared:WaitForChild("FavoritePrompt"))
 local GoalLadder = require(Shared:WaitForChild("GoalLadder"))
 local GoalPop = require(Shared:WaitForChild("GoalPop"))
+local BoostHud = require(Shared:WaitForChild("BoostHud")) -- CM2-BOOSTHUD
 local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -25,6 +26,7 @@ local FirstSaleBurst = require(script.Parent:WaitForChild("FirstSaleBurst") :: M
 local LotManager = require(script.Parent:WaitForChild("LotManager") :: ModuleScript)
 local QuestPanel = require(script.Parent:WaitForChild("QuestPanel") :: ModuleScript)
 local AdventPanel = require(script.Parent:WaitForChild("AdventPanel") :: ModuleScript)
+local BoostChips = require(script.Parent:WaitForChild("BoostChips") :: ModuleScript) -- CM2-BOOSTHUD
 local DecorShopPanel = require(script.Parent:WaitForChild("DecorShopPanel") :: ModuleScript) -- CM2-DECO1
 -- CM2-DECO3
 local DecorCratePanel = require(script.Parent:WaitForChild("DecorCratePanel") :: ModuleScript)
@@ -492,6 +494,7 @@ local function updateChrome()
 		setDetailsOpen(false)
 	end
 	updateGoal()
+	updateMiniCards()
 end
 
 -- Reminder cards under the sign (CM2-VIBE4e): Advent doors and the daily reward, while something can be claimed.
@@ -533,6 +536,7 @@ do
 end
 
 updateMiniCards = function()
+	BoostChips.refresh()
 	local free = UiKit.heldModal() == nil and not detailsOpen and not UiKit.isComputerOpen()
 	local doors = player:GetAttribute("AdventClaimable")
 	local doorCount = if type(doors) == "number" then math.floor(doors) else 0
@@ -550,7 +554,7 @@ updateMiniCards = function()
 		local sub = miniDaily:FindFirstChild("Sub") :: TextLabel
 		sub.Text = localized("miniDailySub")
 	end
-	local boxes = UiTheme.miniCardBoxes(currentMetrics, #wanted)
+	local boxes = UiTheme.miniCardBoxes(currentMetrics, #wanted, BoostChips.count())
 	miniAdvent.Visible = false
 	miniDaily.Visible = false
 	for index, card in ipairs(wanted) do
@@ -562,13 +566,25 @@ updateMiniCards = function()
 		end
 	end
 end
-for _, attribute in { "AdventClaimable", "DailyClaimable" } do
+for _, attribute in { "AdventClaimable", "DailyClaimable", "TutorialStep" } do
 	player:GetAttributeChangedSignal(attribute):Connect(updateMiniCards)
 end
 if adventRailButton then
 	adventRailButton:GetPropertyChangedSignal("Visible"):Connect(updateMiniCards)
 end
 UiKit.onModalsChanged(updateMiniCards)
+
+-- CM2-BOOSTHUD: the timed-boost chips under the pills; they step aside for the sign details and the docked
+-- phone tutorial bar, and push the reminder cards down.
+BoostChips.mount(gui, function(): boolean
+	return BoostHud.visible({
+		hudVisible = hud.Visible,
+		detailsOpen = detailsOpen,
+		compact = currentMetrics.compact,
+		heldModal = UiKit.heldModal(),
+		tutorialStep = player:GetAttribute("TutorialStep"),
+	})
+end, updateMiniCards)
 
 UiKit.onActivated(signTap, function()
 	setDetailsOpen(not detailsOpen)
@@ -702,6 +718,7 @@ UiKit.onLayout(gui, function(m)
 	cashPlusFace.Position = UDim2.fromOffset(layout.cashPlus.x - plusHit.x, layout.cashPlus.y - plusHit.y)
 	cashPlusFace.Size = UDim2.fromOffset(layout.cashPlus.w, layout.cashPlus.h)
 	local detailsLayout = UiTheme.signDetailsLayout(m)
+	BoostChips.layout(m)
 	local placements: { [GuiObject]: UiTheme.Box } = {
 		[details] = detailsLayout.frame,
 		[detailStatus] = detailsLayout.status,

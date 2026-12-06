@@ -14,6 +14,7 @@ local TextService = game:GetService("TextService")
 
 local config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local BusinessState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BusinessState"))
+local BoostHud = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoostHud")) -- CM2-BOOSTHUD
 local CommunityBoost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CommunityBoost")) -- CM2-HOTFIX3
 local EventConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EventConfig"))
 local HqFrame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HqFrame")) -- CM2-32/33b
@@ -1422,10 +1423,25 @@ end)
 every(config.Saves.LocatorRenewSeconds, "save locator", function()
 	return saveSlots:renewLocations()
 end)
+-- CM2-BOOSTHUD: mirrors each player's Cash Rush seconds on the active save into the display-only attribute
+-- CashRushLeft (0 without a healthy loaded save). The server never reads it back.
+local function refreshBoostAttributes(): (boolean, number, number)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local companyId = saveSlots:activeCompanyId(player.UserId)
+		local value = BoostHud.serverValue(if companyId then companies:boostSeconds(companyId) else nil)
+		if player:GetAttribute("CashRushLeft") ~= value then
+			player:SetAttribute("CashRushLeft", value)
+		end
+	end
+	return true, 0, 0
+end
 -- Cash Rush counts down only while its save is loaded (CM2-46a, no offline time).
 every(ShopConfig.BoostTickSeconds, "boosts", function()
-	return companies:tickBoostsAll(ShopConfig.BoostTickSeconds)
+	local ok, ticked, failures = companies:tickBoostsAll(ShopConfig.BoostTickSeconds)
+	refreshBoostAttributes()
+	return ok, ticked, failures
 end)
+every(BoostHud.RefreshSeconds, "boost attributes", refreshBoostAttributes)
 -- Daily reward streak (CM2-G11): paid into the active save, 2x for group members.
 -- CM2-HOTFIX3: group membership through GetGroupsAsync, which sees a join made in this session
 -- (Player:IsInGroup is cached per server). Used by daily rewards; may yield or error.

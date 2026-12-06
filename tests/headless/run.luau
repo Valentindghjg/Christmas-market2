@@ -104,6 +104,7 @@ local sourcePaths = {
 	Appeal = "src/shared/Appeal.lua", -- CM2-35a
 	ArtLibrary = "src/shared/ArtLibrary.lua",
 	ArtPalette = "src/shared/ArtPalette.lua",
+	BoostHud = "src/shared/BoostHud.lua", -- CM2-BOOSTHUD
 	BusinessState = "src/shared/BusinessState.lua",
 	CocoaMachine = "src/shared/CocoaMachine.lua", -- CM2-COCOA1
 	CustomerProfile = "src/shared/CustomerProfile.lua",
