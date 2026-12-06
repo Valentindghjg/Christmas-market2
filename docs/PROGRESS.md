@@ -77,3 +77,11 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - `main` 39c2141b (contains 8b1bcd4e CM2-HOTFIX3 and 39c2141b CM2-HOTFIX2) published by the owner on 2026-12-06 evening; owner confirmed "Ja, veröffentlicht" via the base chat.
 - Live checks still open: door HQ 3/4 (door leaf still looks closed, follow-up CM2-HQDOOR); upgrade 2 to 3 from the desk without a fall; the community pop-up on PC and phone; a real group join giving the daily 2x.
 - Backlog (54m, 54o, look-check bullets) and `docs/BACKLOG_INDEX.md` (row 6b, queue line) marked live. No code change, checks not run (docs only). Studio: not run.
+
+## 2026-12-06 Update 3 on main 139ad466: CM2-TREEICONS and CM2-BOOSTHUD (reviewer/docs)
+- `wip/CM2-UPDATE3` 139ad466 = `main` d649eb83 + merge of CM2-TREEICONS (head 056c126c) + merge of CM2-BOOSTHUD (6337e121) + a plan note; fast-forwarded to `main`, not published (owner publishes).
+- Headless: `lune run tools/check.luau --fix` CHECK PASS tests=1874/1874 (rerun in the docs commit); ui_assets tests 9/9, `ui_assets check` ok 179, `art.luau verify` 159/20/0.
+- Studio (playtester, place 92354134900807, checkout 139ad466, Rojo synced, 602x721): smoke 8/3/2, the 2 fails are steps 07 PLACE and 41 CHECKOUT_MANUAL with the known decor TooClose (CM2-RUNNERDECOR), 13 LOAD follows; not counted.
+- TREEICONS PASS: Supplier shows 16 normal species at hqLevel 4 with the right `art_tree_*` id, no glyph fallback, Douglas/Fraser/Noble/BlueSpruce unchanged. The 5 Robux trees use `art_product_*` through the same path; not seen in the real Supplier (test save owns none).
+- BOOSTHUD PASS: step 114 CashRushLeft 65→60→0; `BoostChip_CashX2` "x2 Cash" 01:05→00:53, per second, hides within 0.8 s at 0; no chip for permanent passes; no overlap at 602x721 (chip (466,53)-(594,77)). Console: no [ChristmasMarket2] errors.
+- Not run: the chip and Supplier pictures at >= 720 px and on the "CM2 Phone 666x374" emulator, the 5 Robux trees in the real Supplier (owner look-checks, queued in "Studio-Test ausstehend"). 54l and 54q ticked, PC-59 moved to Erledigt, index row 0a removed.
