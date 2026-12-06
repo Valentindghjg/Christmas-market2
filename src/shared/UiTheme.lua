@@ -2384,7 +2384,8 @@ UiTheme.MiniCard = { width = 220, height = 60, gap = 10, top = 14 }
 
 -- Boxes of `count` stacked reminder cards under the HUD, right-aligned with it. Phones get none; so does a
 -- screen where any card would touch the toast row or the tutorial bar, or leave the screen.
-function UiTheme.miniCardBoxes(m: Metrics, count: number): { Box }
+-- CM2-BOOSTHUD: `chips` boost chips shown under the pill stack push the first card down by their strip.
+function UiTheme.miniCardBoxes(m: Metrics, count: number, chips: number?): { Box }
 	local boxes: { Box } = {}
 	if m.compact then
 		return boxes
@@ -2393,10 +2394,11 @@ function UiTheme.miniCardBoxes(m: Metrics, count: number): { Box }
 	local layout = UiTheme.hudLayout(m, 0)
 	local hud = layout.hud
 	local bar = UiTheme.tutorialBarLayout(m).frame
+	local strip = UiTheme.boostStripHeight(m, chips or 0)
 	for index = 1, math.max(0, math.floor(count)) do
 		local placed = box(
 			hud.x + hud.w - card.width,
-			hud.y + hud.h + card.top + (index - 1) * (card.height + card.gap),
+			hud.y + hud.h + card.top + strip + (index - 1) * (card.height + card.gap),
 			card.width,
 			card.height
 		)
@@ -2410,6 +2412,68 @@ function UiTheme.miniCardBoxes(m: Metrics, count: number): { Box }
 		table.insert(boxes, placed)
 	end
 	return boxes
+end
+
+-- CM2-BOOSTHUD: the timed-boost chips under the pill stack (px, PROVISIONAL): height, gap between chips, icon
+-- padding, timer width, text right inset, gap between name and timer, text size limits.
+UiTheme.BoostChip = table.freeze({
+	height = 32,
+	compactHeight = 24,
+	gap = 4,
+	pad = 3,
+	compactPad = 2,
+	timerW = 58,
+	compactTimerW = 46,
+	textRight = 10,
+	compactTextRight = 6,
+	textGap = 2,
+	maxText = 15,
+	compactMaxText = 12,
+	minText = 9,
+})
+
+-- CM2-BOOSTHUD: `count` chips stacked under the pill stack, as wide as it. `frame` is a screen box; icon, name
+-- and timer are relative to the frame. Empty when a chip would leave the screen or touch the toast row or the
+-- tutorial bar.
+function UiTheme.boostChipLayout(m: Metrics, count: number): { { frame: Box, icon: Box, name: Box, timer: Box } }
+	local c = UiTheme.BoostChip
+	local h = if m.compact then c.compactHeight else c.height
+	local pad = if m.compact then c.compactPad else c.pad
+	local timerW = if m.compact then c.compactTimerW else c.timerW
+	local textRight = if m.compact then c.compactTextRight else c.textRight
+	local layout = UiTheme.hudLayout(m, 0)
+	local hud = layout.hud
+	local bar = UiTheme.tutorialBarLayout(m).frame
+	local chips: { { frame: Box, icon: Box, name: Box, timer: Box } } = {}
+	for index = 1, math.max(0, math.floor(count)) do
+		local frame = box(hud.x, hud.y + hud.h + GAP + (index - 1) * (h + c.gap), hud.w, h)
+		if
+			not UiTheme.inside(frame, m.width, m.height)
+			or UiTheme.overlaps(frame, layout.toast)
+			or UiTheme.overlaps(frame, bar)
+		then
+			return {}
+		end
+		local w = frame.w
+		table.insert(chips, {
+			frame = frame,
+			icon = box(pad, pad, h - 2 * pad, h - 2 * pad),
+			name = box(h + 2, 0, w - h - 2 - textRight - timerW - c.textGap, h),
+			timer = box(w - textRight - timerW, 0, timerW, h),
+		})
+	end
+	return chips
+end
+
+-- CM2-BOOSTHUD: px the chip strip takes under the pill stack (0 without chips), the gap to the stack included.
+function UiTheme.boostStripHeight(m: Metrics, count: number): number
+	local n = math.max(0, math.floor(count))
+	if n <= 0 then
+		return 0
+	end
+	local c = UiTheme.BoostChip
+	local h = if m.compact then c.compactHeight else c.height
+	return n * h + (n - 1) * c.gap + GAP
 end
 
 -- CM2-OFFERPOP: the rotating offer popup (PROVISIONAL). Widths stay >= Festive.garlandMinWidth so the garland shows.
