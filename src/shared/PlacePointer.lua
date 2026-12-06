@@ -71,4 +71,16 @@ function PlacePointer.confirmAllowed(source: Source, startedAt: number, now: num
 	return true
 end
 
+-- CM2-HOTFIX1-A: whether a mouse click places in a move mode. Both buttons need the arm window;
+-- the right button also has to be a tap (a right-drag turns the camera and never places).
+function PlacePointer.mouseConfirm(
+	button: "left" | "right",
+	startedAt: number,
+	now: number,
+	heldSeconds: number,
+	movedPixels: number
+): boolean
+	return PlacePointer.armed(startedAt, now) and (button == "left" or PlacePointer.isTap(heldSeconds, movedPixels))
+end
+
 return PlacePointer

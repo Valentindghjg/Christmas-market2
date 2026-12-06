@@ -1379,8 +1379,9 @@ UiTheme.TutorialBar = {
 }
 
 -- CM2-ONB4: progress bar of the ladder goal inside the HUD goal card (PROVISIONAL); `textLeft`
--- is the card's text inset past the goal icon.
-UiTheme.GoalBar = { height = 6, bottom = 5, right = 10, textLeft = 44 }
+-- is the card's text inset past the goal icon. CM2-HOTFIX1-A: bottom 10 and right 16 keep the bar inside the
+-- card frame's lip.
+UiTheme.GoalBar = { height = 6, bottom = 10, right = 16, textLeft = 44 }
 
 -- Box of the goal bar in the card's padded content coordinates.
 function UiTheme.goalBar(cardW: number, cardH: number): Box
@@ -2107,6 +2108,37 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 		actionBar = actionBar,
 		manager = manager,
 	}
+end
+
+-- CM2-HOTFIX1-A (PROVISIONAL): the target-car marker while carrying a customer's tree: glow pulse (Hz), arrow
+-- bounce (studs), arrow size (px) and lift (studs above the car label), label scale, the other car labels'
+-- dim transparency and the HUD line's height and max width (px, regular and compact).
+UiTheme.Deliver = table.freeze({
+	pulseHz = 1.2,
+	bounceStuds = 0.6,
+	arrowSize = 56,
+	arrowLift = 4,
+	labelScale = 1.3,
+	dim = 0.55,
+	lineH = 36,
+	lineHCompact = 30,
+	lineMaxW = 420,
+	lineMaxWCompact = 300,
+	-- Amendment 1: the target label's width follows its text (px padding per side, max width, min text, em per char).
+	labelPad = 10,
+	labelMaxW = 300,
+	labelMinText = 12,
+	charW = 0.6,
+})
+
+-- CM2-HOTFIX1-A: the "Bring tree #N to car #N" line, centred 8 px below the toast row.
+function UiTheme.deliverLine(m: Metrics): Box
+	local c = UiTheme.Deliver
+	local maxW = if m.compact then c.lineMaxWCompact else c.lineMaxW
+	local w = math.max(0, math.min(maxW, m.width - 2 * hudSide(m)))
+	local h = if m.compact then c.lineHCompact else c.lineH
+	local toast = UiTheme.hudLayout(m, 4).toast
+	return box(math.floor((m.width - w) / 2), toast.y + toast.h + 8, w, h)
 end
 
 -- CM2-UICENTER: width in px of `text` at `size`, estimated from the FredokaOne em factors in HudPills.glyph.

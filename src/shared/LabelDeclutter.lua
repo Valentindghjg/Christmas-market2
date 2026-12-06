@@ -20,6 +20,7 @@ export type Candidate = {
 LabelDeclutter.IntervalSeconds = 0.1
 LabelDeclutter.ShownBias = 2
 LabelDeclutter.Priority = table.freeze({
+	DeliverTarget = 7, -- CM2-HOTFIX1-A: the car of the tree the player carries
 	NpcThanks = 6,
 	PickupOrder = 5,
 	CarNumber = 5,
@@ -30,7 +31,11 @@ LabelDeclutter.Priority = table.freeze({
 	DisplayTree = 1,
 })
 
-function LabelDeclutter.priorityFor(kind: unknown, reserved: boolean): number
+-- CM2-HOTFIX1-A: `deliverTarget` is true for the label of the car the player's carried tree goes to.
+function LabelDeclutter.priorityFor(kind: unknown, reserved: boolean, deliverTarget: boolean?): number
+	if deliverTarget == true then
+		return LabelDeclutter.Priority.DeliverTarget
+	end
 	if kind == "DisplayTree" and reserved then
 		return LabelDeclutter.Priority.Reserved
 	end

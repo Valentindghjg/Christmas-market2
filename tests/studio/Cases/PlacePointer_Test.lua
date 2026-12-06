@@ -108,4 +108,14 @@ return function(t)
 			expect.equal(PlacePointer.confirmAllowed(source, 10, 10.5, nil), true)
 		end
 	end)
+
+	-- CM2-HOTFIX1-A: a left click places once armed; a right click also has to be a tap.
+	t.test("mouseConfirm", function()
+		expect.equal(PlacePointer.mouseConfirm("left", 10, 10.1, 0, 0), false)
+		expect.equal(PlacePointer.mouseConfirm("left", 10, 10.5, 0, 0), true)
+		expect.equal(PlacePointer.mouseConfirm("right", 10, 10.5, 0.1, 5), true)
+		expect.equal(PlacePointer.mouseConfirm("right", 10, 10.5, 0.3, 0), false)
+		expect.equal(PlacePointer.mouseConfirm("right", 10, 10.5, 0.1, 12), false)
+		expect.equal(PlacePointer.mouseConfirm("right", 10, 10.1, 0.1, 5), false)
+	end)
 end

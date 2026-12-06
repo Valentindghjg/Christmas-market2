@@ -3807,8 +3807,8 @@ return function(t)
 			expect.truthy(bar.x >= 0 and bar.x + bar.w <= contentW)
 			expect.truthy(bar.y >= 0)
 			expect.truthy(card.h - (bar.y + bar.h) >= 0)
-			expect.equal(UiTheme.goalTextBottom(), 13)
-			expect.truthy(card.h - UiTheme.goalTextBottom() >= 28)
+			expect.equal(UiTheme.goalTextBottom(), 18) -- CM2-HOTFIX1-A: GoalBar.bottom 10
+			expect.truthy(card.h - UiTheme.goalTextBottom() >= 20)
 		end
 	end)
 
@@ -4043,6 +4043,23 @@ return function(t)
 					)
 				end
 			end
+		end
+	end)
+
+	-- CM2-HOTFIX1-A: the deliver line fits every screen below the toast row; the goal bar stays inside the card.
+	t.test("deliver line and goal bar fit", function()
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local layout = UiTheme.hudLayout(m, 4)
+			local line = UiTheme.deliverLine(m)
+			expect.truthy(line.w > 0)
+			expect.truthy(UiTheme.inside(line, size.w, size.h))
+			expect.falsy(UiTheme.overlaps(line, layout.toast))
+			expect.falsy(UiTheme.overlaps(line, layout.rail))
+			local toast = layout.toast
+			local bar = UiTheme.goalBar(toast.w, toast.h)
+			expect.truthy(toast.h - (bar.y + bar.h) >= UiTheme.Skin.lip + 4)
+			expect.truthy(toast.h - UiTheme.goalTextBottom() >= 20)
 		end
 	end)
 end
