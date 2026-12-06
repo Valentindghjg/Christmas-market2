@@ -3,6 +3,7 @@
 Run from the repository root:  python tools/ui/cut_raw.py
 Python 3.12 + Pillow. Deterministic: the same sheets always give the same PNGs and manifest.
 Exit 1 with CUT_RAW_MISSING <file> or CUT_CELL_EMPTY <file> r<r>c<c>.
+Rows with "optional": True are skipped with "[CUT] missing raw, skipped: <file>" while their raw file is missing.
 """
 
 import json
@@ -417,6 +418,50 @@ SOURCES = [
         ],
     },
     {
+        # Redo of sheet cell 18/4 as a single picture (PC-47); optional: skipped while the raw file is missing.
+        "file": "good_wooden_sled.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "optional": True,
+        "names": ["good_wooden_sled"],
+    },
+    {
+        # Redo of sheet cell 18/5 as a single picture (PC-47); optional: skipped while the raw file is missing.
+        "file": "good_knit_mittens.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "optional": True,
+        "names": ["good_knit_mittens"],
+    },
+    {
+        # Redo of sheet cell 19/2 as a single picture (PC-47); optional: skipped while the raw file is missing.
+        "file": "good_toboggan.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "optional": True,
+        "names": ["good_toboggan"],
+    },
+    {
+        # Redo of sheet cell 19/8 as a single picture (PC-47); optional: skipped while the raw file is missing.
+        "file": "good_firework_battery.png",
+        "cols": 1,
+        "rows": 1,
+        "low": 128,
+        "high": 235,
+        "min_part": 100,
+        "optional": True,
+        "names": ["good_firework_battery"],
+    },
+    {
         # Batch 20, winter events, decor and season emblem (CM2-SEASON2).
         "file": "winter_new_year_sheet_3.png",
         "cols": 4,
@@ -476,6 +521,10 @@ LAYOUTS = {
     "product_EventTreeStarlight": ("fit", (512, 512), None),
     "product_EventTreeSnowberry": ("fit", (512, 512), None),
     "product_EventDecorPack": ("fit", (512, 512), None),
+    "good_wooden_sled": ("fit", (256, 256), None),
+    "good_knit_mittens": ("fit", (256, 256), None),
+    "good_toboggan": ("fit", (256, 256), None),
+    "good_firework_battery": ("fit", (256, 256), None),
 }
 
 
@@ -641,6 +690,9 @@ def finish_layout(piece, size, trim_bottom=0):
 def cut_source(source):
     path = os.path.join(RAW_DIR, source["file"])
     if not os.path.isfile(path):
+        if source.get("optional"):
+            print("[CUT] missing raw, skipped: " + source["file"])
+            return []
         fail("CUT_RAW_MISSING " + source["file"])
     img = remap_alpha(Image.open(path).convert("RGBA"), source["low"], source["high"])
     width, height = img.size
