@@ -119,6 +119,8 @@ function DecorBadge.attach(cell: Frame, id: string, opts: { bottomPx: number?, h
 	textStroke.Name = "TextStroke"
 	textStroke.Color = UiKit.Colors.PlaqueStroke
 	textStroke.Thickness = B.textStroke
+	-- CM2-POLISH A2 (F5): a text outline, so the kit's outline check treats it as one.
+	textStroke:SetAttribute("KitTextOutline", true)
 	textStroke.Parent = label
 	UiKit.setIcon(label, "team", "left")
 

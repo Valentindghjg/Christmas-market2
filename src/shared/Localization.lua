@@ -800,6 +800,16 @@ Localization.Strings = {
 		eventTitleAdvent4 = "Christmas Eve Market",
 		eventItemChristmasEvePack = "Christmas Eve Pack",
 		eventDescChristmasEvePack = "4 big decorations, 1 each. One per save.",
+		-- CM2-SEASON2-c: New Year events
+		eventTitleNewYear = "New Year Fireworks",
+		eventTitleIceFestival = "Ice Festival",
+		eventTitleSnowGames = "Snow Games",
+		eventItemCountdownPack = "Countdown Pack",
+		eventItemIceFestivalPack = "Ice Festival Pack",
+		eventItemSnowGamesPack = "Snow Games Pack",
+		eventDescCountdownPack = "A clock and 3 lanterns. One per save.",
+		eventDescIceFestivalPack = "3 ice swans, 2 skate signs. One per save.",
+		eventDescSnowGamesPack = "A snow castle and 3 benches. One per save.",
 		decorNameFrostSnowflakeArch = "Snowflake Arch",
 		decorNameFrostIceLantern = "Ice Lantern",
 		decorNameFrostIgloo = "Little Igloo",
@@ -825,12 +835,34 @@ Localization.Strings = {
 		decorNameMarketLightArch = "String-Light Arch",
 		decorNameMarketCarouselHorse = "Carousel Horse",
 		decorNameMarketChristmasPyramid = "Christmas Pyramid",
+		-- CM2-SEASON2-c: Winter decor
+		decorNameWinterSnowLantern = "Snow Lantern",
+		decorNameWinterIceSculpture = "Ice Swan Sculpture",
+		decorNameWinterCountdownClock = "New Year Clock",
+		decorNameWinterSnowCastle = "Snow Castle",
 		-- CM2-COCOA1: hot chocolate vending machine
 		decorNameCocoaMachine = "Cocoa Machine",
 		cocoaOwned = "Yours!",
 		cocoaCupToast = "+$%s cocoa",
+		-- CM2-REBIRTH: start again for a money bonus
+		rebirthTitle = "Start Again",
+		rebirthButton = "Start again",
+		rebirthYes = "Yes, start!",
+		rebirthNo = "No",
+		rebirthAsk = "Market starts new. Money x%s forever.",
+		rebirthDoneToast = "Bonus now x%s!",
+		rebirthReloadFailed = "Done! Join again to see it.",
+		rebirthCount = "Restarts: %d of %d",
+		rebirthBonusLine = "Money bonus x%s, next x%s",
+		rebirthKeepLine = "Robux items and decor stay yours.",
+		rebirthLocked = "Needs HQ level 4.",
+		rebirthMax = "Top bonus reached!",
+		rebirthErrorOwner = "Only the owner can do this.",
+		rebirthErrorTeam = "Your team must leave first.",
+		rebirthErrorDecor = "Your decor box is full.",
+		rebirthErrorFailed = "That did not work. Try again.",
 		-- CM2-DECO3: decor crate and place mode
-		decorateTile = "Decorate",
+		decorateTile = "Decor",
 		decorCrateTitle = "Decor crate",
 		decorCrateEmpty = "Your crate is empty",
 		decorCount = "x%d",
@@ -899,6 +931,7 @@ Localization.Strings = {
 		shopNameVipGuest = "VIP Guest",
 		shopDescVipGuest = "A rich guest buys one tree at 10x price.",
 		vipArrived = "A VIP guest is here!",
+		seasonWinterOpened = "The Winter Market is open!", -- CM2-SEASON2-c
 		vipPromptAction = "Let him shop",
 		vipPromptObject = "VIP guest · %d Robux",
 		vipBadge = "VIP guest · pays 10x for a tree",
@@ -1697,6 +1730,16 @@ Localization.Strings = {
 		eventTitleAdvent4 = "Heiligabend-Markt",
 		eventItemChristmasEvePack = "Heiligabend-Paket",
 		eventDescChristmasEvePack = "4 große Dekos, je 1. Eins pro Spielstand.",
+		-- CM2-SEASON2-c: New Year events
+		eventTitleNewYear = "Neujahrs-Feuerwerk",
+		eventTitleIceFestival = "Eisfest",
+		eventTitleSnowGames = "Schneespiele",
+		eventItemCountdownPack = "Countdown-Paket",
+		eventItemIceFestivalPack = "Eisfest-Paket",
+		eventItemSnowGamesPack = "Schneespiele-Paket",
+		eventDescCountdownPack = "Eine Uhr und 3 Laternen. Eins pro Spielstand.",
+		eventDescIceFestivalPack = "3 Eisschwäne, 2 Schlittschuh-Schilder. Eins pro Spielstand.",
+		eventDescSnowGamesPack = "Eine Schneeburg und 3 Bänke. Eins pro Spielstand.",
 		decorNameFrostSnowflakeArch = "Schneeflockenbogen",
 		decorNameFrostIceLantern = "Eislaterne",
 		decorNameFrostIgloo = "Kleines Iglu",
@@ -1721,10 +1764,32 @@ Localization.Strings = {
 		decorNameMarketLightArch = "Lichterbogen",
 		decorNameMarketCarouselHorse = "Karussellpferd",
 		decorNameMarketChristmasPyramid = "Weihnachtspyramide",
+		-- CM2-SEASON2-c: Winter decor
+		decorNameWinterSnowLantern = "Schneelaterne",
+		decorNameWinterIceSculpture = "Eisschwan",
+		decorNameWinterCountdownClock = "Neujahrsuhr",
+		decorNameWinterSnowCastle = "Schneeburg",
 		-- CM2-COCOA1: hot chocolate vending machine
 		decorNameCocoaMachine = "Kakao-Automat",
 		cocoaOwned = "Gehört dir!",
 		cocoaCupToast = "+$%s Kakao",
+		-- CM2-REBIRTH: start again for a money bonus
+		rebirthTitle = "Neu starten",
+		rebirthButton = "Neu starten",
+		rebirthYes = "Ja, los!",
+		rebirthNo = "Nein",
+		rebirthAsk = "Markt startet neu. Geld x%s für immer.",
+		rebirthDoneToast = "Bonus jetzt x%s!",
+		rebirthReloadFailed = "Fertig! Komm wieder rein zum Anschauen.",
+		rebirthCount = "Neustarts: %d von %d",
+		rebirthBonusLine = "Geld-Bonus x%s, dann x%s",
+		rebirthKeepLine = "Robux-Sachen und Deko bleiben deins.",
+		rebirthLocked = "Braucht HQ-Stufe 4.",
+		rebirthMax = "Höchster Bonus erreicht!",
+		rebirthErrorOwner = "Nur der Besitzer kann das.",
+		rebirthErrorTeam = "Dein Team muss erst gehen.",
+		rebirthErrorDecor = "Deine Deko-Kiste ist voll.",
+		rebirthErrorFailed = "Das ging nicht. Versuch es nochmal.",
 		-- CM2-DECO3: decor crate and place mode
 		decorateTile = "Deko",
 		decorCrateTitle = "Deko-Kiste",
@@ -1794,6 +1859,7 @@ Localization.Strings = {
 		shopNameVipGuest = "VIP Guest",
 		shopDescVipGuest = "A rich guest buys one tree at 10x price.",
 		vipArrived = "Ein VIP-Gast ist da!",
+		seasonWinterOpened = "Der Wintermarkt ist offen!", -- CM2-SEASON2-c
 		vipPromptAction = "Einkaufen lassen",
 		vipPromptObject = "VIP-Gast · %d Robux",
 		vipBadge = "VIP-Gast · zahlt 10x für einen Baum",
@@ -1884,6 +1950,32 @@ function Localization.format(language: string, key: string, ...: any): string
 	local template = Localization.get(language, key)
 	local ok, text = pcall(string.format, template, ...)
 	return if ok then text else template
+end
+
+-- CM2-SEASON2-a (docs/plans/CM2-SEASON2.md S6-S8): the Winter keys, and the en Winter texts while
+-- the market season is Winter. Never yields (MarketSeason.current reads a cached value).
+local LocalizationWinter = require(script.Parent.LocalizationWinter)
+local MarketSeason = require(script.Parent.MarketSeason)
+for language, keys in LocalizationWinter.NewKeys do
+	local strings = Localization.Strings[language]
+	if strings ~= nil then
+		for key, text in keys do
+			if strings[key] == nil then
+				strings[key] = text
+			end
+		end
+	end
+end
+local baseGet = Localization.get
+function Localization.get(language: string, key: string): string
+	if
+		MarketSeason.current() == "Winter"
+		and (language == "en" or Localization.Strings[language] == nil)
+		and LocalizationWinter.en[key] ~= nil
+	then
+		return LocalizationWinter.en[key]
+	end
+	return baseGet(language, key)
 end
 
 return Localization

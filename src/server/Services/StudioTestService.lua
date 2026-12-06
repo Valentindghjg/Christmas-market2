@@ -612,6 +612,20 @@ function StudioTestService.install(context)
 		end)
 	end
 
+	-- CM2-RC10-FULLFIX3: plays the save, retrying up to 5 times 1 s apart on SaveActionBusy:
+	-- the client's picker lists while the player has no save (same rule as Support/Saves.lua
+	-- saveActAs).
+	local function playRetry(userId: number, saveId: string, options: any?): (boolean, string?)
+		local played, playError = saveSlots:play(userId, saveId, options)
+		local retries = 0
+		while not played and playError == "SaveActionBusy" and retries < 5 do
+			retries += 1
+			task.wait(1)
+			played, playError = saveSlots:play(userId, saveId, options)
+		end
+		return played, playError
+	end
+
 	-- CM2-SAVETOLERANT (Amendment 1): leaves the save (final save, lock released), edits the
 	-- stored record only while it is unlocked, and always plays the save again on the previous
 	-- plot. No flushDirty: the leave saves.
@@ -619,11 +633,11 @@ function StudioTestService.install(context)
 		local plotId = player:GetAttribute("PlotId")
 		local left, leaveError = saveSlots:leave(userId)
 		if not left then
-			saveSlots:play(userId, saveId)
+			playRetry(userId, saveId)
 			return failure(tostring(leaveError))
 		end
 		if companies:isAvailable(companyId) then
-			saveSlots:play(userId, saveId)
+			playRetry(userId, saveId)
 			return failure("SaveInUse")
 		end
 		local applied = false
@@ -637,7 +651,7 @@ function StudioTestService.install(context)
 			return previous
 		end)
 		local played, playError =
-			saveSlots:play(userId, saveId, if type(plotId) == "string" then { plotId = plotId } else nil)
+			playRetry(userId, saveId, if type(plotId) == "string" then { plotId = plotId } else nil)
 		if not played then
 			return failure(tostring(playError))
 		end
@@ -651,7 +665,7 @@ function StudioTestService.install(context)
 	end
 
 	-- CM2-SAVETOLERANT: {userId, op}. "inject" writes ids this build does not know into the
-	-- active save and plays it again; "read" returns the stored unknownHeld (uncached);
+	-- active save and plays it again (inject first drops any stored unknownHeld); "read" returns the stored unknownHeld (uncached);
 	-- "clear" removes unknownHeld from the stored record and plays the save again.
 	function commands.saveTolerance(arg)
 		if
@@ -690,6 +704,7 @@ function StudioTestService.install(context)
 		end
 		if arg.op == "inject" then
 			return editAndReplay(player, arg.userId, activeSaveId, companyId, function(record)
+				record.unknownHeld = nil -- a held part of an earlier failed run must not add up (FULLFIX3)
 				record.decorInventory.StudioFutureDecor = 2
 				table.insert(
 					record.decorPlacements,
@@ -2171,6 +2186,22 @@ function StudioTestService.install(context)
 		companies:setEventNowForTest(at)
 		context.publishEvent()
 		return success(true)
+	end
+
+	-- CM2-SEASON2-a: forces the market season ({force = "Christmas" | "Winter"}) or returns it to the
+	-- calendar ({clear = true}). Studio only; the release build has no override.
+	function commands.marketSeason(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local force = nil
+		if arg.clear ~= true then
+			if arg.force ~= "Christmas" and arg.force ~= "Winter" then
+				return failure("BadArgument")
+			end
+			force = arg.force
+		end
+		return success({ season = context.setMarketSeasonForce(force) })
 	end
 
 	-- Forgets the event purchases of a user's active save ({userId}); the decor stays.

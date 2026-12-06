@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Inventory = require(Shared:WaitForChild("Inventory"))
+local MarketGoods = require(Shared:WaitForChild("MarketGoods")) -- CM2-SEASON2-a
 local OrderStatus = require(Shared:WaitForChild("OrderStatus"))
 local SupplierCart = require(Shared:WaitForChild("SupplierCart"))
 local UiKit = require(script.Parent.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -64,8 +65,7 @@ local DISABLED_TRANSPARENCY = 0.45
 local CART_PREVIEW_LINES = 5
 
 local function speciesName(speciesId: string): string
-	local tree = GameConfig.Trees[speciesId]
-	return if tree then tree.displayName else speciesId
+	return MarketGoods.name(speciesId)
 end
 
 local function sizeName(sizeId: string): string
@@ -442,8 +442,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		if row.picture ~= nil then
 			row.picture:Destroy()
 		end
-		local picture =
-			UiKit.iconBadge(row.frame, UiTheme.SpeciesIcons[row.speciesId] or "tree", px, "PineTint", "Pine")
+		local picture = UiKit.iconBadge(row.frame, MarketGoods.icon(row.speciesId), px, "PineTint", "Pine")
 		picture.Name = "Picture"
 		row.picture = picture
 		row.pictureSize = px
@@ -678,11 +677,15 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 	end)
 
 	UiKit.onActivated(recommendButton, function()
-		if not isEnabled(recommendButton) then
-			return
-		end
 		local supplier = summaryPart("supplier")
 		local recommended = if type(supplier) == "table" then supplier.recommended else nil
+		if not isEnabled(recommendButton) then
+			-- CM2-POLISH A2 (F3b): a suggested order locked only by cash shows the Get cash button.
+			if type(recommended) == "table" and recommended.reason == "InsufficientFunds" then
+				UiKit.noteShortfall()
+			end
+			return
+		end
 		if type(recommended) ~= "table" or type(recommended.lines) ~= "table" then
 			return
 		end
@@ -702,6 +705,18 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		renderView()
 	end)
 
+	-- CM2-POLISH A2 (F3b): a locked "+" or Max in Buy that only cash blocks shows the Get cash button.
+	local function noteCashLock(row: Row)
+		if mode ~= "Buy" then
+			return
+		end
+		local l = limits()
+		l.cash = math.huge
+		if SupplierCart.maxAdd(cart, row.speciesId, row.sizeId, l) >= 1 then
+			UiKit.noteShortfall()
+		end
+	end
+
 	for _, row in ipairs(rows) do
 		UiKit.onActivated(row.minus, function()
 			if not isEnabled(row.minus) then
@@ -717,6 +732,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		end)
 		UiKit.onActivated(row.plus, function()
 			if not isEnabled(row.plus) then
+				noteCashLock(row)
 				return
 			end
 			if mode == "Buy" then
@@ -733,6 +749,7 @@ function SupplierTab.create(page: ScrollingFrame, context: TabContext): TabHandl
 		end)
 		UiKit.onActivated(row.max, function()
 			if not isEnabled(row.max) then
+				noteCashLock(row)
 				return
 			end
 			if mode == "Buy" then

@@ -56,6 +56,7 @@ for name, path in pairs({
 	CompanyNetting = "src/server/Services/CompanyNetting.lua",
 	CompanyProgression = "src/server/Services/CompanyProgression.lua",
 	CompanyQuests = "src/server/Services/CompanyQuests.lua",
+	CompanyRebirth = "src/server/Services/CompanyRebirth.lua", -- CM2-REBIRTH
 	CompanyPurchases = "src/server/Services/CompanyPurchases.lua",
 	CompanyStaff = "src/server/Services/CompanyStaff.lua",
 	CompanyStateService = "src/server/Services/CompanyStateService.lua",
@@ -133,10 +134,13 @@ local sourcePaths = {
 	LeaderboardView = "src/shared/LeaderboardView.lua",
 	LightingBlend = "src/shared/LightingBlend.lua",
 	Localization = "src/shared/Localization.lua",
+	LocalizationWinter = "src/shared/LocalizationWinter.lua", -- CM2-SEASON2-a
 	LotStatsView = "src/shared/LotStatsView.lua", -- CM2-LMTABS
 	LotArt = "src/shared/LotArt.lua",
 	LotChoice = "src/shared/LotChoice.lua",
 	MapLayout = "src/shared/MapLayout.lua",
+	MarketGoods = "src/shared/MarketGoods.lua", -- CM2-SEASON2-a
+	MarketSeason = "src/shared/MarketSeason.lua", -- CM2-SEASON2-a
 	MusicSettings = "src/shared/MusicSettings.lua",
 	ModalCoordinator = "src/shared/ModalCoordinator.lua",
 	NetSlide = "src/shared/NetSlide.lua", -- CM2-NETANIM
@@ -154,6 +158,7 @@ local sourcePaths = {
 	Progression = "src/shared/Progression.lua",
 	Protocol = "src/shared/Protocol.lua",
 	Purchases = "src/shared/Purchases.lua",
+	Rebirth = "src/shared/Rebirth.lua", -- CM2-REBIRTH
 	ReturnHooks = "src/shared/ReturnHooks.lua",
 	Reviews = "src/shared/Reviews.lua",
 	SalesStats = "src/shared/SalesStats.lua", -- CM2-35a
@@ -393,6 +398,79 @@ do
 		warn("[FAIL] client > Layout tile (CM2-32/33a) | " .. tostring(err))
 	end
 end
+-- CM2-POLISH A1: the Decor action tile uses the "decorate" icon name, which maps to the wreath art.
+total += 1
+do
+	local ok, err = pcall(function()
+		local crate = fs.readFile("src/client/DecorCratePanel.lua")
+		assert(
+			string.find(crate, 'addActionTile("DecorateTile", "decorateTile", 20, "decorate", Enum.KeyCode.B)', 1, true),
+			"DecorCratePanel misses the decorate action tile"
+		)
+		assert(not string.find(crate, '20, "decor", Enum.KeyCode.B', 1, true), "DecorCratePanel still passes decor")
+		local theme = fs.readFile("src/shared/UiTheme.lua")
+		assert(string.find(theme, 'decorate = "art_tile_decorate"', 1, true), "UiTheme misses decorate art")
+		assert(string.find(theme, 'layout = "art_tile_layout"', 1, true), "UiTheme misses layout art")
+	end)
+	if ok then
+		print("[PASS] client > Decor action tile shows the wreath art (CM2-POLISH A1)")
+	else
+		failures += 1
+		warn("[FAIL] client > Decor action tile shows the wreath art (CM2-POLISH A1) | " .. tostring(err))
+	end
+end
+-- CM2-POLISH A2 (F1): the client reads the season attribute on every call (no cache).
+total += 1
+do
+	local ok, err = pcall(function()
+		local season = fs.readFile("src/shared/MarketSeason.lua")
+		assert(not string.find(season, "cached", 1, true), "MarketSeason still caches the season")
+		assert(not string.find(season, "connected", 1, true), "MarketSeason still connects a listener")
+		assert(
+			string.find(season, 'MarketSeason.normalize(storage:GetAttribute("MarketSeason"))', 1, true),
+			"MarketSeason.current misses the attribute read"
+		)
+	end)
+	if ok then
+		print("[PASS] shared > MarketSeason reads the attribute each call (CM2-POLISH A2)")
+	else
+		failures += 1
+		warn("[FAIL] shared > MarketSeason reads the attribute each call (CM2-POLISH A2) | " .. tostring(err))
+	end
+end
+-- CM2-POLISH A2 (F2, F3, F5): cash-locked taps show Get cash, the live Event Robux row opens the Shop,
+-- the CustomersBadge text outline is a kit outline.
+total += 1
+do
+	local ok, err = pcall(function()
+		local kit = fs.readFile("src/client/UiKit.lua")
+		assert(string.find(kit, "function UiKit.noteShortfall()", 1, true), "UiKit misses noteShortfall")
+		local _, calls = string.gsub(kit, "UiKit%.noteShortfall%(%)", "")
+		assert(calls >= 2, "UiKit.request does not call noteShortfall")
+		for _, path in
+			{
+				"src/client/LotManagerTabs/SupplierTab.lua",
+				"src/client/DecorShopPanel.lua",
+				"src/client/LotManagerTabs/EmployeesTab.lua",
+			}
+		do
+			assert(string.find(fs.readFile(path), "UiKit.noteShortfall()", 1, true), path .. " misses noteShortfall")
+		end
+		local event = fs.readFile("src/client/EventShopPanel.lua")
+		assert(string.find(event, 'UiKit.requestShop("Event")', 1, true), "EventShopPanel misses the Shop request")
+		assert(string.find(event, "item.ready == true", 1, true), "EventShopPanel ignores item.ready")
+		local badge = fs.readFile("src/client/DecorBadge.lua")
+		assert(string.find(badge, '"KitTextOutline", true', 1, true), "DecorBadge stroke is no kit outline")
+	end)
+	if ok then
+		print("[PASS] client > Get cash on cash-locked taps, Event Buy, badge outline (CM2-POLISH A2)")
+	else
+		failures += 1
+		warn(
+			"[FAIL] client > Get cash on cash-locked taps, Event Buy, badge outline (CM2-POLISH A2) | " .. tostring(err)
+		)
+	end
+end
 -- CM2-GAMEPAD: focus owner, B back, mode bindings with the centre reticle, hook.
 total += 1
 do
@@ -518,7 +596,7 @@ do
 	local ok, err = pcall(function()
 		local stocking = fs.readFile("src/client/StockingMode.client.lua")
 		for _, needle in ipairs({
-			"TreeArt.ghostTemplate(",
+			"MarketGoods.ghostTemplate(", -- CM2-SEASON2-a: delegates to TreeArt.ghostTemplate for trees
 			"PlaceGhost.modelGhost(",
 			"PlaceGhost.stripEffects(",
 			"PlaceGhost.tint(",

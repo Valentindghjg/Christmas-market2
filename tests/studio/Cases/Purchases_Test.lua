@@ -256,6 +256,30 @@ return function(t)
 		expect.equal(Purchases.vipPending(state), 0)
 	end)
 
+	-- CM2-REBIRTH RB8: the rebirth bonus is one more factor of the sale multiplier.
+	t.test("multiplier stacks", function()
+		local state = fresh()
+		local pass = { cashX2 = true, reputationX2 = false, instantDelivery = false, vip = false }
+		state.rebirth.count = 1
+		expect.equal(Purchases.cashMultiplier(state, Purchases.NO_PERKS), 1.5)
+		state.purchases.boosts.CashX2 = 60
+		expect.equal(Purchases.cashMultiplier(state, pass), 6)
+		state.rebirth.count = 10
+		expect.equal(Purchases.cashMultiplier(state, pass), 24)
+	end)
+
+	-- CM2-REBIRTH RB4: cash from a receipt counts as paid cash; a product without cash adds nothing.
+	t.test("apply notes paid cash", function()
+		local state = fresh()
+		local cash = state.cash
+		Purchases.apply(state, ShopConfig.byKey("CashPinecone") :: ShopConfig.Product, "rb-1")
+		expect.equal(state.cash, cash + 1200)
+		expect.equal(state.rebirth.paidCash, 1200)
+		Purchases.apply(state, ShopConfig.byKey("BoostCashX2") :: ShopConfig.Product, "rb-2")
+		expect.equal(state.rebirth.paidCash, 1200)
+		expect.equal(state.cash, cash + 1200)
+	end)
+
 	-- CM2-EVENTROBUX E4, E5: the event decor pack adds its set whole or not at all.
 	t.test("event decor pack grant and fit", function()
 		local state = fresh()

@@ -33,6 +33,7 @@ Protocol.Actions = {
 	DecorMove = "Decor.Move", -- CM2-32/33a (companies:handle)
 	HqMove = "Hq.Move", -- CM2-32/33b (companies:handle)
 	CocoaBuy = "Cocoa.Buy", -- CM2-COCOA1 (companies:handle)
+	RebirthConfirm = "Rebirth.Confirm", -- CM2-REBIRTH (companies:handle, owner only)
 	OrderCarry = "Order.Carry",
 	OrderLoad = "Order.Load",
 	OrderRelease = "Order.Release",
@@ -88,6 +89,7 @@ local actionSet = {
 	[Protocol.Actions.DecorMove] = true, -- CM2-32/33a
 	[Protocol.Actions.HqMove] = true, -- CM2-32/33b
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
+	[Protocol.Actions.RebirthConfirm] = true, -- CM2-REBIRTH
 	[Protocol.Actions.LotLike] = true,
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
@@ -661,6 +663,18 @@ function Protocol.validateRequest(request)
 	if request.action == Protocol.Actions.CocoaBuy then
 		-- CM2-COCOA1: exactly {}; price, on-sale state and ownership come from the server.
 		if next(request.payload) ~= nil then
+			return false, "UnexpectedField"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.RebirthConfirm then
+		-- CM2-REBIRTH: exactly { rebirths } (the count the client saw); requirement, owner and team
+		-- come from the server. A missing count is InvalidRebirths, an extra key UnexpectedField.
+		local rebirths = request.payload.rebirths
+		if not isFiniteInteger(rebirths) or rebirths < 0 or rebirths > GameConfig.Rebirth.MaxRebirths then
+			return false, "InvalidRebirths"
+		end
+		if not hasExactKeys(request.payload, { rebirths = true }) then
 			return false, "UnexpectedField"
 		end
 		return true, nil

@@ -13,8 +13,8 @@
 -- same call again is `PurchaseGranted` with cash unchanged; `shopLedger` `robuxSpent` +29 over both
 -- calls, the ID in `done`, not in `pending`; after `rejoin` the receipt is still in the save and
 -- cash is equal), `51c PREMIUM_DECOR` (CM2-DECORECON-b, needs 03: `decorClear`; `shopReceipt
--- {R, DecorToyTrain, pt51c-<clock>, 99}` is `PurchaseGranted`, crate DecorToyTrain 1, `owned` +1,
--- cash unchanged; the same call again leaves the crate at 1; Decor.Place on a free spot (gate forced
+-- {R, DecorToyTrain, pt51c-<clock>, 99}` is `PurchaseGranted`, crate DecorToyTrain +1, `owned` +1,
+-- cash unchanged; the same call again leaves it at +1; Decor.Place on a free spot (gate forced
 -- open while the model is not uploaded), `decorStats`
 -- `extraStoppingPercent` 16; `Shop.Prompt DecorToyTrain` is `ok`, `shopPrompts` +1 (CM2-DECORECON-ID);
 -- flush + rejoin keep the placement and `owned`; always `decorClear` and `decorGate {clear = true}`),
@@ -246,12 +246,18 @@ return function(ctx: any)
 		local id = purchaseId("51c")
 		local before = snap(R.userId)
 		local ownedBefore = before.purchases.owned[PREMIUM_ID] or 0
+		local crateBefore = before.decorInventory[PREMIUM_ID] or 0
 		local first = receipt(R.userId, PREMIUM_ID, id, 99)
 		check(first == "PurchaseGranted", "first premium receipt returned " .. tostring(first))
 		local granted = snap(R.userId)
 		check(
-			granted.decorInventory[PREMIUM_ID] == 1,
-			"crate " .. PREMIUM_ID .. " " .. tostring(granted.decorInventory[PREMIUM_ID]) .. ", expected 1"
+			granted.decorInventory[PREMIUM_ID] == crateBefore + 1,
+			string.format(
+				"crate %s %s, expected %d",
+				PREMIUM_ID,
+				tostring(granted.decorInventory[PREMIUM_ID]),
+				crateBefore + 1
+			)
 		)
 		check(
 			granted.purchases.owned[PREMIUM_ID] == ownedBefore + 1,
@@ -264,8 +270,13 @@ return function(ctx: any)
 		check(second == "PurchaseGranted", "replayed premium receipt returned " .. tostring(second))
 		local replayed = snap(R.userId)
 		check(
-			replayed.decorInventory[PREMIUM_ID] == 1,
-			"crate " .. PREMIUM_ID .. " " .. tostring(replayed.decorInventory[PREMIUM_ID]) .. " after the replay"
+			replayed.decorInventory[PREMIUM_ID] == crateBefore + 1,
+			string.format(
+				"crate %s %s, expected %d after the replay",
+				PREMIUM_ID,
+				tostring(replayed.decorInventory[PREMIUM_ID]),
+				crateBefore + 1
+			)
 		)
 
 		-- (3) placed, +16 % customers.

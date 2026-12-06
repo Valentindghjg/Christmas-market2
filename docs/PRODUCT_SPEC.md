@@ -116,7 +116,7 @@ Original Roblox Christmas-tree lot management simulator, gameplay as close as pr
 
 ## Nonnegotiable gameplay
 - Core loop: acquire plot -> order trees -> delivery truck -> unload -> store/display -> attract NPC customers -> price/checkout -> earn cash and reputation -> upgrade and expand.
-- Economy resembles screenshots where observed. Manual pricing plus optional automatic pricing. Demand depends on price, species, season (Christmas only), reputation, and stock variety. No rebirth/prestige and no offline earnings.
+- Economy resembles screenshots where observed. Manual pricing plus optional automatic pricing. Demand depends on price, species, season (Christmas only), reputation, and stock variety. No offline earnings. Rebirth: only the post-ad rebirth of the 2026-12-04 decision (bullet "Post-Christmas season and rebirth", CM2-REBIRTH; GAME_DESIGN section 7).
 - Customers have preferences, budgets, patience and needs. Staff automate checkout, delivery and stocking; one-time hire cost only, no wages.
 - Progression uses cash, reputation and prerequisite unlocks.
 - ~~Multiplayer: personal plots in shared server AND collaborative company mode~~ (superseded 2026-11-21: Solo/Duo/Trio/Quad saves, see top); no player-to-player trading at launch.

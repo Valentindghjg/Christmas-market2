@@ -2,6 +2,7 @@
 -- Advent calendar panel (CM2-A1, docs/plans/CM2-A1.md): 24 doors from the Advent* player
 -- attributes. It only sends Advent.Open {door} through the validated BusinessAction remote; the
 -- server owns the date, the opened doors and every reward.
+-- CM2-SEASON2-c: hidden in Winter (MarketSeason.showsAdvent), following the MarketSeason attribute.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,6 +11,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventCalendar = require(Shared:WaitForChild("AdventCalendar"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MarketSeason = require(Shared:WaitForChild("MarketSeason"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
@@ -331,7 +333,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	local pulses: { [number]: Tween } = {}
 
 	local function isOpenPhase(): boolean
-		return player:GetAttribute("AdventPhase") == "Open"
+		return player:GetAttribute("AdventPhase") == "Open" and MarketSeason.showsAdvent(MarketSeason.current())
 	end
 
 	local function isReady(): boolean
@@ -556,6 +558,7 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	do
 		player:GetAttributeChangedSignal(attribute):Connect(update)
 	end
+	ReplicatedStorage:GetAttributeChangedSignal("MarketSeason"):Connect(update)
 	update()
 
 	return {}

@@ -267,6 +267,70 @@ return function(t)
 		end
 	end)
 
+	-- CM2-REBIRTH A7: a rebirth drops the held parts it resets and keeps the rest.
+	t.test("afterRebirth", function()
+		local state = fresh()
+		local placedKnown = { id = "decor:f_000001", itemId = "X", x = 0, z = 0, yaw = 0 }
+		local placedOdd = { itemId = 5 }
+		state.unknownHeld = {
+			decor = { X = 2 },
+			placedDecor = { placedKnown, placedOdd },
+			trees = { ["placement:f"] = futureTree() },
+			stock = { { bay = 1, speciesId = "FutureFir", sizeId = "Medium", quantity = 3 } },
+			customerOrders = { ["1"] = customerOrder(1, "FutureFir", 1) },
+			supplierOrders = { ["order:f"] = supplierOrder("FutureFir", "Medium") },
+			progression = { lotExpansion = LOT_MAX + 1 },
+			boosts = { FutureBoost = 30 },
+			tutorial = { step = "FutureStep", skipped = false },
+			goalStep = GoalLadder.count() + 2,
+			futureThing = { note = "x" },
+		}
+		SaveTolerance.afterRebirth(state)
+		local held = state.unknownHeld
+		expect.equal(held.trees, nil)
+		expect.equal(held.stock, nil)
+		expect.equal(held.customerOrders, nil)
+		expect.equal(held.supplierOrders, nil)
+		expect.equal(held.progression, nil)
+		local expected = {
+			decor = { X = 3 },
+			placedDecor = { { itemId = 5 } },
+			boosts = { FutureBoost = 30 },
+			tutorial = { step = "FutureStep", skipped = false },
+			goalStep = GoalLadder.count() + 2,
+			futureThing = { note = "x" },
+		}
+		expect.truthy(deepEqual(held, expected))
+		expect.equal(held.placedDecor[1], placedOdd)
+
+		-- Only reset parts: the field goes.
+		local resetOnly = fresh()
+		resetOnly.unknownHeld = {
+			trees = { ["placement:f"] = futureTree() },
+			stock = { { bay = 1, speciesId = "FutureFir", sizeId = "Medium", quantity = 3 } },
+			progression = { hqLevel = 9 },
+		}
+		SaveTolerance.afterRebirth(resetOnly)
+		expect.equal(resetOnly.unknownHeld, nil)
+
+		-- Nothing held or a corrupt field: unchanged, no error.
+		local none = fresh()
+		SaveTolerance.afterRebirth(none)
+		expect.equal(none.unknownHeld, nil)
+		local corrupt = fresh()
+		corrupt.unknownHeld = "bad"
+		SaveTolerance.afterRebirth(corrupt)
+		expect.equal(corrupt.unknownHeld, "bad")
+		SaveTolerance.afterRebirth(nil)
+
+		-- A non-table held crate keeps the placed decor.
+		local oddCrate = fresh()
+		oddCrate.unknownHeld = { decor = "bad", placedDecor = { { itemId = "X" } } }
+		SaveTolerance.afterRebirth(oddCrate)
+		expect.equal(oddCrate.unknownHeld.decor, "bad")
+		expect.equal(#oddCrate.unknownHeld.placedDecor, 1)
+	end)
+
 	t.test("clean save has no field", function()
 		local loaded = load(fresh())
 		expect.equal(loaded.unknownHeld, nil)

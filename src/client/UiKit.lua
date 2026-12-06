@@ -1983,9 +1983,10 @@ function UiKit.glyphClose(button: TextButton)
 end
 
 -- Close button on the window's top-right corner (desktop): a closeSize square closeOut px outside the frame,
--- showing the close icon (the glyph "X" until the icon is ready). Phones keep the button's own layout box and text.
+-- showing the close icon (the glyph "X" until the icon is ready). Phones keep the button's own layout box and text,
+-- unless onPhones is true (CM2-POLISH: the Shop), then phones take the corner path too.
 -- Call after UiKit.setButtonKind(button, "close"), UiKit.setIcon(button, "close", "left") and the dialog layout.
-function UiKit.cornerClose(button: TextButton)
+function UiKit.cornerClose(button: TextButton, onPhones: boolean?)
 	button:SetAttribute("CornerClose", true)
 	local window = findWindow(button)
 	if not window then
@@ -2002,7 +2003,7 @@ function UiKit.cornerClose(button: TextButton)
 		if button.Parent == nil then
 			return
 		end
-		if guiCompact(button) then
+		if guiCompact(button) and not onPhones then
 			if button:GetAttribute("KitCorner") ~= nil then
 				button:SetAttribute("KitCorner", nil)
 				refreshButtonSkin(button)
@@ -2940,11 +2941,17 @@ function UiKit.request(remote: RemoteFunction, action: string, payload: { [strin
 	end
 	-- CM2-SHOPAPPEAL-a: every "Not enough cash" tells the Get cash button.
 	if response.errorCode == "InsufficientFunds" then
-		for _, listener in ipairs(table.clone(shortfallListeners)) do
-			task.spawn(listener)
-		end
+		UiKit.noteShortfall()
 	end
 	return response
+end
+
+-- CM2-POLISH A2 (F3a): a "Not enough cash" seen on the client (a cash-locked tap or an
+-- InsufficientFunds answer) shows the Get cash button.
+function UiKit.noteShortfall()
+	for _, listener in ipairs(table.clone(shortfallListeners)) do
+		task.spawn(listener)
+	end
 end
 
 -- Called after any request answered InsufficientFunds; returns its remover.

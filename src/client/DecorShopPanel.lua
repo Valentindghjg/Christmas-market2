@@ -278,7 +278,10 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 		button.Position = UDim2.fromScale(0, 1)
 		button.Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT)
 		UiKit.onActivated(button, function()
-			if button.Active then
+			-- CM2-POLISH A2 (F3c): a Buy locked only by cash shows the Get cash button.
+			if button:GetAttribute("CashShort") == true then
+				UiKit.noteShortfall()
+			elseif button.Active then
 				buy(id)
 			end
 		end)
@@ -309,8 +312,10 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			price.Text = localizedFormat("eventPriceCash", UiTheme.formatMoney(item.price))
 			owned.Text = localizedFormat("decorOwned", if isNumber(item.count) then item.count else 0)
 			local enabled = not inFlight and cash >= item.price
+			local short = not inFlight and cash < item.price
 			UiKit.setEnabled(button, enabled, PRIMARY)
-			button.Active = enabled
+			button.Active = enabled or short
+			button:SetAttribute("CashShort", short or nil)
 		end
 		-- CM2-COCOA1: the machine cell after the decor rows.
 		if cocoa ~= nil and cocoa.onSale == true then
@@ -331,8 +336,10 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			button.Text = localized(if isOwned then "cocoaOwned" else "shopBuy")
 			UiKit.setButtonKind(button, if isOwned then "owned" else nil)
 			local enabled = not inFlight and not isOwned and cash >= cocoa.price
+			local short = not inFlight and not isOwned and cash < cocoa.price
 			UiKit.setEnabled(button, enabled, PRIMARY)
-			button.Active = enabled
+			button.Active = enabled or short
+			button:SetAttribute("CashShort", short or nil)
 		end
 		-- CM2-DECORECON-b: one Robux cell per premium id whose model exists; no ID = "Coming soon".
 		for index, id in ipairs(GameConfig.PremiumDecor.Ids) do
@@ -356,6 +363,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 				local enabled = product.ready and not inFlight
 				UiKit.setEnabled(button, enabled, PRIMARY)
 				button.Active = enabled
+				button:SetAttribute("CashShort", nil)
 			end
 		end
 		for id, cell in pairs(cells) do

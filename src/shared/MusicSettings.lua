@@ -90,6 +90,23 @@ function MusicSettings.trackOf(profile): number?
 	return nil
 end
 
+-- CM2-SEASON2-c: the track list a season plays: "Winter" in Winter once WinterTrackIds has ids,
+-- else "Christmas" (TrackIds).
+function MusicSettings.listFor(season: unknown): string
+	if season == "Winter" and #GameConfig.Music.WinterTrackIds > 0 then
+		return "Winter"
+	end
+	return "Christmas"
+end
+
+-- CM2-SEASON2-c: the track ids of the season's list.
+function MusicSettings.trackIdsFor(season: unknown): { number }
+	if MusicSettings.listFor(season) == "Winter" then
+		return GameConfig.Music.WinterTrackIds
+	end
+	return GameConfig.Music.TrackIds
+end
+
 -- The Sound.SoundId of a GameConfig.Music.TrackIds entry (asset IDs stay out of client files).
 function MusicSettings.soundId(id: number): string
 	return "rbxassetid://" .. string.format("%d", id)

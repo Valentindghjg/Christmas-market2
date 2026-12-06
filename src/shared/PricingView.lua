@@ -3,6 +3,7 @@
 -- comes from the server's Company.GetSummary `pricing` table; the client only clamps a step
 -- target into the server-reported bounds before sending it.
 local GameConfig = require(script.Parent.GameConfig)
+local MarketGoods = require(script.Parent.MarketGoods) -- CM2-SEASON2-a
 
 local PricingView = {}
 
@@ -60,7 +61,7 @@ function PricingView.card(entry: any, format: Format)
 		return nil
 	end
 	return {
-		name = tree.displayName,
+		name = MarketGoods.name(entry.speciesId),
 		sentiment = format(sentimentKey),
 		wholesaleTypical = format("pricingWholesaleTypical", entry.wholesaleMedium, entry.typicalMedium),
 		margin = format("pricingMargin", entry.marginMedium, entry.marginPercent),

@@ -605,6 +605,7 @@ return function(t)
 			vipArrived = true,
 			vipThanks = true,
 			vipGone = true,
+			seasonWinterOpened = true, -- CM2-SEASON2-c
 			orderPlacedToast = true,
 			orderAcceptedTruck = true,
 			soldBackToast = true,
@@ -619,6 +620,7 @@ return function(t)
 			stockingPlacedMany = true,
 			stockingPlacedOne = true,
 			questComplete = true,
+			rebirthDoneToast = true, -- CM2-REBIRTH
 			-- CM2-SHOPAPPEAL-a: the offer's top lines and buttons.
 			offerWhyShortfall = true,
 			offerWhyBusy = true,
@@ -780,6 +782,11 @@ return function(t)
 			rarityCommon = true,
 			rarityUncommon = true,
 			rarityRare = true,
+			-- CM2-REBIRTH: the rebirth card and confirm window
+			rebirthTitle = true,
+			rebirthButton = true,
+			rebirthYes = true,
+			rebirthNo = true,
 			-- CM2-SHOPAPPEAL-c: the celebration card's buttons.
 			celebratePlace = true,
 			celebrateOrder = true,
@@ -963,6 +970,37 @@ return function(t)
 		end
 	end)
 
+	-- CM2-REBIRTH: every rebirth text exists in en and de.
+	t.test("rebirth keys", function()
+		for _, key in ipairs({
+			"rebirthTitle",
+			"rebirthButton",
+			"rebirthYes",
+			"rebirthNo",
+			"rebirthAsk",
+			"rebirthDoneToast",
+			"rebirthReloadFailed",
+			"rebirthCount",
+			"rebirthBonusLine",
+			"rebirthKeepLine",
+			"rebirthLocked",
+			"rebirthMax",
+			"rebirthErrorOwner",
+			"rebirthErrorTeam",
+			"rebirthErrorDecor",
+			"rebirthErrorFailed",
+		}) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.truthy(text ~= key)
+				expect.truthy(Localization.get(language, key) ~= key)
+			end
+		end
+		expect.equal(Localization.format("en", "rebirthAsk", "1.5"), "Market starts new. Money x1.5 forever.")
+		expect.equal(Localization.format("en", "rebirthCount", 1, 10), "Restarts: 1 of 10")
+	end)
+
 	-- CM2-32/33b: the HQ texts of layout mode.
 	t.test("hq move keys", function()
 		local expected = {
@@ -998,6 +1036,17 @@ return function(t)
 				expect.truthy(#text > 0)
 			end
 			expect.truthy(#(Localization.Strings.en[key] :: string) <= 49)
+		end
+	end)
+
+	-- CM2-POLISH (c): the 44 px phone action tile holds 6 letters at 12 px ("Layout" reads whole in Studio).
+	t.test("phone action tile labels fit (CM2-POLISH)", function()
+		for _, key in ipairs({ "layoutTile", "decorateTile" }) do
+			for _, language in ipairs({ "en", "de" }) do
+				local text = Localization.Strings[language][key]
+				expect.equal(type(text), "string")
+				expect.truthy((utf8.len(text :: string) :: number) <= 6)
+			end
 		end
 	end)
 end

@@ -20,7 +20,7 @@ return function(t)
 	local DEC_6_NOON = 1796558400 -- 2026-12-06 12:00 UTC
 	local DEC_16_NOON = 1797422400 -- 2026-12-16 12:00 UTC
 	local DEC_23_NOON = 1798027200 -- 2026-12-23 12:00 UTC
-	local DEC_27 = 1798329600 -- 2026-12-27 00:00 UTC
+	local AFTER_EVENTS = 1801353600 -- 2027-01-31 00:00 UTC, after SnowGames
 	local ADVENT1 = EventConfig.Events[1]
 	local DECOR_IDS = { "CandleArch", "CandleLanternPost", "CandleWreathStand", "CandleMiniFir", "CandleStarSled" }
 	local FROST_IDS = { "FrostSnowflakeArch", "FrostIceLantern", "FrostIgloo", "FrostPolarBear", "FrostCrystalFir" }
@@ -177,7 +177,7 @@ return function(t)
 	t.test("keeps the items after the event and a reload", function()
 		local service, state, clock = setup(NOV_29_NOON, 5000)
 		expect.truthy(buy(service, 42, pack()).ok)
-		clock.now = DEC_27
+		clock.now = AFTER_EVENTS
 		expectDecor(state, 3)
 		expect.equal(state.eventPurchases.Advent1.CandlelightPack, 1)
 		expect.equal(summaryEvent(service), nil)
@@ -224,7 +224,7 @@ return function(t)
 		expectDecor(reloaded, 3)
 		expect.equal(reloaded.eventPurchases.Advent2.FrostPack, 1)
 		expect.equal(reloaded.eventPurchases.Advent1.CandlelightPack, 1)
-		clock.now = DEC_27
+		clock.now = AFTER_EVENTS
 		expect.equal(summaryEvent(service), nil)
 		expect.equal(buy(service, 42, frost).errorCode, "EventClosed")
 	end)
@@ -260,7 +260,7 @@ return function(t)
 		clock.now = DEC_23_NOON
 		local eveEvent = summaryEvent(service)
 		expect.equal(eveEvent.id, "Advent4")
-		expect.equal(eveEvent.endsIn, 302400)
+		expect.equal(eveEvent.endsIn, 216000) -- CM2-SEASON2 S9: Advent4 ends Dec 26
 		expect.equal(#eveEvent.items, 1)
 		local eveRow = eveEvent.items[1]
 		expect.equal(eveRow.key, "ChristmasEvePack")
@@ -282,9 +282,23 @@ return function(t)
 		expectIds(reloaded, EVE_IDS, 1)
 		expect.equal(reloaded.eventPurchases.Advent3.FairPack, 1)
 		expect.equal(reloaded.eventPurchases.Advent4.ChristmasEvePack, 1)
-		clock.now = DEC_27
+		clock.now = AFTER_EVENTS
 		expect.equal(summaryEvent(service), nil)
 		expect.equal(buy(service, 42, eve).errorCode, "EventClosed")
+	end)
+
+	-- CM2-SEASON2-c: the New Year event sells its pack once for cash.
+	t.test("sells the Countdown Pack", function()
+		local service, state = setup(1798247000, 40000) -- 2026-12-26, NewYear
+		local countdown = { eventId = "NewYear", itemKey = "CountdownPack" }
+		local response = buy(service, 42, countdown)
+		expect.truthy(response.ok)
+		expect.equal(state.cash, 7000)
+		expect.equal(state.decorInventory.WinterCountdownClock, 1)
+		expect.equal(state.decorInventory.WinterSnowLantern, 3)
+		expect.equal(state.eventPurchases.NewYear.CountdownPack, 1)
+		expect.equal(buy(service, 42, countdown).errorCode, "PurchaseLimit")
+		expect.equal(state.cash, 7000)
 	end)
 
 	t.test("summarizes the event for the client", function()

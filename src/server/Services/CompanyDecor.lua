@@ -34,13 +34,14 @@ function CompanyDecor.buy(state, id: unknown, onSale: boolean): (boolean, any)
 	return true, { itemId = item.id, price = price, count = count + 1, cash = state.cash }
 end
 
--- The on-sale items in config order with the save's crate count.
+-- The on-sale items of the current season (price order) with the save's crate count.
+-- CM2-SEASON2-c: an off-season id is not on sale, so Decor.Buy refuses it as UnknownItem.
 function CompanyDecor.view(
 	state,
 	isOnSale: (id: string) -> boolean
 ): { items: { { id: string, price: number, count: number } } }
 	local items = {}
-	for _, item in ipairs(GameConfig.DecorShop.Items) do
+	for _, item in ipairs(DecorShop.seasonItems()) do
 		if isOnSale(item.id) then
 			table.insert(items, { id = item.id, price = item.price, count = state.decorInventory[item.id] or 0 })
 		end

@@ -890,4 +890,30 @@ return function(t)
 		expect.falsy(extraOk)
 		expect.equal(extra, "UnexpectedField")
 	end)
+
+	-- CM2-REBIRTH: Rebirth.Confirm takes exactly { rebirths } with an integer 0..MaxRebirths.
+	t.test("Rebirth.Confirm payload", function()
+		expect.equal(Protocol.Actions.RebirthConfirm, "Rebirth.Confirm")
+		local function check(payload)
+			return Protocol.validateRequest({
+				version = 1,
+				requestId = "rebirth_0001",
+				action = Protocol.Actions.RebirthConfirm,
+				payload = payload,
+			})
+		end
+		expect.truthy(check({ rebirths = 0 }))
+		expect.truthy(check({ rebirths = 10 }))
+		local extraOk, extra = check({ rebirths = 0, cash = 1 })
+		expect.falsy(extraOk)
+		expect.equal(extra, "UnexpectedField")
+		for _, bad in ipairs({ -1, 1.5, 11, "1", 0 / 0, math.huge }) do
+			local ok, code = check({ rebirths = bad })
+			expect.falsy(ok)
+			expect.equal(code, "InvalidRebirths")
+		end
+		local missingOk, missing = check({})
+		expect.falsy(missingOk)
+		expect.equal(missing, "InvalidRebirths")
+	end)
 end

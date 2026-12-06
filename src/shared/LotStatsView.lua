@@ -3,6 +3,7 @@
 -- server's Company.GetSummary; nothing here sends a request, and a missing or partial summary never errors.
 local GameConfig = require(script.Parent.GameConfig)
 local Inventory = require(script.Parent.Inventory)
+local MarketGoods = require(script.Parent.MarketGoods) -- CM2-SEASON2-a
 local UiTheme = require(script.Parent.UiTheme)
 
 local LotStatsView = {}
@@ -141,8 +142,8 @@ function LotStatsView.catalog(summary: any, format: Format): Grid
 		if tree ~= nil then
 			table.insert(grid.cells, {
 				id = speciesId,
-				icon = UiTheme.SpeciesIcons[speciesId] or "tree",
-				label = tree.displayName,
+				icon = MarketGoods.icon(speciesId),
+				label = MarketGoods.name(speciesId),
 				value = money(mediumPriceOf(summary, speciesId), format),
 				note = format("lmCatalogStock", storedOf(summary, speciesId)),
 			})
@@ -260,11 +261,10 @@ function LotStatsView.charts(summary: any, range: string, format: Format): Chart
 				break
 			end
 			if type(entry) == "table" and type(entry.speciesId) == "string" then
-				local tree = GameConfig.Trees[entry.speciesId]
 				local sold = whole(entry.sold)
 				table.insert(sellers, {
 					id = entry.speciesId,
-					label = if tree ~= nil then tree.displayName else entry.speciesId,
+					label = MarketGoods.name(entry.speciesId),
 					text = tostring(sold),
 					value = sold,
 				})

@@ -4,13 +4,16 @@
 -- Elf Workshop (icon row: picture, state, next step with price, Buy; details row: "You need" and "You get") and a
 -- summary column. Every requirement row, unlock line and the `ready` flag come from the summary's `progression`
 -- table (Progression.summary); the tab computes nothing. Buying is a two-tap confirm that sends the next target
--- (LandView.requestBuy); the server decides.
+-- (LandView.requestBuy); the server decides. CM2-REBIRTH: a rebirth card after the workshop shows the
+-- summary's `rebirth` view (Rebirth.view); its button opens RebirthPanel, the server decides.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local LandView = require(Shared:WaitForChild("LandView"))
+local Rebirth = require(Shared:WaitForChild("Rebirth")) -- CM2-REBIRTH
 local UiKit = require(script.Parent.Parent:WaitForChild("UiKit") :: ModuleScript)
+local RebirthPanel = require(script.Parent.Parent:WaitForChild("RebirthPanel") :: ModuleScript) -- CM2-REBIRTH
 local TabLayout = require(script.Parent:WaitForChild("TabLayout") :: ModuleScript)
 
 type TabContext = {
@@ -58,6 +61,7 @@ local SPECS = {
 	},
 }
 local WORKSHOP_NAME = "Land_Workshop"
+local REBIRTH_NAME = "Land_Rebirth" -- CM2-REBIRTH
 
 -- The picture badge of a card's row 1; it is rebuilt only when the size changes.
 type Picture = {
@@ -179,6 +183,10 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		table.insert(cardOrder, card)
 	end
 	local workshop = makeCard(WORKSHOP_NAME, "Workshop", "landWorkshopTitle", false)
+	-- CM2-REBIRTH: the rebirth card; its button opens the confirm window.
+	local rebirthCard = makeCard(REBIRTH_NAME, "Rebirth", "rebirthTitle", true)
+	local rebirthButton = rebirthCard.button :: TextButton
+	rebirthButton.Text = localized("rebirthButton")
 
 	-- The summary column (wide pages): each card with its state, price or "Coming soon".
 	local summaryParts = TabLayout.summary(page, {
@@ -200,6 +208,7 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 	})
 
 	local progression: any? = nil
+	local rebirthView: any? = nil -- CM2-REBIRTH: the summary's `rebirth` table
 	local confirmUntil: { [string]: number } = {}
 	local busy = false
 
@@ -279,7 +288,37 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		end
 	end
 
+	-- CM2-REBIRTH: count, the next line by eligibility or reason, what stays, and Start again when eligible.
+	local function renderRebirth()
+		local view = rebirthView
+		if type(view) ~= "table" then
+			rebirthCard.parts.frame.Visible = false
+			return
+		end
+		rebirthCard.parts.frame.Visible = true
+		rebirthCard.status.Text = fmt("rebirthCount", view.count, view.max)
+		rebirthCard.status.TextColor3 = colors.DarkText
+		if view.eligible == true then
+			rebirthCard.next.Text =
+				fmt("rebirthBonusLine", Rebirth.format(view.multiplier), Rebirth.format(view.nextMultiplier))
+		elseif view.reason == "HqLocked" then
+			rebirthCard.next.Text = localized("rebirthLocked")
+		elseif view.reason == "Max" then
+			rebirthCard.next.Text = localized("rebirthMax")
+		elseif view.reason == "OwnerOnly" then
+			rebirthCard.next.Text = localized("rebirthErrorOwner")
+		else
+			rebirthCard.next.Text = ""
+		end
+		rebirthCard.next.TextColor3 = colors.DarkText
+		rebirthCard.row2.Visible = true
+		rebirthCard.needs.Text = localized("rebirthKeepLine")
+		rebirthCard.gets.Visible = false
+		rebirthButton.Visible = view.eligible == true
+	end
+
 	local function renderAll()
+		renderRebirth()
 		local data = progression
 		if type(data) ~= "table" then
 			for _, card in ipairs(cardOrder) do
@@ -366,6 +405,9 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		end
 		if workshop.parts.frame.Visible then
 			table.insert(shownCards, workshop)
+		end
+		if rebirthCard.parts.frame.Visible then -- CM2-REBIRTH
+			table.insert(shownCards, rebirthCard)
 		end
 		local ll = UiTheme.landListLayout(metrics, listWidth, #shownCards)
 		local l = ll.list
@@ -455,9 +497,25 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 		end
 	end
 
+	-- CM2-REBIRTH: the confirm window sends the count this card showed.
+	UiKit.onActivated(rebirthButton, function()
+		local view = rebirthView
+		if type(view) ~= "table" or view.eligible ~= true or type(view.nextMultiplier) ~= "number" then
+			return
+		end
+		RebirthPanel.open({
+			request = context.request,
+			rebirths = view.count,
+			nextMultiplier = view.nextMultiplier,
+			onDone = context.refresh,
+		})
+	end)
+
 	local function render(summary: any?)
 		local data = if type(summary) == "table" then summary.progression else nil
 		progression = if type(data) == "table" then data else nil
+		local rebirth = if type(summary) == "table" then summary.rebirth else nil
+		rebirthView = if type(rebirth) == "table" then rebirth else nil
 		renderAll()
 	end
 

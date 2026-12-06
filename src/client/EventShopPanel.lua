@@ -3,7 +3,8 @@
 -- summary (`summary.event`) and its countdown from the ReplicatedStorage attributes EventId
 -- and EventEndsIn. It only sends Event.Buy {eventId, itemKey} through the validated
 -- BusinessAction remote; the server owns the window, prices, limits and decor. Robux items
--- show "Coming soon" and never send a request or a prompt.
+-- never send a request or a prompt here: a live one (`item.ready`) shows "Buy" and opens the
+-- Shop on its Event section (CM2-POLISH A2, F2), any other shows "Coming soon".
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -233,7 +234,9 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 
 		local text, color, active
 		local owned = false
-		if not isCash then
+		if not isCash and item.ready == true then
+			text, color, active = localized("shopBuy"), PRIMARY, true
+		elseif not isCash then
 			text, color, active = localized("shopComingSoon"), SAND, false
 		elseif isNumber(item.bought) and isNumber(item.limit) and item.bought >= item.limit then
 			text, color, active = localized("eventBoughtButton"), SAND, false
@@ -255,6 +258,10 @@ function EventShopPanel.new(context: LotManager.TabContext): Panel
 				if button.Active then
 					buy(key)
 				end
+			end)
+		elseif active then
+			UiKit.onActivated(button, function()
+				UiKit.requestShop("Event")
 			end)
 		end
 

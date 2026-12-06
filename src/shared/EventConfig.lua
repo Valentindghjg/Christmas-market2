@@ -2,6 +2,7 @@
 -- Seasonal event shop data (CM2-45, docs/plans/CM2-45.md; PRODUCT_SPEC "Monetization and
 -- events", REFERENCE §7). Pure data plus one lookup; shared/EventCalendar.lua holds the logic.
 -- Later events only add entries (Advent2: CM2-45b; Advent3/4: CM2-45c) to EventConfig.Events. Times are UTC seconds.
+-- New Year events: CM2-SEASON2-c (docs/plans/CM2-SEASON2-c.md). A decor id may recur across events.
 local EventConfig = {}
 
 export type Decor = { id: string, count: number }
@@ -87,7 +88,7 @@ EventConfig.Events = { -- sorted by startsAt, never overlapping
 	{
 		id = "Advent4",
 		startsAt = 1797724800, -- 2026-12-20 00:00 UTC (OWNER DECIDED: 4th Advent Sunday)
-		endsAt = 1798329600, -- 2026-12-27 00:00 UTC (PROVISIONAL)
+		endsAt = 1798243200, -- 2026-12-26 00:00 UTC (CM2-SEASON2 S9)
 		titleKey = "eventTitleAdvent4",
 		items = {
 			{
@@ -103,6 +104,60 @@ EventConfig.Events = { -- sorted by startsAt, never overlapping
 			},
 		},
 		robuxItems = {}, -- planner ruling R4 (CM2-45c)
+	},
+	{
+		id = "NewYear",
+		startsAt = 1798243200, -- 2026-12-26 00:00 UTC (CM2-SEASON2 S9)
+		endsAt = 1798934400, -- 2027-01-03 00:00 UTC (PROVISIONAL)
+		titleKey = "eventTitleNewYear",
+		items = {
+			{
+				key = "CountdownPack",
+				price = 33000, -- PROVISIONAL (about half the decor-shop value)
+				limit = 1, -- PROVISIONAL limit
+				decor = {
+					{ id = "WinterCountdownClock", count = 1 },
+					{ id = "WinterSnowLantern", count = 3 },
+				},
+			},
+		},
+		robuxItems = {}, -- CM2-SEASON2 S11: no paid product
+	},
+	{
+		id = "IceFestival",
+		startsAt = 1798934400, -- 2027-01-03 00:00 UTC (PROVISIONAL)
+		endsAt = 1800144000, -- 2027-01-17 00:00 UTC (PROVISIONAL)
+		titleKey = "eventTitleIceFestival",
+		items = {
+			{
+				key = "IceFestivalPack",
+				price = 32000, -- PROVISIONAL (about half the decor-shop value)
+				limit = 1, -- PROVISIONAL limit
+				decor = {
+					{ id = "WinterIceSculpture", count = 3 },
+					{ id = "MarketSkateSign", count = 2 },
+				},
+			},
+		},
+		robuxItems = {}, -- CM2-SEASON2 S11: no paid product
+	},
+	{
+		id = "SnowGames",
+		startsAt = 1800144000, -- 2027-01-17 00:00 UTC (PROVISIONAL)
+		endsAt = 1801353600, -- 2027-01-31 00:00 UTC (PROVISIONAL)
+		titleKey = "eventTitleSnowGames",
+		items = {
+			{
+				key = "SnowGamesPack",
+				price = 50000, -- PROVISIONAL (about half the decor-shop value)
+				limit = 1, -- PROVISIONAL limit
+				decor = {
+					{ id = "WinterSnowCastle", count = 1 },
+					{ id = "MarketSnowyBench", count = 3 },
+				},
+			},
+		},
+		robuxItems = {}, -- CM2-SEASON2 S11: no paid product
 	},
 } :: { Event }
 

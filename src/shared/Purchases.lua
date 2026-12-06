@@ -7,6 +7,7 @@
 local DecorShop = require(script.Parent.DecorShop) -- CM2-DECORECON-b; requires only ArtLibrary, GameConfig
 local EventConfig = require(script.Parent.EventConfig) -- CM2-EVENTROBUX; requires nothing
 local GameConfig = require(script.Parent.GameConfig)
+local Rebirth = require(script.Parent.Rebirth) -- CM2-REBIRTH
 local ShopConfig = require(script.Parent.ShopConfig)
 
 local Purchases = {}
@@ -213,6 +214,7 @@ function Purchases.apply(state: any, product: ShopConfig.Product, purchaseId: st
 	local cash = if type(grant.cash) == "number" then grant.cash else 0
 	local reputation = if type(grant.reputation) == "number" then grant.reputation else 0
 	state.cash += cash
+	Rebirth.notePaidCash(state, cash) -- CM2-REBIRTH RB4: paid cash survives a rebirth
 	state.reputation += reputation
 
 	local boostSeconds = 0
@@ -288,7 +290,8 @@ function Purchases.tick(state: any, seconds: number)
 	boosts.CashX2 = math.max(0, boosts.CashX2 - seconds)
 end
 
--- Sale cash multiplier: Golden Till x2 times Cash Rush x2 (x4 with both, PROVISIONAL).
+-- Sale cash multiplier: Golden Till x2 times Cash Rush x2 (x4 with both, PROVISIONAL) times the
+-- rebirth bonus (CM2-REBIRTH RB8, x1.5 .. x6; x24 at the top).
 function Purchases.cashMultiplier(state: any, perks: any): number
 	local multiplier = 1
 	if type(perks) == "table" and perks.cashX2 == true then
@@ -297,6 +300,7 @@ function Purchases.cashMultiplier(state: any, perks: any): number
 	if state.purchases.boosts.CashX2 > 0 then
 		multiplier *= ShopConfig.BoostCashMultiplier
 	end
+	multiplier *= Rebirth.multiplier(state)
 	return multiplier
 end
 

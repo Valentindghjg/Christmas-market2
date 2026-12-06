@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"artPath": "Decor/WinterIceSculpture",
+	"displayName": "Ice Swan Sculpture",
+	"tier": "A",
+	"version": 1,
+	"maxTriangles": 1600,
+	"maxMeshParts": 10,
+	"requiredAttachments": [],
+	"upload": {}
+}

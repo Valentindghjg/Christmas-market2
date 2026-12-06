@@ -11,7 +11,7 @@
 -- gone. (f) after `flush` and `rejoin` the LanternRow is back. Always `decorClear` and
 -- `decorGate {clear = true}` afterwards.
 -- `92b DECOR_LOOK` (needs 92): first every id's model `ArtAssets/Decor/<id>` (all missing ones in one
--- fail, gate never forced open; Amendment 1); lot expansion max; all 25 ids placed at yaw 0 in the back area; each
+-- fail, gate never forced open; Amendment 1); Winter ids join once WinterEnabled (c2); lot expansion max; all ids placed (34; 38 with Winter) at yaw 0 in the back area; each
 -- "Art", extents within the envelope + 0.05, Neon only in Glow/Lights/Flames/Flame/Star; holds 60 s
 -- (ServerStorage `PlaytestDecorLookReady`) for the playtester's screenshots; picks all up.
 -- `92c LAYOUT_MOVE` (needs 03, 92; CM2-32/33a): Decor.Move of GiftPile A (same id, attributes,
@@ -38,6 +38,7 @@ return function(ctx: any)
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
 	local DecorPlacement = require(Shared:WaitForChild("DecorPlacement"))
+	local DecorShop = require(Shared:WaitForChild("DecorShop"))
 	local Stocking = require(Shared:WaitForChild("Stocking"))
 
 	local GIFT = "MarketGiftPile"
@@ -290,12 +291,17 @@ return function(ctx: any)
 		call("decorGate", { clear = true })
 		call("decorClear", { userId = R.userId })
 		local ids = {}
+		-- CM2-SEASON2-c Amendment 1 A2: the Winter ids join once WinterEnabled (c2) ties them to their models.
+		local winterOn = GameConfig.MarketSeason.WinterEnabled == true
 		for _, id in ipairs(DecorFootprint.ids()) do
-			if id ~= GameConfig.CocoaMachine.Id then -- CM2-COCOA1: step 96 (g) checks the machine
+			local item = DecorShop.item(id)
+			local winterSkipped = not winterOn and item ~= nil and item.season == "Winter"
+			if id ~= GameConfig.CocoaMachine.Id and not winterSkipped then -- CM2-COCOA1: step 96 (g) checks the machine
 				table.insert(ids, id)
 			end
 		end
-		check(#ids == 34, string.format("%d decor ids, expected 34", #ids)) -- 25 + 9 premium (CM2-DECORECON-b)
+		local expectedIds = if winterOn then 38 else 34 -- 25 + 9 premium (CM2-DECORECON-b) + 4 Winter (c2)
+		check(#ids == expectedIds, string.format("%d decor ids, expected %d", #ids, expectedIds))
 		local missing = missingArt(ids)
 		check(missing == nil, tostring(missing))
 		call("setProgression", { userId = R.userId, lotExpansion = GameConfig.Progression.LotExpansion.maxLevel })
@@ -379,9 +385,10 @@ return function(ctx: any)
 			end
 		end
 		check(#failures == 0, table.concat(failures, "; "))
-		return "25 decor placed at yaw 0 in the back area: Art, within envelopes, Neon only in glow parts; held "
-			.. HOLD_SECONDS
-			.. " s; all picked up"
+		return string.format(
+			"%d decor placed at yaw 0 in the back area: Art, within envelopes, Neon only in glow parts; held ",
+			#ids
+		) .. HOLD_SECONDS .. " s; all picked up"
 	end
 
 	addStep("92b", "DECOR_LOOK", { "92" }, function()

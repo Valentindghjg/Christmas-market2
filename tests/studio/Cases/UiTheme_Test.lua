@@ -2154,6 +2154,10 @@ return function(t)
 		art, tinted = UiTheme.iconPieces("layout")
 		expect.equal(art, "art_tile_layout")
 		expect.equal(tinted, "icon_row")
+		art, tinted = UiTheme.iconPieces("decorate")
+		expect.equal(art, "art_tile_decorate")
+		expect.equal(tinted, "icon_decor")
+		expect.equal(UiTheme.ArtIcons.decor, nil)
 		art, tinted = UiTheme.iconPieces("emblem")
 		expect.equal(art, "art_emblem_save")
 		expect.equal(tinted, "icon_tree")
@@ -2435,10 +2439,56 @@ return function(t)
 		local finder = UiTheme.dialogLayout(m, UiTheme.Dialogs.Finder)
 		expect.truthy(finder.footer ~= nil)
 		expect.equal(finder.footer.h, 148)
-		-- Phones keep their Shop footer.
+		-- Phones drop it too (CM2-POLISH).
 		local phone = UiTheme.dialogLayout(UiTheme.metrics(667, 317), UiTheme.Dialogs.Shop)
-		expect.truthy(phone.footer ~= nil)
-		expect.equal(phone.footer.h, 52)
+		expect.truthy(phone.footer ~= nil and phone.list ~= nil)
+		expect.equal(phone.footer.h, 0)
+		expect.equal(phone.list.w, phone.innerWidth)
+	end)
+
+	-- CM2-POLISH (a): on phones the Shop list takes the full inner width; the corner X sits clear of it.
+	t.test("phone Shop list takes the full width (CM2-POLISH)", function()
+		for _, size in ipairs(PHONES) do
+			local w, h = size[1], size[2]
+			local d = UiTheme.dialogLayout(UiTheme.metrics(w, h), UiTheme.Dialogs.Shop)
+			local list, footer = d.list, d.footer
+			expect.truthy(list ~= nil and footer ~= nil)
+			if list and footer then
+				expect.equal(list.x, 0)
+				expect.equal(list.w, d.innerWidth)
+				expect.equal(list.y, 92)
+				expect.equal(list.y + list.h, d.innerHeight)
+				expect.equal(footer.h, 0)
+				expect.equal(d.rightHeader, nil)
+				local c = UiTheme.cornerCloseBox(d.frame.w, 12, 12)
+				local corner = { x = d.frame.x + 12 + c.x, y = d.frame.y + 12 + c.y, w = 44, h = 44 }
+				local screenList = { x = d.frame.x + 12, y = d.frame.y + 12 + 92, w = list.w, h = list.h }
+				expect.truthy(UiTheme.inside(corner, w, h))
+				expect.falsy(UiTheme.overlaps(corner, screenList))
+			end
+		end
+	end)
+
+	-- CM2-POLISH A2 (F4): on phones, with the computer menu open, the tutorial bar sits at the bottom, clear of the
+	-- menu's tiles.
+	t.test("phone tutorial bar below the computer tiles (CM2-POLISH A2)", function()
+		local pad = UiTheme.ComputerMenu.compact.pad
+		for _, size in ipairs(PHONES) do
+			local m = UiTheme.metrics(size[1], size[2])
+			expect.truthy(m.compact)
+			local b = UiTheme.tutorialBarLayout(m, false, true).frame
+			expect.equal(b.y + b.h, m.height - m.margin)
+			for n = 2, 4 do
+				local menu = UiTheme.computerMenuLayout(m, n)
+				for index, tile in ipairs(menu.tiles) do
+					local screenTile =
+						{ x = menu.panel.x + pad + tile.x, y = menu.panel.y + pad + tile.y, w = tile.w, h = tile.h }
+					if UiTheme.overlaps(b, screenTile) then
+						error(string.format("%dx%d count %d tile %d under the bar", size[1], size[2], n, index))
+					end
+				end
+			end
+		end
 	end)
 
 	t.test("plaque clears header rows and the plot picker", function()

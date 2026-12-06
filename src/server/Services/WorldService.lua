@@ -9,6 +9,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local LotArt = require(Shared:WaitForChild("LotArt"))
+local MarketGoods = require(Shared:WaitForChild("MarketGoods")) -- CM2-SEASON2-a
 local NpcPath = require(Shared:WaitForChild("NpcPath"))
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local TrafficPath = require(Shared:WaitForChild("TrafficPath")) -- CM2-TRAFFIC
@@ -247,14 +248,14 @@ local function buildTree(
 	base: Vector3,
 	yaw: number
 ): Model
-	local choice = TreeArt.choose(root, ArtLibrary.find, role, speciesId, sizeId)
+	local choice = MarketGoods.choose(root, ArtLibrary.find, role, speciesId, sizeId)
 	local model: Model
 	if choice.mode == "Art" then
 		model = ArtLibrary.prepareClone(choice.template)
 		model.Name = name
 		model.Parent = parent
 		local _, size = model:GetBoundingBox()
-		local scale = TreeArt.artScale(role, sizeId, size.Y)
+		local scale = MarketGoods.artScale(role, sizeId, size.Y, choice.path)
 		if scale ~= 1 then
 			model:ScaleTo(scale)
 		end
@@ -969,8 +970,7 @@ local function prompt(parent: BasePart, kind: string, actionText: string, orderN
 end
 
 local function speciesName(speciesId: string): string
-	local config = GameConfig.Trees[speciesId]
-	return if config then config.displayName else speciesId
+	return MarketGoods.name(speciesId)
 end
 
 -- One animation per car or truck: a new drive cancels the previous one (no jitter, no extra loops).
