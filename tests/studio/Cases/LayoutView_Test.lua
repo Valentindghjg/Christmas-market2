@@ -169,21 +169,41 @@ return function(t)
 		expect.truthy(math.abs(LayoutView.glowFill(0.9) - 0.75) <= 1e-6)
 	end)
 
+	-- CM2-LAYOUTFREE-b2: each fixture model is its own selection.
 	t.test("fixtureId maps plot children (CM2-LAYOUTFREE-a)", function()
-		expect.equal(LayoutView.fixtureId("StarterSalesTent"), "hq")
-		expect.equal(LayoutView.fixtureId("CheckoutCounter"), "hq")
-		expect.equal(LayoutView.fixtureId("CheckoutCounter_2"), "hq")
-		expect.equal(LayoutView.fixtureId("BreakArea"), "breakArea")
+		local names = {
+			StarterSalesTent = "Stand",
+			CheckoutCounter = "Checkout",
+			CheckoutCounter_2 = "Checkout2",
+			CheckoutCounter_3 = "Checkout3",
+			NettingMachine = "Netting",
+			BreakArea = "breakArea",
+		}
+		for name, id in pairs(names) do
+			expect.equal(LayoutView.fixtureId(name), id)
+			expect.equal(LayoutView.fixtureModelName(id), name)
+		end
 		expect.equal(LayoutView.fixtureId("Decor"), nil)
-		expect.equal(LayoutView.fixtureId("NettingMachine"), nil)
+		expect.equal(LayoutView.fixtureId("ReceivingBays"), nil)
 		expect.equal(LayoutView.fixtureId(""), nil)
 	end)
 
 	t.test("canPutAway refuses fixtures (CM2-LAYOUTFREE-a)", function()
-		expect.equal(LayoutView.canPutAway("hq"), false)
-		expect.equal(LayoutView.canPutAway("breakArea"), false)
+		for _, id in ipairs(LayoutView.FIXTURE_ORDER) do
+			expect.equal(LayoutView.canPutAway(id), false)
+		end
 		expect.equal(LayoutView.canPutAway(nil), false)
 		expect.equal(LayoutView.canPutAway("p1"), true)
 		expect.equal(LayoutView.hintKey(true, false, false, true), "layoutHintHq")
+	end)
+
+	-- CM2-LAYOUTFREE-b2: the bar header of each fixture.
+	t.test("titleKey names each fixture", function()
+		expect.equal(LayoutView.titleKey("Stand"), "layoutHqTitle")
+		local key, number = LayoutView.titleKey("Checkout3")
+		expect.equal(key, "layoutCheckoutTitle")
+		expect.equal(number, 3)
+		expect.equal(LayoutView.titleKey("Netting"), "landNetTitle")
+		expect.equal(LayoutView.titleKey("breakArea"), "breakAreaTitle")
 	end)
 end

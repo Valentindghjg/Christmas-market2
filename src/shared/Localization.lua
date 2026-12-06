@@ -894,7 +894,7 @@ Localization.Strings = {
 		-- CM2-32/33a: layout mode
 		layoutTile = "Layout",
 		layoutTitle = "Layout",
-		layoutPick = "Tap a decoration to move it",
+		layoutPick = "Tap something to move it", -- CM2-LAYOUTFREE-b2
 		layoutEmpty = "Nothing to move yet",
 		layoutMove = "Move",
 		layoutPutAway = "Put away",
@@ -902,8 +902,8 @@ Localization.Strings = {
 		layoutMovedToast = "Moved!",
 		layoutGone = "That one is gone",
 		-- CM2-LAYOUT5: layout hints and pick reasons
-		layoutHintClick = "Click a decoration to move it, then Done.",
-		layoutHintTap = "Tap a decoration to move it, then Done.",
+		layoutHintClick = "Click anything to move it, then Done.", -- CM2-LAYOUTFREE-b2
+		layoutHintTap = "Tap anything to move it, then Done.", -- CM2-LAYOUTFREE-b2
 		layoutHintSelected = "Move, turn or put away. Then Done.",
 		layoutReasonFixed = "That one can't move.",
 		layoutReasonNotYours = "That belongs to another player.",
@@ -913,9 +913,12 @@ Localization.Strings = {
 		-- CM2-32/33b: the HQ in layout mode
 		layoutHqTitle = "Headquarters",
 		layoutHintHq = "Move or turn. Then Done.", -- CM2-RC10-FULLFIX
-		hqMovedToast = "HQ moved!",
 		hqBusy = "Wait until the checkout is free",
 		hqUnreachable = "Customers could not reach the checkout",
+		-- CM2-LAYOUTFREE-b2: each fixture in layout mode
+		layoutCheckoutTitle = "Checkout %d",
+		netBusy = "Wait until the machine is free",
+		netUnreachable = "Staff could not reach the machine",
 		-- CM2-35c: decor appeal, sightseers and tips
 		lmDecorTitle = "Decorations",
 		lmDecorPercent = "%d%%",
@@ -1826,7 +1829,7 @@ Localization.Strings = {
 		-- CM2-32/33a: layout mode
 		layoutTile = "Aufbau",
 		layoutTitle = "Aufbau",
-		layoutPick = "Tippe auf eine Deko",
+		layoutPick = "Tippe auf etwas zum Verschieben", -- CM2-LAYOUTFREE-b2
 		layoutEmpty = "Noch nichts zum Verschieben",
 		layoutMove = "Verschieben",
 		layoutPutAway = "Wegräumen",
@@ -1834,8 +1837,8 @@ Localization.Strings = {
 		layoutMovedToast = "Verschoben!",
 		layoutGone = "Das ist nicht mehr da",
 		-- CM2-LAYOUT5: Aufbau-Hinweise und Gründe beim Antippen
-		layoutHintClick = "Klicke auf eine Deko zum Verschieben, dann Fertig.",
-		layoutHintTap = "Tippe auf eine Deko zum Verschieben, dann Fertig.",
+		layoutHintClick = "Klicke auf etwas zum Verschieben, dann Fertig.", -- CM2-LAYOUTFREE-b2
+		layoutHintTap = "Tippe auf etwas zum Verschieben, dann Fertig.", -- CM2-LAYOUTFREE-b2
 		layoutHintSelected = "Verschieben, drehen oder wegräumen. Dann Fertig.",
 		layoutReasonFixed = "Das kann nicht bewegt werden.",
 		layoutReasonNotYours = "Das gehört einem anderen Spieler.",
@@ -1845,9 +1848,12 @@ Localization.Strings = {
 		-- CM2-32/33b
 		layoutHqTitle = "Hauptquartier",
 		layoutHintHq = "Verschieben oder drehen. Dann Fertig.", -- CM2-RC10-FULLFIX
-		hqMovedToast = "HQ verschoben!",
 		hqBusy = "Warte, bis die Kasse frei ist",
 		hqUnreachable = "Kunden kämen nicht zur Kasse",
+		-- CM2-LAYOUTFREE-b2
+		layoutCheckoutTitle = "Kasse %d",
+		netBusy = "Warte, bis die Maschine frei ist",
+		netUnreachable = "Personal käme nicht zur Maschine",
 		-- CM2-35c: Deko-Anziehung, Schaulustige und Trinkgeld
 		lmDecorTitle = "Dekoration",
 		lmDecorPercent = "%d%%",

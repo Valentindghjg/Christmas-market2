@@ -10,8 +10,8 @@
 -- bindPickUp enables the `DecorPickUp` prompts of the own plot and sends Decor.PickUp.
 -- CM2-32/33a: startMove runs the same ghost for one placed entry and sends Decor.Move.
 -- CM2-LAYOUTCAM: with `pointer` a held touch also drags the ghost over the lot.
--- CM2-32/33b: startHqMove runs the ghost for the HQ (CM2-LAYOUTFREE-b: the Stand alone, one
--- footprint plate, no art) and sends Fixture.Move; the server checks the spot again and decides.
+-- CM2-LAYOUTFREE-b2: startFixtureMove runs the ghost for one fixture (footprint plates, no art) and
+-- sends Fixture.Move; the server checks the spot again and decides.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +27,7 @@ local DecorShop = require(Shared:WaitForChild("DecorShop")) -- CM2-DECORECON-b A
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local HqFrame = require(Shared:WaitForChild("HqFrame")) -- CM2-32/33b
 local HqMove = require(Shared:WaitForChild("HqMove")) -- CM2-32/33b
+local LayoutView = require(Shared:WaitForChild("LayoutView")) -- CM2-LAYOUTFREE-b2: fixture titles and models
 local PlacePointer = require(Shared:WaitForChild("PlacePointer")) -- CM2-DECORPLACE
 local Stocking = require(Shared:WaitForChild("Stocking"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -76,18 +77,21 @@ local MOVE_ERROR_KEYS: { [string]: string } = {
 	DuplicateRequest = "shopErrorBusy",
 }
 
--- CM2-32/33b: Fixture.Move error codes (and preview refusals) and the sentence shown for each one
--- (else rewardErrorFailed; the preview falls back to decorBlocked).
-local HQ_ERROR_KEYS: { [string]: string } = {
+-- CM2-LAYOUTFREE-b2: Fixture.Move error codes (and preview refusals) and the sentence shown for each
+-- one (else rewardErrorFailed; the preview falls back to decorBlocked).
+local FIXTURE_ERROR_KEYS: { [string]: string } = {
 	OutsideLot = "stockOutsideLot",
 	KeepClear = "stockKeepClear",
 	TooClose = "stockTooClose",
 	HqUnreachable = "hqUnreachable",
+	NetUnreachable = "netUnreachable",
 	HqBusy = "hqBusy",
+	NetBusy = "netBusy",
+	UnknownFixture = "layoutGone",
 	RateLimited = "shopErrorBusy",
 	DuplicateRequest = "shopErrorBusy",
 }
-DecorPlaceMode.HQ_ERROR_KEYS = HQ_ERROR_KEYS
+DecorPlaceMode.FIXTURE_ERROR_KEYS = FIXTURE_ERROR_KEYS
 
 -- The faded original while it is being moved (CM2-32/33a).
 local MOVING_FADE = 0.6
@@ -127,8 +131,8 @@ type Session = {
 	placePressAt: number?, -- CM2-DECORPLACE: when the last press on Place! began
 	bar: Frame?, -- CM2-DECORPLACE Amendment 2: the bar frame; the mouse over it keeps the ghost
 	holdMouse: Vector2?, -- CM2-DECORPLACE Amendment 1: the mouse location when a spot was set
-	hq: boolean, -- CM2-32/33b: the session moves the HQ group
-	hqParts: { [string]: Part }, -- CM2-32/33b: one plate per Stand box (HqGhost_<id>; CM2-LAYOUTFREE-b)
+	fixtureId: string?, -- CM2-LAYOUTFREE-b2: the fixture the session moves, else nil
+	fixtureParts: { [string]: Part }, -- CM2-LAYOUTFREE-b2: one plate per member box (FixtureGhost_<id>)
 }
 
 local session: Session? = nil
@@ -179,9 +183,9 @@ local function snapGrid(value: number, grid: number?): number
 	return PlacePointer.snap(value, grid or CONFIG.Grid)
 end
 
--- CM2-32/33b: the grid of the session (the HQ moves on HqMove.Grid).
-local function gridOf(current: { hq: boolean }): number
-	return if current.hq then GameConfig.HqMove.Grid else CONFIG.Grid
+-- CM2-32/33b: the grid of the session (a fixture moves on HqMove.Grid).
+local function gridOf(current: { fixtureId: string? }): number
+	return if current.fixtureId ~= nil then GameConfig.HqMove.Grid else CONFIG.Grid
 end
 
 -- Toast ----------------------------------------------------------------------------------------
@@ -254,15 +258,16 @@ local function fadeOriginal(plot: Model, placementId: string, value: number)
 	end
 end
 
--- CM2-32/33b: fades (or restores) the plot's HQ and every checkout counter while the HQ moves.
-local function fadeHq(plot: Model, value: number)
-	for _, child in plot:GetChildren() do
-		if child.Name == "StarterSalesTent" or string.sub(child.Name, 1, 15) == "CheckoutCounter" then
-			for _, descendant in child:GetDescendants() do
-				if descendant:IsA("BasePart") then
-					descendant.LocalTransparencyModifier = value
-				end
-			end
+-- CM2-LAYOUTFREE-b2: fades (or restores) only the plot model of the fixture being moved.
+local function fadeFixture(plot: Model, fixtureId: string, value: number)
+	local name = LayoutView.fixtureModelName(fixtureId)
+	local model = if name then plot:FindFirstChild(name) else nil
+	if model == nil then
+		return
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.LocalTransparencyModifier = value
 		end
 	end
 end
@@ -295,8 +300,9 @@ local function exit(reason: string)
 	if moving then
 		fadeOriginal(current.plot, moving.placementId, 0)
 	end
-	if current.hq then
-		fadeHq(current.plot, 0)
+	local fixtureId = current.fixtureId
+	if fixtureId ~= nil then
+		fadeFixture(current.plot, fixtureId, 0)
 	end
 	local onExit = current.onExit
 	if onExit then
@@ -361,15 +367,16 @@ local function reasonText(current: Session): string
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		return UiKit.localized(if touch then "decorGoodSpotTap" else "decorGoodSpotClick")
 	end
-	local keys = if current.hq then HQ_ERROR_KEYS else REASON_KEYS
+	local keys = if current.fixtureId ~= nil then FIXTURE_ERROR_KEYS else REASON_KEYS
 	local key = if current.code then keys[current.code] else nil
 	return UiKit.localized(key or "decorBlocked")
 end
 
--- The preview check of the lot spot (x, z) at the session's turn (CM2-32/33b: HqMove for the HQ).
+-- The preview check of the lot spot (x, z) at the session's turn (CM2-LAYOUTFREE-b2: HqMove for a
+-- fixture).
 local function checkSpot(current: Session, x: number, z: number): (boolean, string?)
-	if current.hq then
-		return HqMove.checkInput(current.input, "Stand", { x = x, z = z, yaw = current.yaw })
+	if current.fixtureId ~= nil then
+		return HqMove.checkInput(current.input, current.fixtureId, { x = x, z = z, yaw = current.yaw })
 	end
 	return DecorPlacement.check(current.input, current.itemId, x, z, current.yaw)
 end
@@ -426,12 +433,12 @@ local function aimAt(current: Session, ray: Ray?, plane: boolean?)
 	end
 end
 
--- CM2-32/33b: one plate per group box of the HQ frame at the ghost's spot.
-local function renderHq(current: Session)
+-- CM2-LAYOUTFREE-b2: one plate per member box of the fixture at the ghost's spot.
+local function renderFixture(current: Session, fixtureId: string)
 	local plot = current.plot
 	local spot: HqFrame.Placement = { x = current.x, z = current.z, yaw = current.yaw }
-	for _, box in ipairs(HqFrame.memberBoxes({ Stand = spot }, "Stand")) do
-		local plate = current.hqParts[box.id :: string]
+	for _, box in ipairs(HqFrame.memberBoxes({ [fixtureId] = spot }, fixtureId)) do
+		local plate = current.fixtureParts[box.id :: string]
 		if plate then
 			local base = worldPoint(plot, (box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2)
 			plate.Size = Vector3.new(box.maxX - box.minX, FOOTPRINT_HEIGHT, box.maxZ - box.minZ)
@@ -439,7 +446,8 @@ local function renderHq(current: Session)
 			plate.Color = if current.valid then VALID_COLOR else INVALID_COLOR
 		end
 	end
-	current.header.Text = UiKit.localized("layoutHqTitle")
+	local key, number = LayoutView.titleKey(fixtureId)
+	current.header.Text = if number ~= nil then UiKit.localizedFormat(key, number) else UiKit.localized(key)
 end
 
 -- CM2-LAYOUTCAM: the lot point under the held touch.
@@ -452,8 +460,9 @@ local function followPointer(current: Session)
 end
 
 local function render(current: Session)
-	if current.hq then
-		renderHq(current)
+	local fixtureId = current.fixtureId
+	if fixtureId ~= nil then
+		renderFixture(current, fixtureId)
 		current.reason.Text = current.result or reasonText(current)
 		local hqButtons = current.buttons
 		hqButtons.TurnButton.Text = UiKit.localized("decorTurn")
@@ -492,7 +501,7 @@ end
 -- Actions --------------------------------------------------------------------------------------
 
 local function turn(current: Session)
-	local step = if current.hq then GameConfig.HqMove.YawStep else CONFIG.YawStep
+	local step = if current.fixtureId ~= nil then GameConfig.HqMove.YawStep else CONFIG.YawStep
 	current.yaw = (current.yaw + step) % 360
 	current.result = nil
 	evaluate(current)
@@ -514,11 +523,12 @@ local function place()
 	render(current)
 	local moving = current.moving
 	local response
-	if current.hq then
-		-- CM2-32/33b: the server checks the spot again against the saved state.
-		-- CM2-LAYOUTFREE-b: only the Stand moves here (b2 adds the other fixtures).
-		response =
-			current.request("Fixture.Move", { fixtureId = "Stand", x = current.x, z = current.z, yaw = current.yaw })
+	if current.fixtureId ~= nil then
+		-- CM2-LAYOUTFREE-b2: the server checks the spot again against the saved state.
+		response = current.request(
+			"Fixture.Move",
+			{ fixtureId = current.fixtureId, x = current.x, z = current.z, yaw = current.yaw }
+		)
 	elseif moving then
 		-- CM2-32/33a: the moved entry keeps its id; the server checks the spot again.
 		response = current.request("Decor.Move", {
@@ -540,10 +550,8 @@ local function place()
 	end
 	current.inFlight = false
 	if type(response) == "table" and response.ok == true then
-		if current.hq then
-			exit("moved")
-			showToast(UiKit.localized("hqMovedToast"), false)
-		elseif moving then
+		if current.fixtureId ~= nil or moving then
+			-- CM2-LAYOUTFREE-b2 A1.1: a fixture move shows the same neutral toast as a decor move.
 			exit("moved")
 			showToast(UiKit.localized("layoutMovedToast"), false)
 		else
@@ -554,7 +562,10 @@ local function place()
 		return
 	end
 	local code = if type(response) == "table" then response.errorCode else nil
-	local keys = if current.hq then HQ_ERROR_KEYS elseif moving then MOVE_ERROR_KEYS else PLACE_ERROR_KEYS
+	local keys = if current.fixtureId ~= nil
+		then FIXTURE_ERROR_KEYS
+		elseif moving then MOVE_ERROR_KEYS
+		else PLACE_ERROR_KEYS
 	local key = if type(code) == "string" then keys[code] else nil
 	current.result = UiKit.localized(key or "rewardErrorFailed")
 	render(current)
@@ -680,15 +691,15 @@ local function buildGhost(itemId: string, folder: Folder): (Model?, Part)
 	return art, footprint
 end
 
--- CM2-32/33b: the HQ ghost, one footprint plate per box (HqGhost_<id>), no art. CM2-LAYOUTFREE-b:
--- the Stand alone.
-local HQ_GHOST_IDS = { "Stand" }
-
-local function buildHqGhost(folder: Folder): { [string]: Part }
+-- CM2-LAYOUTFREE-b2: the fixture ghost, one footprint plate per member box (FixtureGhost_<box id>),
+-- no art; the first plate stands in for the footprint.
+local function buildFixtureGhost(folder: Folder, fixtureId: string, spot: HqFrame.Placement): ({ [string]: Part }, Part)
 	local plates: { [string]: Part } = {}
-	for _, id in ipairs(HQ_GHOST_IDS) do
+	local first: Part? = nil
+	for _, box in ipairs(HqFrame.memberBoxes({ [fixtureId] = spot }, fixtureId)) do
+		local id = box.id :: string
 		local plate = Instance.new("Part")
-		plate.Name = "HqGhost_" .. id
+		plate.Name = "FixtureGhost_" .. id
 		plate.Size = Vector3.new(1, FOOTPRINT_HEIGHT, 1)
 		plate.Anchored = true
 		plate.CanCollide = false
@@ -700,8 +711,23 @@ local function buildHqGhost(folder: Folder): { [string]: Part }
 		plate.Color = VALID_COLOR
 		plate.Parent = folder
 		plates[id] = plate
+		first = first or plate
 	end
-	return plates
+	if first == nil then
+		-- No member box (never for a fixture id): a hidden stand-in footprint. It is not in `plates`,
+		-- so renderFixture never colours it, and it neither collides nor takes rays (no blocking).
+		local plate = Instance.new("Part")
+		plate.Name = "FixtureGhost"
+		plate.Anchored = true
+		plate.CanCollide = false
+		plate.CanQuery = false
+		plate.CanTouch = false
+		plate.CastShadow = false
+		plate.Transparency = 1
+		plate.Parent = folder
+		first = plate
+	end
+	return plates, first :: Part
 end
 
 -- Entry ----------------------------------------------------------------------------------------
@@ -716,10 +742,11 @@ local function begin(
 	moving: MoveEntry?,
 	onExit: ((reason: string) -> ())?,
 	pointer: boolean,
-	hqSpot: HqFrame.Placement?
+	fixture: { id: string, spot: HqFrame.Placement }?
 ): boolean
 	trace("start requested " .. tostring(itemId))
-	if session ~= nil or (hqSpot == nil and DecorFootprint.size(itemId) == nil) then
+	local fixtureSpot = if fixture then fixture.spot else nil
+	if session ~= nil or (fixtureSpot == nil and DecorFootprint.size(itemId) == nil) then
 		return false
 	end
 	if player:GetAttribute("CompanyReady") ~= true then
@@ -739,10 +766,9 @@ local function begin(
 	ghostFolder.Parent = workspace.CurrentCamera
 	local art: Model? = nil
 	local footprint: Part
-	local hqParts: { [string]: Part } = {}
-	if hqSpot then
-		hqParts = buildHqGhost(ghostFolder)
-		footprint = hqParts[HQ_GHOST_IDS[1]] :: Part
+	local fixtureParts: { [string]: Part } = {}
+	if fixture then
+		fixtureParts, footprint = buildFixtureGhost(ghostFolder, fixture.id, fixture.spot)
 	else
 		art, footprint = buildGhost(itemId, ghostFolder)
 	end
@@ -750,9 +776,9 @@ local function begin(
 	local current: Session = {
 		plot = plot,
 		itemId = itemId,
-		x = if hqSpot then hqSpot.x elseif moving then moving.x else 0,
-		z = if hqSpot then hqSpot.z elseif moving then moving.z else 0,
-		yaw = if hqSpot then hqSpot.yaw elseif moving then moving.yaw else 0,
+		x = if fixtureSpot then fixtureSpot.x elseif moving then moving.x else 0,
+		z = if fixtureSpot then fixtureSpot.z elseif moving then moving.z else 0,
+		yaw = if fixtureSpot then fixtureSpot.yaw elseif moving then moving.yaw else 0,
 		input = plotInput(plot, if moving then moving.placementId else nil),
 		valid = false,
 		code = nil,
@@ -778,16 +804,16 @@ local function begin(
 		placePressAt = nil,
 		bar = nil,
 		holdMouse = nil,
-		hq = hqSpot ~= nil,
-		hqParts = hqParts,
+		fixtureId = if fixture then fixture.id else nil,
+		fixtureParts = fixtureParts,
 	}
 	session = current
 	UiKit.holdPrompts("DecorPlace", true)
 	if moving then
 		fadeOriginal(plot, moving.placementId, MOVING_FADE)
 	end
-	if hqSpot then
-		fadeHq(plot, MOVING_FADE)
+	if fixture then
+		fadeFixture(plot, fixture.id, MOVING_FADE)
 	end
 	UiKit.claimModal(MODAL_ID, function()
 		exit("claim")
@@ -909,7 +935,7 @@ local function begin(
 		end
 		render(current)
 	end))
-	if moving == nil and hqSpot == nil then
+	if moving == nil and fixtureSpot == nil then
 		follow(current)
 	end
 	current.holdMouse = UserInputService:GetMouseLocation() -- Amendment 1
@@ -938,23 +964,23 @@ function DecorPlaceMode.startMove(
 	return begin(entry.itemId, request, refresh, entry, onExit, pointer == true, nil)
 end
 
--- CM2-32/33b: moves the HQ from `spot` with a ghost of its box (CM2-LAYOUTFREE-b: the Stand
--- alone); Turn adds YawStep and Place! sends Fixture.Move {fixtureId = "Stand", x, z, yaw}. onExit runs deferred with the exit reason; returns false when
--- the mode did not start.
-function DecorPlaceMode.startHqMove(
+-- CM2-LAYOUTFREE-b2: moves one fixture from `spot` with a ghost of its member boxes; Turn adds YawStep
+-- and Place! sends Fixture.Move {fixtureId, x, z, yaw}. onExit runs deferred with the exit reason;
+-- returns false when the mode did not start (also for an unknown fixture id or a bad spot).
+function DecorPlaceMode.startFixtureMove(
+	fixtureId: string,
 	spot: HqFrame.Placement,
 	request: Request,
 	refresh: () -> (),
 	onExit: (reason: string) -> (),
 	pointer: boolean?
 ): boolean
-	if not HqFrame.isPlacement(spot) then
+	if not HqFrame.isFixtureId(fixtureId) or not HqFrame.isPlacement(spot) then
 		return false
 	end
-	return begin("HQ", request, refresh, nil, onExit, pointer == true, {
-		x = spot.x,
-		z = spot.z,
-		yaw = spot.yaw,
+	return begin(fixtureId, request, refresh, nil, onExit, pointer == true, {
+		id = fixtureId,
+		spot = { x = spot.x, z = spot.z, yaw = spot.yaw },
 	})
 end
 

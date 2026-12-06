@@ -14,7 +14,7 @@
 -- cashiers are OnDuty within 2 studs of their unmoved staffPoint(k); the visit is sold once. (5) V90
 -- ok; after `flush` and `rejoin` the attributes are V90 and the HQ's HqLevel is 2. (6) With
 -- ServerStorage `PlaytestHoldLayout` it holds up to 180 s for the playtester's client checks
--- (`layout select hq`, Turn, Move ghost, Place!).
+-- (`layout select Stand`, Turn, Move ghost, Place!).
 -- Cleanup always: `fixturePlacement {reset = true}`, HQ level, staff, cash and the pause state.
 return function(ctx: any)
 	local HttpService = ctx.HttpService

@@ -138,20 +138,62 @@ function LayoutView.barButtons(inner: number, gap: number, maxUnit: number): (nu
 	return unit, done
 end
 
--- CM2-LAYOUTFREE-a: the selection id of a direct plot child: "hq" for the HQ (StarterSalesTent) and every
--- checkout counter, "breakArea" for the break area, else nil.
+-- CM2-LAYOUTFREE-b2: the fixtures layout mode selects one by one, in glow order (the five
+-- GameConfig.HqMove.FixtureIds, then the break area of CM2-LAYOUTFREE-a).
+LayoutView.FIXTURE_ORDER = { "Stand", "Checkout", "Checkout2", "Checkout3", "Netting", "breakArea" }
+
+-- CM2-LAYOUTFREE-b2: the plot child model name of each fixture selection id.
+local FIXTURE_MODELS: { [string]: string } = {
+	Stand = "StarterSalesTent",
+	Checkout = "CheckoutCounter",
+	Checkout2 = "CheckoutCounter_2",
+	Checkout3 = "CheckoutCounter_3",
+	Netting = "NettingMachine",
+	breakArea = "BreakArea",
+}
+
+local FIXTURE_IDS: { [string]: string } = {}
+for id, name in FIXTURE_MODELS do
+	FIXTURE_IDS[name] = id
+end
+
+-- CM2-LAYOUTFREE-a, CM2-LAYOUTFREE-b2: the selection id of a direct plot child (one per fixture
+-- model: the HQ, each checkout counter, the netting machine, the break area), else nil.
 function LayoutView.fixtureId(childName: string): string?
-	if childName == "StarterSalesTent" or string.sub(childName, 1, 15) == "CheckoutCounter" then
-		return "hq"
-	elseif childName == "BreakArea" then
-		return "breakArea"
-	end
-	return nil
+	return FIXTURE_IDS[childName]
+end
+
+-- CM2-LAYOUTFREE-b2: the plot child model name of a fixture selection id, else nil.
+function LayoutView.fixtureModelName(id: string): string?
+	return FIXTURE_MODELS[id]
+end
+
+-- CM2-LAYOUTFREE-b2: whether `id` is a fixture selection id (in FIXTURE_ORDER).
+function LayoutView.isFixture(id: unknown): boolean
+	return type(id) == "string" and table.find(LayoutView.FIXTURE_ORDER, id) ~= nil
 end
 
 -- CM2-LAYOUTFREE-a: whether a selection can be put away (only decorations; not the fixtures).
 function LayoutView.canPutAway(id: string?): boolean
-	return type(id) == "string" and id ~= "hq" and id ~= "breakArea"
+	return type(id) == "string" and not LayoutView.isFixture(id)
+end
+
+-- CM2-LAYOUTFREE-b2: the header key of a fixture and, for a checkout, its station number.
+local TITLE_KEYS: { [string]: { key: string, number: number? } } = {
+	Stand = { key = "layoutHqTitle" },
+	Checkout = { key = "layoutCheckoutTitle", number = 1 },
+	Checkout2 = { key = "layoutCheckoutTitle", number = 2 },
+	Checkout3 = { key = "layoutCheckoutTitle", number = 3 },
+	Netting = { key = "landNetTitle" },
+	breakArea = { key = "breakAreaTitle" },
+}
+
+function LayoutView.titleKey(id: string): (string, number?)
+	local entry = TITLE_KEYS[id]
+	if entry == nil then
+		return "layoutTitle", nil
+	end
+	return entry.key, entry.number
 end
 
 export type PickKind = "Own" | "Fixed" | "Other" | "Ground" | "Outside" | "Busy"

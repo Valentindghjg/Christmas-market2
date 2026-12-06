@@ -3,16 +3,15 @@
 -- own lot. Tap (or click) a placed decoration or the Cocoa Machine to select it; Move starts the
 -- DecorPlaceMode ghost for it (Decor.Move), Turn sends Decor.Move with yaw + YawStep, Put away sends
 -- Decor.PickUp; Done leaves (CM2-LAYOUTFIX: no L or Q key). Only the plot's Decor folder can be
--- picked: display trees and the netting machine stay fixed (CM2-32/33b H10/H12: the HQ and the checkout
--- counters are selectable). The client check is only a preview; the server
+-- picked: display trees stay fixed. The client check is only a preview; the server
 -- checks every move again. Gamepad selection is out of scope (R6).
 -- CM2-LAYOUTCAM (docs/plans/CM2-LAYOUTCAM.md): while the mode is open the camera hangs over the own
 -- lot (LayoutCamera); leaving swings the camera back (instantly for the INSTANT exit reasons).
 -- CM2-LAYOUT5 (docs/plans/CM2-LAYOUT5.md, R4): select first, mouse and touch alike. A tap on an own
 -- decoration selects it (outline, bar Move/Turn/Put away/Done); only Move starts the ghost. Any other
 -- tap clears the selection and names the reason. The own decorations glow and pulse (R6).
--- CM2-32/33b (H10): the HQ and every checkout counter are selectable too (selection id "hq"): Move
--- starts the HQ ghost (Fixture.Move of the Stand), Turn sends it with yaw + 90; the HQ has no Put away.
+-- CM2-LAYOUTFREE-b2: the HQ, each checkout counter and the netting machine are selectable alone (ids
+-- of LayoutView.FIXTURE_ORDER): Move starts that fixture's ghost, Turn sends Fixture.Move with yaw + 90; no Put away.
 -- CM2-LAYOUTFREE-a: the break area (selection id "breakArea") is selectable: Move starts BreakAreaMode, Turn sends Staff.MoveBreakArea with rotation + 90; no Put away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -63,18 +62,9 @@ local TURN_REASON_KEYS: { [string]: string } = {
 	KeepClear = "stockKeepClear",
 }
 
--- CM2-32/33b: Fixture.Move error codes (and turn refusals) and the sentence for each one; a copy of
--- DecorPlaceMode's HQ_ERROR_KEYS.
-local HQ_ID = "hq"
-local HQ_ERROR_KEYS: { [string]: string } = {
-	OutsideLot = "stockOutsideLot",
-	KeepClear = "stockKeepClear",
-	TooClose = "stockTooClose",
-	HqUnreachable = "hqUnreachable",
-	HqBusy = "hqBusy",
-	RateLimited = "shopErrorBusy",
-	DuplicateRequest = "shopErrorBusy",
-}
+-- CM2-LAYOUTFREE-b2: Fixture.Move error codes (and turn refusals) and the sentence for each one;
+-- DecorPlaceMode's map.
+local FIXTURE_ERROR_KEYS: { [string]: string } = DecorPlaceMode.FIXTURE_ERROR_KEYS
 
 -- CM2-LAYOUTFREE-a: the break area's selection id and the Staff.MoveBreakArea error codes (and turn
 -- refusals) with the sentence for each one.
@@ -137,16 +127,13 @@ local function plotModel(plotId: unknown): Model?
 	return nil
 end
 
--- The placed model with `placementId` in the plot's Decor folder, else nil. CM2-32/33b: "hq" is
--- the plot's HQ model (StarterSalesTent). CM2-LAYOUTFREE-a: "breakArea" is the plot's BreakArea model.
+-- The placed model with `placementId` in the plot's Decor folder, else nil. CM2-LAYOUTFREE-b2: a
+-- fixture id is the plot's model of that fixture (LayoutView.fixtureModelName), else nil.
 local function findModel(plot: Model, placementId: string): Model?
-	if placementId == HQ_ID then
-		local hq = plot:FindFirstChild("StarterSalesTent")
-		return if hq and hq:IsA("Model") then hq else nil
-	end
-	if placementId == BREAK_ID then
-		local area = plot:FindFirstChild("BreakArea")
-		return if area and area:IsA("Model") then area else nil
+	if LayoutView.isFixture(placementId) then
+		local name = LayoutView.fixtureModelName(placementId)
+		local model = if name then plot:FindFirstChild(name) else nil
+		return if model and model:IsA("Model") then model else nil
 	end
 	local folder = plot:FindFirstChild("Decor")
 	if folder == nil then
@@ -178,29 +165,32 @@ end
 
 -- Render ---------------------------------------------------------------------------------------
 
--- CM2-32/33b: the HQ spot the server replicated on the plot (CM2-LAYOUTFREE-b: the Stand's).
-local function hqSpot(plot: Model): HqFrame.Placement
+-- CM2-LAYOUTFREE-b2: the spot of fixture `id` the server replicated on the plot.
+local function fixtureSpot(plot: Model, id: string): HqFrame.Placement
 	local layout = HqFrame.layoutFrom(function(name: string): unknown
 		return plot:GetAttribute(name)
 	end)
-	return HqFrame.placementOf(layout, "Stand")
+	return HqFrame.placementOf(layout, id)
 end
 
 local function render(current: Mode)
-	local model = if current.selected then findModel(current.plot, current.selected) else nil
-	local isHq = model ~= nil and current.selected == HQ_ID
-	local isBreak = model ~= nil and current.selected == BREAK_ID -- CM2-LAYOUTFREE-a
-	local itemId = if model and not isHq then model:GetAttribute("ItemId") else nil
-	current.header.Text = if isHq
-		then UiKit.localized("layoutHqTitle")
-		elseif isBreak then UiKit.localized("breakAreaTitle")
-		elseif type(itemId) == "string" then UiKit.localized(DecorShop.nameKey(itemId))
-		else UiKit.localized("layoutTitle")
+	local selected = current.selected
+	local model = if selected then findModel(current.plot, selected) else nil
+	local isFixture = model ~= nil and LayoutView.isFixture(selected) -- CM2-LAYOUTFREE-b2
+	local itemId = if model and not isFixture then model:GetAttribute("ItemId") else nil
+	local header = UiKit.localized("layoutTitle")
+	if isFixture then
+		local key, number = LayoutView.titleKey(selected :: string)
+		header = if number ~= nil then UiKit.localizedFormat(key, number) else UiKit.localized(key)
+	elseif type(itemId) == "string" then
+		header = UiKit.localized(DecorShop.nameKey(itemId))
+	end
+	current.header.Text = header
 	-- CM2-LAYOUT5 R5: the hint names the action and Done; the input kind is read now, not cached.
 	-- CM2-32/33b: the HQ is always there to pick, so the lot never counts as empty (no layoutEmpty).
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	current.reason.Text = current.result
-		or UiKit.localized(LayoutView.hintKey(model ~= nil, false, touch, isHq or isBreak))
+		or UiKit.localized(LayoutView.hintKey(model ~= nil, false, touch, LayoutView.isFixture(current.selected)))
 	UiKit.setStatusError(current.reason, current.result ~= nil)
 	local buttons = current.buttons
 	buttons.MoveButton.Text = UiKit.localized("layoutMove")
@@ -226,40 +216,18 @@ local function destroyGlows(current: Mode)
 	table.clear(current.glows)
 end
 
--- CM2-32/33b: whether a direct plot child is the HQ model or a checkout counter.
-local function isHqGroupModel(child: Instance): boolean
-	return child.Name == "StarterSalesTent" or string.sub(child.Name, 1, 15) == "CheckoutCounter"
-end
-
 -- CM2-LAYOUT5 R6: a pulsing Highlight on each own decoration but the selected one (at most GlowMax,
--- by PlacementId). CM2-32/33b Amendment 2 B2: the HQ group glows too, first (StarterSalesTent, then
--- each CheckoutCounter* by Name), unless the HQ is selected; all within GlowMax.
+-- by PlacementId). CM2-LAYOUTFREE-b2: every fixture model that exists and is not selected glows first,
+-- in LayoutView.FIXTURE_ORDER; all within GlowMax.
 refreshGlow = function(current: Mode)
 	destroyGlows(current)
 	local models: { Model } = {}
-	if current.selected ~= HQ_ID then
-		local tent = current.plot:FindFirstChild("StarterSalesTent")
-		if tent ~= nil and tent:IsA("Model") then
-			table.insert(models, tent)
-		end
-		local counters: { Model } = {}
-		for _, child in current.plot:GetChildren() do
-			if child:IsA("Model") and child.Name ~= "StarterSalesTent" and isHqGroupModel(child) then
-				table.insert(counters, child)
+	for _, id in ipairs(LayoutView.FIXTURE_ORDER) do
+		if id ~= current.selected then
+			local model = findModel(current.plot, id)
+			if model ~= nil then
+				table.insert(models, model)
 			end
-		end
-		table.sort(counters, function(a, b)
-			return a.Name < b.Name
-		end)
-		for _, counter in counters do
-			table.insert(models, counter)
-		end
-	end
-	-- CM2-LAYOUTFREE-a: the break area glows after the HQ group, unless it is selected.
-	if current.selected ~= BREAK_ID then
-		local area = current.plot:FindFirstChild("BreakArea")
-		if area ~= nil and area:IsA("Model") then
-			table.insert(models, area)
 		end
 	end
 	local folder = current.plot:FindFirstChild("Decor")
@@ -344,8 +312,8 @@ local function classify(current: Mode, part: Instance?): (LayoutView.PickKind, s
 		return "Fixed", nil
 	end
 	if part:IsDescendantOf(plot) then
-		-- CM2-32/33b (H10): a hit in the HQ or a checkout counter selects the HQ group ("hq").
-		-- CM2-LAYOUTFREE-a: a hit in the break area selects it ("breakArea").
+		-- CM2-LAYOUTFREE-b2: a hit in a fixture model (HQ, a checkout counter, the netting machine, the
+		-- break area) selects that fixture alone.
 		local node: Instance = part
 		while node.Parent ~= plot and node.Parent ~= nil do
 			node = node.Parent :: Instance
@@ -447,26 +415,27 @@ local function errorKey(response: any, keys: { [string]: string }): string
 	return key or "rewardErrorFailed"
 end
 
--- CM2-32/33b: turns the HQ by 90 degrees on its spot (CM2-LAYOUTFREE-b: Fixture.Move of the Stand).
-local function turnHq(current: Mode)
-	local spot = hqSpot(current.plot)
+-- CM2-LAYOUTFREE-b2: turns fixture `id` by YawStep on its spot (Fixture.Move); the preview refusal
+-- shows its reason and sends nothing.
+local function turnFixture(current: Mode, id: string)
+	local spot = fixtureSpot(current.plot, id)
 	local turned = { x = spot.x, z = spot.z, yaw = (spot.yaw + GameConfig.HqMove.YawStep) % 360 }
-	local fits, code = HqMove.checkInput(DecorPlaceMode.plotInput(current.plot), "Stand", turned)
+	local fits, code = HqMove.checkInput(DecorPlaceMode.plotInput(current.plot), id, turned)
 	if not fits then
-		current.result = UiKit.localized(HQ_ERROR_KEYS[code or ""] or "decorBlocked")
+		current.result = UiKit.localized(FIXTURE_ERROR_KEYS[code or ""] or "decorBlocked")
 		render(current)
 		return
 	end
 	current.inFlight = true
 	current.result = nil
 	render(current)
-	local response = request("Fixture.Move", { fixtureId = "Stand", x = turned.x, z = turned.z, yaw = turned.yaw })
+	local response = request("Fixture.Move", { fixtureId = id, x = turned.x, z = turned.z, yaw = turned.yaw })
 	if mode ~= current then
 		return
 	end
 	current.inFlight = false
 	if not (type(response) == "table" and response.ok == true) then
-		current.result = UiKit.localized(errorKey(response, HQ_ERROR_KEYS))
+		current.result = UiKit.localized(errorKey(response, FIXTURE_ERROR_KEYS))
 	end
 	render(current)
 end
@@ -503,11 +472,12 @@ local function turn(current: Mode)
 		turnBreak(current)
 		return
 	end
-	if current.selected == HQ_ID then
-		if current.inFlight or findModel(current.plot, HQ_ID) == nil then
+	local selected = current.selected
+	if selected ~= nil and LayoutView.isFixture(selected) then
+		if current.inFlight or findModel(current.plot, selected) == nil then
 			return
 		end
-		turnHq(current)
+		turnFixture(current, selected)
 		return
 	end
 	local id = current.selected
@@ -565,23 +535,24 @@ local open: (selectId: string?) -> ()
 
 local move: (current: Mode) -> ()
 
--- CM2-32/33b: the HQ ghost from the replicated spot; layout mode reopens with "hq" after it.
-local function moveHq(current: Mode)
-	if current.inFlight or findModel(current.plot, HQ_ID) == nil then
+-- CM2-LAYOUTFREE-b2: the ghost of fixture `id` from its replicated spot; layout mode reopens with
+-- `id` selected after it.
+local function moveFixture(current: Mode, id: string)
+	if current.inFlight or findModel(current.plot, id) == nil then
 		return
 	end
-	local spot = hqSpot(current.plot)
+	local spot = fixtureSpot(current.plot, id)
 	close("move")
-	local started = DecorPlaceMode.startHqMove(spot, request, refresh, function(reason: string)
+	local started = DecorPlaceMode.startFixtureMove(id, spot, request, refresh, function(reason: string)
 		if reason == "moved" or reason == "cancel" or reason == "keyQ" then
-			open(HQ_ID)
+			open(id)
 		end
 		if mode == nil then
 			LayoutCamera.exit(not INSTANT[reason])
 		end
 	end, true)
 	if not started then
-		open(HQ_ID)
+		open(id)
 		if mode == nil then
 			LayoutCamera.exit(true)
 		end
@@ -617,8 +588,9 @@ move = function(current: Mode)
 		moveBreak(current)
 		return
 	end
-	if current.selected == HQ_ID then
-		moveHq(current)
+	local selected = current.selected
+	if selected ~= nil and LayoutView.isFixture(selected) then
+		moveFixture(current, selected)
 		return
 	end
 	local id = current.selected
@@ -784,10 +756,9 @@ open = function(selectId: string?)
 		close("plot")
 	end))
 	-- The Decor folder is rebuilt on every change: find the selection again by its id.
-	-- CM2-32/33b: so is the HQ model on every move (Amendment 2 B2: and a counter, for its glow).
-	-- CM2-LAYOUTFREE-a: and the break area on every move.
+	-- CM2-LAYOUTFREE-b2: so is a fixture model (HQ, counters, netting machine, break area) on a move.
 	track(plot.ChildAdded:Connect(function(child)
-		if mode ~= current or (child.Name ~= "Decor" and child.Name ~= "BreakArea" and not isHqGroupModel(child)) then
+		if mode ~= current or (child.Name ~= "Decor" and LayoutView.fixtureId(child.Name) == nil) then
 			return
 		end
 		local id = current.selected
@@ -853,12 +824,11 @@ local function hookPlot(): Model?
 end
 
 -- Studio hook target `fixed`: a part of the first fixed model on the lot (by name), or nil.
--- CM2-32/33b Amendment 2 B1: the HQ and the checkout counters are selectable, not fixed.
--- CM2-LAYOUTFREE-a: so is the break area.
+-- CM2-LAYOUTFREE-b2: every fixture model (LayoutView.fixtureId) is selectable, not fixed.
 local function fixedPart(plot: Model): BasePart?
 	local models: { Model } = {}
 	for _, child in plot:GetChildren() do
-		if child:IsA("Model") and child.Name ~= "Decor" and child.Name ~= "BreakArea" and not isHqGroupModel(child) then
+		if child:IsA("Model") and child.Name ~= "Decor" and LayoutView.fixtureId(child.Name) == nil then
 			table.insert(models, child)
 		end
 	end
