@@ -197,3 +197,38 @@ For the agents (English)
 - Art keys `art_vip_portrait`, `art_vip_shop`, `art_vip_send_away` (64×64 logical, `tint = false`).
 - Wiring now (CM2-HOTFIX1-B): `UiTheme.PendingArt` maps icon names `vipportrait`, `vipshop`, `vipsendaway` to these keys, `UiTheme.IconFallback` to glyphs (as Batch 21); no ART_NAMES or manifest entry before the sheet exists.
 - Cut (CM2-ART22, when the sheet arrives): SOURCES `{"file": "icon_sheet_23.png", "cols": 3, "rows": 1, "low": 128, "high": 235, "min_part": 100, "names": ["vip_portrait", "vip_shop", "vip_send_away"]}`, no LAYOUTS (plain icons); ART_NAMES +3, `requiredNames` count test +3; upload owner-only (PC entry).
+
+## Batch 24/25: supplier tree icons (owner live 2026-12-06, base chat; task CM2-TREEICONS)
+Kurz für dich (Deutsch): die zwei Prompts unten (vom Base-Chat festgelegt, wörtlich wie in PC-59) nacheinander im selben Icon-Chat je als einen Block schicken; die Blätter als PNG mit transparentem Hintergrund als `icon_sheet_24.png` und `icon_sheet_25.png` in `assets\ui\raw\` legen. Prüfen: kein Text, keine Zahlen, keine Buchstaben, je sechs Bäume in Tabellen-Reihenfolge mit Abstand; sonst "Redo only item N, keep everything else identical". Danach im Chat: "Blätter 24 und 25 liegen in assets/ui/raw". Bis die Bilder hochgeladen sind, zeigen diese 12 Baumsorten im Lieferanten das Baum-Symbol; die 5 Robux-Bäume zeigen schon ihre Produktbilder.
+
+Sheet `assets/ui/raw/icon_sheet_24.png`, **3×2 grid** (1536×1024, six cells of 512×512), cut into 6 files, transparent background, no text.
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `tree_balsam` | a classic dense dark-green balsam fir, very symmetrical, a few small purple-brown cones near the top | Balsam Fir |
+| 2 | `tree_norway` | a tall Norway spruce with gently drooping branches and long brown hanging cones | Norway Spruce |
+| 3 | `tree_whitepine` | a soft fluffy white pine with long thin light-green needles in airy bunches | Eastern White Pine |
+| 4 | `tree_concolor` | a full smooth fir with soft silvery blue-green needles | Concolor Fir |
+| 5 | `tree_serbian` | a very slim narrow spruce, dark green with silver-white needle undersides, tips turned up | Serbian Spruce |
+| 6 | `tree_nordmann` | a lush glossy deep-green Nordmann fir with wide, full, neatly layered branches | Nordmann Fir |
+
+Prompt (copy as one block, verbatim):
+> Next, one sheet image, 1536×1024, a 3×2 grid of six separate Christmas tree icons in exactly this order, row by row, left to right, each centred in its 512×512 cell with clear empty space between cells, same style as the earlier tree icons (the Douglas, Fraser, Noble and Spruce trees), transparent background, no text, no letters, no numbers: 1. A classic dense dark-green balsam fir, very symmetrical, with a few small purple-brown cones near the top. 2. A tall Norway spruce with gently drooping branches and long brown cones hanging down. 3. A soft fluffy white pine with long thin light-green needles in airy bunches. 4. A full smooth fir with soft silvery blue-green needles. 5. A very slim narrow spruce, dark green with silver-white needle undersides and branch tips turned up. 6. A lush glossy deep-green Nordmann fir with wide, full, neatly layered branches.
+
+Sheet `assets/ui/raw/icon_sheet_25.png`, **3×2 grid** (1536×1024, six cells of 512×512), cut into 6 files, transparent background, no text.
+| # | File | What it shows | Used where |
+|---|---|---|---|
+| 1 | `tree_korean` | a compact small fir with upright violet-blue cones, silver needle undersides | Korean Fir |
+| 2 | `tree_spanish` | a stiff, dense, very dark green fir with short thick needles, rugged shape | Spanish Fir |
+| 3 | `tree_golden` | a spruce with bright golden-yellow needles that glow warmly | Golden Spruce |
+| 4 | `tree_cypress` | a narrow upright column-shaped cypress with icy silver-blue scale-like foliage | Blue Ice Cypress |
+| 5 | `tree_cedar` | a weeping cedar with blue-grey branches hanging down like a waterfall | Weeping Blue Atlas Cedar |
+| 6 | `tree_giantnoble` | an extra tall, majestic noble fir with layered blue-green tiers and a small gold star on top | Giant Noble Fir |
+
+Prompt (copy as one block, verbatim):
+> Next, one sheet image, 1536×1024, a 3×2 grid of six separate Christmas tree icons in exactly this order, row by row, left to right, each centred in its 512×512 cell with clear empty space between cells, same style as the earlier tree icons, transparent background, no text, no letters, no numbers: 1. A compact small fir covered with upright violet-blue cones, needles with silver undersides. 2. A stiff, dense, very dark green fir with short thick needles and a rugged shape. 3. A spruce with bright golden-yellow needles that glow warmly. 4. A narrow upright column-shaped cypress with icy silver-blue scale-like foliage. 5. A weeping cedar with blue-grey branches hanging down like a waterfall. 6. An extra tall, majestic noble fir with layered blue-green tiers and a small gold star on top.
+
+For the agents (English)
+- Art keys `art_tree_balsam`, `art_tree_norway`, `art_tree_whitepine`, `art_tree_concolor`, `art_tree_serbian`, `art_tree_nordmann`, `art_tree_korean`, `art_tree_spanish`, `art_tree_golden`, `art_tree_cypress`, `art_tree_cedar`, `art_tree_giantnoble` (64×64 logical, `tint = false`).
+- Wiring now (CM2-TREEICONS): `UiTheme.SpeciesIcons` gives each species its own icon name; `UiTheme.PendingArt` maps `treebalsam` … `treegiantnoble` to these keys and the 5 Robux trees to their uploaded `art_product_*` pictures, `UiTheme.IconFallback` to the `tree` glyph; no ART_NAMES or manifest entry before the sheets exist.
+- Cut rows ready (CM2-TREEICONS): `cut_raw.py` SOURCES `{"file": "icon_sheet_24.png", "cols": 3, "rows": 2, "low": 128, "high": 235, "min_part": 100, "optional": True, "names": [the six names in order]}` and the same for `icon_sheet_25.png`, no LAYOUTS (plain icons); skipped while the raw files are missing.
+- At the cut: ART_NAMES +12 in `tools/ui/lib/Pipeline.luau` (`-- CM2-TREEICONS Batches 24 and 25`), `requiredNames` count test 167 → 179. Raw sheets stay untracked owner files; upload is owner-only (PC-59 phase B).

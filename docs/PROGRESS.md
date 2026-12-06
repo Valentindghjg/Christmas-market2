@@ -51,3 +51,9 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - Update 1 is live: the owner published `main` 1ae16bc4 at 2026-12-06T15:34:45Z (games-API "updated"; the place version number was not readable by the base chat). Facts relayed by the base chat, not checked by engineering.
 - Owner live findings on update 1 and scope additions 1-6 (base chat) → final split: CM2-HOTFIX1-A (backlog 54i, index 0a, first; plan `docs/plans/CM2-HOTFIX1-A.md`, tier M: click/right-click to place in layout mode, target-car marker while carrying, goal-card bar) and CM2-HOTFIX1-B (54k, 0a2; plan `docs/plans/CM2-HOTFIX1-B.md`: button art and Lot Manager tabs decided, VIP window and electric-netting orientation tier L, to `planner-high`). Batches 22 (big buttons, daily tiles) and 23 (VIP icons; prompts fixed by the base chat) in `docs/art/OWNER_UI_PROMPTS.md`; cut/upload/wire → CM2-ART22 (54j, 0b, owner art gate). No code or Studio run in this entry.
 
+
+## 2026-12-06 CM2-TREEICONS code on wip (reviewer)
+- Implemented on `wip/CM2-TREEICONS` @ 3ce643e8 (pushed, not merged): `UiTheme.SpeciesIcons` gives all 21 species an own icon (5 Robux trees -> `art_product_*` PendingArt, 12 -> `art_tree_<n>` PendingArt, tree glyph fallback); two optional cut rows for `icon_sheet_24/25.png`; LotStatsView_Test expectation `treehollyberry` (Amendment 1).
+- `lune run tools/check.luau --fix`: CHECK PASS stylua/selene/rojo ok, tests=1857/1857 (main baseline 1856 + 1; plan said +2, but `tests/tools/ui_assets.luau` is not run by check.luau, accepted).
+- `lune run tests/tools/ui_assets.luau`: 9/9; ui_assets check ok (167), no PNG/manifest/UiAssets change.
+- Batch 24/25 prompts in `docs/art/OWNER_UI_PROMPTS.md` match PC-59 verbatim. Studio: deferred (batch), not run. Waiting for PC-59 (sheets, then cut, ART_NAMES +12, upload).
