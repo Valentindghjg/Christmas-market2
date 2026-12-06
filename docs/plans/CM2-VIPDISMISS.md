@@ -93,7 +93,7 @@ Tier: L. Reason: new remote action with validation and rate limit on the paid VI
 | CompanyStateService_Test | `Vip.Dismiss has its own rate limit` | `allowVipDismiss(88)` true `DismissLimit.limit` times, then false; after `window` + 1 s on the service clock true again |
 | Localization_Test | existing tests | new keys in en and de; KID3 toast limits |
 
-Idempotence: covered by "twice" (state-based, second call `VipGone`, no side effect). Expected count: 1830 + 6 new = **1836/1836** (the rename is not a new test).
+Idempotence: covered by "twice" (state-based, second call `VipGone`, no side effect). Expected count: 1830 + 7 new = **1837/1837** (the rename is not a new test).
 
 ## Playtest (Studio, via playtester)
 Studio run now (cm2-task step 3: purchases-adjacent flow and remote). Smoke run plus:
@@ -104,7 +104,7 @@ Studio run now (cm2-task step 3: purchases-adjacent flow and remote). Smoke run 
 5. End: `vipReset`, `vipOffers auto` restored as in step 102.
 
 ## Acceptance
-- Checks: `lune run tools/check.luau` PASS (stylua --check, selene, headless tests **1836/1836**, rojo build).
+- Checks: `lune run tools/check.luau` PASS (stylua --check, selene, headless tests **1837/1837**, rojo build).
 - Unpaid VIP leaves 60 s after reaching the entrance (headless + step 102 (d) + stopwatch).
 - "Send away" (F / ButtonY / tap) makes the waiting unpaid VIP walk out at once; prompts and badge disappear; no money, save, schema, receipt or grant change.
 - Refused with `VipPaid` while a VIP is pending; a receipt granted after a send-away still brings a paid VIP; second request `VipGone`; another lot `Forbidden`; >3 requests per 10 s `RateLimited`; forged payloads refused.

@@ -541,3 +541,8 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 - Winter pictures are **Batches 18-20** (`icon_sheet_18/19/20`, PC-47), not 15-17: SHOPAPPEAL holds 15-17 on `main`.
 - Schema: SEASON2 adds no bump; the chain is at 33 (CM2-REBIRTH). Steps: 109 SEASON_FLIP (a), 108 WINTER_SHOP (c).
 - The stocking ghost of a good uses the placed size (`GoodsScale`) and follows a season flip while the panel is open (`docs/plans/CM2-SEASON2-a.md` Amendment 2). SEASON2-c adds the 4 Winter decor ids to `DecorShop.Items` and `DecorFootprint`, else `SaveTolerance` holds them as unknown on load.
+
+## 2026-12-06 — owner request via the base chat: CM2-VIPDISMISS (plan docs/plans/CM2-VIPDISMISS.md)
+- 2026-12-06 CM2-VIPDISMISS: owner request via base chat, VIP WaitSeconds 60 and a Send away prompt (session only, no schema); the 90 s leave worked (cause: perceived).
+- `GameConfig.VipGuest.WaitSeconds` 90 → 60 (OWNER DECIDED 2026-12-06); `DismissLimit` 3 per 10 s per player (PROVISIONAL). Allowed under the feature freeze (owner request, first update).
+- "Send away" (F / ButtonY / tap) sends `Vip.Dismiss {plotId}` (main.server, never `companies:handle`); the server checks the own active lot (`Forbidden`), a pending paid VIP (`VipPaid`) and the waiting `Offer` visit (`VipGone`). No money, save, schema, receipt or grant change; a receipt after a send-away still brings a paid VIP (late-receipt path).

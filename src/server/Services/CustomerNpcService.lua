@@ -1875,6 +1875,17 @@ function CustomerNpcService:payVip(visitId: string): boolean
 	return true
 end
 
+-- CM2-VIPDISMISS: the lot team sends the waiting (unpaid) VIP away; false when he is not waiting.
+function CustomerNpcService:dismissVip(visitId: string): boolean
+	local visit = self._visits[visitId]
+	if not (visit ~= nil and visit.vip == "Offer" and visit.state == "VipWaiting") then
+		return false
+	end
+	visit.waitedSeconds += self._now() - visit.enteredAt
+	self:_enter(visit, "WalkingOut")
+	return true
+end
+
 -- CM2-VIP: the VIP visit's state, kind and whether he bought; nil when the visit is gone.
 function CustomerNpcService:vipVisit(visitId: string): { state: string, vip: string?, sold: boolean }?
 	local visit = self._visits[visitId]

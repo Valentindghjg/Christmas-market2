@@ -344,11 +344,14 @@ function CustomerNpcWorld:showCheckout(plotId: string, info, station: number?)
 end
 
 local VIP_PROMPT = "VipPrompt"
+local VIP_DISMISS_PROMPT = "VipDismissPrompt" -- CM2-VIPDISMISS
 local VIP_BADGE = "VipBadge"
 local VIP_BADGE_HEIGHT = 3.5
 
 -- CM2-VIP: on shows the VIP's payment prompt on his root part and the badge above his head;
 -- off (or a gone avatar) removes both. A trigger calls deps.onVipPrompt(player, plotId).
+-- CM2-VIPDISMISS: a second prompt "Send away" (F / ButtonY); the client sends Vip.Dismiss, the
+-- server decides (no Triggered connection here).
 function CustomerNpcWorld:showVipPrompt(plotId: string, visitId: string, on: boolean)
 	local model = self:_avatar(visitId)
 	local root = model and model:FindFirstChild("HumanoidRootPart")
@@ -357,6 +360,10 @@ function CustomerNpcWorld:showVipPrompt(plotId: string, visitId: string, on: boo
 		local prompt = root:FindFirstChild(VIP_PROMPT)
 		if prompt then
 			prompt:Destroy()
+		end
+		local dismissPrompt = root:FindFirstChild(VIP_DISMISS_PROMPT)
+		if dismissPrompt then
+			dismissPrompt:Destroy()
 		end
 	end
 	if head then
@@ -383,6 +390,18 @@ function CustomerNpcWorld:showVipPrompt(plotId: string, visitId: string, on: boo
 		end
 	end)
 	prompt.Parent = root
+	local dismissPrompt = Instance.new("ProximityPrompt")
+	dismissPrompt.Name = VIP_DISMISS_PROMPT
+	dismissPrompt.ActionText = Localization.get("en", "vipSendAwayAction")
+	dismissPrompt.ObjectText = Localization.get("en", "vipSendAwayObject")
+	dismissPrompt.KeyboardKeyCode = Enum.KeyCode.F
+	dismissPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	dismissPrompt.HoldDuration = 0
+	dismissPrompt.MaxActivationDistance = GameConfig.VipGuest.PromptDistance
+	dismissPrompt.RequiresLineOfSight = false
+	dismissPrompt:SetAttribute("PromptKind", "VipDismiss")
+	dismissPrompt:SetAttribute("PlotId", plotId)
+	dismissPrompt.Parent = root
 	if head and head:IsA("BasePart") then
 		WorldService.vipBadge(head, Localization.get("en", "vipBadge"), VIP_BADGE_HEIGHT)
 	end

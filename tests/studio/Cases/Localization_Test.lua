@@ -605,6 +605,8 @@ return function(t)
 			vipArrived = true,
 			vipThanks = true,
 			vipGone = true,
+			vipSentAway = true, -- CM2-VIPDISMISS
+			vipPaidStays = true, -- CM2-VIPDISMISS
 			seasonWinterOpened = true, -- CM2-SEASON2-c
 			orderPlacedToast = true,
 			orderAcceptedTruck = true,

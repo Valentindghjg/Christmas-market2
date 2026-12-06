@@ -41,6 +41,7 @@ Protocol.Actions = {
 	SupplierSellBack = "Supplier.SellBack",
 	-- CM2-G15: like another save's lot at its sign (main.server.lua, never companies:handle).
 	LotLike = "Lot.Like",
+	VipDismiss = "Vip.Dismiss", -- CM2-VIPDISMISS (main.server, not companies:handle)
 	-- CM2-25/26 part b: move the staff break area (any save member).
 	StaffMoveBreakArea = "Staff.MoveBreakArea",
 	-- CM2-49: skip the guided tutorial (any save member).
@@ -91,6 +92,7 @@ local actionSet = {
 	[Protocol.Actions.CocoaBuy] = true, -- CM2-COCOA1
 	[Protocol.Actions.RebirthConfirm] = true, -- CM2-REBIRTH
 	[Protocol.Actions.LotLike] = true,
+	[Protocol.Actions.VipDismiss] = true, -- CM2-VIPDISMISS
 	[Protocol.Actions.StaffMoveBreakArea] = true,
 	[Protocol.Actions.TutorialSkip] = true,
 	[Protocol.Actions.DailyClaim] = true,
@@ -542,6 +544,15 @@ function Protocol.validateRequest(request)
 		return validBreakArea(request.payload)
 	end
 	if request.action == Protocol.Actions.LotLike then
+		if not hasOnlyKeys(request.payload, { plotId = true }) then
+			return false, "UnexpectedField"
+		end
+		if table.find(GameConfig.PersonalPlotIds, request.payload.plotId) == nil then
+			return false, "InvalidPlotId"
+		end
+		return true, nil
+	end
+	if request.action == Protocol.Actions.VipDismiss then -- CM2-VIPDISMISS
 		if not hasOnlyKeys(request.payload, { plotId = true }) then
 			return false, "UnexpectedField"
 		end
