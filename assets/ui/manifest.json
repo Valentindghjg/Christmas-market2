@@ -2362,6 +2362,20 @@
    "source": "toy_train_loop.png r1c1"
   },
   {
+   "name": "art_product_DecorVillageExpress",
+   "file": "art/product_DecorVillageExpress.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "village_express_train_v2.png r1c1"
+  },
+  {
    "name": "art_product_DecorWorkshopElf",
    "file": "art/product_DecorWorkshopElf.png",
    "logicalSize": [
@@ -2374,6 +2388,90 @@
    ],
    "tint": false,
    "source": "workshop_elf_v2.png r1c1"
+  },
+  {
+   "name": "art_product_EventDecorPack",
+   "file": "art/product_EventDecorPack.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "advent_gift_crate.png r1c1"
+  },
+  {
+   "name": "art_product_EventTreeCandlelight",
+   "file": "art/product_EventTreeCandlelight.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "candlelight_fir.png r1c1"
+  },
+  {
+   "name": "art_product_EventTreeSnowberry",
+   "file": "art/product_EventTreeSnowberry.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "snowberry_pine.png r1c1"
+  },
+  {
+   "name": "art_product_EventTreeStarlight",
+   "file": "art/product_EventTreeStarlight.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "starlight_spruce.png r1c1"
+  },
+  {
+   "name": "art_product_TreeFrostcrown",
+   "file": "art/product_TreeFrostcrown.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "frostcrown_fir.png r1c1"
+  },
+  {
+   "name": "art_product_TreeHollyberry",
+   "file": "art/product_TreeHollyberry.png",
+   "logicalSize": [
+    128,
+    128
+   ],
+   "pixelSize": [
+    512,
+    512
+   ],
+   "tint": false,
+   "source": "hollyberry_spruce.png r1c1"
   },
   {
    "name": "art_reveal_boost",

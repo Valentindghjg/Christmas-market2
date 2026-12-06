@@ -81,3 +81,8 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 - PC-31 step 3 done after the publish: the base chat changed the Creator Hub prices on the owner's instruction ("mach du") and checked them in the product list afterwards: Tree Lot Starter Kit 79 to 49, Pinecone Purse 29 to 19, Sleigh Sack 99 to 79, Cabin Chest 249 to 199, Village Vault 599 to 499, Mountain Treasury 1499 to 699, Cash Rush 10 to 9; Hot Cider Round and VIP stay 5.
 - Game name (owner): EN "Sell Christmas Trees [2nd Advent Special]", DE "Weihnachtsbäume verkaufen [2. Advent Special]"; FR/ES/PT stay at the "1" name (owner: "So lassen").
 - Open: the owner's live checks a-g before 21:00 CET (PC-31 steps 4-6); the base chat relays "RC10 live passt" or findings. CM2-RC10 is not ticked and "Studio-Test ausstehend" is untouched until then. Studio: not run (docs only); checks not run (docs only).
+
+## 2026-12-06 CM2-SHOPART17B remaining 7 Batch-17 pictures cut, PC-57 filed (reviewer, tier S, no own plan)
+- `tools/ui/cut_raw.py` (7 SOURCES + 7 fit LAYOUTS rows), `assets/ui/manifest.json` (7 entries), 7 new `assets/ui/png/art/product_*.png` (DecorVillageExpress, TreeFrostcrown, TreeHollyberry, EventTreeCandlelight, EventTreeStarlight, EventTreeSnowberry, EventDecorPack): 512x512 RGBA, transparent, no text (headers checked, 2 opened by eye); existing PNGs unchanged.
+- PC-57 (upload of the 7, command as PC-56) filed after PC-31; index row 5 now `pc` (PC-57). Task not ticked: `generate`, UiAssets check and the Studio look check follow after the upload.
+- Checks: `lune run tools/check.luau` CHECK PASS stylua/selene ok, tests 1830/1830, rojo ok; implementer `ui_assets check` ok (152). Studio: not run (cut only, no code change).
