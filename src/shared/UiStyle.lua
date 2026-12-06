@@ -138,6 +138,7 @@ export type SkinState = {
 	kind: string?,
 	corner: boolean?,
 	ownedArt: boolean?,
+	goArt: boolean?, -- CM2-HOTFIX1-B: the green "go" art is ready
 }
 
 local SecondaryFills: { [string]: boolean } = {
@@ -155,6 +156,11 @@ function UiStyle.buttonSkin(fill: string?, state: SkinState): string?
 		return "btn_owned"
 	elseif state.disabled then
 		return "btn_disabled"
+	elseif state.kind == "go" then
+		-- CM2-HOTFIX1-B: the green art once it is ready; the flat fill until then.
+		return if state.goArt == true then "btn_go" else nil
+	elseif state.kind == "gold" then
+		return if state.pressed then "btn_primary_pressed" else "btn_primary"
 	elseif state.kind == "close" then
 		return if state.corner == true then "btn_close_corner" else "btn_close"
 	elseif state.kind == "card" then
@@ -178,7 +184,7 @@ end
 function UiStyle.skinText(piece: string?): string?
 	if piece == "btn_disabled" then
 		return "Muted"
-	elseif piece == "btn_owned" then
+	elseif piece == "btn_owned" or piece == "btn_go" then
 		return "Cream"
 	end
 	return nil
@@ -186,7 +192,9 @@ end
 
 -- CM2-OWNEDART: whether text on a skin piece gets the dark TextOutline.
 function UiStyle.skinOutlined(fill: string?, piece: string): boolean
-	return piece == "btn_owned" or (fill ~= nil and UiStyle.outlined(fill) and piece ~= "btn_disabled")
+	return piece == "btn_owned"
+		or piece == "btn_go"
+		or (fill ~= nil and UiStyle.outlined(fill) and piece ~= "btn_disabled")
 end
 
 -- Px of chunky lip at the bottom of a piece; the text proxy leaves it free.

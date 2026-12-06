@@ -241,13 +241,19 @@ goalBadge.Position = UDim2.fromOffset(GOAL_BADGE_INSET - UiTheme.GoalBar.textLef
 -- CM2-ONB4: progress bar of the ladder goal along the card's bottom edge, under the text.
 local goalBar = Instance.new("Frame")
 goalBar.Name = "GoalBar"
-goalBar.BackgroundColor3 = UiKit.Colors.ListWell
+goalBar.BackgroundColor3 = UiKit.Colors.Sand -- CM2-HOTFIX1-A: a sand track with a thin dark stroke
 goalBar.BorderSizePixel = 0
 goalBar.Visible = false
 goalBar.Parent = goalSlot
 local goalBarCorner = Instance.new("UICorner")
 goalBarCorner.CornerRadius = UDim.new(0, 3)
 goalBarCorner.Parent = goalBar
+local goalBarStroke = Instance.new("UIStroke")
+goalBarStroke.Name = "GoalBarStroke"
+goalBarStroke.Thickness = 1
+goalBarStroke.Color = UiKit.Colors.DarkText
+goalBarStroke.Transparency = 0.6
+goalBarStroke.Parent = goalBar
 local goalFill = Instance.new("Frame")
 goalFill.Name = "GoalFill"
 goalFill.BackgroundColor3 = UiKit.Colors.Valid
@@ -428,8 +434,10 @@ local function computeGoal()
 		else
 			goalLine = localized(ladderGoal.textKey)
 		end
-		goalBar.Visible = true
-		goalInset.PaddingBottom = UDim.new(0, UiTheme.goalTextBottom())
+		-- CM2-HOTFIX1-A: no bar for a complete or a one-step goal.
+		local showBar = GoalLadder.showsBar(ladderGoal)
+		goalBar.Visible = showBar
+		goalInset.PaddingBottom = UDim.new(0, if showBar then UiTheme.goalTextBottom() else 0)
 		goalFill.Size = UDim2.fromScale(GoalLadder.fraction(ladderGoal), 1)
 		goalFill.BackgroundColor3 = if ladderGoal.complete == true then UiKit.Colors.Gold else UiKit.Colors.Valid
 	else

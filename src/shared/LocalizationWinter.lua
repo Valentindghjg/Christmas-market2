@@ -74,6 +74,7 @@ LocalizationWinter.en = {
 	cartEmpty = "Order is empty. Add items below.",
 	cartNeedsTrees = "Add items to your order first.",
 	checkoutAtCounter = "Hands full! Item waits at the counter",
+	deliverLine = "Bring item #%d to car #%d", -- CM2-HOTFIX1-A Amendment 1
 	hudGoalSellTrees = "Sell %d items",
 	landUnlockNetBonus = "+%d%% per item",
 	landUnlockNetQueue = "Holds %d items",
@@ -147,6 +148,7 @@ LocalizationWinter.en = {
 	tutorialPickUp = "Pick up the item!",
 	tutorialStock = "Walk to your items!",
 	vipBadge = "VIP guest · pays 10x for an item",
+	vipWindowPays = "Pays %dx for an item", -- CM2-HOTFIX1-B (as vipBadge)
 	wrongCar = "Item #%d goes to car #%d",
 	landNetTitle = "Wrapping Machine",
 }

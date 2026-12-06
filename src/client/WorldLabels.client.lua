@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local LabelDeclutter = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LabelDeclutter"))
+local DeliverTarget = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DeliverTarget")) -- CM2-HOTFIX1-A
 local TreeHeight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeHeight"))
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local MarketGoods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketGoods")) -- CM2-SEASON2-a
@@ -20,6 +21,7 @@ local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
 local Effects = require(script.Parent:WaitForChild("Effects") :: ModuleScript)
+local VipWindow = require(script.Parent:WaitForChild("VipWindow") :: ModuleScript) -- CM2-HOTFIX1-B
 
 -- The locale rule lives in UiKit (one place for CM2-43).
 
@@ -179,6 +181,11 @@ local function localizePrompt(prompt: ProximityPrompt)
 		local itemId = prompt:GetAttribute("ItemId")
 		prompt.ObjectText = if type(itemId) == "string" then UiKit.localized(DecorShop.nameKey(itemId)) else ""
 		return
+	elseif kind == "VipGuest" then
+		-- CM2-HOTFIX1-B: the VIP guest's one prompt opens the VIP window.
+		prompt.ActionText = UiKit.localized("vipPromptTalk")
+		prompt.ObjectText = UiKit.localized("vipWindowTitle")
+		return
 	else
 		return
 	end
@@ -323,9 +330,222 @@ if Players.LocalPlayer.Character then
 	watchCharacter(Players.LocalPlayer.Character)
 end
 
+-- CM2-HOTFIX1-A: while the player carries the tree of order #N, car #N on the own plot is marked (gold
+-- label "#N · Deliver here!", a glow and a bouncing arrow), the other car labels dim and a HUD line names
+-- the car. Display only; the server checks every load. The labels change in the 10 Hz declutter pass.
+local DELIVER = UiTheme.Deliver
+type LabelOriginal = {
+	gui: BillboardGui,
+	backgroundColor: Color3,
+	backgroundTransparency: number,
+	textTransparency: number,
+	textSize: number,
+	size: UDim2,
+	alwaysOnTop: boolean,
+}
+local labelOriginals: { [TextLabel]: LabelOriginal } = DeliverTarget.newOriginals() -- Amendment 2: strong keys
+local deliverLabel: TextLabel? = nil -- the label of the marked car
+local deliverGlow: Highlight? = nil
+local deliverArrow: BillboardGui? = nil
+local deliverArrowBase = Vector3.zero
+local deliverLine: TextLabel? = nil -- the HUD line, built with the notifications gui below
+
+local function ownPlot(): Instance?
+	local plotId = Players.LocalPlayer:GetAttribute("PlotId")
+	if type(plotId) ~= "string" then
+		return nil
+	end
+	local world = workspace:FindFirstChild("ChristmasMarketWorld")
+	local plots = world and world:FindFirstChild("Plots")
+	return plots and plots:FindFirstChild(plotId)
+end
+
+-- The order number of the own carried tree (staff carry NpcCarriedTree, which is ignored).
+local function carriedOrder(): number?
+	local character = Players.LocalPlayer.Character
+	local carried = character and character:FindFirstChild("CarriedTree")
+	return if carried then DeliverTarget.orderOf(carried:GetAttribute("OrderNumber")) else nil
+end
+
+local function tutorialActive(): boolean
+	local step = Players.LocalPlayer:GetAttribute("TutorialStep")
+	return step ~= "Done" and step ~= "Skipped"
+end
+
+local function rememberLabel(label: TextLabel, gui: BillboardGui): LabelOriginal
+	local original = labelOriginals[label]
+	if original == nil then
+		original = {
+			gui = gui,
+			backgroundColor = label.BackgroundColor3,
+			backgroundTransparency = label.BackgroundTransparency,
+			textTransparency = label.TextTransparency,
+			textSize = label.TextSize,
+			size = gui.Size,
+			alwaysOnTop = gui.AlwaysOnTop,
+		}
+		labelOriginals[label] = original
+	end
+	return original :: LabelOriginal
+end
+
+-- Puts back every property the marker changed, the text included.
+local function resetLabel(label: TextLabel, original: LabelOriginal)
+	label.BackgroundColor3 = original.backgroundColor
+	label.BackgroundTransparency = original.backgroundTransparency
+	label.TextTransparency = original.textTransparency
+	label.TextSize = original.textSize
+	label.TextScaled = false -- Amendment 1
+	local constraint = label:FindFirstChild("DeliverTextSize")
+	if constraint then
+		constraint:Destroy()
+	end
+	original.gui.Size = original.size
+	original.gui.AlwaysOnTop = original.alwaysOnTop
+	if label:GetAttribute("DeliverTarget") ~= nil then
+		label:SetAttribute("DeliverTarget", nil)
+	end
+	localizeLabel(label)
+end
+
+local function restoreLabel(label: TextLabel)
+	local original = labelOriginals[label]
+	if original then
+		labelOriginals[label] = nil
+		resetLabel(label, original)
+	end
+end
+
+local function emphasiseLabel(label: TextLabel, gui: BillboardGui)
+	local original = rememberLabel(label, gui)
+	local scale = DELIVER.labelScale
+	label.Text = UiKit.localizedFormat("deliverHere", number(label, "OrderNumber"))
+	label.BackgroundColor3 = UiKit.Colors.Gold
+	label.BackgroundTransparency = original.backgroundTransparency
+	label.TextTransparency = original.textTransparency
+	local size = math.floor(original.textSize * scale + 0.5)
+	label.TextSize = size
+	-- Amendment 1: the width follows the text; past the max width the text shrinks instead of clipping.
+	gui.Size = UDim2.fromOffset(
+		DeliverTarget.labelWidth(label.Text, size, original.size.X.Offset),
+		math.floor(original.size.Y.Offset * scale + 0.5)
+	)
+	label.TextScaled = true
+	local constraint = label:FindFirstChild("DeliverTextSize") :: UITextSizeConstraint?
+	if constraint == nil then
+		local created = Instance.new("UITextSizeConstraint")
+		created.Name = "DeliverTextSize"
+		created.Parent = label
+		constraint = created
+	end
+	local limits = constraint :: UITextSizeConstraint
+	limits.MaxTextSize = size
+	limits.MinTextSize = DELIVER.labelMinText
+	gui.AlwaysOnTop = true
+	label:SetAttribute("DeliverTarget", true)
+end
+
+local function dimLabel(label: TextLabel, gui: BillboardGui)
+	local original = rememberLabel(label, gui)
+	if label:GetAttribute("DeliverTarget") ~= nil then
+		resetLabel(label, original) -- it was the target a moment ago
+	end
+	label.TextTransparency = DELIVER.dim
+	label.BackgroundTransparency = DELIVER.dim
+end
+
+local function clearMarker()
+	deliverLabel = nil
+	if deliverGlow then
+		deliverGlow:Destroy()
+		deliverGlow = nil
+	end
+	if deliverArrow then
+		deliverArrow:Destroy()
+		deliverArrow = nil
+	end
+end
+
+local function buildMarker(label: TextLabel, gui: BillboardGui, adornee: BasePart)
+	clearMarker()
+	deliverLabel = label
+	local car = adornee:FindFirstAncestorWhichIsA("Model")
+	if car then
+		local glow = Instance.new("Highlight")
+		glow.Name = "DeliverGlow"
+		glow.FillColor = UiKit.Colors.Gold
+		glow.OutlineColor = UiKit.Colors.Valid
+		glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		glow.FillTransparency = DeliverTarget.pulse(os.clock())
+		glow.Adornee = car
+		glow.Parent = car
+		deliverGlow = glow
+	end
+	deliverArrowBase = gui.StudsOffsetWorldSpace + Vector3.new(0, DELIVER.arrowLift, 0)
+	local arrow = Instance.new("BillboardGui")
+	arrow.Name = "DeliverArrow"
+	arrow.AlwaysOnTop = true
+	arrow.Size = UDim2.fromOffset(DELIVER.arrowSize, DELIVER.arrowSize)
+	arrow.StudsOffsetWorldSpace = deliverArrowBase
+	arrow.Adornee = adornee
+	local glyph = Instance.new("TextLabel")
+	glyph.Name = "Glyph"
+	glyph.Size = UDim2.fromScale(1, 1)
+	glyph.BackgroundTransparency = 1
+	glyph.FontFace = UiTheme.fontFace("Title")
+	glyph.TextScaled = true
+	glyph.TextColor3 = UiKit.Colors.Gold
+	glyph.Text = UiKit.localized("deliverArrowGlyph")
+	glyph.Parent = arrow
+	arrow.Parent = adornee
+	deliverArrow = arrow
+end
+
+local function showDeliverLine(target: number?)
+	local line = deliverLine
+	if line == nil then
+		return
+	end
+	local visible = target ~= nil and not tutorialActive()
+	if visible then
+		line.Text = UiKit.localizedFormat("deliverLine", target, target)
+	end
+	line.Visible = visible
+end
+
+-- Drops the marker, the dimming and the HUD line at once (drop, delivery, cancel, character gone).
+local function clearDeliver()
+	clearMarker()
+	DeliverTarget.restoreAll(labelOriginals, resetLabel)
+	showDeliverLine(nil)
+end
+
+Players.LocalPlayer.CharacterRemoving:Connect(clearDeliver)
+local function watchCarried(character: Model)
+	character.ChildRemoved:Connect(function(child: Instance)
+		if child.Name == "CarriedTree" then
+			clearDeliver()
+		end
+	end)
+end
+Players.LocalPlayer.CharacterAdded:Connect(watchCarried)
+if Players.LocalPlayer.Character then
+	watchCarried(Players.LocalPlayer.Character)
+end
+
 -- Declutter pass at 10 Hz (CM2-UVF2, CM2-UVF7): hides labels beyond their LabelRange (camera distance) or behind the camera, then hides a label whose screen box overlaps a better one. No Instances are created.
 local passClock = 0
 RunService.RenderStepped:Connect(function(dt: number)
+	-- CM2-HOTFIX1-A: the marker pulses and bounces every frame (no Instances are created here).
+	if deliverGlow or deliverArrow then
+		local now = os.clock()
+		if deliverGlow then
+			deliverGlow.FillTransparency = DeliverTarget.pulse(now)
+		end
+		if deliverArrow then
+			deliverArrow.StudsOffsetWorldSpace = deliverArrowBase + Vector3.new(0, DeliverTarget.bounce(now), 0)
+		end
+	end
 	passClock += dt
 	if passClock < LabelDeclutter.IntervalSeconds then
 		return
@@ -338,6 +558,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local guis: { BillboardGui } = {}
 	local candidates: { LabelDeclutter.Candidate } = {}
 	local tracked = 0
+	local target = carriedOrder() -- CM2-HOTFIX1-A
+	local plot = if target then ownPlot() else nil
+	local touched: { [TextLabel]: boolean } = {}
+	local targetSeen = false
 	for gui in pairs(labelGuis) do
 		if not gui:IsDescendantOf(workspace) then
 			labelGuis[gui] = nil
@@ -349,6 +573,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if adornee == nil or not adornee:IsA("BasePart") or label == nil or not label:IsA("TextLabel") then
 			continue
 		end
+		if target and plot and label:GetAttribute("LabelKind") == "CarNumber" and gui:IsDescendantOf(plot) then
+			touched[label] = true
+			if number(label, "OrderNumber") == target and not targetSeen then
+				targetSeen = true
+				emphasiseLabel(label, gui)
+				if deliverLabel ~= label then
+					buildMarker(label, gui, adornee)
+				end
+			else
+				dimLabel(label, gui)
+			end
+		end
 		local point = adornee.Position + gui.StudsOffsetWorldSpace
 		local viewport = camera:WorldToViewportPoint(point)
 		local rangeAttribute = gui:GetAttribute("LabelRange")
@@ -358,7 +594,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 			box = { x = viewport.X - width / 2, y = viewport.Y - height / 2, w = width, h = height },
 			priority = LabelDeclutter.priorityFor(
 				label:GetAttribute("LabelKind"),
-				label:GetAttribute("Reserved") == true
+				label:GetAttribute("Reserved") == true,
+				label:GetAttribute("DeliverTarget") == true
 			),
 			depth = viewport.Z,
 			shown = gui.Enabled,
@@ -366,6 +603,17 @@ RunService.RenderStepped:Connect(function(dt: number)
 			range = if type(rangeAttribute) == "number" then rangeAttribute else gui.MaxDistance,
 		})
 	end
+	-- CM2-HOTFIX1-A: the target changed or cleared, or its car label left: drop the marker; labels the
+	-- marker no longer covers get their look back.
+	if not targetSeen and deliverLabel ~= nil then
+		clearMarker()
+	end
+	for label in pairs(labelOriginals) do
+		if not touched[label] then
+			restoreLabel(label)
+		end
+	end
+	showDeliverLine(target)
 	local result = LabelDeclutter.decide(candidates)
 	local hidden, culled = 0, 0
 	for index, gui in ipairs(guis) do
@@ -431,6 +679,28 @@ UiKit.onLayout(gui, function(m)
 	toast.Position = UDim2.fromOffset(box.x, box.y)
 	toast.Size = UDim2.fromOffset(box.w, math.min(box.h, toast.AbsoluteSize.Y > 0 and toast.AbsoluteSize.Y or box.h))
 end)
+
+-- CM2-HOTFIX1-A: the "Bring tree #N to car #N" line under the toast row, in the toast's card look.
+do
+	local line = Instance.new("TextLabel")
+	line.Name = "DeliverLine"
+	line.BackgroundColor3 = UiKit.Colors.Toast
+	line.TextColor3 = UiKit.Colors.DarkText
+	line.FontFace = UiTheme.fontFace("Body")
+	line.TextSize = UiTheme.TextSize.Body
+	line.TextWrapped = true
+	line.TextYAlignment = Enum.TextYAlignment.Center
+	line.Visible = false
+	line.Parent = gui
+	UiKit.card(line)
+	UiKit.setCardKind(line, "pill")
+	UiKit.onLayout(gui, function(m)
+		local box = UiTheme.deliverLine(m)
+		line.Position = UDim2.fromOffset(box.x, box.y)
+		line.Size = UDim2.fromOffset(box.w, box.h)
+	end)
+	deliverLine = line
+end
 
 -- CM2-TOASTFIT: height follows the measured text (one line = TextSize), text centred.
 local function fitToast()
@@ -536,29 +806,13 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt,
 	end
 end)
 
--- CM2-VIPDISMISS: the "Send away" prompt sends Vip.Dismiss; the server checks everything.
-local VIP_DISMISS_ERROR_KEYS = {
-	VipPaid = "vipPaidStays",
-	RateLimited = "saveErrorRateLimited",
-	VipGone = "vipGone",
-}
-local vipDismissInFlight = false
+-- CM2-HOTFIX1-B: the VIP guest's "Talk" prompt opens the VIP window (Let him shop / Send away);
+-- the window sends Shop.Prompt or Vip.Dismiss and the server checks everything.
 ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
-	if player ~= Players.LocalPlayer or prompt:GetAttribute("PromptKind") ~= "VipDismiss" then
+	if player ~= Players.LocalPlayer or prompt:GetAttribute("PromptKind") ~= "VipGuest" then
 		return
 	end
-	local plotId = prompt:GetAttribute("PlotId")
-	if type(plotId) ~= "string" or vipDismissInFlight then
-		return
-	end
-	vipDismissInFlight = true
-	local response = UiKit.request(businessAction, "Vip.Dismiss", { plotId = plotId })
-	vipDismissInFlight = false
-	if response.ok then
-		showToast(UiKit.localized("vipSentAway"), false)
-	elseif response.errorCode ~= "Forbidden" then
-		showToast(UiKit.localized(VIP_DISMISS_ERROR_KEYS[response.errorCode] or "vipGone"), true)
-	end
+	VipWindow.open(prompt, showToast)
 end)
 
 -- CM2-SEASON2-a: a season flip re-renders the world labels and prompts in place. Deferred, so the

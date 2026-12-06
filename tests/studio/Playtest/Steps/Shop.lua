@@ -34,9 +34,10 @@
 -- (b) `vipGrant`: `PurchaseGranted`, the same visit becomes Paid and buys within 90 s, cash delta
 -- 10 x salePrice x P, pending 0, no second VIP; (c) the same grant again changes nothing; (d) an
 -- unpaid VIP walks out after 62 s, nothing sold, cash unchanged, pending 0; (e) CM2-VIPDISMISS: a
--- waiting unpaid VIP has `VipPrompt` and `VipDismissPrompt`; `Vip.Dismiss` for another plot is
--- `Forbidden` (he still waits), for R's plot `ok` (within 3 s WalkingOut/Departing/gone, both
--- prompts gone), again `VipGone`; cash unchanged, pending 0, nothing sold),
+-- waiting unpaid VIP has `VipPrompt` with `PromptKind == "VipGuest"` and no `VipDismissPrompt`
+-- (CM2-HOTFIX1-B: one prompt opens the VIP window); `Vip.Dismiss` for another plot is
+-- `Forbidden` (he still waits), for R's plot `ok` (within 3 s WalkingOut/Departing/gone, `VipPrompt`
+-- gone), again `VipGone`; cash unchanged, pending 0, nothing sold),
 -- `51r SHOP_RECEIPT_RACE` (CM2-RECEIPTCAP, needs 02a, R: (a) two CashPinecone receipts `PurchaseGranted`,
 -- cash +2400; (b) two StarterPack receipts `PurchaseGranted`, cash +40000, reputation +1500; (c)
 -- `shopSetBoost 21600`, a BoostCashX2 receipt `PurchaseGranted`, CashX2 23390-23400, after `rejoin`
@@ -665,14 +666,16 @@ return function(ctx: any)
 			end, VIP_SHOW_SECONDS),
 			"the third VIP did not reach VipWaiting within 30 s"
 		)
+		-- CM2-HOTFIX1-B: one prompt (`VipPrompt`, PromptKind "VipGuest"), no `VipDismissPrompt`.
 		local function prompts(): (boolean, boolean)
 			local avatar = vipAvatar(dismissId)
 			local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
-			return root ~= nil and root:FindFirstChild("VipPrompt") ~= nil,
+			local talk = root and root:FindFirstChild("VipPrompt")
+			return talk ~= nil and talk:GetAttribute("PromptKind") == "VipGuest",
 				root ~= nil and root:FindFirstChild("VipDismissPrompt") ~= nil
 		end
 		local hasPay, hasDismiss = prompts()
-		check(hasPay and hasDismiss, "the waiting VIP lacks VipPrompt or VipDismissPrompt")
+		check(hasPay and not hasDismiss, "the waiting VIP lacks VipPrompt (VipGuest) or still has VipDismissPrompt")
 		local otherPlot = nil
 		for _, plotId in ctx.GameConfig.PersonalPlotIds do
 			if plotId ~= R.plotId then
@@ -710,7 +713,7 @@ return function(ctx: any)
 					and not pay
 					and not dismiss
 			end, VIP_DISMISS_SECONDS),
-			"the sent-away VIP was not walking out without prompts within 3 s"
+			"the sent-away VIP was not walking out without VipPrompt within 3 s"
 		)
 		local twice = dismissRequest(R.plotId)
 		check(

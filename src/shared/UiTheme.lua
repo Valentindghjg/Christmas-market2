@@ -96,6 +96,8 @@ export type ManagerLayout = {
 	tabs: { Box },
 	body: Box,
 	tabScrolls: boolean,
+	tabIcon: number, -- CM2-HOTFIX1-B: tab icon size in px
+	tabText: number, -- CM2-HOTFIX1-B: tab text max size in px (desktop; phones are icon-only)
 }
 
 -- CM2-LMFIX: pill is a screen box inside the header slot; badge and value are relative to the pill.
@@ -720,6 +722,8 @@ UiTheme.ArtSkins = {
 	snow_cap = "art_snow_cap",
 	-- CM2-OWNEDART: the green "Owned" button (UiStyle.buttonSkin only picks it once the art is ready).
 	btn_owned = "art_btn_owned",
+	-- CM2-HOTFIX1-B: the green "go" button (UiStyle.buttonSkin only picks it once the art is ready).
+	btn_go = "art_btn_green",
 } :: { [string]: string }
 
 -- Skin name -> the next skin name tried when its art is not ready (default: the name's own v2 piece).
@@ -1239,6 +1243,18 @@ UiTheme.Dialogs = {
 		heightScale = 0.86,
 		compactMaxHeight = 200,
 	},
+	-- CM2-HOTFIX1-B: the VIP window (portrait, "pays 10x" line, Let him shop / Send away).
+	Vip = {
+		plaque = true,
+		listTop = 40,
+		footerHeight = 52,
+		minList = 96,
+		maxWidth = 440,
+		maxHeight = 300,
+		widthScale = 0.92,
+		heightScale = 0.86,
+		compactMaxHeight = 220,
+	},
 	-- Advent calendar panel (CM2-A1): the Quests dialog with room for title and hint.
 	Advent = {
 		plaque = true,
@@ -1379,8 +1395,9 @@ UiTheme.TutorialBar = {
 }
 
 -- CM2-ONB4: progress bar of the ladder goal inside the HUD goal card (PROVISIONAL); `textLeft`
--- is the card's text inset past the goal icon.
-UiTheme.GoalBar = { height = 6, bottom = 5, right = 10, textLeft = 44 }
+-- is the card's text inset past the goal icon. CM2-HOTFIX1-A: bottom 10 and right 16 keep the bar inside the
+-- card frame's lip.
+UiTheme.GoalBar = { height = 6, bottom = 10, right = 16, textLeft = 44 }
 
 -- Box of the goal bar in the card's padded content coordinates.
 function UiTheme.goalBar(cardW: number, cardH: number): Box
@@ -1422,6 +1439,13 @@ UiTheme.IconFallback.radiodreamy = "night"
 UiTheme.IconFallback.radiomerry = "gift"
 UiTheme.IconFallback.radiooff = "close"
 UiTheme.IconFallback.radioheader = "music"
+-- CM2-HOTFIX1-B: the VIP window's pieces (Batch 23, CM2-ART22) and the glyphs shown until they are ready.
+UiTheme.PendingArt.vipportrait = "art_vip_portrait"
+UiTheme.PendingArt.vipshop = "art_vip_shop"
+UiTheme.PendingArt.vipsendaway = "art_vip_send_away"
+UiTheme.IconFallback.vipportrait = "employees"
+UiTheme.IconFallback.vipshop = "shop"
+UiTheme.IconFallback.vipsendaway = "chevronleft"
 -- CM2-LIVEFIX1: cell is the minimum cell width (the grid stretches cells to fill the width), bodyExtra
 -- the px of the cell height below a square, badgeHeight the "+X% customers" chip height.
 UiTheme.DecorShopGrid =
@@ -2109,6 +2133,37 @@ function UiTheme.hudLayout(m: Metrics, railButtons: number): HudLayout
 	}
 end
 
+-- CM2-HOTFIX1-A (PROVISIONAL): the target-car marker while carrying a customer's tree: glow pulse (Hz), arrow
+-- bounce (studs), arrow size (px) and lift (studs above the car label), label scale, the other car labels'
+-- dim transparency and the HUD line's height and max width (px, regular and compact).
+UiTheme.Deliver = table.freeze({
+	pulseHz = 1.2,
+	bounceStuds = 0.6,
+	arrowSize = 56,
+	arrowLift = 4,
+	labelScale = 1.3,
+	dim = 0.55,
+	lineH = 36,
+	lineHCompact = 30,
+	lineMaxW = 420,
+	lineMaxWCompact = 300,
+	-- Amendment 1: the target label's width follows its text (px padding per side, max width, min text, em per char).
+	labelPad = 10,
+	labelMaxW = 300,
+	labelMinText = 12,
+	charW = 0.6,
+})
+
+-- CM2-HOTFIX1-A: the "Bring tree #N to car #N" line, centred 8 px below the toast row.
+function UiTheme.deliverLine(m: Metrics): Box
+	local c = UiTheme.Deliver
+	local maxW = if m.compact then c.lineMaxWCompact else c.lineMaxW
+	local w = math.max(0, math.min(maxW, m.width - 2 * hudSide(m)))
+	local h = if m.compact then c.lineHCompact else c.lineH
+	local toast = UiTheme.hudLayout(m, 4).toast
+	return box(math.floor((m.width - w) / 2), toast.y + toast.h + 8, w, h)
+end
+
 -- CM2-UICENTER: width in px of `text` at `size`, estimated from the FredokaOne em factors in HudPills.glyph.
 function UiTheme.hudTextWidth(text: string, size: number): number
 	local glyph = UiTheme.HudPills.glyph
@@ -2655,6 +2710,9 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 			tabs = tabs,
 			body = box(58, 50, cw - 58, ch - 50),
 			tabScrolls = scrolls,
+			-- CM2-HOTFIX1-B: icon-only tiles; tabText is unused here.
+			tabIcon = math.min(28, tileWidth - 16, tileHeight - 16),
+			tabText = UiTheme.TextSize.Title,
 		}
 	end
 	local tabBar = box(0, 56, 240, ch - 56)
@@ -2673,6 +2731,9 @@ function UiTheme.managerLayout(m: Metrics, manager: Box): ManagerLayout
 		tabs = tabs,
 		body = box(256, 56, cw - 256, ch - 56),
 		tabScrolls = count * tileHeight + (count - 1) * 12 > tabBar.h,
+		-- CM2-HOTFIX1-B: tile 240x120 (1920x1080) gives icon 45 / text 30.
+		tabIcon = math.clamp(math.floor(tileHeight * 0.38), 24, 46),
+		tabText = math.clamp(math.floor(tileHeight * 0.25), UiTheme.TextSize.Title, 30),
 	}
 end
 

@@ -41,6 +41,7 @@ return function(t)
 			Picker = { 651, 301 },
 			Quests = { 651, 301 },
 			Return = { 651, 200 },
+			Vip = { 466, 220 }, -- CM2-HOTFIX1-B
 			Shop = { 651, 301 },
 			Team = { 651, 301 },
 			plotPanel = { 520, 176 },
@@ -66,6 +67,7 @@ return function(t)
 			Picker = { 760, 286 },
 			Quests = { 760, 286 },
 			Return = { 760, 200 },
+			Vip = { 546, 220 }, -- CM2-HOTFIX1-B
 			Shop = { 760, 286 },
 			Team = { 760, 286 },
 			plotPanel = { 520, 176 },
@@ -91,6 +93,7 @@ return function(t)
 			Picker = { 734, 316 },
 			Quests = { 734, 316 },
 			Return = { 734, 200 },
+			Vip = { 525, 220 }, -- CM2-HOTFIX1-B
 			Shop = { 734, 316 },
 			Team = { 734, 316 },
 			plotPanel = { 520, 176 },
@@ -116,6 +119,7 @@ return function(t)
 			Picker = { 650, 358 },
 			Quests = { 650, 358 },
 			Return = { 650, 200 },
+			Vip = { 466, 220 }, -- CM2-HOTFIX1-B
 			Shop = { 650, 358 },
 			Team = { 650, 358 },
 			plotPanel = { 520, 176 },
@@ -141,6 +145,7 @@ return function(t)
 			Picker = { 760, 265 },
 			Quests = { 760, 265 },
 			Return = { 760, 200 },
+			Vip = { 546, 220 }, -- CM2-HOTFIX1-B
 			Shop = { 760, 265 },
 			Team = { 760, 265 },
 			plotPanel = { 520, 176 },
@@ -3807,8 +3812,8 @@ return function(t)
 			expect.truthy(bar.x >= 0 and bar.x + bar.w <= contentW)
 			expect.truthy(bar.y >= 0)
 			expect.truthy(card.h - (bar.y + bar.h) >= 0)
-			expect.equal(UiTheme.goalTextBottom(), 13)
-			expect.truthy(card.h - UiTheme.goalTextBottom() >= 28)
+			expect.equal(UiTheme.goalTextBottom(), 18) -- CM2-HOTFIX1-A: GoalBar.bottom 10
+			expect.truthy(card.h - UiTheme.goalTextBottom() >= 20)
 		end
 	end)
 
@@ -4044,5 +4049,55 @@ return function(t)
 				end
 			end
 		end
+	end)
+
+	-- CM2-HOTFIX1-A: the deliver line fits every screen below the toast row; the goal bar stays inside the card.
+	t.test("deliver line and goal bar fit", function()
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local layout = UiTheme.hudLayout(m, 4)
+			local line = UiTheme.deliverLine(m)
+			expect.truthy(line.w > 0)
+			expect.truthy(UiTheme.inside(line, size.w, size.h))
+			expect.falsy(UiTheme.overlaps(line, layout.toast))
+			expect.falsy(UiTheme.overlaps(line, layout.rail))
+			local toast = layout.toast
+			local bar = UiTheme.goalBar(toast.w, toast.h)
+			expect.truthy(toast.h - (bar.y + bar.h) >= UiTheme.Skin.lip + 4)
+			expect.truthy(toast.h - UiTheme.goalTextBottom() >= 20)
+		end
+	end)
+
+	-- CM2-HOTFIX1-B: Lot Manager tab icon ~45 px and text up to 30 px on PC; phone icons inside the tiles.
+	t.test("Lot Manager tab icon and text size", function()
+		local pc = UiTheme.metrics(1920, 1080)
+		local pcLayout = UiTheme.managerLayout(pc, UiTheme.hudLayout(pc, 4).manager)
+		expect.truthy(pcLayout.tabIcon >= 40 and pcLayout.tabIcon <= 48)
+		expect.truthy(pcLayout.tabText >= 28 and pcLayout.tabText <= 32)
+		for _, size in ipairs(MATRIX) do
+			local m = UiTheme.metrics(size.w, size.h)
+			local inner = UiTheme.managerLayout(m, UiTheme.hudLayout(m, 4).manager)
+			for _, tab in ipairs(inner.tabs) do
+				if m.compact then
+					expect.truthy(inner.tabIcon + 16 <= tab.w)
+					expect.truthy(inner.tabIcon + 16 <= tab.h)
+					expect.truthy(inner.tabIcon >= 16)
+				else
+					expect.truthy(UiTheme.Icon.pad + inner.tabIcon + UiTheme.Icon.gap + 60 <= tab.w)
+					expect.truthy(inner.tabIcon + 8 <= tab.h)
+				end
+			end
+		end
+	end)
+
+	-- CM2-HOTFIX1-B: the VIP window's dialog spec and its pending art with fallback glyphs.
+	t.test("VIP window art and dialog", function()
+		expect.truthy(UiTheme.Dialogs.Vip ~= nil)
+		expect.equal(UiTheme.PendingArt.vipportrait, "art_vip_portrait")
+		expect.equal(UiTheme.PendingArt.vipshop, "art_vip_shop")
+		expect.equal(UiTheme.PendingArt.vipsendaway, "art_vip_send_away")
+		expect.equal(UiTheme.IconFallback.vipportrait, "employees")
+		expect.equal(UiTheme.IconFallback.vipshop, "shop")
+		expect.equal(UiTheme.IconFallback.vipsendaway, "chevronleft")
 	end)
 end

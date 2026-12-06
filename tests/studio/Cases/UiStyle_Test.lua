@@ -212,6 +212,21 @@ return function(t)
 		expect.equal(UiStyle.buttonSkin("Gold", state(true, nil, "owned")), "btn_disabled")
 	end)
 
+	-- CM2-HOTFIX1-B: green "go" art once ready (flat fill until then); "gold" wears the gold art.
+	t.test("go and gold kinds", function()
+		local function state(kind: string, disabled: boolean, pressed: boolean, goArt: boolean?)
+			return { selected = false, disabled = disabled, pressed = pressed, kind = kind, goArt = goArt }
+		end
+		expect.equal(UiStyle.buttonSkin("Primary", state("go", false, false, true)), "btn_go")
+		expect.equal(UiStyle.buttonSkin("Primary", state("go", false, false, nil)), nil)
+		expect.equal(UiStyle.buttonSkin("Primary", state("go", false, false, false)), nil)
+		expect.equal(UiStyle.buttonSkin("Primary", state("go", true, false, true)), "btn_disabled")
+		expect.equal(UiStyle.buttonSkin("Gold", state("gold", false, false, nil)), "btn_primary")
+		expect.equal(UiStyle.buttonSkin("Gold", state("gold", false, true, nil)), "btn_primary_pressed")
+		expect.equal(UiStyle.skinText("btn_go"), "Cream")
+		expect.equal(UiStyle.skinOutlined("Primary", "btn_go"), true)
+	end)
+
 	t.test("skin text and outline", function()
 		expect.equal(UiStyle.skinText("btn_owned"), "Cream")
 		expect.equal(UiStyle.skinText("btn_disabled"), "Muted")

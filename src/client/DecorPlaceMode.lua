@@ -819,7 +819,18 @@ local function begin(
 	end))
 	-- CM2-DECORPLACE: like trees, a click on the lot aims and confirms, a tap only aims; with
 	-- `pointer` a held touch drags the ghost. Mouse hover aims every frame (not over the bar).
+	-- CM2-HOTFIX1-A: a left click, or a short right click, aims at the cursor and confirms.
+	local function clickAt()
+		if session == current then
+			current.holdMouse = nil -- Amendment 1: a ground click always aims at the cursor
+			aimAt(current, PlaceGhost.mouseRay())
+			evaluate(current)
+			render(current)
+			confirm("click")
+		end
+	end
 	local touchStarts: { [InputObject]: { at: number, position: Vector3 } } = {}
+	local mouseStarts: { [InputObject]: { at: number, position: Vector3 } } = {} -- CM2-HOTFIX1-A
 	track(UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or session ~= current or UserInputService:GetFocusedTextBox() ~= nil then
 			return
@@ -835,11 +846,9 @@ local function begin(
 				exit("keyQ")
 			end
 		elseif kind == Enum.UserInputType.MouseButton1 then
-			current.holdMouse = nil -- Amendment 1: a ground click always aims at the cursor
-			aimAt(current, PlaceGhost.mouseRay())
-			evaluate(current)
-			render(current)
-			confirm("click")
+			clickAt()
+		elseif kind == Enum.UserInputType.MouseButton2 then
+			mouseStarts[input] = { at = os.clock(), position = input.Position } -- CM2-HOTFIX1-A
 		elseif kind == Enum.UserInputType.Touch then
 			touchStarts[input] = { at = os.clock(), position = input.Position }
 			if current.pointer and current.dragInput == nil then
@@ -862,6 +871,18 @@ local function begin(
 		end
 		if input == current.dragInput then
 			current.dragInput = nil
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			-- CM2-HOTFIX1-A: a short right click places; a right drag turns the camera only.
+			local pressed = mouseStarts[input]
+			mouseStarts[input] = nil
+			if processed or pressed == nil or current.inFlight or UserInputService:GetFocusedTextBox() ~= nil then
+				return
+			end
+			if PlacePointer.isTap(os.clock() - pressed.at, (input.Position - pressed.position).Magnitude) then
+				clickAt()
+			end
+			return
 		end
 		if input.UserInputType ~= Enum.UserInputType.Touch then
 			return
