@@ -95,3 +95,22 @@ Smoke run plus, after runner step `106 FIXTURE_MOVE` with ServerStorage `Playtes
 
 ## Out of scope
 Server rules (b1); display trees (not movable, b1 "Decisions"); gamepad layout cursor (CM2-GAMEPAD2).
+
+## Amendment 1 (2026-12-06, after implementation on wip/CM2-LAYOUTFREE-b)
+**A1.1 Move toast.** Every fixture move (Stand, checkouts, Netting) shows the existing neutral key `layoutMovedToast` ("Moved!" / "Verschoben!"), as decor moves already do. No new keys.
+| File | Delta |
+|---|---|
+| src/client/DecorPlaceMode.lua (~l.555) | in the ok branch, `current.fixtureId ~= nil` and `moving` both `exit("moved")` then `showToast(UiKit.localized("layoutMovedToast"), false)` (merge the two branches into one `if current.fixtureId ~= nil or moving then`) |
+| src/shared/Localization.lua | delete `hqMovedToast` from en and de (no Winter override exists); grep must show no other user |
+| tests/studio/Cases/Localization_Test.lua (`hq move keys`, ~l.1011) | delete the `hqMovedToast` row; add row `layoutMovedToast = { "Moved!", "Verschoben!" }` |
+Test count unchanged by A1.1.
+
+**A1.2 Playtest step comment.** Add to "Files": `tests/studio/Playtest/Steps/HqMove.lua` | Change | l.17 comment `layout select hq` -> `layout select Stand`. No runner command text elsewhere says "hq" for selection (grep `layout select` in tests/ and src/ shows only this line); `LandTab` `section = "hq"` is unrelated and stays.
+
+**A1.3 Expected count.** Replace "Expected count: base count + 1 (b1 + a base: 1850)" with: **1858** (HEAD with b1 = 1857, b2 adds `titleKey names each fixture`). Acceptance "count above" means 1858.
+
+**A1.4 Implementer decisions (accepted).**
+- `LayoutMode` uses the exported `DecorPlaceMode.FIXTURE_ERROR_KEYS` instead of its own `HQ_ERROR_KEYS`: accepted (one map, no drift).
+- `LayoutView.titleKey` returns `"layoutTitle", nil` for a non-fixture id: accepted (header falls back to "Layout").
+- `buildFixtureGhost` adds a hidden stand-in plate when a fixture has no member box: accepted as a defensive guard; it must stay hidden (Transparency 1) and never colour or block.
+- Private names `fixtureSpot`, `turnFixture`, `moveFixture`, `renderFixture`, `fadeFixture`: accepted (rule 3 minor detail).
