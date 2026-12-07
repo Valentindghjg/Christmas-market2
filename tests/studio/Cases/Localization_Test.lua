@@ -1008,7 +1008,10 @@ return function(t)
 				expect.truthy(Localization.get(language, key) ~= key)
 			end
 		end
-		expect.equal(Localization.format("en", "rebirthAsk", "1.5"), "Market starts new. Money x1.5 forever.")
+		expect.equal(
+			Localization.format("en", "rebirthAsk", "1.5"),
+			"Lot, cash and upgrades reset. Money x1.5 forever."
+		)
 		expect.equal(Localization.format("en", "rebirthCount", 1, 10), "Restarts: 1 of 10")
 	end)
 
