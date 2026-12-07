@@ -315,7 +315,7 @@ return function(t)
 	end)
 
 	t.test("formats the supplier size line", function()
-		expect.equal(Localization.format("en", "supplierSizeLine", "Small", 5, 6), "Small · 5–6 ft")
+		expect.equal(Localization.format("en", "supplierSizeLine", "Small", 5, 6), "Small · 5–6 feet")
 		expect.equal(Localization.format("de", "supplierSizeLine", "Klein", 5, 6), "Klein · 5–6 Fuß")
 	end)
 

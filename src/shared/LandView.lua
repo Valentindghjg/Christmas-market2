@@ -66,6 +66,14 @@ function LandView.rowLine(row: any): Line
 	return { key = key, args = args, met = met }
 end
 
+-- CM2-AUDITFIX1e Amendment 1 (AU-31): base chat 2026-12-07, the Elf Workshop stays hidden until CM2-WORKSHOP ships.
+LandView.ShowWorkshop = false
+
+-- CM2-AUDITFIX1e Amendment 1: true for an unlock the Land tab does not list while the workshop is hidden.
+function LandView.hiddenUnlock(unlock: any): boolean
+	return not LandView.ShowWorkshop and tostring(unlock.id) == "ElfWorkshop"
+end
+
 function LandView.unlockLine(unlock: any): Line
 	local id = tostring(unlock.id)
 	local key = "landUnlock" .. id .. (if unlock.active == true then "" else "Soon")

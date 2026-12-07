@@ -254,7 +254,9 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 			return out
 		end
 		for _, unlock in ipairs(unlocks) do
-			out ..= "\n" .. text(LandView.unlockLine(unlock))
+			if not LandView.hiddenUnlock(unlock) then -- CM2-AUDITFIX1e Amendment 1
+				out ..= "\n" .. text(LandView.unlockLine(unlock))
+			end
 		end
 		return out
 	end
@@ -365,7 +367,8 @@ function LandTab.create(page: ScrollingFrame, context: TabContext): TabHandle
 			end
 		end
 		local shop = data.workshop
-		if type(shop) == "table" then
+		-- CM2-AUDITFIX1e Amendment 1: no workshop card or summary line while LandView.ShowWorkshop is false.
+		if LandView.ShowWorkshop and type(shop) == "table" then
 			workshop.parts.frame.Visible = true
 			workshop.status.Text =
 				localized(if shop.unlocked == true then "landWorkshopUnlocked" else "landWorkshopLocked")

@@ -64,16 +64,8 @@ function PricingView.card(entry: any, format: Format)
 		name = MarketGoods.name(entry.speciesId),
 		sentiment = format(sentimentKey),
 		wholesaleTypical = format("pricingWholesaleTypical", entry.wholesaleMedium, entry.typicalMedium),
-		margin = format("pricingMargin", entry.marginMedium, entry.marginPercent),
-		sizes = format(
-			"pricingSizes",
-			small.price,
-			small.profit,
-			medium.price,
-			medium.profit,
-			large.price,
-			large.profit
-		),
+		margin = format("pricingMargin", entry.marginMedium),
+		sizes = format("pricingSizes", small.price, medium.price, large.price),
 		price = format("pricingPrice", entry.mediumPrice),
 	}
 end
@@ -83,8 +75,7 @@ function PricingView.autoText(automatic: any, format: Format): string
 end
 
 function PricingView.ruleText(format: Format): string
-	local multipliers = GameConfig.SizeMultipliers
-	return format("pricingRule", math.floor(multipliers.Small * 100 + 0.5), math.floor(multipliers.Large * 100 + 0.5))
+	return format("pricingRule")
 end
 
 function PricingView.stepTarget(current: number, delta: number, minPrice: number, maxPrice: number): number

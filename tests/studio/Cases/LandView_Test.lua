@@ -54,6 +54,23 @@ return function(t)
 		expect.equal(LandView.unlockLine({ id = "Nope", active = true }).key, "landRowUnknown")
 	end)
 
+	-- CM2-AUDITFIX1e Amendment 1 (AU-31): the Elf Workshop stays hidden while ShowWorkshop is false.
+	t.test("hides the Elf Workshop unlock while the workshop is off", function()
+		local saved = LandView.ShowWorkshop
+		local ok, err = pcall(function()
+			LandView.ShowWorkshop = false
+			expect.equal(LandView.hiddenUnlock({ id = "ElfWorkshop" }), true)
+			expect.equal(LandView.hiddenUnlock({ id = "LotManager" }), false)
+			expect.equal(LandView.hiddenUnlock({ id = "EmployeeCapacity" }), false)
+			LandView.ShowWorkshop = true
+			expect.equal(LandView.hiddenUnlock({ id = "ElfWorkshop" }), false)
+		end)
+		LandView.ShowWorkshop = saved
+		if not ok then
+			error(err, 0)
+		end
+	end)
+
 	t.test("builds status and next lines from a summary", function()
 		local summary = Progression.summary(BusinessState.new("personal:42", 42))
 		local lotStatus = LandView.statusLine("LotExpansion", summary.lotExpansion)
