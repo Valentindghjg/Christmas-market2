@@ -9,7 +9,7 @@
 -- is in 1790..1800 (the activation hook granted); a try is then `AlreadyGranted`. (4b) The same with
 -- the welcome gift in its window: the chip within 10 s. (5) Cleanup, also on failure: CashX2 0, the
 -- guard set to now (later rejoins in the run never grant), the first-join override cleared.
--- Client checks (MCP or by eye): after (4) the toast "Welcome! x2 Cash for 30 min" once and
+-- Client checks (MCP or by eye): after (4) the toast "Double cash for 30 minutes!" once and
 -- BoostChip_CashX2 visible with "30:00"/"29:5x"; after (4b) the snowman toast first, the chip at
 -- once, the boost toast only after the snowman toast is gone (~3.5 s), never both at once. F9: no
 -- errors from StarterBoostService.

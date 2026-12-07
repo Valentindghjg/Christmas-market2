@@ -53,11 +53,11 @@ return function(t)
 			sizeShortLarge = { "L", "G" },
 			stockingPlacing = { "Placing %s", "Platziere %s" },
 			stockingWaiting = { "%d trees waiting", "%d Bäume warten" },
-			stockingRowOn = { "Row", "Reihe" },
-			stockingRowOff = { "Row", "Reihe" },
-			stockingStoreOn = { "Return", "Zurück" },
-			stockingStoreOff = { "Return", "Zurück" },
-			stockingStoreAction = { "Return tree", "Baum zurück" },
+			stockingRowOn = { "Row: on", "Reihe: an" },
+			stockingRowOff = { "Row: off", "Reihe: aus" },
+			stockingStoreOn = { "Put back: on", "Zurücklegen: an" },
+			stockingStoreOff = { "Put back: off", "Zurücklegen: aus" },
+			stockingStoreAction = { "Put back", "Zurücklegen" },
 			stockingGap = { "Spacing %s", "Abstand %s" },
 			stockingRowHint = {
 				"Up to %d in a row",
@@ -487,8 +487,8 @@ return function(t)
 			end
 			expect.equal(Localization.Strings[language].tutorialLayoutTile, nil)
 		end
-		expect.equal(Localization.get("en", "layoutTile"), "Layout")
-		expect.equal(Localization.get("de", "layoutTile"), "Aufbau")
+		expect.equal(Localization.get("en", "layoutTile"), "Build")
+		expect.equal(Localization.get("de", "layoutTile"), "Bauen")
 		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Stock your trees!") -- CM2-AUDITFIX1b
 		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Stell deine Bäume auf!")
 	end)
