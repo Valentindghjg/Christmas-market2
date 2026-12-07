@@ -834,6 +834,36 @@ UiKit.setStudioAction("popuplog", function(_arg: string)
 	}
 end)
 
+-- CM2-AUDITFIX1g (B-03 check): Studio hook "clickblockers" with arg "x y": the gui objects at that
+-- screen point, top first (at most 15), to find what eats a real click.
+local CLICK_BLOCKERS_MAX = 15
+UiKit.setStudioAction("clickblockers", function(arg: string)
+	local sx, sy = string.match(arg, "^%s*(%-?[%d%.]+)%s+(%-?[%d%.]+)%s*$")
+	local x, y = tonumber(sx), tonumber(sy)
+	if x == nil or y == nil then
+		return { ok = false, errorCode = "BadArgument" }
+	end
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil then
+		return { ok = false, errorCode = "NotReady" }
+	end
+	local blockers = {}
+	for _, object in ipairs(playerGui:GetGuiObjectsAtPosition(x, y)) do
+		if #blockers >= CLICK_BLOCKERS_MAX then
+			break
+		end
+		local screenGui = object:FindFirstAncestorOfClass("ScreenGui")
+		table.insert(blockers, {
+			path = object:GetFullName(),
+			active = object.Active,
+			zIndex = object.ZIndex,
+			displayOrder = if screenGui then (screenGui :: ScreenGui).DisplayOrder else nil,
+			modal = object:IsA("GuiButton") and (object :: GuiButton).Modal,
+		})
+	end
+	return { ok = true, x = x, y = y, blockers = blockers }
+end)
+
 -- Lot sign likes (CM2-G15): the prompt sends Lot.Like; the server checks everything.
 local businessAction = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BusinessAction") :: RemoteFunction
 local LIKE_ERROR_KEYS = {

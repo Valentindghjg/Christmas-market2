@@ -433,6 +433,22 @@ local function restyle(button: TextButton, signature: string, apply: () -> ())
 	end
 end
 
+-- The layout the preview checks spots against (also the start-spot search, CM2-AUDITFIX1g).
+local function layoutInputOf(current: Session): Stocking.LayoutInput
+	return {
+		lotExpansion = current.level,
+		trees = current.trees,
+		breakArea = current.breakArea,
+		decor = current.decor, -- CM2-DECO3
+		-- CM2-32/33b: the HQ frame the server replicated on the plot.
+		hq = HqFrame.fromAttributes(
+			current.plot:GetAttribute("HqX"),
+			current.plot:GetAttribute("HqZ"),
+			current.plot:GetAttribute("HqYaw")
+		),
+	}
+end
+
 local function render(current: Session)
 	local bay = current.bay
 	local available = count(bay, current.sizeId)
@@ -474,18 +490,7 @@ local function render(current: Session)
 			end
 		end
 	elseif available > 0 then
-		local input: Stocking.LayoutInput = {
-			lotExpansion = current.level,
-			trees = current.trees,
-			breakArea = current.breakArea,
-			decor = current.decor, -- CM2-DECO3
-			-- CM2-32/33b: the HQ frame the server replicated on the plot.
-			hq = HqFrame.fromAttributes(
-				current.plot:GetAttribute("HqX"),
-				current.plot:GetAttribute("HqZ"),
-				current.plot:GetAttribute("HqYaw")
-			),
-		}
+		local input = layoutInputOf(current)
 		local wanted = if current.rowOn then math.min(available, PLACEMENT.RowMax) else 1
 		local positions = Stocking.rowPositions(
 			current.pointer.x,
@@ -948,6 +953,16 @@ local function start(prompt: ProximityPrompt)
 	UiKit.claimModal(MODAL_ID, exit)
 	buildBar(current)
 	refreshTrees(current)
+	-- CM2-AUDITFIX1g (B-07): the first ghost starts on the nearest valid spot; later moves are unchanged.
+	local search = PLACEMENT.StartSearch
+	current.pointer = Stocking.nearestValid(
+		layoutInputOf(current),
+		current.pointer.x,
+		current.pointer.z,
+		current.sizeId,
+		search.step,
+		search.maxRadius
+	) or current.pointer
 	local keys = GamepadFocus.ModeKeys.Stocking
 	unbindPad = GamepadNav.bindMode("Stocking", {
 		[padKey(keys.Place)] = place,

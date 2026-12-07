@@ -67,8 +67,8 @@ end
 
 local function setButton(button: TextButton, text: string, active: boolean)
 	button.Text = text
-	UiKit.setFill(button, if active then PRIMARY else SAND)
-	button.Active = active
+	-- CM2-AUDITFIX1g (B-10): a disabled button looks disabled (grey fill, muted text).
+	UiKit.setEnabled(button, active, if active then PRIMARY else SAND)
 end
 
 local function questText(row: any): string
@@ -478,8 +478,10 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 					setButton(view.claim, localized("questDone"), false)
 				elseif row.locked == true then
 					setButton(view.claim, localized("questLocked"), false)
-				else
+				elseif row.complete == true then
 					setButton(view.claim, localized("questClaim"), rowClaimable(row) and not inFlight)
+				else
+					setButton(view.claim, localized("questNotYet"), false) -- CM2-AUDITFIX1g (B-10)
 				end
 				UiKit.setIcon(
 					view.claim,
@@ -609,7 +611,7 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	local afterTutorialPending = false
 	local afterTutorialCheck = false
 
-	-- Opens once per save load in the own hub when no tutorial or window is open.
+	-- Opens once per session in the own hub when the daily reward is claimable and no tutorial or window is open.
 	local function checkAutoOpen()
 		if autoOpened or panel.Visible then
 			return
@@ -634,6 +636,8 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 					afterTutorialCheck = false
 				end)
 			end
+		elseif not dailyClaimable() then
+			autoOpenState = "NothingToClaim" -- CM2-AUDITFIX1g (B-17)
 		elseif os.clock() < autoOpenAt then
 			autoOpenState = "Waiting"
 		elseif UiKit.heldModal() ~= nil then
@@ -664,9 +668,8 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	end
 
 	player:GetAttributeChangedSignal("CompanyReady"):Connect(function()
-		if player:GetAttribute("CompanyReady") ~= true then
-			autoOpened = false
-		else
+		-- CM2-AUDITFIX1g (B-17): the auto-open happens at most once per session (no reset on a save switch).
+		if player:GetAttribute("CompanyReady") == true then
 			scheduleAutoOpen()
 			-- CM2-AUDITFIX1c Amendment 2 (B-24): the HUD cleared its quest line; report it again.
 			forceReport = true

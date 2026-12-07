@@ -1623,6 +1623,9 @@ GameConfig.Placement = {
 	RotationStep = 45, -- PROVISIONAL
 	Gap = { Default = 0.5, Min = 0, Max = 4, Step = 0.5 }, -- Default OBSERVED ("GAP 0.5"), range PROVISIONAL
 	RowMax = 10, -- PROVISIONAL
+	-- CM2-AUDITFIX1g (B-07, PROVISIONAL): the first ghost's start searches step-spaced rings up to
+	-- maxRadius studs (lot frame) for a valid spot.
+	StartSearch = { step = 2, maxRadius = 18 },
 	-- CM2-DECORPLACE: a tap is shorter than TapSeconds and moves less than TapPixels; a confirm
 	-- counts only ArmSeconds after a place mode opened (PROVISIONAL); a set spot holds until the
 	-- mouse moves HoldPixels (Amendment 1, PROVISIONAL).

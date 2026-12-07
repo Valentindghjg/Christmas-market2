@@ -1,5 +1,5 @@
 --!strict
--- Playtest steps 120-126 (full mode): the CM2-AUDIT1 fixes (docs/plans/CM2-AUDITFIX1a.md to 1f).
+-- Playtest steps 120-128 (full mode): the CM2-AUDIT1 fixes (docs/plans/CM2-AUDITFIX1a.md to 1g).
 -- Installed by RunPlaytest.execute after Steps/StarterBoost.
 --
 -- `120 POST_TUTORIAL_ORDER` (CM2-AUDITFIX1a; needs 02a; budget 120 s): a fresh SAVE_T at Stock;
@@ -40,6 +40,15 @@
 -- `126 CRATE_SHOP` (needs 02a): a fresh SAVE_T skips the tutorial; its crate is empty. Hold "126": the
 -- playtester opens the crate tile (DecorateTile) -> EmptyShop visible; presses it -> the decor shop
 -- panel is open, the crate panel closed.
+--
+-- CM2-AUDITFIX1g:
+-- `127 SAVE_IDLE_NO_EARN` (needs 02a; budget 240 s; B-22, a money-integrity check: a FAIL is P1): R on
+-- save A places a tree and sells it (visit) until cash rose; then plays a fresh SAVE_T (save B). Within
+-- 15 s of the switch hook `companyLoaded` for A is false; `peekSummary(A).cash` at t0 (5 s after the
+-- unload, past the DataStore read cache) equals the value at t0 + 180 s while B runs with customers
+-- (unpaused); back on save A its cash equals the t0 value (no offline income). Ends with withNpcCleanup.
+-- `128 START_SPOT` (needs 02a): a fresh SAVE_T; hold "128": the playtester calls client hook
+-- `stockghost` "open 1", then "state" -> placeCount >= 1 without any "spot" call (B-07).
 return function(ctx: any)
 	local R = ctx.R
 	local actOk = ctx.actOk
@@ -306,6 +315,108 @@ return function(ctx: any)
 			local items = if type(crate.items) == "table" then crate.items else {}
 			check(#items == 0, string.format("%s: crate lists %d items, expected none", ctx.SAVE_T, #items))
 			return "skipped, crate empty; hold " .. holdNote("126")
+		end)
+	)
+
+	-- CM2-AUDITFIX1g (B-22): a save that is not loaded earns nothing (no offline progress).
+	local IDLE_UNLOAD_WAIT = 15
+	local IDLE_CACHE_WAIT = 5 -- DataStore GetAsync caches a key for up to 4 s
+	local IDLE_WATCH = 180
+
+	local function companyLoaded(companyId: string): boolean
+		return call("companyLoaded", { companyId = companyId }) == true
+	end
+
+	local function storedCash(companyId: string): number
+		local summary = call("peekSummary", { companyId = companyId })
+		check(type(summary) == "table" and type(summary.cash) == "number", "peekSummary " .. companyId .. ": no cash")
+		return summary.cash
+	end
+
+	local function idleBody(): string
+		if realPlayer():GetAttribute("ActiveSaveId") ~= ctx.saveA then
+			playSave(ctx.saveA)
+		end
+		local companyA = "save:" .. ctx.saveA
+		-- Stock one tree and sell it, so save A has just earned money.
+		local bay = ctx.bayWith(R.userId, 1)
+		if bay == nil then
+			local data = orderTrees(R.userId, 1)
+			ctx.advance(ctx.DELIVERY_WAIT)
+			ctx.awaitDelivery(R.userId, data.orderId)
+			bay = ctx.bayWith(R.userId, 1)
+		end
+		check(bay ~= nil, "save A: no bay with a tree to stock")
+		placeOne(R.userId, bay :: number)
+		local beforeSale = snap(R.userId).cash
+		ctx.visit(R.userId, 8)
+		local afterSale = snap(R.userId).cash
+		check(
+			afterSale > beforeSale,
+			string.format("save A: cash %d -> %d after the sale, expected a rise", beforeSale, afterSale)
+		)
+
+		-- Switch to save B (a fresh SAVE_T); A must unload within 15 s.
+		deleteLeftover(ctx.SAVE_T)
+		local saveB = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
+		local switchAt = os.clock()
+		playSave(saveB)
+		local unloaded = poll(function()
+			return not companyLoaded(companyA)
+		end, math.max(0, IDLE_UNLOAD_WAIT - (os.clock() - switchAt)))
+		check(unloaded, string.format("save A still loaded %d s after the switch", IDLE_UNLOAD_WAIT))
+		task.wait(IDLE_CACHE_WAIT)
+		local t0 = storedCash(companyA)
+
+		-- B runs with customers for 180 s; A's stored cash must not move.
+		call("pauseCustomers", false)
+		task.wait(IDLE_WATCH)
+		call("pauseCustomers", true)
+		check(not companyLoaded(companyA), "save A loaded again while B ran")
+		local t1 = storedCash(companyA)
+		check(t1 == t0, string.format("P1 save A stored cash %d at t0, %d after %d s unloaded", t0, t1, IDLE_WATCH))
+
+		-- Back on A: no offline income.
+		playSave(ctx.saveA)
+		local loaded = snap(R.userId).cash
+		check(loaded == t0, string.format("P1 save A cash %d after the switch back, expected t0 %d", loaded, t0))
+		return string.format(
+			"save A sold (cash %d -> %d), unloaded; stored cash %d at t0 and after %d s; back on A cash %d",
+			beforeSale,
+			afterSale,
+			t0,
+			IDLE_WATCH,
+			loaded
+		)
+	end
+
+	addStep("127", "SAVE_IDLE_NO_EARN", { "02a" }, function(): string
+		local paused = call("customersPaused") == true
+		local ok, result = pcall(ctx.withNpcCleanup(function(): string
+			local bodyOk, bodyResult = pcall(idleBody)
+			-- Back to the main save; the test save goes (also on failure).
+			pcall(call, "pauseCustomers", true)
+			pcall(playSave, ctx.saveA)
+			pcall(deleteLeftover, ctx.SAVE_T)
+			if not bodyOk then
+				error(bodyResult, 0)
+			end
+			return bodyResult
+		end))
+		pcall(call, "pauseCustomers", paused)
+		if not ok then
+			error(result, 0)
+		end
+		return result :: string
+	end)
+
+	-- CM2-AUDITFIX1g (B-07): the first ghost of a fresh save starts on a valid spot.
+	addStep(
+		"128",
+		"START_SPOT",
+		{ "02a" },
+		onFreshSave(function(): string
+			return "fresh SAVE_T at Stock; hold " .. holdNote("128")
 		end)
 	)
 end

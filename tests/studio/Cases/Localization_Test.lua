@@ -703,6 +703,7 @@ return function(t)
 			questClaim = true,
 			questDone = true,
 			questLocked = true,
+			questNotYet = true, -- CM2-AUDITFIX1g
 			adventButton = true,
 			adventTitle = true,
 			adventClose = true,

@@ -32,6 +32,19 @@ return function(t)
 		expect.equal(unknown.args[1], "Mystery")
 	end)
 
+	-- CM2-AUDITFIX1g (B-18): a met count row never reads "6 of 5".
+	t.test("met rows clamp", function()
+		local met = LandView.rowLine({ id = "LotExpansion", have = 6, need = 5, met = true })
+		expect.equal(met.args[1], 5)
+		expect.equal(met.args[2], 5)
+		local unmet = LandView.rowLine({ id = "LotExpansion", have = 3, need = 5, met = false })
+		expect.equal(unmet.args[1], 3)
+		expect.equal(unmet.args[2], 5)
+		local cash = LandView.rowLine({ id = "Cash", have = 1500, need = 1200, met = true })
+		expect.equal(cash.args[1], "$1,500")
+		expect.equal(cash.args[2], "$1,200")
+	end)
+
 	t.test("marks inactive unlocks as coming soon", function()
 		local expected = {
 			{ { id = "DisplaySpace", value = 8, active = true }, "landUnlockDisplaySpace", 8 },

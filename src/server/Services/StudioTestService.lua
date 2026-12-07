@@ -2521,6 +2521,31 @@ function StudioTestService.install(context)
 		return success(summary.decor)
 	end
 
+	-- CM2-AUDITFIX1g (B-22 check): true while the companies service holds a session for {companyId}.
+	-- Studio only.
+	function commands.companyLoaded(arg)
+		if type(arg) ~= "table" or type(arg.companyId) ~= "string" then
+			return failure("BadArgument")
+		end
+		return success(companies:hasSession(arg.companyId))
+	end
+
+	-- CM2-AUDITFIX1g (B-22 check): the stored save's {cash} for {companyId} (PersistenceService
+	-- peekSummary, the save picker's read). Reads companies._persistence: a Studio-only instrument.
+	function commands.peekSummary(arg)
+		if type(arg) ~= "table" or type(arg.companyId) ~= "string" then
+			return failure("BadArgument")
+		end
+		local summary, peekError = companies._persistence:peekSummary(arg.companyId)
+		if peekError ~= nil then
+			return failure(peekError)
+		end
+		if summary == nil then
+			return failure("NoSave")
+		end
+		return success({ cash = summary.cash })
+	end
+
 	function commands.runPlaytest(arg)
 		local unitTest = ServerStorage:FindFirstChild("UnitTest")
 		local folder = unitTest and unitTest:FindFirstChild("Playtest")

@@ -2,6 +2,7 @@
 -- CM2-G14: stocking spot rules, row positions and the lot frame (Stocking.lua).
 return function(t)
 	local Stocking = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Stocking"))
+	local GameConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GameConfig"))
 	local expect = t.expect
 
 	local function input(level: number?, trees: { any }?): any
@@ -100,6 +101,32 @@ return function(t)
 		expect.equal(reason(input(), -12, 23), "KeepClear")
 		expect.equal(reason(moved, -12, 23), nil)
 		expect.equal(reason(moved, -12, 10), "KeepClear")
+	end)
+
+	-- CM2-AUDITFIX1g (B-07): the first ghost's start moves to the nearest valid spot.
+	t.test("nearest valid start", function()
+		local search = GameConfig.Placement.StartSearch
+		local stand = Stocking.keepClearBox("Stand")
+		-- A start inside the Stand keep-clear box moves outside it, within 18 studs.
+		local spot = Stocking.nearestValid(input(), -8, -4, "Medium", search.step, search.maxRadius)
+		expect.truthy(spot ~= nil)
+		local found = spot :: any
+		expect.truthy((Stocking.check(input(), found.x, found.z, "Medium")))
+		expect.falsy(Stocking.hitsBox(found.x, found.z, Stocking.radius("Medium"), stand))
+		expect.equal(search.maxRadius, 18)
+		expect.truthy(math.max(math.abs(found.x + 8), math.abs(found.z + 4)) <= 18)
+		-- A valid start returns itself.
+		local valid = Stocking.nearestValid(input(), -35, -8, "Medium", search.step, search.maxRadius) :: any
+		expect.equal(valid.x, -35)
+		expect.equal(valid.z, -8)
+		-- A fully blocked input returns nil.
+		local blocked = input()
+		blocked.decor = { { minX = -200, maxX = 200, minZ = -200, maxZ = 200 } }
+		expect.equal(Stocking.nearestValid(blocked, -8, -4, "Medium", search.step, search.maxRadius), nil)
+		-- Same input twice, same result.
+		local again = Stocking.nearestValid(input(), -8, -4, "Medium", search.step, search.maxRadius) :: any
+		expect.equal(again.x, found.x)
+		expect.equal(again.z, found.z)
 	end)
 
 	-- CM2-PLACEBAR-CLOSE: the bar closes only after this player's place emptied the bay.

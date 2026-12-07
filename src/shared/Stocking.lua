@@ -245,6 +245,53 @@ function Stocking.checkRow(input: LayoutInput, positions: { Position }, sizeId: 
 	return true, nil, nil
 end
 
+-- CM2-AUDITFIX1g (B-07): the first valid spot near (x, z). The start itself when it passes, else
+-- the square rings r = step, 2*step, ... maxRadius of step-spaced points, ordered by distance,
+-- then dx, then dz; nil when none passes. Pure and deterministic.
+function Stocking.nearestValid(
+	input: LayoutInput,
+	x: number,
+	z: number,
+	sizeId: string,
+	step: number,
+	maxRadius: number
+): Position?
+	if Stocking.check(input, x, z, sizeId) then
+		return { x = x, z = z }
+	end
+	if not (finite(step) and step > 0 and finite(maxRadius)) then
+		return nil
+	end
+	local rings = math.floor(maxRadius / step + 1e-9)
+	for ring = 1, rings do
+		local points: { { dx: number, dz: number, d: number } } = {}
+		for i = -ring, ring do
+			for j = -ring, ring do
+				if math.max(math.abs(i), math.abs(j)) == ring then
+					local dx, dz = i * step, j * step
+					table.insert(points, { dx = dx, dz = dz, d = dx * dx + dz * dz })
+				end
+			end
+		end
+		table.sort(points, function(a, b)
+			if a.d ~= b.d then
+				return a.d < b.d
+			end
+			if a.dx ~= b.dx then
+				return a.dx < b.dx
+			end
+			return a.dz < b.dz
+		end)
+		for _, point in ipairs(points) do
+			local px, pz = Stocking.round(x + point.dx), Stocking.round(z + point.dz)
+			if Stocking.check(input, px, pz, sizeId) then
+				return { x = px, z = pz }
+			end
+		end
+	end
+	return nil
+end
+
 -- CM2-PLACEBAR-CLOSE: the stocking bar closes itself once this player's place emptied the bay
 -- (armed by a successful Stock.Place); never in Store mode.
 function Stocking.shouldAutoClose(remaining: number, armed: boolean, storeOn: boolean): boolean

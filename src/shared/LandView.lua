@@ -60,6 +60,8 @@ function LandView.rowLine(row: any): Line
 		args = { money(row.have), money(row.need) }
 	elseif id == "LotManager" then
 		args = {}
+	elseif met and type(row.have) == "number" and type(row.need) == "number" then
+		args = { math.min(row.have, row.need), row.need } -- CM2-AUDITFIX1g (B-18): never "6 of 5"
 	else
 		args = { row.have, row.need }
 	end
