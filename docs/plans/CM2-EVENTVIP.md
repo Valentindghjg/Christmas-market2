@@ -115,3 +115,6 @@ The paid VIP (10x, 5 R$), `PassVip`, picks or patience for event customers, a ba
 
 ## Amendment 1 (2026-12-07)
 Step 9 en `eventVipActive` = `"VIP Night! All customers are VIPs. Ends %s"` (7 words; the old text had 9, over the CM2-KID3 limit of 8 in `Localization_Test`); `eventVipAnnounce` en 4 / de 4 and de `eventVipActive` 8 words stay unchanged and within limit 8.
+
+## Amendment 2 (2026-12-07, from CM2-LEAK22)
+Smoke+117 fails 22 LEAK_CHECK: step 117 makes three `visit(R.userId, 8)` sales and leaves their open orders (car and pickup tree, 120 s) on R's plot. On `wip/CM2-EVENTVIP`, `Steps/EventVip.lua`: `addStep("117", "EVENT_VIP", { "03" }, ctx.withNpcCleanup(function(): string ... end))`, inner function unchanged (its cleanup (7) runs first, then `resetCustomers`); add `ctx.withNpcCleanup` to the locals or call it via `ctx`. Header (7) gets: `then withNpcCleanup expires the open orders (CM2-LEAK22)`. Studio: smoke with only {"117"}: 22 PASS.

@@ -10,7 +10,7 @@
 -- row is gone or WalkingOut/Departing; `vipState().promptable` never true while polled. (5) `eventVip
 -- {announce}`: EventVipPhase "Announce", target - now in 590..600. (6) `eventVip {clear}`: attributes nil;
 -- a placed tree, `visit(R, 8)` -> delta salePrice x P. (7) Cleanup, also on failure: `eventVip {clear}`,
--- `vipReset`, `stormNow {auto}`.
+-- `vipReset`, `stormNow {auto}`, then withNpcCleanup expires the open orders (CM2-LEAK22).
 -- Client checks (MCP or by eye) during (2)-(3): PlayerGui.EventVipUI.Banner visible, its text starts
 -- "VIP Night!", the countdown falls each second, a walking customer shows the VIP look and sports car; at
 -- 666x374 and >= 1280x720 no overlap with the pills, tiles and toast row; during a forced storm
@@ -181,15 +181,20 @@ return function(ctx: any)
 		return string.format("x%d event=%d after=%d", P, eventDelta, afterDelta)
 	end
 
-	addStep("117", "EVENT_VIP", { "03" }, function(): string
-		local ok, result = pcall(eventStep)
-		-- (7) Cleanup, also on failure.
-		pcall(call, "eventVip", { mode = "clear" })
-		pcall(vipReset)
-		pcall(call, "stormNow", { mode = "auto" })
-		if not ok then
-			error(result, 0)
-		end
-		return result
-	end)
+	addStep(
+		"117",
+		"EVENT_VIP",
+		{ "03" },
+		ctx.withNpcCleanup(function(): string
+			local ok, result = pcall(eventStep)
+			-- (7) Cleanup, also on failure.
+			pcall(call, "eventVip", { mode = "clear" })
+			pcall(vipReset)
+			pcall(call, "stormNow", { mode = "auto" })
+			if not ok then
+				error(result, 0)
+			end
+			return result
+		end)
+	)
 end
