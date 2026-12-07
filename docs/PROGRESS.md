@@ -59,3 +59,10 @@ Entries of 2026-12-06 and 2026-12-07 (Hotfix 2+3 live to CM2-STARTERBOOST BATCH7
 - Reviewer fix 80882d18 (1d wording, same rules): `stockingStoreHint` ("Put back"; Winter too), `stockingStored`, `stockingBayEmpty`, `stockBayChanged` no longer say "bay" or "Return tree"; check still 1934/1934.
 - Ruling: German Winter texts of the amendments are not added (`LocalizationWinter.de` does not exist; launch is English-only); only the en Winter overrides apply, German stays unchanged by test.
 - Studio: deferred (batch), one combined run after CM2-AUDITFIX1g. Owner look-checks on "CM2 Phone 666x374": tiles "Build" and "Crate", "Lot" and "Stars" pills, tabs and Pricing lines, save panel tabs "2 players" to "4 players", Upgrades tab at HQ 4 without workshop card. Docs (backlog, index, queue) are left to the batch's last reviewer.
+
+## 2026-12-07 CM2-AUDITFIX1g: valid start spot, "Not yet" quests, auto-open only when claimable, clamps, Studio checks (reviewer, tier M with plan and Amendment 1)
+- Branch `wip/CM2-AUDITFIX1`. `Stocking.nearestValid` (step 2, maxRadius 18, 361 checks) places the first ghost on a valid spot (B-07); unfinished quests show a disabled grey "Not yet" (B-10); the Quests window opens by itself only when the daily reward is claimable, once per session, no reset on a save switch (B-17); met upgrade rows clamp to "5 of 5" (B-18); `teamNoCode` reads "Solo: friends can visit, not join." (B-12).
+- Studio-only: client hook `clickblockers` (WorldLabels), server hooks `companyLoaded` and `peekSummary` (StudioTestService, no remote); steps 127 SAVE_IDLE_NO_EARN (B-22, a FAIL is a P1 money bug and stops the batch merge) and 128 START_SPOT.
+- Check: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1936/1936 rojo=ok (1934 + 2: nearest valid start, met rows clamp).
+- Studio: deferred (batch), one combined run for 1a to 1g (steps 127, 128; owner manual B-03 click check with `clickblockers`; look-checks at 666x374 for B-01, B-02).
+- Docs (backlog, index, queue) are not touched on this branch; they change at the merge to main after Studio.
