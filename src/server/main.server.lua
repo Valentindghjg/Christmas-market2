@@ -50,6 +50,7 @@ local PurchaseLedgerService = require(script.Parent.Services:WaitForChild("Purch
 local SaveLocatorService = require(script.Parent.Services:WaitForChild("SaveLocatorService"))
 local SaveSlotService = require(script.Parent.Services:WaitForChild("SaveSlotService"))
 local StaffNpcService = require(script.Parent.Services:WaitForChild("StaffNpcService"))
+local StaffPlotGate = require(script.Parent.Services:WaitForChild("StaffPlotGate")) -- CM2-HOTFIX4
 local StaffNpcWorld = require(script.Parent.Services:WaitForChild("StaffNpcWorld"))
 local VipGuestService = require(script.Parent.Services:WaitForChild("VipGuestService")) -- CM2-VIP
 local WelcomeGiftService = require(script.Parent.Services:WaitForChild("WelcomeGiftService"))
@@ -172,10 +173,11 @@ WorldService.startTraffic()
 
 -- Visible staff (CM2-25/26): the Cashier serves the counter, the Lot Worker loads cars and
 -- restocks; both rest at the break area. No wages.
+local staffGate = StaffPlotGate.new()
 local staff = StaffNpcService.new({
 	companies = companies,
 	plotOf = function(companyId: string): string?
-		return plots:getPlot(companyId)
+		return staffGate:plotFor(companyId, plots:getPlot(companyId), companies:sessionToken(companyId))
 	end,
 	world = StaffNpcWorld.new(),
 	now = os.clock,
@@ -1634,9 +1636,11 @@ local function syncPlotWorld(plotId: string, companyId: string, state)
 	WorldService.syncReceiving(plotId, companies:getReceivingView(companyId))
 	StaffNpcWorld.syncBreakArea(plotId, state.breakArea)
 	WorldService.syncDecor(plotId, state.decorPlacements) -- CM2-DECO3
+	staffGate:mark(companyId, plotId, companies:sessionToken(companyId)) -- CM2-HOTFIX4
 end
 
 local function clearPlotVisuals(plotId: string)
+	staffGate:clearPlot(plotId) -- CM2-HOTFIX4
 	WorldService.applyHQVisual(plotId, 1)
 	WorldService.applyLotExpansionVisual(plotId, 0)
 	WorldService.applyParkingVisual(plotId, 0)

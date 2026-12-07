@@ -42,8 +42,9 @@ return function(t)
 		return { x = p.x, z = p.z }
 	end
 
-	local function fakeWorld()
-		local world = { calls = {}, positions = {}, anchored = {}, states = {} }
+	-- CM2-HOTFIX4: withAlive adds `alive` (false for IDs in world.lost); default off.
+	local function fakeWorld(withAlive: boolean?)
+		local world = { calls = {}, positions = {}, anchored = {}, states = {}, lost = {} }
 		local function log(name: string, ...)
 			table.insert(world.calls, { name = name, args = { ... } })
 		end
@@ -89,12 +90,17 @@ return function(t)
 			log("despawn", staffId)
 			self.positions[staffId] = nil
 		end
+		if withAlive then
+			function world:alive(staffId)
+				return self.lost[staffId] ~= true
+			end
+		end
 		return world
 	end
 
-	local function harness(options)
+	local function harness(options, withAlive: boolean?)
 		local h = { ticks = 0, clock = 1000, reviews = {} }
-		h.world = fakeWorld()
+		h.world = fakeWorld(withAlive)
 		h.service = CompanyStateService.new(fakePersistence(), function()
 			return h.clock
 		end, function()
@@ -1306,5 +1312,103 @@ return function(t)
 		local faced = lastCall(h, "face", CASHIER) :: any
 		local slot = NpcPath.queueSlot(1, 1, V0)
 		samePoint(faced.args[2], slot.x, slot.z)
+	end)
+
+	-- CM2-HOTFIX4: lost avatars are replaced; staff wait for the gated plot; re-entry respawns.
+	local function spawnCount(h, staffId: string): number
+		local count = 0
+		for _, call in ipairs(h.world.calls) do
+			if call.name == "spawnAvatar" and call.args[2] == staffId then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	t.test("a lost avatar is replaced", function()
+		local h = harness(nil, true)
+		addCompany(h)
+		hire(h, "Cashier")
+		tick(h)
+		expect.equal(spawnCount(h, CASHIER), 1)
+		h.world.lost[CASHIER] = true
+		tick(h)
+		h.world.lost[CASHIER] = nil
+		expect.equal(countCalls(h, "despawn", CASHIER), 1)
+		expect.equal(entryOf(h, CASHIER), nil)
+		expect.equal(h.staff:snapshot().lost, 1)
+		for _ = 1, GameConfig.Staff.RespawnSeconds * TICKS_PER_SECOND - 1 do
+			tick(h)
+		end
+		expect.equal(spawnCount(h, CASHIER), 1)
+		expect.equal(entryOf(h, CASHIER), nil)
+		tick(h)
+		expect.equal(spawnCount(h, CASHIER), 2)
+		expect.truthy(entryOf(h, CASHIER) ~= nil)
+		run(h, 2)
+		expect.equal(h.staff:snapshot().lost, 1)
+	end)
+
+	t.test("a world without alive never loses an avatar", function()
+		local h = harness()
+		addCompany(h)
+		hire(h, "Cashier")
+		hire(h, "LotWorker")
+		for _ = 1, 40 do
+			tick(h)
+		end
+		expect.equal(countCalls(h, "despawn", CASHIER), 0)
+		expect.equal(countCalls(h, "despawn", WORKER), 0)
+		expect.equal(h.staff:snapshot().lost, 0)
+	end)
+
+	t.test("load staff are never checked", function()
+		local h = harness(nil, true)
+		expect.equal(h.staff:spawnLoad(PLOT_1, 1, 30), 1)
+		local loadId = h.staff:snapshot().staff[1].staffId
+		h.world.lost[loadId] = true
+		run(h, 2)
+		expect.equal(h.staff:count(), 1)
+		expect.equal(countCalls(h, "despawn", loadId), 0)
+		expect.equal(h.staff:snapshot().lost, 0)
+	end)
+
+	t.test("no staff while plotOf is closed", function()
+		local h = harness()
+		addCompany(h)
+		hire(h, "Cashier")
+		h.plots[A] = nil
+		for _ = 1, 8 do
+			tick(h)
+		end
+		expect.equal(spawnCount(h, CASHIER), 0)
+		expect.equal(h.staff:count(), 0)
+		h.plots[A] = PLOT_1
+		tick(h)
+		expect.equal(spawnCount(h, CASHIER), 1)
+		expect.truthy(entryOf(h, CASHIER) ~= nil)
+	end)
+
+	t.test("re-entry respawns every hire", function()
+		local h = harness()
+		addCompany(h)
+		hire(h, "Cashier")
+		hire(h, "LotWorker")
+		tick(h)
+		expect.equal(h.staff:count(), 2)
+		expect.truthy(h.service:unloadCompany(A))
+		tick(h)
+		expect.equal(h.staff:count(), 0)
+		local state = h.service:loadCompany(A, 42)
+		tick(h)
+		local token = h.service:sessionToken(A)
+		expect.truthy(token ~= nil)
+		local records = (h.staff :: any)._records
+		expect.truthy(records[CASHIER] ~= nil)
+		expect.truthy(records[WORKER] ~= nil)
+		expect.equal(records[CASHIER].token, token)
+		expect.equal(records[WORKER].token, token)
+		expect.equal(state.staff.Cashier, 1)
+		expect.equal(state.staff.LotWorker, 1)
 	end)
 end

@@ -179,6 +179,7 @@ function StaffNpcService.new(deps, options)
 	self._snaps = 0
 	self._loadSnaps = 0
 	self._energySavedAt = nil :: number?
+	self._lostCount = 0 -- CM2-HOTFIX4
 	return self
 end
 
@@ -204,6 +205,19 @@ end
 
 function StaffNpcService:_position(record): Point?
 	return validPoint(self:_call("position", record.id))
+end
+
+-- CM2-HOTFIX4: the world reports the avatar gone, dead or out of the lot. A world without
+-- `alive` (test fakes) never loses one; a failed call counts as not lost.
+function StaffNpcService:_avatarLost(record): boolean
+	if record.loadTest then
+		return false
+	end
+	local world = self._worldAdapter
+	if not (type(world) == "table" and type(world.alive) == "function") then
+		return false
+	end
+	return self:_call("alive", record.id) == false
 end
 
 -- Live records sorted by staff ID.
@@ -926,6 +940,14 @@ function StaffNpcService:tick()
 				or entry.view.hired[record.role] ~= true
 			then
 				self:_remove(record)
+			elseif self:_avatarLost(record) then
+				-- CM2-HOTFIX4: a lost avatar goes; step 3 respawns the role after RespawnSeconds.
+				self:_remove(record)
+				self._retryAt[record.id] = now + Config.RespawnSeconds
+				self._lostCount += 1
+				if self._lostCount <= 5 then
+					warn(string.format("[ChristmasMarket2] StaffAvatarLost %s on %s", record.id, record.plotId))
+				end
 			else
 				self:_followArea(record, entry.view.breakArea, now)
 				record.level = if type(entry.view.lotExpansion) == "number" then entry.view.lotExpansion else 0
@@ -1065,7 +1087,13 @@ function StaffNpcService:snapshot()
 			lastOrder = record.lastOrderCode, -- CM2-G9c
 		})
 	end
-	return { count = #staff, snaps = self._snaps, loadSnaps = self._loadSnaps, staff = staff }
+	return {
+		count = #staff,
+		snaps = self._snaps,
+		loadSnaps = self._loadSnaps,
+		lost = self._lostCount, -- CM2-HOTFIX4
+		staff = staff,
+	}
 end
 
 -- Studio test instruments only (StudioTestService); never called by gameplay code.

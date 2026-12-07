@@ -419,6 +419,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"Exploit",
 				"Rebirth", -- CM2-REBIRTH
 				"BoostHud", -- CM2-BOOSTHUD (step 114)
+				"StaffReenter", -- CM2-HOTFIX4 (step 115)
 			}
 		do
 			installer("Steps", name)(ctx)

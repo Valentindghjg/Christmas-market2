@@ -924,6 +924,9 @@ GameConfig.Staff = {
 	TickSeconds = 0.25,
 	EnergySaveSeconds = 15,
 	RespawnSeconds = 5,
+	-- CM2-HOTFIX4: a lost avatar is replaced
+	LostDropStuds = 25,
+	LostRadiusStuds = 150,
 	RestMaxSeconds = 60,
 	-- "Gentle" fatigue: work ~6.7 min, break ~40 s plus walks.
 	Energy = { Max = 100, DrainPerSecond = 0.2, RestPerSecond = 2, TiredAt = 20, RestedAt = 100 },

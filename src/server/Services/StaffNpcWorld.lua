@@ -168,6 +168,33 @@ function StaffNpcWorld:position(staffId: string): Point?
 	return NpcPath.fromWorld(c, root.Position.X, root.Position.Z)
 end
 
+-- CM2-HOTFIX4: false when the avatar is gone, dead or out of the lot; the director replaces it.
+function StaffNpcWorld:alive(staffId: string): boolean
+	local model = self._avatars[staffId]
+	if model == nil or not model:IsDescendantOf(workspace) then
+		return false
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or humanoid.Health <= 0 then
+		return false
+	end
+	local root = rootOf(model)
+	if root == nil or not root:IsDescendantOf(workspace) then
+		return false
+	end
+	local plotId = self._plots[staffId]
+	local center = if plotId ~= nil then centerPoint(plotId) else nil
+	if center == nil then
+		return true
+	end
+	local position = root.Position
+	if position.Y < center.Y - GameConfig.Staff.LostDropStuds then
+		return false
+	end
+	local dx, dz = position.X - center.X, position.Z - center.Z
+	return math.sqrt(dx * dx + dz * dz) <= GameConfig.Staff.LostRadiusStuds
+end
+
 -- Turns the avatar upright toward a lot-frame point.
 function StaffNpcWorld:face(staffId: string, p: Point)
 	local root = rootOf(self:_avatar(staffId))

@@ -115,3 +115,10 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - `main` 12688f7e (HQ 3 and HQ 4 open-door models v5, plan 54p) published by the owner; confirmed 2026-12-06/07 with "Ja, veröffentlicht", relayed by the base chat.
 - Still open: the owner look-check of the open door at HQ 3/4 in game (queued in "Studio-Test ausstehend"). No code change, checks not run (docs only). Studio: not run.
 - Filed in the same commit by the planner: the five owner features of 2026-12-07 (backlog 54r-54x, index rows 0a-0g `wip-only`, PC-61 for 3 gamepasses after the owner's OK; ids stay 0). Reviewed for consistency (spec, log, backlog, index; EventVip window UTC 1797091200-1797109200 = Sat 2026-12-12 17:00-22:00 CET).
+
+## 2026-12-07 CM2-HOTFIX4 staff vanish after re-entering a save (reviewer, tier L)
+- Fix: new `StaffPlotGate` (a staff plot is released only after the plot rebuild of this session, `syncPlotWorld` marks it, `clearPlotVisuals` clears it); `StaffNpcService` replaces a lost avatar (dead, fallen or destroyed; `Staff.LostDropStuds` 25, `LostRadiusStuds` 150, `RespawnSeconds` 5). No schema change, no saved field. Plan `docs/plans/CM2-HOTFIX4.md`.
+- Check: `lune run tools/check.luau --fix` CHECK PASS stylua ok, selene ok, tests 1884/1884 (1875 + 9, as planned), rojo ok.
+- Studio (place 92354134900807, Rojo synced): P0 cause capture skipped (Rojo crash risk). P1 smoke `SUMMARY mode=smoke steps=14 pass=14 fail=0`, step 115 `STAFF_REENTER | rejoin ok, switch ok, 3 staff back, lost +0`. P2 manual stop/start rejoin PASS: Cashier and LotWorker back within 0.5 s, health 100, still there after 8 s, save records intact; no StaffAvatarLost or other errors.
+- Save state: "Playtest A" restored except its review rating (4.3 to 4.1, no hook); the "Playtest Staff" save is deleted.
+- Implementer own decisions accepted as minor (rule 3): an `elseif` for the lost-avatar branch, test harness helpers, the Y/d detail format, the role set comparison, `-- CM2-HOTFIX4` tags, and a cleanup step that re-plays "Playtest A" inside pcall after a failure (no-op on the normal path; test tooling only).
