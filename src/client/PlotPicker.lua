@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -469,6 +470,11 @@ local function cardButton(parent: Instance, name: string, text: string): TextBut
 	return value
 end
 
+-- CM2-AUDITFIX1c (C-07): the control hint for the player's preferred input.
+local function hintText(): string
+	return localized(UiTheme.plotPickerHintKey(UserInputService.PreferredInput.Name))
+end
+
 local function buildScreen(withBack: boolean): Parts
 	local title = centered(gui, "Title", localized("plotPickerTitle"), textPx(CONFIG.titleText), Colors.PlaqueText)
 	addStroke(title, math.max(UiTheme.Skin.textOutline, px(TITLE_STROKE)))
@@ -492,7 +498,7 @@ local function buildScreen(withBack: boolean): Parts
 	local pick = UiKit.button(card, "Pick", localized("plotPickerPick"), PINE, textPx(CONFIG.pickText))
 	UiKit.setButtonKind(pick, "go") -- CM2-HOTFIX1-B: green art
 	pick.TextColor3 = CREAM
-	local hint = centered(card, "Hint", localized("plotPickerHint"), textPx(CONFIG.hintText), Colors.Muted)
+	local hint = centered(card, "Hint", hintText(), textPx(CONFIG.hintText), Colors.Muted)
 
 	local toast = centered(gui, "Toast", "", UiTheme.TextSize.Chip, Colors.DarkText)
 	toast.BackgroundColor3 = Colors.Toast
@@ -515,6 +521,13 @@ local function buildScreen(withBack: boolean): Parts
 		back = if withBack then cardButton(gui, "Back", localized("plotPickerBack")) else nil,
 	}
 end
+
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	local ui = parts
+	if ui then
+		ui.hint.Text = hintText()
+	end
+end)
 
 local function showToast(text: string)
 	local m, ui = metrics, parts

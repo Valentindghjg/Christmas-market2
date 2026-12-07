@@ -646,6 +646,7 @@ return function(t)
 			socialToastGot = true,
 			celebrateGot = true,
 			starterBoostToast = true, -- CM2-STARTERBOOST
+			settingsHintToast = true, -- CM2-AUDITFIX1c
 		}
 		local HINT_PREFIXES = { "stockingHint", "saveSize" }
 		local HINT_KEYS = {
@@ -678,6 +679,8 @@ return function(t)
 			plotPickerFreeLine = true,
 			plotPickerTakenLine = true,
 			plotPickerHint = true,
+			plotPickerHintTouch = true, -- CM2-AUDITFIX1c
+			plotPickerHintGamepad = true,
 			savePanelHint = true,
 			savePanelFirstHint = true,
 			savePanelEmpty = true,
@@ -797,6 +800,7 @@ return function(t)
 			-- CM2-SHOPAPPEAL-c: the celebration card's buttons.
 			celebratePlace = true,
 			celebrateOrder = true,
+			decorCrateShopButton = true, -- CM2-AUDITFIX1c
 		}
 		local DEFERRED = {}
 		-- Exempt keys (error or legal text only); each needs a reason.

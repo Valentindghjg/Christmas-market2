@@ -804,6 +804,19 @@ task.spawn(function()
 	end
 end)
 
+-- CM2-AUDITFIX1c: a client-side toast by key waits until no centre toast shows (poll 0.5 s, up to 30 s).
+UiKit.onLocalToast(function(key: string)
+	local waited = 0
+	while UiKit.centreToastShown() do
+		if waited >= 30 then
+			return
+		end
+		task.wait(0.5)
+		waited += 0.5
+	end
+	showToast(UiKit.localized(key), false, key)
+end)
+
 -- CM2-AUDITFIX1a: Studio hook "popuplog": the post-tutorial phase, the held toast and the pop-up
 -- log (at = seconds after Done, rounded to 0.1 s; os.clock() rounded while Done is not recorded).
 UiKit.setStudioAction("popuplog", function(_arg: string)

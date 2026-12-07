@@ -1483,6 +1483,18 @@ end
 UiTheme.GoalBannerSeconds = 6
 UiTheme.RailAlert = table.freeze({ size = 24, inset = 2, text = 16 })
 
+-- CM2-AUDITFIX1c (C-06): a rail tile's claim count. Regular tiles put it in the label (true); compact tiles keep
+-- the plain label and show the count (at most 99) in the red circle.
+function UiTheme.railCount(compact: boolean, count: number): (boolean, string?)
+	if not compact then
+		return count > 0, nil
+	end
+	if count > 0 then
+		return false, tostring(math.min(count, 99))
+	end
+	return false, nil
+end
+
 -- CM2-DECO1: the Decor tile on the lot computer's main page, its art icon (tinted fallback
 -- "decor") and the decor shop grid (PROVISIONAL): cell / compactCell / gap in px, pictureShare
 -- of the cell height for the model picture, at most maxCols columns.
@@ -1812,6 +1824,16 @@ UiTheme.PlotPicker = {
 	panelShift = 30,
 	easeSeconds = 1.2,
 }
+
+-- CM2-AUDITFIX1c (C-07): the lot picker's control hint by `UserInputService.PreferredInput` name.
+function UiTheme.plotPickerHintKey(inputName: string): string
+	if inputName == "KeyboardAndMouse" then
+		return "plotPickerHint"
+	elseif inputName == "Gamepad" then
+		return "plotPickerHintGamepad"
+	end
+	return "plotPickerHintTouch"
+end
 
 -- Save panel of the join from the air (CM2-SPAWN, PROVISIONAL): mockup px at 1920x1080.
 UiTheme.SavePanel = {

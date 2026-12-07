@@ -27,9 +27,23 @@
 -- `123 COACH_STOCK` (needs 02a): a fresh SAVE_T skips the tutorial, waits 18 s; hold "123a" (the
 -- playtester runs goalcard "settle" first): key tutorialCoachStock, world Bay, skip false. Waits
 -- 21 s; hold "123b": barVisible false.
+--
+-- CM2-AUDITFIX1c: steps 124-126 hold the same way.
+-- `124 GOAL_ROUTE` (needs 02a): a fresh SAVE_T set to tutorial Done (tutorialSet; the TutorialStep
+-- attribute follows). Hold "124": for each kind ParkingTier, LotExpansion, HqLevel, HireStaff the
+-- playtester calls hook "goalroute" <kind>: open true, tab Land/Land/Land/Employees, card the route
+-- card (HireStaff: the first visible Staff_* card), highlighted true.
+-- `125 GOAL_LINE` (needs 02a): a fresh SAVE_T skips the tutorial, waits 30 s; hold "125": hook
+-- "goalcard" "settle" -> visible true, read again 10 s later -> still visible true. Amendment 1 (B-24):
+-- then the step plays save A (Save.Play); hold "125b": hook "goalcard" within 10 s shows save A's goal
+-- text only (never SAVE_T's goal text from hold "125").
+-- `126 CRATE_SHOP` (needs 02a): a fresh SAVE_T skips the tutorial; its crate is empty. Hold "126": the
+-- playtester opens the crate tile (DecorateTile) -> EmptyShop visible; presses it -> the decor shop
+-- panel is open, the crate panel closed.
 return function(ctx: any)
 	local R = ctx.R
 	local actOk = ctx.actOk
+	local call = ctx.call
 	local addStep = ctx.addStep
 	local check = ctx.check
 	local deleteLeftover = ctx.deleteLeftover
@@ -51,6 +65,7 @@ return function(ctx: any)
 	local HOLD_SECONDS = 90
 	local COACH_FIRST_WAIT = 18
 	local COACH_SECOND_WAIT = 21
+	local GOAL_LINE_WAIT = 30 -- CM2-AUDITFIX1c
 
 	-- CM2-AUDITFIX1b: waits until the playtester has read the client hooks at `tag` (or 90 s);
 	-- returns whether the playtester answered.
@@ -245,6 +260,52 @@ return function(ctx: any)
 			local first = holdNote("123a")
 			task.wait(COACH_SECOND_WAIT)
 			return string.format("skipped, holds %s, %s", first, holdNote("123b"))
+		end)
+	)
+
+	-- CM2-AUDITFIX1c: the goal tap opens the Lot Manager on the route's tab with its button glowing.
+	addStep(
+		"124",
+		"GOAL_ROUTE",
+		{ "02a" },
+		onFreshSave(function(): string
+			local set = call("tutorialSet", { userId = R.userId, step = "Done" })
+			check(set == "Done", "tutorialSet Done returned " .. tostring(set))
+			-- tutorialSet writes the save only; the attribute follows as at a save activation.
+			realPlayer():SetAttribute("TutorialStep", "Done")
+			expectAttribute("Done", "after tutorialSet Done")
+			return "tutorial Done; hold " .. holdNote("124")
+		end)
+	)
+
+	-- CM2-AUDITFIX1c (C-02): the goal card stays; Amendment 1 (B-24): a save switch shows the new save's goal.
+	addStep(
+		"125",
+		"GOAL_LINE",
+		{ "02a" },
+		onFreshSave(function(): string
+			actOk(R.userId, "Tutorial.Skip", {})
+			expectAttribute("Skipped", "after Tutorial.Skip")
+			task.wait(GOAL_LINE_WAIT)
+			local first = holdNote("125")
+			playSave(ctx.saveA)
+			return string.format("skipped, waited %d s, holds %s, %s", GOAL_LINE_WAIT, first, holdNote("125b"))
+		end)
+	)
+
+	-- CM2-AUDITFIX1c (C-06): the empty crate's "Buy decor" opens the decor shop.
+	addStep(
+		"126",
+		"CRATE_SHOP",
+		{ "02a" },
+		onFreshSave(function(): string
+			actOk(R.userId, "Tutorial.Skip", {})
+			expectAttribute("Skipped", "after Tutorial.Skip")
+			local crate = actOk(R.userId, "Company.GetSummary", {}).decorCrate
+			check(type(crate) == "table", ctx.SAVE_T .. ": no decorCrate in the summary")
+			local items = if type(crate.items) == "table" then crate.items else {}
+			check(#items == 0, string.format("%s: crate lists %d items, expected none", ctx.SAVE_T, #items))
+			return "skipped, crate empty; hold " .. holdNote("126")
 		end)
 	)
 end

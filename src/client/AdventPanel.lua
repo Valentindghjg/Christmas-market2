@@ -441,10 +441,33 @@ function AdventPanel.new(context: LotManager.TabContext): Panel
 	local function updateRail()
 		railButton.Visible = isReady() and isOpenPhase()
 		local claimable = numberAttribute("AdventClaimable")
-		railButton.Text = if claimable > 0
+		-- CM2-AUDITFIX1c (C-06): on a compact rail the count goes into the red circle.
+		local railGui = railButton:FindFirstAncestorWhichIsA("ScreenGui")
+		local compact = railGui ~= nil and railGui:GetAttribute("KitCompact") == true
+		local withCount, badge = UiTheme.railCount(compact, claimable)
+		railButton.Text = if withCount
 			then localizedFormat("adventButtonCount", claimable)
 			else localized("adventButton")
+		UiKit.railAlert(railButton, badge ~= nil, badge)
 	end
+
+	-- CM2-AUDITFIX1c: re-runs the tile when its ScreenGui's compact state changes (also after a re-parent).
+	local compactConnection: RBXScriptConnection? = nil
+	local function watchCompact()
+		if compactConnection then
+			compactConnection:Disconnect()
+			compactConnection = nil
+		end
+		local railGui = railButton:FindFirstAncestorWhichIsA("ScreenGui")
+		if railGui then
+			compactConnection = railGui:GetAttributeChangedSignal("KitCompact"):Connect(updateRail)
+		end
+	end
+	railButton.AncestryChanged:Connect(function()
+		watchCompact()
+		updateRail()
+	end)
+	watchCompact()
 
 	-- Open a door ---------------------------------------------------------------------------
 

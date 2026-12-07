@@ -129,6 +129,7 @@ local sourcePaths = {
 	GoalLadder = "src/shared/GoalLadder.lua",
 	DeliverTarget = "src/shared/DeliverTarget.lua", -- CM2-HOTFIX1-A
 	GoalPop = "src/shared/GoalPop.lua", -- CM2-GOALPOP
+	GoalRoute = "src/shared/GoalRoute.lua", -- CM2-AUDITFIX1c
 	HqFrame = "src/shared/HqFrame.lua", -- CM2-32/33b
 	HqMove = "src/shared/HqMove.lua", -- CM2-32/33b
 	HqClearance = "src/shared/HqClearance.lua", -- CM2-HOTFIX2

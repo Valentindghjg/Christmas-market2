@@ -2123,6 +2123,28 @@ function UiKit.setSelected(button: GuiButton, selected: boolean)
 	refreshButtonSkin(button)
 end
 
+-- CM2-AUDITFIX1c: a gold outline on `button` for `seconds`, then its selected look again. A newer
+-- highlight on the same button replaces the older one's end.
+local highlightTokens: { [GuiButton]: number } = setmetatable({}, { __mode = "k" }) :: any
+function UiKit.highlight(button: GuiButton, seconds: number)
+	local token = (highlightTokens[button] or 0) + 1
+	highlightTokens[button] = token
+	button:SetAttribute("KitHighlight", true)
+	local stroke = button:FindFirstChild("Outline")
+	if stroke and stroke:IsA("UIStroke") then
+		stroke.Color = colors.Gold
+		stroke.Thickness = UiTheme.Style.StrokeSelected + 1
+	end
+	task.delay(seconds, function()
+		if highlightTokens[button] ~= token then
+			return
+		end
+		highlightTokens[button] = nil
+		UiKit.setSelected(button, button:GetAttribute("KitSelected") == true)
+		button:SetAttribute("KitHighlight", nil)
+	end)
+end
+
 function UiKit.setOutlineColor(button: GuiButton, color: Color3)
 	local stroke = button:FindFirstChild("Outline")
 	if stroke and stroke:IsA("UIStroke") then
@@ -2946,6 +2968,10 @@ local offerMomentListeners: { (trigger: string) -> () } = {}
 -- CM2-SHOPAPPEAL-c: the purchase celebration's "Place it now" and "Order it now".
 local decorPlaceListeners: { (itemId: string?) -> () } = {}
 local supplierListeners: { () -> () } = {}
+-- CM2-AUDITFIX1c: client-side centre toasts by string key (WorldLabels shows them).
+local localToastListeners: { (key: string) -> () } = {}
+-- CM2-AUDITFIX1c Amendment 2: the empty crate's "Buy decor" opens the decor shop (also with the computer closed).
+local decorShopListeners: { () -> () } = {}
 
 local function addListener<T>(list: { T }, listener: T): () -> ()
 	table.insert(list, listener)
@@ -3030,6 +3056,28 @@ end
 
 function UiKit.onSupplierRequested(fn: () -> ()): () -> ()
 	return addListener(supplierListeners, fn)
+end
+
+-- CM2-AUDITFIX1c Amendment 2: asks the decor shop to open.
+function UiKit.requestDecorShop()
+	for _, listener in ipairs(table.clone(decorShopListeners)) do
+		task.spawn(listener)
+	end
+end
+
+function UiKit.onDecorShopRequested(fn: () -> ()): () -> ()
+	return addListener(decorShopListeners, fn)
+end
+
+-- CM2-AUDITFIX1c: asks the centre toast to show the localized text of `key` (no server round trip).
+function UiKit.showLocalToast(key: string)
+	for _, listener in ipairs(table.clone(localToastListeners)) do
+		task.spawn(listener, key)
+	end
+end
+
+function UiKit.onLocalToast(fn: (key: string) -> ()): () -> ()
+	return addListener(localToastListeners, fn)
 end
 
 -- Layout ------------------------------------------------------------------------------------
@@ -3341,7 +3389,8 @@ local function styleTile(railButton: TextButton, shape: string, compact: boolean
 end
 
 -- CM2-GOALPOP: shows or hides the red "!" badge on a rail tile (made on the first call).
-function UiKit.railAlert(railButton: TextButton, shown: boolean)
+-- CM2-AUDITFIX1c: `text` (a count) replaces the "!" when given.
+function UiKit.railAlert(railButton: TextButton, shown: boolean, text: string?)
 	local existing = railButton:FindFirstChild("AlertBadge")
 	local alert: TextLabel
 	if existing and existing:IsA("TextLabel") then
@@ -3358,7 +3407,6 @@ function UiKit.railAlert(railButton: TextButton, shown: boolean)
 		alert.TextColor3 = colors.Snow
 		alert.FontFace = UiTheme.fontFace("Title")
 		alert.TextSize = config.text
-		alert.Text = UiKit.localized("questsNewBadge")
 		alert.Active = false
 		alert.Interactable = false
 		alert.ZIndex = zLayer.icon + 2
@@ -3366,6 +3414,7 @@ function UiKit.railAlert(railButton: TextButton, shown: boolean)
 		alert.Parent = railButton
 		placeAlert(railButton)
 	end
+	alert.Text = text or UiKit.localized("questsNewBadge")
 	alert.Visible = shown
 end
 

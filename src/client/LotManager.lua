@@ -19,6 +19,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme") :: ModuleScript)
+local GoalRoute = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GoalRoute") :: ModuleScript)
+local TutorialHint = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TutorialHint") :: ModuleScript)
 
 local LotManager = {}
 
@@ -37,6 +39,8 @@ export type TabModule = {
 	create: (page: ScrollingFrame, context: TabContext) -> TabHandle,
 }
 
+export type FocusReport = { card: string?, button: string? }
+
 export type Manager = {
 	open: () -> (),
 	close: () -> (),
@@ -46,7 +50,52 @@ export type Manager = {
 	render: (summary: any?) -> (),
 	applyLayout: (m: UiTheme.Metrics, box: UiTheme.Box) -> (),
 	setCompany: (text: string) -> (),
+	selected: () -> string, -- CM2-AUDITFIX1c
+	focus: (route: GoalRoute.Route) -> (),
+	focusReport: () -> FocusReport,
 }
+
+-- CM2-AUDITFIX1c: `object` and its ancestors up to `root` are all Visible.
+local function shownWithin(object: GuiObject, root: Instance): boolean
+	local current: Instance? = object
+	while current ~= nil and current ~= root do
+		if current:IsA("GuiObject") and not current.Visible then
+			return false
+		end
+		current = current.Parent
+	end
+	return current == root
+end
+
+-- CM2-AUDITFIX1c: the first visible descendant GuiButton of `card` named `name`.
+local function visibleButton(card: GuiObject, name: string, root: Instance): GuiButton?
+	for _, descendant in ipairs(card:GetDescendants()) do
+		if descendant.Name == name and descendant:IsA("GuiButton") and shownWithin(descendant, root) then
+			return descendant
+		end
+	end
+	return nil
+end
+
+-- CM2-AUDITFIX1c: scrolls the nearest ScrollingFrame ancestor of `card` so the card is inside its window.
+local function scrollIntoView(card: GuiObject, pad: number)
+	local scroller = card:FindFirstAncestorWhichIsA("ScrollingFrame")
+	if scroller == nil then
+		return
+	end
+	local view = scroller.AbsolutePosition
+	local window = scroller.AbsoluteWindowSize
+	local at = card.AbsolutePosition
+	local size = card.AbsoluteSize
+	local canvas = scroller.CanvasPosition
+	if scroller.ScrollingDirection == Enum.ScrollingDirection.X then
+		local delta = TutorialHint.scrollDelta(at.X, at.X + size.X, view.X, view.X + window.X, pad)
+		scroller.CanvasPosition = Vector2.new(canvas.X + delta, canvas.Y)
+	else
+		local delta = TutorialHint.scrollDelta(at.Y, at.Y + size.Y, view.Y, view.Y + window.Y, pad)
+		scroller.CanvasPosition = Vector2.new(canvas.X, canvas.Y + delta)
+	end
+end
 
 local MODAL_ID = "LotManager"
 local CASH_TEXT_MIN = 12 -- CM2-LMFIX: safety-net floor of the cash pill text
@@ -299,6 +348,44 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 	end
 	UiKit.onActivated(closeButton, close)
 
+	-- CM2-AUDITFIX1c: the goal route's focus (tab, card, highlighted button); a newer focus ends an older one.
+	local report: FocusReport = {}
+	local focusToken = 0
+	local function focus(route: GoalRoute.Route)
+		focusToken += 1
+		local token = focusToken
+		report = {}
+		selectTab(route.tab)
+		open()
+		task.spawn(function()
+			local config = GoalRoute.Focus
+			for _ = 1, config.tries do
+				if token ~= focusToken then
+					return
+				end
+				local page = pages[route.tab]
+				if page ~= nil then
+					for _, name in ipairs(route.cards) do
+						local card = page:FindFirstChild(name, true)
+						if card ~= nil and card:IsA("GuiObject") and shownWithin(card, page) then
+							local button = visibleButton(card, route.button, page)
+							if button ~= nil then
+								scrollIntoView(card, config.pad)
+								UiKit.highlight(button, config.highlightSeconds)
+								report = { card = name, button = route.button }
+								return
+							end
+						end
+					end
+				end
+				task.wait(config.tryEvery)
+			end
+			if token == focusToken then
+				report = {}
+			end
+		end)
+	end
+
 	local manager: Manager = {
 		open = open,
 		close = close,
@@ -410,6 +497,13 @@ function LotManager.new(gui: ScreenGui, context: TabContext, onOpenChanged: (ope
 		setCompany = function(text: string)
 			companyLabel.Text = text
 			applyCompanyVisible()
+		end,
+		selected = function()
+			return selectedId
+		end,
+		focus = focus,
+		focusReport = function()
+			return { card = report.card, button = report.button }
 		end,
 	}
 	updateTabs()

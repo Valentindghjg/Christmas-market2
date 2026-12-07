@@ -108,3 +108,9 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - Risk 1: in step 122 the playtester must close the Lot Manager before reading 122c.
 - Risk 2: in 123a the coach can lose to a daily, offer or community popup that opens at Free (17 s) and starts a 90 s cooldown; if 123a fails for that reason it needs a planner amendment.
 - Docs (backlog, index, queue) are not touched on this branch; the batch's last reviewer adds them.
+
+## 2026-12-07 CM2-AUDITFIX1c: goal tap routes to the right tab, permanent goal line, rail labels, crate shop link (reviewer, tier M with plan and Amendments 1, 2)
+- Branch `wip/CM2-AUDITFIX1`. New `GoalRoute` (goal kind to tab, card, button; tap action); `LotManager.focus` scrolls to the card and highlights Buy/Hire (`UiKit.highlight`); goal card sticky (C-02) and cleared on save switch (B-24, QuestPanel re-reports on CompanyReady); Quests and Advent tiles keep plain labels with the count in the red circle on compact rails; lot picker hint by input; empty crate shows "Buy decor" via the client-only `UiKit.requestDecorShop` (no remote, no server path); one-time Settings hint toast after goal 3.
+- Check: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1933/1933 rojo=ok (1927 + 6; goal card clear at 666x316, 666x374, 1280x662, 1920x1022 passes).
+- Studio: deferred (batch), one combined run after CM2-AUDITFIX1g (runner steps 124 hold "124", 125 holds "125" and "125b", 126 hold "126"; owner look-checks on "CM2 Phone 666x374" listed in the plan).
+- Docs (backlog, index, queue) are not touched on this branch; the batch's last reviewer adds them.

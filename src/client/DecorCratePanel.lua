@@ -106,6 +106,10 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 	empty.LayoutOrder = 0
 	empty.TextWrapped = true
 	empty.Visible = false
+	-- CM2-AUDITFIX1c (C-06): the empty crate leads to the decor shop.
+	local emptyShop = UiKit.button(grid, "EmptyShop", localized("decorCrateShopButton"), UiKit.Colors.Primary)
+	emptyShop.LayoutOrder = 1
+	emptyShop.Visible = false
 
 	local footer = Instance.new("Frame")
 	footer.Name = "Footer"
@@ -252,6 +256,7 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 			end
 		end
 		empty.Visible = #items == 0
+		emptyShop.Visible = empty.Visible
 		placedLabel.Text = if current then localizedFormat("decorPlacedCount", current.placed, current.max) else ""
 	end
 
@@ -286,6 +291,10 @@ function DecorCratePanel.new(context: LotManager.TabContext): Panel
 
 	UiKit.onActivated(closeButton, close)
 	UiKit.onActivated(tile, toggle)
+	UiKit.onActivated(emptyShop, function()
+		close()
+		UiKit.requestDecorShop()
+	end)
 
 	-- CM2-SHOPAPPEAL-c: "Place it now" on the purchase celebration places the decor when the crate can
 	-- take it, else opens the crate. The server checks Decor.Place again.

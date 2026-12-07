@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FavoritePrompt = require(Shared:WaitForChild("FavoritePrompt"))
 local GoalLadder = require(Shared:WaitForChild("GoalLadder"))
 local GoalPop = require(Shared:WaitForChild("GoalPop"))
+local GoalRoute = require(Shared:WaitForChild("GoalRoute")) -- CM2-AUDITFIX1c
 local BoostHud = require(Shared:WaitForChild("BoostHud")) -- CM2-BOOSTHUD
 local Localization = require(Shared:WaitForChild("Localization"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -451,13 +452,13 @@ local function computeGoal()
 		goalInset.PaddingBottom = UDim.new(0, 0)
 	end
 	local key: string? = nil
-	local sticky = false
 	if type(ladderGoal) == "table" then
 		key = GoalPop.ladderKey(ladderGoal)
-		sticky = ladderGoal.complete == true
 	else
 		key = questKey
 	end
+	-- CM2-AUDITFIX1c (C-02): every ladder and quest goal stays on the card.
+	local sticky = key ~= nil
 	GoalPop.setKey(banner, key, UiTheme.GoalBannerSeconds, sticky)
 	updateGoal()
 end
@@ -592,30 +593,6 @@ end, updateMiniCards)
 UiKit.onActivated(signTap, function()
 	setDetailsOpen(not detailsOpen)
 end)
-UiKit.onActivated(goalSlot, function()
-	if type(ladderGoal) == "table" then
-		-- CM2-ONB4: one tap collects a met ladder goal on the server; a goal in progress does nothing.
-		if ladderGoal.complete ~= true or goalClaiming then
-			return
-		end
-		goalClaiming = true
-		local collectedStep = ladderGoal.step
-		local response = UiKit.request(remote, "Goal.Claim", { step = ladderGoal.step })
-		if response.ok and type(response.data) == "table" then
-			if FavoritePrompt.shouldPrompt(collectedStep, favoritePrompted or favoritePending) then
-				favoritePending = true
-				task.delay(3, tryFavoritePrompt)
-			end
-			-- The next summary rolls the cash figure up, as at the first sale.
-			pendingFirstSale = response.data.cash
-			FirstSaleBurst.burst(gui, cashPill.frame)
-		end
-		goalClaiming = false
-		task.spawn(refreshSummary)
-		return
-	end
-	UiKit.pressRail("QuestsButton")
-end)
 UiKit.onModalsChanged(function()
 	if UiKit.heldModal() ~= nil then
 		setDetailsOpen(false)
@@ -662,6 +639,48 @@ end)
 local manager = LotManager.new(gui, context, function(open: boolean)
 	managerOpen = open
 	updateChrome()
+end)
+
+-- CM2-AUDITFIX1c (C-07): the one-time Settings hint after goal SettingsHintStep, once per session.
+local settingsHintShown = false
+
+-- CM2-AUDITFIX1c (C-01): a met goal is collected; a Parking, Hire, Lot or HQ goal opens the Lot Manager on its
+-- tab with the buy button highlighted; without a ladder goal the Quests window opens.
+UiKit.onActivated(goalSlot, function()
+	local action = GoalRoute.tapAction(ladderGoal)
+	if action == "Claim" then
+		-- CM2-ONB4: one tap collects a met ladder goal on the server.
+		if goalClaiming then
+			return
+		end
+		goalClaiming = true
+		local collectedStep = ladderGoal.step
+		local response = UiKit.request(remote, "Goal.Claim", { step = ladderGoal.step })
+		if response.ok and type(response.data) == "table" then
+			if FavoritePrompt.shouldPrompt(collectedStep, favoritePrompted or favoritePending) then
+				favoritePending = true
+				task.delay(3, tryFavoritePrompt)
+			end
+			if GoalRoute.settingsHintDue(collectedStep) and not settingsHintShown then
+				settingsHintShown = true
+				task.delay(4, UiKit.showLocalToast, "settingsHintToast")
+			end
+			-- The next summary rolls the cash figure up, as at the first sale.
+			pendingFirstSale = response.data.cash
+			FirstSaleBurst.burst(gui, cashPill.frame)
+		end
+		goalClaiming = false
+		task.spawn(refreshSummary)
+	elseif action == "Route" then
+		local route = GoalRoute.forGoal(ladderGoal)
+		if route ~= nil then
+			UiKit.closeModals()
+			setDetailsOpen(false)
+			manager.focus(route)
+		end
+	elseif action == "Quests" then
+		UiKit.pressRail("QuestsButton")
+	end
 end)
 
 -- Positions the parts of one pill; `placed` is its box relative to the Hud.
@@ -877,12 +896,26 @@ refreshSummary = function()
 	decorCratePanel.render(response.data) -- CM2-DECO3
 	computeGoal()
 end
+-- CM2-AUDITFIX1c Amendment 1 (B-24): the goal card forgets the previous save's goal and hides until the new
+-- summary arrives.
+local function clearGoal()
+	ladderGoal = nil
+	goalLine = nil
+	questLine = nil
+	questKey = nil
+	computeGoal()
+end
+player:GetAttributeChangedSignal("CompanyReady"):Connect(function()
+	if player:GetAttribute("CompanyReady") ~= true then
+		clearGoal()
+	end
+end)
 player:GetAttributeChangedSignal("CompanyReady"):Connect(refreshSummary)
 -- A switched save starts from its own summary, never the previous save's figures.
 player:GetAttributeChangedSignal("ActiveSaveId"):Connect(function()
 	lastSummary = nil
-	ladderGoal = nil
 	banner = GoalPop.newBanner()
+	clearGoal()
 	renderChips(nil)
 	manager.render(nil)
 	questPanel.render(nil)
@@ -969,6 +1002,47 @@ UiKit.setStudioAction("openmanager", function(tabName: string)
 	manager.select(tabId)
 	manager.open()
 	return { ok = manager.isOpen(), tab = tabId, errorCode = if manager.isOpen() then nil else "NotOpened" }
+end)
+
+-- CM2-AUDITFIX1c: Studio hook "goalroute <kind>": the goal tap's route for a ladder goal kind; reports the tab,
+-- the focused card and whether its button glows.
+local function routeButtonHighlighted(card: string?, buttonName: string?): boolean
+	if card == nil or buttonName == nil then
+		return false
+	end
+	local frame = gui:FindFirstChild("LotManager")
+	local cardObject = frame and frame:FindFirstChild(card, true)
+	if cardObject == nil then
+		return false
+	end
+	for _, descendant in ipairs(cardObject:GetDescendants()) do
+		if
+			descendant.Name == buttonName
+			and descendant:IsA("GuiButton")
+			and descendant:GetAttribute("KitHighlight") == true
+		then
+			return true
+		end
+	end
+	return false
+end
+
+UiKit.setStudioAction("goalroute", function(kind: string)
+	local route = GoalRoute.Routes[kind]
+	if route == nil then
+		return { ok = false, errorCode = "UnknownKind" }
+	end
+	UiKit.closeModals()
+	manager.focus(route)
+	task.wait(1.5)
+	local report = manager.focusReport()
+	return {
+		ok = true,
+		open = manager.isOpen(),
+		tab = manager.selected(),
+		card = report.card,
+		highlighted = routeButtonHighlighted(report.card, report.button),
+	}
 end)
 
 -- CM2-SHOPAPPEAL-c: "Order it now" on the purchase celebration opens the Tree Supplier, only while the

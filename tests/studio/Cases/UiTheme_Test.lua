@@ -4211,4 +4211,60 @@ return function(t)
 		-- Format codes and numbers are no words.
 		near(UiTheme.toastSeconds("%d %s 12 trees sold today now"), 3.4)
 	end)
+
+	-- CM2-AUDITFIX1c (C-06): the claim count in the label (regular) or in the red circle (compact).
+	t.test("rail count", function()
+		local withCount, badge = UiTheme.railCount(false, 0)
+		expect.equal(withCount, false)
+		expect.equal(badge, nil)
+		withCount, badge = UiTheme.railCount(false, 3)
+		expect.equal(withCount, true)
+		expect.equal(badge, nil)
+		withCount, badge = UiTheme.railCount(true, 3)
+		expect.equal(withCount, false)
+		expect.equal(badge, "3")
+		withCount, badge = UiTheme.railCount(true, 120)
+		expect.equal(withCount, false)
+		expect.equal(badge, "99")
+		withCount, badge = UiTheme.railCount(true, 0)
+		expect.equal(withCount, false)
+		expect.equal(badge, nil)
+	end)
+
+	-- CM2-AUDITFIX1c (C-07): the lot picker's control hint by preferred input.
+	t.test("plot picker hint key", function()
+		expect.equal(UiTheme.plotPickerHintKey("KeyboardAndMouse"), "plotPickerHint")
+		expect.equal(UiTheme.plotPickerHintKey("Gamepad"), "plotPickerHintGamepad")
+		expect.equal(UiTheme.plotPickerHintKey("Touch"), "plotPickerHintTouch")
+		expect.equal(UiTheme.plotPickerHintKey("Unknown"), "plotPickerHintTouch")
+	end)
+
+	-- CM2-AUDITFIX1c (C-02): the permanent goal card (the toast row) stays clear of the rail, the sign, the
+	-- reminder cards, the boost chips and the storm banner.
+	t.test("goal card clear at four sizes", function()
+		for _, size in ipairs({ { 666, 316 }, { 666, 374 }, { 1280, 662 }, { 1920, 1022 } }) do
+			local m = UiTheme.metrics(size[1], size[2])
+			local layout = UiTheme.hudLayout(m, 4)
+			local card = layout.toast
+			local label = string.format("%dx%d", size[1], size[2])
+			local others: { { name: string, box: UiTheme.Box } } = {
+				{ name = "rail", box = layout.rail },
+				{ name = "sign", box = layout.sign },
+				{ name = "storm", box = UiTheme.stormBannerLayout(m).frame },
+			}
+			for index, mini in ipairs(UiTheme.miniCardBoxes(m, 2, 1)) do
+				table.insert(others, { name = "mini" .. index, box = mini })
+			end
+			for _, count in ipairs({ 1, 2 }) do
+				for index, chip in ipairs(UiTheme.boostChipLayout(m, count)) do
+					table.insert(others, { name = string.format("chip%d/%d", index, count), box = chip.frame })
+				end
+			end
+			for _, other in ipairs(others) do
+				if UiTheme.overlaps(card, other.box) then
+					error(string.format("%s: goal card overlaps %s", label, other.name))
+				end
+			end
+		end
+	end)
 end

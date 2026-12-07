@@ -290,10 +290,6 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	-- CM2-GOALPOP: quest-board rows seen this session; an unseen active row puts a "!" on the tile.
 	local seen = GoalPop.newSeen()
 
-	local function updateAlert()
-		UiKit.railAlert(railButton, GoalPop.unseenCount(seen, board) > 0)
-	end
-
 	local function dailyClaimable(): boolean
 		return player:GetAttribute("DailyClaimable") == true
 	end
@@ -328,9 +324,44 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		return count
 	end
 
+	-- CM2-AUDITFIX1c (C-06): the tile's label and red circle; on a compact rail the count goes into the circle
+	-- (it wins over the unseen "!").
+	local function applyRail()
+		local railGui = railButton:FindFirstAncestorWhichIsA("ScreenGui")
+		local compact = railGui ~= nil and railGui:GetAttribute("KitCompact") == true
+		local count = claimCount()
+		local withCount, badge = UiTheme.railCount(compact, count)
+		railButton.Text = if withCount then localizedFormat("questsButtonCount", count) else localized("questsButton")
+		UiKit.railAlert(railButton, badge ~= nil or GoalPop.unseenCount(seen, board) > 0, badge)
+	end
+
+	local function updateAlert()
+		applyRail()
+	end
+
+	-- Re-applies the tile when its ScreenGui's compact state changes (also after a re-parent).
+	local compactConnection: RBXScriptConnection? = nil
+	local function watchCompact()
+		if compactConnection then
+			compactConnection:Disconnect()
+			compactConnection = nil
+		end
+		local railGui = railButton:FindFirstAncestorWhichIsA("ScreenGui")
+		if railGui then
+			compactConnection = railGui:GetAttributeChangedSignal("KitCompact"):Connect(applyRail)
+		end
+	end
+	railButton.AncestryChanged:Connect(function()
+		watchCompact()
+		applyRail()
+	end)
+	watchCompact()
+
 	local goalListeners: { (text: string?, key: string?) -> () } = {}
 	local lastGoal: string? = nil
 	local lastKey: string? = nil
+	-- CM2-AUDITFIX1c Amendment 2 (B-24): the next updateBadge reports the goal even when it did not change.
+	local forceReport = false
 
 	-- A waiting reward first, else the first open quest.
 	local function goalText(): string?
@@ -379,11 +410,11 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	end
 
 	local function updateBadge()
-		local count = claimCount()
-		railButton.Text = if count > 0 then localizedFormat("questsButtonCount", count) else localized("questsButton")
+		applyRail()
 		local goal = goalText()
 		local key = goalKey()
-		if goal ~= lastGoal or key ~= lastKey then
+		if forceReport or goal ~= lastGoal or key ~= lastKey then
+			forceReport = false
 			lastGoal = goal
 			lastKey = key
 			for _, listener in ipairs(goalListeners) do
@@ -637,6 +668,9 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 			autoOpened = false
 		else
 			scheduleAutoOpen()
+			-- CM2-AUDITFIX1c Amendment 2 (B-24): the HUD cleared its quest line; report it again.
+			forceReport = true
+			updateBadge()
 		end
 		updateReady()
 		task.defer(checkAutoOpen)

@@ -477,6 +477,7 @@ function DecorShopPanel.new(context: LotManager.TabContext): Panel
 			open()
 		end
 	end)
+	UiKit.onDecorShopRequested(open) -- CM2-AUDITFIX1c Amendment 2: the empty crate's "Buy decor"
 
 	local function update()
 		local shown = isReady() and (#items > 0 or (cocoa ~= nil and cocoa.onSale == true)) -- CM2-COCOA1
