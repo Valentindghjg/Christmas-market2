@@ -203,4 +203,76 @@ return function(t)
 		expect.equal(sale.stormBonus, nil)
 		expect.equal(sale.bonus, 10 * sale.salePrice)
 	end)
+
+	-- CM2-EVENTVIP: a sale during VIP Night (eventMultiplier) at 101.
+	local function eventSale(
+		state,
+		placementId: string,
+		vip: boolean,
+		eventMultiplier: number?,
+		stormMultiplier: number?,
+		cashMultiplier: number?
+	)
+		state.layout.placements[placementId] = { speciesId = "DouglasFir", sizeId = "Medium" }
+		local started, visit = Service.beginVisit(state, 1, 100, 0)
+		expect.truthy(started)
+		local cash = state.cash
+		local sold, sale = Service.completeVisit(
+			state,
+			visit,
+			101,
+			nil,
+			nil,
+			nil,
+			cashMultiplier,
+			stormMultiplier,
+			vip,
+			eventMultiplier
+		)
+		expect.truthy(sold)
+		return sale, state.cash - cash
+	end
+
+	t.test("an event sale pays 3x without using a pending VIP", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.purchases.vipGuests = 1
+		local sale, cash = eventSale(state, "event", false, 3)
+		local price = sale.salePrice
+		expect.equal(cash, 3 * price)
+		expect.equal(sale.vipBonus, 2 * price)
+		expect.equal(historyAmount(state, "VipBonus"), 2 * price)
+		expect.equal(sale.vip, true)
+		expect.equal(sale.eventVip, true)
+		expect.equal(state.purchases.vipGuests, 1)
+		expect.equal(sale.order.salePrice, price)
+	end)
+
+	t.test("an event sale ignores the storm, cash x2 applies", function()
+		local state = BusinessState.new("personal:42", 42)
+		local sale, cash = eventSale(state, "storm", false, 3, 3, 2)
+		expect.equal(cash, 6 * sale.salePrice)
+		expect.equal(sale.stormMultiplier, 1)
+		expect.equal(sale.stormBonus, nil)
+		expect.equal(sale.bonus, 3 * sale.salePrice)
+	end)
+
+	t.test("a paid VIP in the window pays 10x and uses one", function()
+		local state = BusinessState.new("personal:42", 42)
+		state.purchases.vipGuests = 1
+		local sale, cash = eventSale(state, "paid", true, 3)
+		expect.equal(cash, 10 * sale.salePrice)
+		expect.equal(state.purchases.vipGuests, 0)
+		expect.equal(sale.eventVip, nil)
+	end)
+
+	t.test("an invalid event multiplier is a normal sale", function()
+		local multipliers: { [number]: number? } = { [1] = nil, [2] = 1, [3] = 1.5, [4] = 11 }
+		for index = 1, 4 do
+			local multiplier = multipliers[index]
+			local state = BusinessState.new("personal:42", 42)
+			local sale, cash = eventSale(state, "normal" .. index, false, multiplier)
+			expect.equal(cash, sale.salePrice)
+			expect.equal(sale.vipBonus, nil)
+		end
+	end)
 end

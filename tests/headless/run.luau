@@ -69,6 +69,7 @@ for name, path in pairs({
 	CustomerSimulationService = "src/server/Services/CustomerSimulationService.lua",
 	DailyRewardService = "src/server/Services/DailyRewardService.lua",
 	EmployeeService = "src/server/Services/EmployeeService.lua",
+	EventVipClock = "src/server/Services/EventVipClock.lua", -- CM2-EVENTVIP
 	InviteCodeService = "src/server/Services/InviteCodeService.lua",
 	LeaderboardService = "src/server/Services/LeaderboardService.lua",
 	MonetizationService = "src/server/Services/MonetizationService.lua",
@@ -123,6 +124,7 @@ local sourcePaths = {
 	Economy = "src/shared/Economy.lua",
 	EventCalendar = "src/shared/EventCalendar.lua",
 	EventConfig = "src/shared/EventConfig.lua",
+	EventVip = "src/shared/EventVip.lua", -- CM2-EVENTVIP
 	FavoritePrompt = "src/shared/FavoritePrompt.lua", -- CM2-FAVPROMPT
 	GamepadFocus = "src/shared/GamepadFocus.lua", -- CM2-GAMEPAD
 	GameConfig = "src/shared/GameConfig.lua",

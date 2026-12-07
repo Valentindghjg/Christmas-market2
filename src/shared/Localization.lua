@@ -829,6 +829,9 @@ Localization.Strings = {
 		-- CM2-STORM: the snowstorm banner
 		stormWarning = "Snowstorm in %ds!",
 		stormActive = "Snowstorm! %dx $ · %s",
+		-- CM2-EVENTVIP: the VIP Night banner
+		eventVipAnnounce = "VIP Night starts in %s",
+		eventVipActive = "VIP Night! All customers are VIPs. Ends %s",
 		-- CM2-DECO1: cash decor shop
 		decorButton = "Decor",
 		decorShopTitle = "Decor shop",
@@ -1777,6 +1780,8 @@ Localization.Strings = {
 		decorNameFrostCrystalFir = "Raureif-Tanne",
 		stormWarning = "Schneesturm in %d s!",
 		stormActive = "Schneesturm! %dx $ · %s",
+		eventVipAnnounce = "VIP-Nacht beginnt in %s",
+		eventVipActive = "VIP-Nacht! Jeder Kunde ist ein VIP. Endet in %s",
 		-- CM2-DECO1: cash decor shop
 		decorButton = "Deko",
 		decorShopTitle = "Deko-Laden",

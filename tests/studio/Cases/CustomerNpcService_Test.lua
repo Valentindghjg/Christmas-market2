@@ -46,15 +46,17 @@ return function(t)
 
 	-- shortBy: moveTo stops that many studs short of its target (Fix round 1 corner test).
 	local function fakeWorld(stuck: boolean?, shortBy: number?)
-		local world = { calls = {}, positions = {} }
+		-- CM2-EVENTVIP: vipLooks[visitId] is the vip (look) argument of spawnCar and spawnAvatar.
+		local world = { calls = {}, positions = {}, vipLooks = {} }
 		local function log(name: string, ...)
 			table.insert(world.calls, { name = name, args = { ... } })
 		end
 		local function copy(p)
 			return { x = p.x, z = p.z }
 		end
-		function world:spawnCar(plotId, visitId, space, seq)
+		function world:spawnCar(plotId, visitId, space, seq, vip)
 			log("spawnCar", plotId, visitId, space, seq)
+			self.vipLooks[visitId] = vip
 			return true
 		end
 		function world:adoptCar(plotId, visitId, orderNumber)
@@ -66,8 +68,9 @@ return function(t)
 		function world:destroyCar(plotId, visitId)
 			log("destroyCar", plotId, visitId)
 		end
-		function world:spawnAvatar(plotId, visitId, seq, door)
+		function world:spawnAvatar(plotId, visitId, seq, door, vip)
 			log("spawnAvatar", plotId, visitId, seq, copy(door))
+			self.vipLooks[visitId] = vip
 			self.positions[visitId] = copy(door)
 			return true
 		end
@@ -122,7 +125,7 @@ return function(t)
 		return world
 	end
 
-	local function harness(options, stuck: boolean?, shortBy: number?)
+	local function harness(options, stuck: boolean?, shortBy: number?, eventVip: (() -> boolean)?)
 		local h = { ticks = 0, clock = 1000 }
 		h.world = fakeWorld(stuck, shortBy)
 		-- CM2-SALE1: h.roll is the company service's random roll (0 when nil).
@@ -153,6 +156,7 @@ return function(t)
 			arrivalRate = function()
 				return h.rate or 1
 			end,
+			eventVip = eventVip, -- CM2-EVENTVIP
 		}, options)
 		h.service:setCustomerOrdersChangedHandler(function(companyId, summary)
 			table.insert(h.world.calls, { name = "ordersChanged", args = { companyId } })
@@ -1318,6 +1322,42 @@ return function(t)
 		expect.equal(paid.decision, "Reserved")
 		expect.equal(h.npc:vipVisit(paidId).vip, "Paid")
 		expect.equal(h.npc:vipVisit("visit:none"), nil)
+	end)
+
+	-- CM2-EVENTVIP: during VIP Night a normal customer arrives in the VIP look and settles as a normal sale.
+	t.test("VIP look in the window", function()
+		local function eventArrival(eventVip: (() -> boolean)?)
+			local h = harness(nil, nil, nil, eventVip)
+			addCompany(h, A, PLOT_1, 1)
+			local settled: { [string]: any } = {}
+			local service: any = h.service
+			local settle = service.npcSettle
+			service.npcSettle = function(
+				self,
+				companyId,
+				visitId,
+				placementId,
+				onSold,
+				queueSeconds,
+				vip,
+				carrierUserId
+			)
+				settled[visitId] = vip
+				return settle(self, companyId, visitId, placementId, onSold, queueSeconds, vip, carrierUserId)
+			end
+			local visitId = spawn(h, A, 8)
+			local visit = runUntil(h, visitId, "WaitingAtCar", 200)
+			return h, visitId, visit, settled
+		end
+		local h, visitId, visit, settled = eventArrival(function()
+			return true
+		end)
+		expect.equal(h.world.vipLooks[visitId], true)
+		expect.equal(visit.vip, nil)
+		expect.equal(visit.eventVip, true)
+		expect.equal(settled[visitId], false)
+		local plain, plainId = eventArrival(nil)
+		expect.equal(plain.world.vipLooks[plainId], false)
 	end)
 
 	-- CM2-VIPDISMISS: "Send away" walks the waiting unpaid VIP out at once.

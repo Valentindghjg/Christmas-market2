@@ -14,6 +14,7 @@ local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local DecorPlacement = require(Shared:WaitForChild("DecorPlacement")) -- CM2-DECO3
 local ElectricNetting = require(Shared:WaitForChild("ElectricNetting")) -- CM2-NET4
+local EventVip = require(Shared:WaitForChild("EventVip")) -- CM2-EVENTVIP
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Progression = require(Shared:WaitForChild("Progression"))
 local Protocol = require(Shared:WaitForChild("Protocol"))
@@ -130,7 +131,28 @@ function CompanyStateService.new(persistence, clock, randomRoll, wait)
 	self._saved = nil
 	-- CM2-STORM: returns the snowstorm sale multiplier now (main.server sets Storm.multiplierNow).
 	self._stormSource = nil
+	-- CM2-EVENTVIP: returns the VIP Night price multiplier now (main.server sets EventVipClock.multiplierNow).
+	self._eventVipSource = nil
 	return self
+end
+
+-- CM2-EVENTVIP: trusted server code sets the VIP Night multiplier source; nil is a normal sale.
+function CompanyStateService:setEventVipSource(source: (() -> number)?)
+	self._eventVipSource = source
+end
+
+-- The VIP Night price multiplier now: a valid multiplier (EventVip.validMultiplier) from the source, else 1.
+-- An erroring source counts as 1.
+function CompanyStateService:eventVipMultiplierNow(): number
+	local source = self._eventVipSource
+	if source == nil then
+		return 1
+	end
+	local ok, value = pcall(source)
+	if ok and EventVip.validMultiplier(value) then
+		return value
+	end
+	return 1
 end
 
 -- CM2-STORM: trusted server code sets the snowstorm multiplier source; nil pays once.
@@ -810,7 +832,9 @@ function CompanyStateService:simulateCustomerVisits()
 					session.npcClaims,
 					nil,
 					nil,
-					self:stormMultiplierNow()
+					self:stormMultiplierNow(),
+					nil,
+					self:eventVipMultiplierNow()
 				)
 			then
 				completedSales += 1
@@ -1684,7 +1708,8 @@ function CompanyStateService:npcSettle(
 			queueSeconds,
 			self:cashMultiplierOf(companyId, state),
 			self:stormMultiplierNow(),
-			vip
+			vip,
+			self:eventVipMultiplierNow()
 		)
 		state.revision += 1
 		session.dirty = true
@@ -1839,7 +1864,9 @@ function CompanyStateService:visitForTest(companyId: string, customerNumber: num
 			session.npcClaims,
 			nil,
 			multiplier,
-			self:stormMultiplierNow()
+			self:stormMultiplierNow(),
+			nil,
+			self:eventVipMultiplierNow()
 		)
 		if not sold then
 			return false, sale

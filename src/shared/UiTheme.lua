@@ -1426,6 +1426,19 @@ UiTheme.StormBanner = {
 	pad = 6,
 }
 
+-- VIP Night banner top-centre (CM2-EVENTVIP, client/EventVipBanner.client.lua), in the storm banner's slot. PROVISIONAL.
+UiTheme.EventVipBanner = {
+	maxWidth = 460,
+	height = 56,
+	compactMaxWidth = 340,
+	compactHeight = 44,
+	textSize = 18,
+	compactTextSize = 14,
+	minTextSize = 10,
+	displayOrder = 9,
+	pad = 6,
+}
+
 -- Guided tutorial hint bar, arrows and highlight (CM2-49). PROVISIONAL.
 UiTheme.TutorialBar = {
 	maxWidth = 560,
@@ -2801,6 +2814,20 @@ function UiTheme.stormBannerLayout(m: Metrics): { frame: Box, text: Box }
 	return {
 		frame = box(math.floor((m.width - w) / 2), m.margin, w, h),
 		text = box(pad, 4, w - 2 * pad, h - 8),
+	}
+end
+
+-- CM2-EVENTVIP: the VIP Night banner top-centre between the tile column and the pill stack, above the toast
+-- row; it shares the storm banner's slot (the client shows one at a time).
+function UiTheme.eventVipBannerLayout(m: Metrics): { frame: Box, text: Box }
+	local config = UiTheme.EventVipBanner
+	local maxWidth = if m.compact then config.compactMaxWidth else config.maxWidth
+	local h = if m.compact then config.compactHeight else config.height
+	local pad = config.pad
+	local w = math.min(maxWidth, m.width - 2 * hudSide(m))
+	return {
+		frame = box(math.floor((m.width - w) / 2), m.margin, w, h),
+		text = box(pad, 3, w - 2 * pad, h - 6),
 	}
 end
 

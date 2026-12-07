@@ -5,6 +5,7 @@ local BusinessState = require(Shared:WaitForChild("BusinessState"))
 local GameConfig = require(Shared:WaitForChild("GameConfig")) -- CM2-VIP
 local CustomerProfile = require(Shared:WaitForChild("CustomerProfile"))
 local CustomerSelection = require(Shared:WaitForChild("CustomerSelection"))
+local EventVip = require(Shared:WaitForChild("EventVip")) -- CM2-EVENTVIP
 local Progression = require(Shared:WaitForChild("Progression")) -- CM2-G9d
 local Purchases = require(Shared:WaitForChild("Purchases")) -- CM2-VIP
 local SalesStats = require(Shared:WaitForChild("SalesStats")) -- CM2-35a
@@ -79,6 +80,11 @@ end
 -- vip (CM2-VIP): a paid VIP guest uses one pending VIP (Purchases.consumeVip) and pays salePrice x
 -- (PriceMultiplier - 1) as vipBonus; he ignores the storm and the cash multiplier applies on the
 -- 10x price. Nothing pending: a normal sale.
+-- eventMultiplier (CM2-EVENTVIP, VIP Night: an integer 2..10 inside the window, else 1 or nil):
+-- every other sale is a VIP sale without using a pending VIP; it pays salePrice x
+-- (eventMultiplier - 1) as vipBonus (sale.eventVip), ignores the storm, and the cash multiplier
+-- applies on that price. A paid VIP in the window still uses one pending VIP and pays 10x.
+-- An invalid eventMultiplier is a normal sale.
 function CustomerSimulationService.completeVisit(
 	state,
 	visit,
@@ -88,7 +94,8 @@ function CustomerSimulationService.completeVisit(
 	queueSeconds: number?,
 	cashMultiplier: number?,
 	stormMultiplier: number?,
-	vip: boolean?
+	vip: boolean?,
+	eventMultiplier: number?
 )
 	if type(visit) ~= "table" or type(visit.placementId) ~= "string" or type(visit.customerId) ~= "string" then
 		return false, "InvalidVisit"
@@ -99,8 +106,10 @@ function CustomerSimulationService.completeVisit(
 	end
 	local storm = 1
 	local vipPaid = vip == true and Purchases.consumeVip(state)
+	local eventPaid = not vipPaid and EventVip.validMultiplier(eventMultiplier)
 	if
 		not vipPaid
+		and not eventPaid
 		and type(stormMultiplier) == "number"
 		and stormMultiplier >= 2
 		and stormMultiplier <= 10
@@ -118,8 +127,8 @@ function CustomerSimulationService.completeVisit(
 		BusinessState.record(state, "StormBonus", stormBonus)
 	end
 	local paidPrice = sale.salePrice * storm
-	if vipPaid then
-		local multiplier = GameConfig.VipGuest.PriceMultiplier
+	if vipPaid or eventPaid then
+		local multiplier = if vipPaid then GameConfig.VipGuest.PriceMultiplier else eventMultiplier :: number
 		local vipBonus = sale.salePrice * (multiplier - 1)
 		state.cash += vipBonus
 		state.revenue += vipBonus
@@ -127,6 +136,9 @@ function CustomerSimulationService.completeVisit(
 		BusinessState.record(state, "VipBonus", vipBonus)
 		sale.vipBonus = vipBonus
 		sale.vip = true
+		if eventPaid then
+			sale.eventVip = true
+		end
 		paidPrice = sale.salePrice * multiplier
 	end
 	if type(cashMultiplier) == "number" and cashMultiplier > 1 and cashMultiplier ~= math.huge then

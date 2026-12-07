@@ -22,6 +22,7 @@ local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Stocking = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Stocking")) -- CM2-BUS
 local Storm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Storm"))
 local TrafficPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TrafficPath")) -- CM2-BUS
+local EventVipClock = require(script.Parent:WaitForChild("EventVipClock")) -- CM2-EVENTVIP
 local PersistenceService = require(script.Parent:WaitForChild("PersistenceService"))
 
 local StudioTestService = {}
@@ -2406,6 +2407,35 @@ function StudioTestService.install(context)
 			active = phase.active,
 			secondsLeft = phase.secondsLeft,
 			multiplier = Storm.multiplierNow(),
+		})
+	end
+
+	-- VIP Night (CM2-EVENTVIP): {mode} shifts the event clock (EventVipClock test offset):
+	-- "announce" 600 s before the start, "active" 1 s into the window, "ending" 5 s before its end,
+	-- "clear" back to real time. The attributes are published at once.
+	function commands.eventVip(arg)
+		if type(arg) ~= "table" then
+			return failure("BadArgument")
+		end
+		local mode = arg.mode
+		local config = GameConfig.EventVip
+		if mode == "announce" then
+			EventVipClock.setOffsetForTest(config.StartsAt - 600 - os.time())
+		elseif mode == "active" then
+			EventVipClock.setOffsetForTest(config.StartsAt + 1 - os.time())
+		elseif mode == "ending" then
+			EventVipClock.setOffsetForTest(config.EndsAt - 5 - os.time())
+		elseif mode == "clear" then
+			EventVipClock.setOffsetForTest(nil)
+		else
+			return failure("BadArgument")
+		end
+		EventVipClock.publish(ReplicatedStorage)
+		local phase = EventVipClock.phaseNow()
+		return success({
+			phase = phase.phase,
+			secondsLeft = phase.secondsLeft,
+			multiplier = EventVipClock.multiplierNow(),
 		})
 	end
 

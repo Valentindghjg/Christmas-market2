@@ -22,6 +22,7 @@ return function(t)
 			notices = {},
 			refuse = false,
 			seq = 0,
+			event = false, -- CM2-EVENTVIP: VIP Night runs
 		}
 		h.companies = {
 			liveCompanyIds = function()
@@ -89,6 +90,9 @@ return function(t)
 			end,
 			notify = function(companyId, key)
 				table.insert(h.notices, { companyId = companyId, key = key })
+			end,
+			eventActive = function()
+				return h.event
 			end,
 		})
 		return h
@@ -279,5 +283,44 @@ return function(t)
 		expect.equal(h.spawns[2].paid, true)
 		expect.truthy(h.spawns[2].at - spawnedAt <= Vip.PaidRetrySeconds)
 		expect.equal(h.service:stateForTest(A).active.kind, "Paid")
+	end)
+
+	-- CM2-EVENTVIP: VIP Night (eventActive) holds the offers off and sends a waiting offer away.
+	t.test("no offer spawns in the window", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		h.event = true
+		run(h, 700)
+		expect.equal(#h.spawns, 0)
+		expect.equal(#h.notices, 0)
+		h.event = false
+		run(h, Vip.FirstDelaySeconds) -- the first pass after the window sets nextOfferAt
+		expect.equal(#h.spawns, 0)
+		run(h, 1)
+		expect.equal(#h.spawns, 1)
+		expect.equal(h.spawns[1].paid, false)
+	end)
+
+	t.test("the window sends a waiting offer away and blocks the prompt", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		run(h, Vip.FirstDelaySeconds + 1)
+		expect.equal(#h.spawns, 1)
+		expect.truthy(h.service:promptable(A))
+		h.event = true
+		run(h, 1)
+		expect.equal(h.dismisses[1], "visit:1")
+		expect.equal(h.visits["visit:1"].state, "WalkingOut")
+		expect.falsy(h.service:promptable(A))
+	end)
+
+	t.test("a pending VIP is still served in the window", function()
+		local h = harness()
+		h.status.tutorialDone = true
+		h.event = true
+		h.status.pending = 1
+		run(h, 1)
+		expect.equal(#h.spawns, 1)
+		expect.equal(h.spawns[1].paid, true)
 	end)
 end

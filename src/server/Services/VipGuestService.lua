@@ -11,6 +11,8 @@
 -- deps: companies (liveCompanyIds, vipStatus), npc (spawnVip, payVip, vipVisit, dismissVip),
 -- plotOf(companyId), clock(), productReady(), notify(companyId, key). Headless-testable.
 -- Studio runs hold offers off (setOffersForTest, CM2-VIPID).
+-- VIP Night (CM2-EVENTVIP): while the optional dep eventActive() is true no offer spawns, a waiting
+-- offer is sent away and nothing is promptable; pending paid VIPs are still served.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -31,7 +33,13 @@ function VipGuestService.new(deps)
 	self._notify = deps.notify
 	self._runtime = {} :: { [string]: Runtime }
 	self._offersOn = true
+	self._eventActive = deps.eventActive -- CM2-EVENTVIP, optional
 	return self
+end
+
+-- CM2-EVENTVIP: true while VIP Night runs.
+function VipGuestService:_eventOn(): boolean
+	return self._eventActive ~= nil and self._eventActive() == true
 end
 
 function VipGuestService:_runtimeOf(companyId: string): Runtime
@@ -87,6 +95,9 @@ function VipGuestService:_offer(companyId: string, runtime: Runtime, tutorialDon
 	if not self._offersOn then
 		return
 	end
+	if self:_eventOn() then
+		return
+	end
 	if not (self._productReady() == true and tutorialDone) then
 		return
 	end
@@ -121,6 +132,15 @@ function VipGuestService:_tickCompany(companyId: string, now: number)
 	if self:_servePending(companyId, runtime, status.pending, now) then
 		return
 	end
+	if self:_eventOn() then
+		-- CM2-EVENTVIP: send a waiting offer away (false until he waits; retried each tick; step 1
+		-- clears it once gone) and skip the offer schedule.
+		local active = runtime.active
+		if active ~= nil and active.kind == "Offer" then
+			self._npc:dismissVip(active.visitId)
+		end
+		return
+	end
 	self:_offer(companyId, runtime, status.tutorialDone, now)
 end
 
@@ -148,6 +168,9 @@ end
 
 -- True while the company's unpaid VIP waits at the entrance (VipWaiting) and nothing is pending.
 function VipGuestService:promptable(companyId: string): boolean
+	if self:_eventOn() then
+		return false
+	end
 	local runtime = self._runtime[companyId]
 	local active = if runtime ~= nil then runtime.active else nil
 	if active == nil or active.kind ~= "Offer" then

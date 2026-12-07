@@ -141,6 +141,7 @@ function CustomerNpcService.new(deps, options)
 	self._worldAdapter = deps.world
 	self._now = deps.now
 	self._arrivalRate = deps.arrivalRate
+	self._eventVip = deps.eventVip -- CM2-EVENTVIP, optional: true while VIP Night runs
 	-- Arrival credit per company (CM2-G12a): each pass adds the arrival rate; an arrival needs 1.
 	self._arrivalCredit = {}
 	self._arrivalExtra = {} :: { [string]: number } -- CM2-COCOA1 R6: the boost's extra credit
@@ -647,7 +648,7 @@ end
 local ENTRY = {}
 
 function ENTRY.Arriving(self, visit, _now: number)
-	self:_call("spawnCar", visit.plotId, visit.id, visit.space, visit.seq, visit.vip ~= nil)
+	self:_call("spawnCar", visit.plotId, visit.id, visit.space, visit.seq, visit.vip ~= nil or visit.eventVip)
 end
 
 function ENTRY.WalkingIn(self, visit, now: number)
@@ -657,7 +658,7 @@ function ENTRY.WalkingIn(self, visit, now: number)
 	end
 	local door = NpcPath.door(visit.space)
 	visit.goal = door
-	if not self:_call("spawnAvatar", visit.plotId, visit.id, visit.seq, door, visit.vip ~= nil) then
+	if not self:_call("spawnAvatar", visit.plotId, visit.id, visit.seq, door, visit.vip ~= nil or visit.eventVip) then
 		self:_enter(visit, "Departing")
 		return
 	end
@@ -1288,6 +1289,8 @@ local function newVisit(id: string, seq: number, plotId: string, space: number, 
 		stopWalk = nil :: Point?,
 		-- CM2-VIP: "Offer" (waits for payment), "Paid" (pays 10x) or nil (a normal customer).
 		vip = nil :: string?,
+		-- CM2-EVENTVIP: a normal customer in the VIP look (arrived during VIP Night).
+		eventVip = false,
 	}
 end
 
@@ -1344,6 +1347,7 @@ function CustomerNpcService:_arrive(
 	visit.sightseer = sightseer == true
 	-- CM2-VIP: set before Arriving so the sports car and the VIP look spawn.
 	visit.vip = vip
+	visit.eventVip = vip == nil and sightseer ~= true and self._eventVip ~= nil and self._eventVip() == true
 	if vip == "Paid" then
 		visit.queuePatience = GameConfig.VipGuest.PaidQueuePatienceSeconds
 	end
@@ -1792,6 +1796,7 @@ function CustomerNpcService:snapshot()
 			passenger = visit.passenger, -- CM2-BUS
 			station = visit.station, -- CM2-G9d-b
 			vip = visit.vip, -- CM2-VIP
+			eventVip = visit.eventVip, -- CM2-EVENTVIP
 			sold = visit.sold,
 			waited = visit.waited, -- CM2-ONB3
 			cocoaPaid = visit.cocoaPaid, -- CM2-COCOA1

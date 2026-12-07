@@ -1484,6 +1484,41 @@ return function(t)
 		expect.equal(revenue, price)
 	end)
 
+	-- CM2-EVENTVIP: the VIP Night multiplier comes from the service's event source; invalid or erroring is 1.
+	local function eventSaleDelta(source: (() -> number)?): (number, number)
+		local service = Service.new(fakePersistence(), function()
+			return 100
+		end, function()
+			return 0
+		end)
+		local state = service:loadCompany("personal:42", 42)
+		state.layout.placements.douglas = { speciesId = "DouglasFir", sizeId = "Medium" }
+		service:setEventVipSource(source)
+		local cash = state.cash
+		expect.truthy(service:visitForTest("personal:42", 8))
+		return state.cash - cash, state.mediumPrices.DouglasFir
+	end
+
+	t.test("event source through the service", function()
+		local delta, price = eventSaleDelta(function()
+			return 3
+		end)
+		expect.equal(delta, 3 * price)
+		local sources: { [number]: (() -> number)? } = {
+			[1] = nil,
+			[2] = function()
+				return 1.5
+			end,
+			[3] = function(): number
+				error("event clock broke")
+			end,
+		}
+		for index = 1, 3 do
+			local once, basePrice = eventSaleDelta(sources[index])
+			expect.equal(once, basePrice)
+		end
+	end)
+
 	-- CM2-NET1: the manual netting machine (Order.Net, the runtime machine lock).
 	local Orders = require(
 		game:GetService("ServerScriptService")

@@ -3745,6 +3745,38 @@ return function(t)
 		end
 	end)
 
+	-- CM2-EVENTVIP: the VIP Night banner in the storm banner's slot: on screen, clear of the pills, the tile
+	-- column, the toast row and the tutorial bar; the active text fits on two lines.
+	t.test("VIP Night banner layout", function()
+		local Localization = require(Shared:WaitForChild("Localization"))
+		local config = UiTheme.EventVipBanner
+		local sample = Localization.format("en", "eventVipActive", "4:59:59")
+		local sizes = { { 1565, 730 }, { 1024, 710 }, { 1920, 1022 }, { 844, 390 }, { 1280, 720 }, { 1366, 768 } }
+		for _, size in ipairs(PHONES) do
+			table.insert(sizes, size)
+		end
+		for _, size in ipairs(sizes) do
+			local w, h = size[1], size[2]
+			local label = string.format("%dx%d", w, h)
+			local m = UiTheme.metrics(w, h)
+			local banner = UiTheme.eventVipBannerLayout(m)
+			local hud = UiTheme.hudLayout(m, 5)
+			local textSize = if m.compact then config.compactTextSize else config.textSize
+			assert(UiTheme.inside(banner.frame, w, h), label .. ": banner off screen")
+			assert(banner.frame.w >= 200, label .. ": banner too narrow")
+			assert(not UiTheme.overlaps(banner.frame, hud.hud), label .. ": banner on the pills")
+			assert(not UiTheme.overlaps(banner.frame, hud.rail), label .. ": banner on the tiles")
+			assert(not UiTheme.overlaps(banner.frame, hud.toast), label .. ": banner on the toast row")
+			assert(
+				not UiTheme.overlaps(banner.frame, UiTheme.tutorialBarLayout(m).frame),
+				label .. ": banner on the tutorial bar"
+			)
+			assert(UiTheme.inside(banner.text, banner.frame.w, banner.frame.h), label .. ": text outside")
+			assert(UiTheme.hudTextWidth(sample, textSize) <= 2 * banner.text.w, label .. ": text too long")
+			assert(banner.text.h >= 2 * textSize, label .. ": text too low")
+		end
+	end)
+
 	-- CM2-ADVART: the door grid sits inside the board's cream panel at every tested size.
 	t.test("Advent door grid inside the board (CM2-ADVART)", function()
 		local B = UiTheme.AdventBoard

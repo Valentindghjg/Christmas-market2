@@ -1346,6 +1346,18 @@ GameConfig.VipGuest = {
 	DismissLimit = { limit = 3, window = 10 }, -- PROVISIONAL, per player (CM2-VIPDISMISS)
 }
 
+-- VIP Night (CM2-EVENTVIP, docs/plans/CM2-EVENTVIP.md): OWNER DECIDED 2026-12-07 (base chat). UTC seconds;
+-- the owner may move the window or change PriceMultiplier (integer 2..10); only these numbers change.
+GameConfig.EventVip = {
+	Enabled = true,
+	AnnounceAt = 1797004800, -- Fri 2026-12-11 16:00 UTC
+	StartsAt = 1797091200, -- Sat 2026-12-12 16:00 UTC
+	EndsAt = 1797109200, -- Sat 2026-12-12 21:00 UTC
+	PriceMultiplier = 3,
+	ClientUpdateSeconds = 0.5,
+	PublishSeconds = 1,
+}
+
 -- Lot appeal (CM2-35a, docs/plans/CM2-35a.md; shared/Appeal.lua): builds only while the save is loaded.
 GameConfig.Appeal = {
 	MaxToleranceBonus = 0.02, -- OBSERVED "+2 % higher" at 100 % appeal

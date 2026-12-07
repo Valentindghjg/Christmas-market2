@@ -34,6 +34,7 @@ local CompanyStateService = require(script.Parent.Services:WaitForChild("Company
 local CustomerNpcService = require(script.Parent.Services:WaitForChild("CustomerNpcService"))
 local CustomerNpcWorld = require(script.Parent.Services:WaitForChild("CustomerNpcWorld"))
 local DailyRewardService = require(script.Parent.Services:WaitForChild("DailyRewardService"))
+local EventVipClock = require(script.Parent.Services:WaitForChild("EventVipClock")) -- CM2-EVENTVIP
 local InviteCodeService = require(script.Parent.Services:WaitForChild("InviteCodeService"))
 local LeaderboardService = require(script.Parent.Services:WaitForChild("LeaderboardService"))
 local MonetizationService = require(script.Parent.Services:WaitForChild("MonetizationService"))
@@ -125,6 +126,8 @@ local persistence = PersistenceService.new()
 local companies = CompanyStateService.new(persistence, businessClock, businessRoll, task.wait)
 -- CM2-STORM: tree sales settled during a snowstorm pay the storm multiplier (server time).
 companies:setStormSource(Storm.multiplierNow)
+-- CM2-EVENTVIP: VIP Night sales pay the event multiplier (server calendar time, os.time).
+companies:setEventVipSource(EventVipClock.multiplierNow)
 local plots = PlotService.new(config.PersonalPlotIds)
 -- Onboarding funnels (CM2-ONB1): Creator Hub funnel steps; server only, every call in pcall.
 local funnel = OnboardingFunnel.new({
@@ -198,6 +201,7 @@ local npc = CustomerNpcService.new({
 	arrivalRate = function(companyId: string): number
 		return companies:arrivalRate(companyId)
 	end,
+	eventVip = EventVipClock.activeNow, -- CM2-EVENTVIP: VIP look during VIP Night
 })
 -- CM2-BUS: the village bus (started with the traffic above) lets passengers off at its stops; it
 -- tells the customers whether it runs.
@@ -368,6 +372,7 @@ local vip = VipGuestService.new({
 			end
 		end
 	end,
+	eventActive = EventVipClock.activeNow, -- CM2-EVENTVIP: no offers during VIP Night
 })
 
 -- CM2-SHOPAPPEAL-a: the offer moments and budget (assigned below, once the shop exists).
@@ -1648,6 +1653,23 @@ task.spawn(function()
 				warn(string.format("[ChristmasMarket2] VIP guest tick errored: %s", text))
 			end
 		end
+	end
+end)
+
+-- CM2-EVENTVIP: mirrors the VIP Night phase to ReplicatedStorage for the banner, once per
+-- PublishSeconds; an error warns once per text.
+task.spawn(function()
+	local warned: { [string]: boolean } = {}
+	while true do
+		local ok, err = pcall(EventVipClock.publish, ReplicatedStorage)
+		if not ok then
+			local text = tostring(err)
+			if not warned[text] then
+				warned[text] = true
+				warn(string.format("[ChristmasMarket2] VIP Night publish errored: %s", text))
+			end
+		end
+		task.wait(config.EventVip.PublishSeconds)
 	end
 end)
 
