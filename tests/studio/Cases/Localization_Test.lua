@@ -457,6 +457,10 @@ return function(t)
 			"tutorialNet",
 			"tutorialNetHold",
 			"tutorialLoad",
+			-- CM2-AUDITFIX1b
+			"tutorialOrderCart",
+			"tutorialCoachStock",
+			"tutorialCheckoutGo",
 		}
 		for _, key in ipairs(keys) do
 			expect.equal(type(Localization.Strings.en[key]), "string")
@@ -485,8 +489,8 @@ return function(t)
 		end
 		expect.equal(Localization.get("en", "layoutTile"), "Layout")
 		expect.equal(Localization.get("de", "layoutTile"), "Aufbau")
-		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Tap Stock!") -- CM2-TUT5
-		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Tippe auf Stock!")
+		expect.equal(Localization.get("en", "tutorialStockPrompt"), "Stock your trees!") -- CM2-AUDITFIX1b
+		expect.equal(Localization.get("de", "tutorialStockPrompt"), "Stell deine Bäume auf!")
 	end)
 
 	-- CM2-G12b: the leaderboard screens.

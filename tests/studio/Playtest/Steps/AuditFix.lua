@@ -11,12 +11,30 @@
 -- goal and 11.0. Hook "goalcard" while the starter toast is up: `visible` false. Amendment 1: the
 -- result names DailyClaimable at the skip; when true the log has `daily:afterTutorial` at >= 17.0,
 -- a `daily:load` entry after the skip is a FAIL; when false no daily entry is expected.
+--
+-- CM2-AUDITFIX1b: steps 121-123 hold at a tag (`holdForPlaytester`): ServerStorage
+-- `PlaytestAuditFixReady` = tag; the playtester reads hook "tutorialHint" and sets
+-- `PlaytestAuditFixRead` = tag (the hold gives up after 90 s); then both clear.
+-- `121 TUTORIAL_RETURN_RECOVER` (needs 02a): a fresh SAVE_T places one starter tree (Checkout),
+-- then Stock.Store returns it. Hold "121": key tutorialStock or tutorialStockPrompt, world Bay,
+-- barVisible true.
+-- `122 TUTORIAL_SOLDBACK_ORDER` (needs 02a): a fresh SAVE_T sells back every bay tree
+-- (Supplier.SellBack). Hold "122a": key tutorialOrderMore, world Computer. The playtester opens
+-- the Lot Manager (hook "openmanager" "Supplier"), hold "122b": key tutorialOrderCart, gui
+-- Supplier, barOverlapsTarget false; then closes it again. The step orders one tree (instant first
+-- delivery), waits for bay trees (10 s), step still Stock; hold "122c": key tutorialStock or
+-- tutorialStockPrompt.
+-- `123 COACH_STOCK` (needs 02a): a fresh SAVE_T skips the tutorial, waits 18 s; hold "123a" (the
+-- playtester runs goalcard "settle" first): key tutorialCoachStock, world Bay, skip false. Waits
+-- 21 s; hold "123b": barVisible false.
 return function(ctx: any)
 	local R = ctx.R
 	local actOk = ctx.actOk
 	local addStep = ctx.addStep
 	local check = ctx.check
 	local deleteLeftover = ctx.deleteLeftover
+	local orderTrees = ctx.orderTrees
+	local placeOne = ctx.placeOne
 	local playSave = ctx.playSave
 	local poll = ctx.poll
 	local realPlayer = ctx.realPlayer
@@ -28,6 +46,24 @@ return function(ctx: any)
 
 	local ORDER_WAIT = 25
 	local READY = "PlaytestPopupLogReady"
+	local HOLD_READY = "PlaytestAuditFixReady" -- CM2-AUDITFIX1b
+	local HOLD_READ = "PlaytestAuditFixRead"
+	local HOLD_SECONDS = 90
+	local COACH_FIRST_WAIT = 18
+	local COACH_SECOND_WAIT = 21
+
+	-- CM2-AUDITFIX1b: waits until the playtester has read the client hooks at `tag` (or 90 s);
+	-- returns whether the playtester answered.
+	local function holdForPlaytester(tag: string): boolean
+		ServerStorage:SetAttribute(HOLD_READ, nil)
+		ServerStorage:SetAttribute(HOLD_READY, tag)
+		local read = poll(function()
+			return ServerStorage:GetAttribute(HOLD_READ) == tag
+		end, HOLD_SECONDS)
+		ServerStorage:SetAttribute(HOLD_READY, nil)
+		ServerStorage:SetAttribute(HOLD_READ, nil)
+		return read
+	end
 
 	local function popupBody(): string
 		-- A fresh save starts the tutorial at Stock.
@@ -74,4 +110,141 @@ return function(ctx: any)
 		end
 		return result
 	end)
+
+	-- The real player's TutorialStep attribute reaches `value` within 2 s.
+	local function expectAttribute(value: string, context: string)
+		check(
+			poll(function()
+				return realPlayer():GetAttribute("TutorialStep") == value
+			end, 2),
+			string.format(
+				"%s: TutorialStep %s, expected %s",
+				context,
+				tostring(realPlayer():GetAttribute("TutorialStep")),
+				value
+			)
+		)
+	end
+
+	-- CM2-AUDITFIX1b: a fresh SAVE_T on Stock with its starter trees in a bay.
+	local function freshTutorialSave()
+		deleteLeftover(ctx.SAVE_T)
+		local saveId = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
+		playSave(saveId)
+		expectAttribute("Stock", ctx.SAVE_T)
+	end
+
+	-- Runs `body` on a fresh SAVE_T; back to save A and SAVE_T deleted afterwards (also on failure).
+	local function onFreshSave(body: () -> string): () -> string
+		return function(): string
+			ServerStorage:SetAttribute(HOLD_READY, nil)
+			ServerStorage:SetAttribute(HOLD_READ, nil)
+			local ok, result = pcall(function()
+				freshTutorialSave()
+				return body()
+			end)
+			ServerStorage:SetAttribute(HOLD_READY, nil)
+			ServerStorage:SetAttribute(HOLD_READ, nil)
+			pcall(playSave, ctx.saveA)
+			pcall(deleteLeftover, ctx.SAVE_T)
+			if not ok then
+				error(result, 0)
+			end
+			return result
+		end
+	end
+
+	local function holdNote(tag: string): string
+		return tag .. (if holdForPlaytester(tag) then " read" else " not read in 90 s")
+	end
+
+	-- Bay trees per species and size: { [speciesId .. "|" .. sizeId] = count }.
+	local function bayCounts(): { [string]: number }
+		local counts: { [string]: number } = {}
+		for _, bay in snap(R.userId).bays do
+			if type(bay.speciesId) == "string" and type(bay.counts) == "table" then
+				for sizeId, count in bay.counts do
+					if type(count) == "number" and count > 0 then
+						local key = bay.speciesId .. "|" .. tostring(sizeId)
+						counts[key] = (counts[key] or 0) + count
+					end
+				end
+			end
+		end
+		return counts
+	end
+
+	local function bayTotal(): number
+		local total = 0
+		for _, count in bayCounts() do
+			total += count
+		end
+		return total
+	end
+
+	addStep(
+		"121",
+		"TUTORIAL_RETURN_RECOVER",
+		{ "02a" },
+		onFreshSave(function(): string
+			local bay = ctx.bayWith(R.userId, 1)
+			check(bay ~= nil, ctx.SAVE_T .. ": no bay with a starter tree")
+			placeOne(R.userId, bay :: number)
+			expectAttribute("Checkout", "after placing a starter tree")
+			local placements = snap(R.userId).placements
+			local placementId: string? = nil
+			for _, placement in placements do
+				placementId = placement.placementId
+				break
+			end
+			check(placementId ~= nil, "no placement after placing a starter tree")
+			actOk(R.userId, "Stock.Store", { placementId = placementId })
+			local left = snap(R.userId).placementCount
+			check(left == 0, "placements after Stock.Store: " .. tostring(left) .. ", expected 0")
+			return "placed and returned one starter tree on Checkout; hold " .. holdNote("121")
+		end)
+	)
+
+	addStep(
+		"122",
+		"TUTORIAL_SOLDBACK_ORDER",
+		{ "02a" },
+		onFreshSave(function(): string
+			for key, quantity in bayCounts() do
+				local separator = string.find(key, "|", 1, true) :: number
+				actOk(R.userId, "Supplier.SellBack", {
+					speciesId = string.sub(key, 1, separator - 1),
+					sizeId = string.sub(key, separator + 1),
+					quantity = quantity,
+				})
+			end
+			check(bayTotal() == 0, "bay trees left after the sell-back: " .. bayTotal())
+			expectAttribute("Stock", "after the sell-back")
+			local notes = { holdNote("122a"), holdNote("122b") }
+			orderTrees(R.userId, 1)
+			check(
+				poll(function()
+					return bayTotal() > 0
+				end, 10),
+				"no bay trees within 10 s of the order"
+			)
+			expectAttribute("Stock", "after the order")
+			table.insert(notes, holdNote("122c"))
+			return "sold back every bay tree, ordered one; holds " .. table.concat(notes, ", ")
+		end)
+	)
+
+	addStep(
+		"123",
+		"COACH_STOCK",
+		{ "02a" },
+		onFreshSave(function(): string
+			actOk(R.userId, "Tutorial.Skip", {})
+			expectAttribute("Skipped", "after Tutorial.Skip")
+			task.wait(COACH_FIRST_WAIT)
+			local first = holdNote("123a")
+			task.wait(COACH_SECOND_WAIT)
+			return string.format("skipped, holds %s, %s", first, holdNote("123b"))
+		end)
+	)
 end

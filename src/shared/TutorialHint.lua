@@ -14,6 +14,8 @@ export type Input = {
 	nearBay: boolean?,
 	hasArriving: boolean?,
 	customerAtCounter: boolean?,
+	nearCounter: boolean?, -- CM2-AUDITFIX1b Amendment 1 (B-06c)
+	hasLotTree: boolean?, -- CM2-AUDITFIX1b (A-01)
 	carrying: boolean?,
 	carriedNetted: boolean?,
 	nearMachine: boolean?,
@@ -21,6 +23,16 @@ export type Input = {
 }
 
 export type Hint = { key: string?, world: string?, gui: string?, bar: boolean }
+
+-- CM2-AUDITFIX1b: the post-tutorial stock coach's input and its throttle state.
+export type CoachInput = {
+	phase: string,
+	blocked: boolean,
+	hasBayTrees: boolean,
+	nearBay: boolean,
+	displayTrees: number,
+}
+export type CoachState = { shownSince: number?, cooldownUntil: number }
 
 -- CM2-TUTDROP: a GUI target box and the arrow's placed box (pixels, relative to the ScreenGui).
 export type Box = { x: number, y: number, w: number, h: number }
@@ -36,17 +48,27 @@ local function hidden(): Hint
 	return row(nil, nil, nil, false)
 end
 
+-- The Order step's rows: the computer, its prompt, then the Lot Manager button.
+local function orderRow(input: Input): Hint
+	if input.computerOpen == true then
+		return row("tutorialOrder", nil, "LotManagerButton", true)
+	end
+	if input.nearComputer == true then
+		return row("tutorialComputerPrompt", "Computer", nil, true)
+	end
+	return row("tutorialOrderMore", "Computer", nil, true)
+end
+
+-- CM2-AUDITFIX1b (A-02): Stock with no tree in a bay and none on the way.
+local function stockEmpty(input: Input): boolean
+	return input.hasBayTrees ~= true and input.hasArriving ~= true
+end
+
 -- The step's own row, without the held-layer rows.
 local function stepRow(input: Input): Hint
 	local step = input.step
 	if step == "Order" then
-		if input.computerOpen == true then
-			return row("tutorialOrder", nil, "LotManagerButton", true)
-		end
-		if input.nearComputer == true then
-			return row("tutorialComputerPrompt", "Computer", nil, true)
-		end
-		return row("tutorialOrderMore", "Computer", nil, true)
+		return orderRow(input)
 	end
 	if step == "Stock" then
 		if input.hasBayTrees == true then
@@ -55,15 +77,22 @@ local function stepRow(input: Input): Hint
 		if input.hasArriving == true then
 			return row("tutorialDelivery", "ArrivingBay", nil, true)
 		end
-		return row("tutorialDelivery", nil, nil, true)
+		-- CM2-AUDITFIX1b (A-02): nothing in the bays and nothing coming: order more.
+		return orderRow(input)
 	end
 	if step == "Checkout" then
-		return row(
-			if input.customerAtCounter == true then "tutorialCheckout" else "tutorialCheckoutWait",
-			"Counter",
-			nil,
-			true
-		)
+		if input.customerAtCounter == true then
+			-- CM2-AUDITFIX1b Amendment 1 (B-06c): far from the counter, walk there first.
+			if input.nearCounter == false then
+				return row("tutorialCheckoutGo", "Counter", nil, true)
+			end
+			return row("tutorialCheckout", "Counter", nil, true)
+		end
+		-- CM2-AUDITFIX1b (A-01): no tree left on the lot, so stock one from the bay.
+		if input.hasLotTree == false and input.hasBayTrees == true then
+			return row(if input.nearBay == true then "tutorialStockPrompt" else "tutorialStock", "Bay", nil, true)
+		end
+		return row("tutorialCheckoutWait", "Counter", nil, true)
 	end
 	-- Net or Load
 	if input.carrying == true then
@@ -91,8 +120,9 @@ function TutorialHint.pick(input: Input): Hint
 		return hidden()
 	end
 	if held == "LotManager" then
-		if step == "Order" then
-			return row(nil, nil, "Supplier", false)
+		-- CM2-AUDITFIX1b (A-07, A-02): the order window gets a sentence.
+		if step == "Order" or (step == "Stock" and stockEmpty(input)) then
+			return row("tutorialOrderCart", nil, "Supplier", true)
 		end
 		return row(nil, nil, "CloseLotManager", false)
 	end
@@ -106,6 +136,39 @@ function TutorialHint.pick(input: Input): Hint
 		return hint
 	end
 	return stepRow(input)
+end
+
+-- CM2-AUDITFIX1b (C-03): after the tutorial, "Stock your new trees!" while trees wait in a bay and
+-- the lot shows few; at most `showSeconds` at a time, then `cooldownSeconds` quiet. Mutates `state`.
+function TutorialHint.coach(
+	input: CoachInput,
+	state: CoachState,
+	now: number,
+	config: { displayAtMost: number, showSeconds: number, cooldownSeconds: number }
+): Hint
+	local want = input.phase == "Free"
+		and not input.blocked
+		and input.hasBayTrees
+		and input.displayTrees <= config.displayAtMost
+	if not want then
+		if state.shownSince ~= nil then
+			state.cooldownUntil = now + config.cooldownSeconds
+		end
+		state.shownSince = nil
+		return hidden()
+	end
+	if now < state.cooldownUntil then
+		return hidden()
+	end
+	if state.shownSince == nil then
+		state.shownSince = now
+	end
+	if now - (state.shownSince :: number) >= config.showSeconds then
+		state.shownSince = nil
+		state.cooldownUntil = now + config.cooldownSeconds
+		return hidden()
+	end
+	return row(if input.nearBay then "tutorialStockPrompt" else "tutorialCoachStock", "Bay", nil, true)
 end
 
 -- CM2-TUTDROP: where the GUI arrow goes next to `target`: right if it fits, else left, else below

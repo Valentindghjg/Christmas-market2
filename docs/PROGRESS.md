@@ -100,3 +100,11 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - Studio: deferred (batch), one combined run after CM2-AUDITFIX1g (runner step 120 and its popuplog reads).
 - Known limitation for the playtester: step 120's cleanup switches back to save A, which can log a `daily:load` at about 25 s or later; judge only the log entries before that switch.
 - Docs (backlog row, index, queue entry) are not touched on this branch (the plan docs arrive through `main`); the batch's last reviewer adds the queue entry and ticks 55a-55g.
+
+## 2026-12-07 CM2-AUDITFIX1b: tutorial hints that never lie, stock coach (reviewer, tier M with plan and Amendment 1)
+- Branch `wip/CM2-AUDITFIX1`. Checkout soft lock (A-01) and false "trees coming" (A-02) fixed, "Go to the counter!" when far away (B-06c), device-neutral wording, order-window sentence, post-tutorial "Stock your new trees!" coach (2 free trees, 20 s shown, 90 s cooldown).
+- Check: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1927/1927 rojo=ok (1922 + 5).
+- Studio: deferred (batch), one combined run after CM2-AUDITFIX1g (runner steps 121-123 hold at tags 121, 122a-c, 123a-b for the playtester's "tutorialHint" reads).
+- Risk 1: in step 122 the playtester must close the Lot Manager before reading 122c.
+- Risk 2: in 123a the coach can lose to a daily, offer or community popup that opens at Free (17 s) and starts a 90 s cooldown; if 123a fails for that reason it needs a planner amendment.
+- Docs (backlog, index, queue) are not touched on this branch; the batch's last reviewer adds them.

@@ -26,8 +26,10 @@ return function(t)
 	end)
 
 	t.test("the Lot Manager points at the supplier or its close button", function()
-		check({ step = "Order", held = "LotManager" }, nil, nil, "Supplier", false)
-		for _, step in { "Stock", "Checkout", "Net", "Load" } do
+		check({ step = "Order", held = "LotManager" }, "tutorialOrderCart", nil, "Supplier", true) -- CM2-AUDITFIX1b
+		check({ step = "Stock", held = "LotManager", hasBayTrees = true }, nil, nil, "CloseLotManager", false)
+		check({ step = "Stock", held = "LotManager", hasArriving = true }, nil, nil, "CloseLotManager", false)
+		for _, step in { "Checkout", "Net", "Load" } do
 			check({ step = step, held = "LotManager" }, nil, nil, "CloseLotManager", false)
 		end
 	end)
@@ -59,13 +61,142 @@ return function(t)
 		check({ step = "Stock", hasBayTrees = true, nearBay = true }, "tutorialStockPrompt", "Bay", nil, true)
 		check({ step = "Stock", hasArriving = true }, "tutorialDelivery", "ArrivingBay", nil, true)
 		check({ step = "Stock", hasBayTrees = true, hasArriving = true }, "tutorialStock", "Bay", nil, true)
-		check({ step = "Stock" }, "tutorialDelivery", nil, nil, true)
 	end)
 
 	t.test("Checkout waits at the counter, then checks out", function()
 		check({ step = "Checkout" }, "tutorialCheckoutWait", "Counter", nil, true)
 		check({ step = "Checkout", customerAtCounter = true }, "tutorialCheckout", "Counter", nil, true)
 		check({ step = "Checkout", held = "Stocking", customerAtCounter = true }, "tutorialCheckout", nil, nil, true)
+	end)
+
+	-- CM2-AUDITFIX1b (A-01): after "Return tree" no tree is left on the lot.
+	t.test("checkout without a lot tree", function()
+		check({ step = "Checkout", hasLotTree = false, hasBayTrees = true }, "tutorialStock", "Bay", nil, true)
+		check(
+			{ step = "Checkout", hasLotTree = false, hasBayTrees = true, nearBay = true },
+			"tutorialStockPrompt",
+			"Bay",
+			nil,
+			true
+		)
+		check({ step = "Checkout", hasBayTrees = true }, "tutorialCheckoutWait", "Counter", nil, true)
+		check({ step = "Checkout", hasLotTree = false }, "tutorialCheckoutWait", "Counter", nil, true)
+		check(
+			{ step = "Checkout", hasLotTree = true, hasBayTrees = true },
+			"tutorialCheckoutWait",
+			"Counter",
+			nil,
+			true
+		)
+		check(
+			{ step = "Checkout", customerAtCounter = true, hasLotTree = false, hasBayTrees = true },
+			"tutorialCheckout",
+			"Counter",
+			nil,
+			true
+		)
+	end)
+
+	-- CM2-AUDITFIX1b Amendment 1 (B-06c): a customer waits but the player stands far away.
+	t.test("checkout far away", function()
+		check(
+			{ step = "Checkout", customerAtCounter = true, nearCounter = false },
+			"tutorialCheckoutGo",
+			"Counter",
+			nil,
+			true
+		)
+		check(
+			{ step = "Checkout", customerAtCounter = true, nearCounter = true },
+			"tutorialCheckout",
+			"Counter",
+			nil,
+			true
+		)
+	end)
+
+	-- CM2-AUDITFIX1b (A-02): no "trees are coming" when nothing is on the way.
+	t.test("stock with nothing coming", function()
+		check({ step = "Stock" }, "tutorialOrderMore", "Computer", nil, true)
+		check({ step = "Stock", nearComputer = true }, "tutorialComputerPrompt", "Computer", nil, true)
+		check(
+			{ step = "Stock", computerOpen = true, nearComputer = true },
+			"tutorialOrder",
+			nil,
+			"LotManagerButton",
+			true
+		)
+		check({ step = "Stock", held = "LotManager" }, "tutorialOrderCart", nil, "Supplier", true)
+	end)
+
+	-- CM2-AUDITFIX1b (A-07): the open order window names what to do.
+	t.test("order window has a sentence", function()
+		check({ step = "Order", held = "LotManager" }, "tutorialOrderCart", nil, "Supplier", true)
+	end)
+
+	-- CM2-AUDITFIX1b (C-03): the post-tutorial stock coach and its throttle.
+	t.test("coach", function()
+		local config = { displayAtMost = 2, showSeconds = 20, cooldownSeconds = 90 }
+		local function input(overrides: any): any
+			local base = { phase = "Free", blocked = false, hasBayTrees = true, nearBay = false, displayTrees = 0 }
+			for key, value in overrides do
+				base[key] = value
+			end
+			return base
+		end
+		local function fresh(): any
+			return { shownSince = nil, cooldownUntil = 0 }
+		end
+		local function expectHint(hint: any, key: string?, world: string?, bar: boolean)
+			expect.equal(hint.key, key)
+			expect.equal(hint.world, world)
+			expect.equal(hint.gui, nil)
+			expect.equal(hint.bar, bar)
+		end
+
+		expectHint(TutorialHint.coach(input({}), fresh(), 0, config), "tutorialCoachStock", "Bay", true)
+		expectHint(
+			TutorialHint.coach(input({ nearBay = true }), fresh(), 0, config),
+			"tutorialStockPrompt",
+			"Bay",
+			true
+		)
+		expectHint(
+			TutorialHint.coach(input({ displayTrees = 2 }), fresh(), 0, config),
+			"tutorialCoachStock",
+			"Bay",
+			true
+		)
+		for _, phase in { "Toast", "Tutorial", "Done", "Goal" } do
+			expectHint(TutorialHint.coach(input({ phase = phase }), fresh(), 0, config), nil, nil, false)
+		end
+		expectHint(TutorialHint.coach(input({ blocked = true }), fresh(), 0, config), nil, nil, false)
+		expectHint(TutorialHint.coach(input({ displayTrees = 3 }), fresh(), 0, config), nil, nil, false)
+		expectHint(TutorialHint.coach(input({ hasBayTrees = false }), fresh(), 0, config), nil, nil, false)
+
+		-- Shown from 0 to 19.9, hidden at 20 and at 109.9, shown again at 110.
+		local state = fresh()
+		for _, now in { 0, 10, 19.9 } do
+			expectHint(TutorialHint.coach(input({}), state, now, config), "tutorialCoachStock", "Bay", true)
+		end
+		expectHint(TutorialHint.coach(input({}), state, 20, config), nil, nil, false)
+		expect.equal(state.cooldownUntil, 110)
+		expectHint(TutorialHint.coach(input({}), state, 109.9, config), nil, nil, false)
+		expectHint(TutorialHint.coach(input({}), state, 110, config), "tutorialCoachStock", "Bay", true)
+		expect.equal(state.shownSince, 110)
+
+		-- A lost condition ends the showing and starts the cooldown; a hidden coach starts none.
+		local lost = fresh()
+		TutorialHint.coach(input({}), lost, 0, config)
+		expectHint(TutorialHint.coach(input({ blocked = true }), lost, 5, config), nil, nil, false)
+		expect.equal(lost.shownSince, nil)
+		expect.equal(lost.cooldownUntil, 95)
+		expectHint(TutorialHint.coach(input({}), lost, 94.9, config), nil, nil, false)
+		expectHint(TutorialHint.coach(input({}), lost, 95, config), "tutorialCoachStock", "Bay", true)
+		local idle = fresh()
+		TutorialHint.coach(input({ phase = "Toast" }), idle, 5, config)
+		expect.equal(idle.cooldownUntil, 0)
+		expectHint(TutorialHint.coach(input({}), idle, 6, config), "tutorialCoachStock", "Bay", true)
 	end)
 
 	t.test("Net and Load lead from the pick-up tree through the machine to the car", function()

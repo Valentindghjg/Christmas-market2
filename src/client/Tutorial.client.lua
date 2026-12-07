@@ -330,6 +330,21 @@ local function carPart(plot: Instance?, carried: Instance?): BasePart?
 	return lowestOrderPart(plot, "CustomerCar_")
 end
 
+-- CM2-AUDITFIX1b: the plot's displayed tree models no customer has reserved.
+local function displayTrees(plot: Instance?): number
+	local display = plot and plot:FindFirstChild("DisplayedTrees")
+	if display == nil then
+		return 0
+	end
+	local count = 0
+	for _, child in display:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("Reserved") ~= true then
+			count += 1
+		end
+	end
+	return count
+end
+
 local function closeLotManagerButton(): GuiObject?
 	local main = playerGui:FindFirstChild("ChristmasMarketUI")
 	local manager = main and main:FindFirstChild("LotManager")
@@ -353,6 +368,8 @@ local renderConnection: RBXScriptConnection? = nil
 local bobConnection: RBXScriptConnection? = nil
 -- CM2-TUT5: the last hint for the Studio hook "tutorialHint".
 local lastHint: { key: string?, world: string?, gui: string? } = { key = nil, world = nil, gui = nil }
+-- CM2-AUDITFIX1b: the post-tutorial stock coach's throttle.
+local coachState: TutorialHint.CoachState = { shownSince = nil, cooldownUntil = 0 }
 
 local ARROW_GLYPH = { right = "tutorialArrow", left = "tutorialArrowRight", below = "tutorialArrowUp" }
 
@@ -554,10 +571,21 @@ local function hintInput(step: string, held: string?, plot: Instance?): (Tutoria
 		input.hasArriving = arriving ~= nil
 		parts.Bay = withTrees
 		parts.ArrivingBay = arriving
+		-- CM2-AUDITFIX1b (A-02): with empty bays and nothing coming, Stock leads to the computer.
+		input.computerOpen = UiKit.isComputerOpen()
+		input.nearComputer = nearPrompt(computerPrompt(plot))
+		parts.Computer = computerSpot(plot)
 	elseif step == "Checkout" then
 		local base = counterBase(plot)
 		input.customerAtCounter = promptEnabled(base, "CheckoutPrompt")
+		input.nearCounter = nearPrompt(base and base:FindFirstChild("CheckoutPrompt")) -- Amendment 1 (B-06c)
 		parts.Counter = base
+		-- CM2-AUDITFIX1b (A-01): no free tree on the lot leads back to the bay.
+		local withTrees = bayTargets(plot)
+		input.hasBayTrees = withTrees ~= nil
+		input.nearBay = withTrees ~= nil and nearStockPrompt(withTrees)
+		input.hasLotTree = displayTrees(plot) > 0
+		parts.Bay = withTrees
 	else
 		local carried = carriedTree()
 		local pickup = lowestOrderPart(plot, "PickupTree_")
@@ -586,6 +614,28 @@ end
 
 -- Refresh -----------------------------------------------------------------------------------
 
+-- CM2-AUDITFIX1b (C-03): after the tutorial, "Stock your new trees!" over the bay (no Skip).
+local function refreshCoach()
+	local plot = plotModel()
+	local withTrees = bayTargets(plot)
+	local input: TutorialHint.CoachInput = {
+		phase = UiKit.postTutorialPhase(),
+		blocked = UiKit.heldModal() ~= nil or UiKit.isComputerOpen(),
+		hasBayTrees = withTrees ~= nil,
+		nearBay = withTrees ~= nil and nearStockPrompt(withTrees),
+		displayTrees = displayTrees(plot),
+	}
+	local hint = TutorialHint.coach(input, coachState, os.clock(), UiTheme.TutorialCoach)
+	if hint.bar and hint.key ~= nil then
+		showBar(localized(hint.key), false)
+		setGuiTarget(nil, false)
+		setWorldTarget(withTrees)
+		lastHint = { key = hint.key, world = hint.world, gui = nil }
+	else
+		hideAll()
+	end
+end
+
 local function refresh()
 	if player:GetAttribute("CompanyReady") ~= true or UiKit.baseLayerOpen() then
 		hideAll()
@@ -605,6 +655,10 @@ local function refresh()
 		doneUntil = nil
 	end
 	local step = player:GetAttribute("TutorialStep")
+	if step == "Done" or step == "Skipped" then
+		refreshCoach()
+		return
+	end
 	if dismissed or type(step) ~= "string" or not ACTIVE_STEPS[step] then
 		hideAll()
 		return
@@ -621,6 +675,17 @@ local function refresh()
 	-- Every GUI target gets the arrow; a missing part hides only its pointer, the text stays.
 	setGuiTarget(guiFor(hint.gui), true)
 	setWorldTarget(if hint.world ~= nil then parts[hint.world] else nil)
+end
+
+-- CM2-AUDITFIX1b: the hint bar's and the GUI target's absolute boxes overlap (false when either is hidden).
+local function barOverlapsTarget(): boolean
+	local target = guiTarget
+	if not bar.Visible or target == nil or not shown(target) then
+		return false
+	end
+	local a, aSize = bar.AbsolutePosition, bar.AbsoluteSize
+	local b, bSize = target.AbsolutePosition, target.AbsoluteSize
+	return a.X < b.X + bSize.X and b.X < a.X + aSize.X and a.Y < b.Y + bSize.Y and b.Y < a.Y + aSize.Y
 end
 
 -- CM2-TUT5: Studio hook "tutorialHint": the current hint after a fresh refresh.
@@ -644,6 +709,8 @@ UiKit.setStudioAction("tutorialHint", function()
 			else nil,
 		barVisible = bar.Visible,
 		text = if bar.Visible then hintText.Text else nil,
+		skip = skipButton.Visible, -- CM2-AUDITFIX1b
+		barOverlapsTarget = barOverlapsTarget(), -- CM2-AUDITFIX1b
 	}
 end)
 
@@ -694,7 +761,10 @@ player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
 	refresh()
 end)
 
-player:GetAttributeChangedSignal("CompanyReady"):Connect(refresh)
+player:GetAttributeChangedSignal("CompanyReady"):Connect(function()
+	coachState = { shownSince = nil, cooldownUntil = 0 } -- CM2-AUDITFIX1b
+	refresh()
+end)
 UiKit.onComputerToggled(function()
 	refresh()
 end)

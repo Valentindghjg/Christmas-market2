@@ -622,14 +622,17 @@ Localization.Strings = {
 		shopPerkBoostRested = "All staff fully rested",
 		-- Guided tutorial (CM2-49).
 		-- CM2-TUT5: one short line per hint, naming the prompt's own ActionText
-		tutorialComputerPrompt = "Tap Use computer!",
-		tutorialOrder = "Tap Lot Manager!",
+		tutorialComputerPrompt = "Use the computer!",
+		tutorialOrder = "Open Lot Manager!",
 		tutorialDelivery = "Your trees are coming!",
 		tutorialStock = "Walk to your trees!",
-		tutorialPlace = "Tap the ground to place!",
-		tutorialStockPrompt = "Tap Stock!",
-		tutorialCheckoutWait = "Go to the counter!",
-		tutorialCheckout = "Tap Check Out!",
+		tutorialPlace = "Pick a spot, then Place!",
+		tutorialStockPrompt = "Stock your trees!",
+		tutorialCheckoutWait = "Wait at the counter!",
+		tutorialCheckout = "Check out the customer!",
+		tutorialCheckoutGo = "Go to the counter!", -- CM2-AUDITFIX1b
+		tutorialOrderCart = "Add trees, then order!", -- CM2-AUDITFIX1b
+		tutorialCoachStock = "Stock your new trees!", -- CM2-AUDITFIX1b
 		tutorialPickUp = "Pick up the tree!",
 		tutorialNet = "Walk to the net machine!",
 		tutorialNetHold = "Hold Net tree!",
@@ -1572,14 +1575,17 @@ Localization.Strings = {
 		shopPerkBoostRested = "Alle Mitarbeiter ausgeruht",
 		-- Geführtes Tutorial (CM2-49).
 		-- CM2-TUT5
-		tutorialComputerPrompt = "Tippe auf Use computer!",
-		tutorialOrder = "Tippe auf Lot Manager!",
+		tutorialComputerPrompt = "Benutz den Computer!",
+		tutorialOrder = "Öffne den Lot Manager!",
 		tutorialDelivery = "Deine Bäume kommen gleich!",
 		tutorialStock = "Lauf zu deinen Bäumen!",
-		tutorialPlace = "Tippe auf den Boden!",
-		tutorialStockPrompt = "Tippe auf Stock!",
-		tutorialCheckoutWait = "Geh zur Kasse!",
-		tutorialCheckout = "Tippe auf Check Out!",
+		tutorialPlace = "Platz wählen, dann Aufstellen!",
+		tutorialStockPrompt = "Stell deine Bäume auf!",
+		tutorialCheckoutWait = "Warte an der Kasse!",
+		tutorialCheckout = "Kassier den Kunden ab!",
+		tutorialCheckoutGo = "Geh zur Kasse!", -- CM2-AUDITFIX1b
+		tutorialOrderCart = "Bäume rein, dann bestellen!", -- CM2-AUDITFIX1b
+		tutorialCoachStock = "Stell deine neuen Bäume auf!", -- CM2-AUDITFIX1b
 		tutorialPickUp = "Heb den Baum auf!",
 		tutorialNet = "Lauf zur Netzmaschine!",
 		tutorialNetHold = "Halte Net tree gedrückt!",

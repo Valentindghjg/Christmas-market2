@@ -1453,6 +1453,10 @@ UiTheme.TutorialBar = {
 	displayOrder = 12,
 }
 
+-- CM2-AUDITFIX1b (C-03): the post-tutorial stock coach shows while at most `displayAtMost` free
+-- trees stand on the lot, for `showSeconds`, then waits `cooldownSeconds`. PROVISIONAL.
+UiTheme.TutorialCoach = table.freeze({ displayAtMost = 2, showSeconds = 20, cooldownSeconds = 90 })
+
 -- CM2-ONB4: progress bar of the ladder goal inside the HUD goal card (PROVISIONAL); `textLeft`
 -- is the card's text inset past the goal icon. CM2-HOTFIX1-A: bottom 10 and right 16 keep the bar inside the
 -- card frame's lip.
