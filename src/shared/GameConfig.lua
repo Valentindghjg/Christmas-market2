@@ -282,6 +282,14 @@ GameConfig.WelcomeGift = {
 	DecorId = "AdventSnowman", -- planner pick (DECISION_LOG); must be in GameConfig.Advent.DecorItems
 	NoticeKey = "welcomeGiftToast",
 }
+-- Starter boost (CM2-STARTERBOOST, docs/plans/CM2-STARTERBOOST.md): Cash Rush once per player,
+-- on the first activation of an own save.
+GameConfig.StarterBoost = {
+	Enabled = true, -- kill switch, false = no grants
+	BoostSeconds = 1800, -- OWNER DECIDED 2026-12-07: x2 cash for 30 minutes
+	NoticeKey = "starterBoostToast",
+	ToastGapSeconds = 3.5, -- PROVISIONAL: longer than the 3 s welcome-gift toast
+}
 -- Background music (CM2-MUSIC, docs/plans/CM2-MUSIC.md, docs/AUDIO.md, shared/MusicSettings.lua):
 -- Christmas tracks from Roblox's licensed music library in a loop and a saved per-player music
 -- volume. TrackIds OWNER DECIDED; every other value PROVISIONAL.

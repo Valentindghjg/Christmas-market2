@@ -16,6 +16,7 @@ local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local CompanyQuests = {}
 
 local REWARD_KINDS = { DailyReward = true, AdventReward = true, WelcomeGift = true, CommunityBoost = true }
+REWARD_KINDS.StarterBoost = true -- CM2-STARTERBOOST
 local MEMBER_ROLES = { Owner = true, Member = true }
 local SLOT_COUNT = 4
 

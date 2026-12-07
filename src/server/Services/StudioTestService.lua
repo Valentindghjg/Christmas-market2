@@ -2170,6 +2170,27 @@ function StudioTestService.install(context)
 		return success(written)
 	end
 
+	-- Starter boost (CM2-STARTERBOOST): writes the player's guard ({userId, at?}; nil clears it).
+	function commands.starterBoostSet(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or (arg.at ~= nil and not isWhole(arg.at, 0, 2 ^ 53))
+		then
+			return failure("BadArgument")
+		end
+		return success(saveSlots:setStarterBoostForTest(arg.userId, arg.at))
+	end
+
+	-- Runs one starter-boost grant attempt ({userId}) and returns {granted, code}.
+	function commands.starterBoostTry(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local granted, code = context.starterBoost:tryGrant(arg.userId)
+		return success({ granted = granted, code = code })
+	end
+
 	-- Event shop (CM2-45): overrides the event clock only ({at >= 0}) or clears the override
 	-- ({clear = true}), then republishes EventId and EventEndsIn.
 	function commands.eventNow(arg)

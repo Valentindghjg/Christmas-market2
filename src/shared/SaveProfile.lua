@@ -243,6 +243,10 @@ function SaveProfile.validate(profile): boolean
 	if not CommunityBoost.isGuard(profile.communityBoostAt) then
 		return false
 	end
+	-- CM2-STARTERBOOST: nil = not granted (no version bump)
+	if not WelcomeGift.isGuard(profile.starterBoostAt) then
+		return false
+	end
 	return true
 end
 

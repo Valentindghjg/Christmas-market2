@@ -841,6 +841,69 @@ function SaveSlotService:setCommunityBoostForTest(userId: number, at: number?): 
 	return updated ~= nil
 end
 
+-- Starter boost (CM2-STARTERBOOST) -------------------------------------------------------------
+
+-- The open profile's starter-boost guard: (true, starterBoostAt) with a cached profile, else
+-- (false, nil). A nil second value means not granted.
+function SaveSlotService:starterBoostOf(userId: number): (boolean, number?)
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return false, nil
+	end
+	return true, cached.starterBoostAt
+end
+
+-- Sets `starterBoostAt = now` in the stored profile while it is not granted (the atomic
+-- once-per-player guard across saves and servers). Returns (now, nil) or (nil, errorCode).
+function SaveSlotService:markStarterBoost(userId: number, now: number): (number?, string?)
+	local updated, updateError = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.starterBoostAt ~= nil then
+			return nil, false, "AlreadyGranted"
+		end
+		current.starterBoostAt = now
+		return current, true
+	end)
+	if updated == nil then
+		return nil, updateError
+	end
+	return now, nil
+end
+
+-- Undoes exactly this grant: clears the field only while it equals `at`. True when the store
+-- answered.
+function SaveSlotService:revertStarterBoost(userId: number, at: number): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.starterBoostAt ~= at then
+			return current, false
+		end
+		current.starterBoostAt = nil
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Studio test instrument only (StudioTestService): writes the `starterBoostAt` field (nil clears
+-- it).
+function SaveSlotService:setStarterBoostForTest(userId: number, at: number?): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		current.starterBoostAt = at
+		return current, true
+	end)
+	return updated ~= nil
+end
+
 -- Player settings (CM2-MUSIC, CM2-G18) ---------------------------------------------------------
 
 -- The open profile's music volume: (true, volume) with a cached profile, else (false, DEFAULT).

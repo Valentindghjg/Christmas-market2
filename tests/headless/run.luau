@@ -92,6 +92,7 @@ for name, path in pairs({
 	SessionStatsService = "src/server/Services/SessionStatsService.lua", -- CM2-SHOPAPPEAL-b
 	SocialToastService = "src/server/Services/SocialToastService.lua", -- CM2-SHOPAPPEAL-c
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
+	StarterBoostService = "src/server/Services/StarterBoostService.lua", -- CM2-STARTERBOOST
 	StudioTestService = "src/server/Services/StudioTestService.lua",
 	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
 	VipGuestService = "src/server/Services/VipGuestService.lua", -- CM2-VIP

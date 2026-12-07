@@ -53,6 +53,7 @@ local StaffNpcService = require(script.Parent.Services:WaitForChild("StaffNpcSer
 local StaffNpcWorld = require(script.Parent.Services:WaitForChild("StaffNpcWorld"))
 local VipGuestService = require(script.Parent.Services:WaitForChild("VipGuestService")) -- CM2-VIP
 local WelcomeGiftService = require(script.Parent.Services:WaitForChild("WelcomeGiftService"))
+local StarterBoostService = require(script.Parent.Services:WaitForChild("StarterBoostService")) -- CM2-STARTERBOOST
 local WorldService = require(script.Parent.Services:WaitForChild("WorldService"))
 
 local SHUTDOWN_WAIT_SECONDS = 25
@@ -1506,6 +1507,19 @@ local communityBoost = CommunityBoostService.new({
 	end,
 	setAttribute = setPlayerAttribute,
 })
+-- Starter boost (CM2-STARTERBOOST): Cash Rush once per player on an activation of an own save.
+local starterBoost = StarterBoostService.new({
+	saveSlots = saveSlots,
+	companies = companies,
+	clock = os.time,
+	notify = function(userId: number, key: string)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(player, key)
+		end
+	end,
+	delay = task.delay,
+})
 -- Player settings (CM2-MUSIC): the saved music volume as the MusicVolume attribute.
 local playerSettings = PlayerSettingsService.new({
 	saveSlots = saveSlots,
@@ -1676,7 +1690,8 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 		player:SetAttribute("CompanyReady", true)
 		-- CM2-ONB6: the welcome gift check runs off the activation path.
 		task.spawn(function()
-			welcomeGift:onActivated(userId)
+			local gifted = welcomeGift:tryGrant(userId)
+			starterBoost:onActivated(userId, gifted == true) -- CM2-STARTERBOOST
 		end)
 		if config.Start.AirJoin then
 			player:SetAttribute("JoinSaveId", nil)
@@ -2140,6 +2155,7 @@ if RunService:IsStudio() then
 			advent = advent,
 			welcomeGift = welcomeGift,
 			communityBoost = communityBoost,
+			starterBoost = starterBoost, -- CM2-STARTERBOOST
 			publishEvent = publishEvent,
 			setMarketSeasonForce = setMarketSeasonForce, -- CM2-SEASON2-a
 			ledger = ledger,
