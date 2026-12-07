@@ -1,10 +1,11 @@
 --!strict
--- Playtest steps 54-55 (full mode): the guided tutorial (CM2-49, docs/plans/CM2-49.md).
+-- Playtest steps 54, 55 and 118 (full mode): the guided tutorial (CM2-49, docs/plans/CM2-49.md).
 -- Installed by RunPlaytest.execute after Steps/Shop (it uses npcVisit from Steps/Npc). The
 -- progress is server-owned: the steps drive it through the real stocking, checkout and order
 -- paths and read it from the snapshot and the player's TutorialStep attribute. CM2-TUT5: the
 -- order is Order -> Stock -> Checkout -> Net -> Load -> Done, and every new owned save starts it
--- with the starter trees.
+-- with the starter trees. CM2-TUTDROP: Stock -> Checkout -> Net -> Load -> Order -> Done; the
+-- first order (still instant) comes last.
 return function(ctx: any)
 	local DELIVERY_WAIT = ctx.DELIVERY_WAIT
 	local GameConfig = ctx.GameConfig
@@ -92,14 +93,14 @@ return function(ctx: any)
 		-- CM2-50FIX: a Lot Manager orders by itself and would finish the Order step.
 		check((snap(R.userId).staff.LotManager or 0) == 0, "save has a Lot Manager, expected 0")
 
-		-- 2. Start at Order.
-		setStep("Order")
-		expectStep("Order", "tutorialSet")
-		expectAttribute("Order", "tutorialSet")
+		-- 2. Start at Stock (CM2-TUTDROP).
+		setStep("Stock")
+		expectStep("Stock", "tutorialSet")
+		expectAttribute("Stock", "tutorialSet")
 
-		-- 3. The order completes Order; the delivery keeps Stock.
+		-- 3. An early order never advances; the delivery keeps Stock.
 		local data = orderTrees(R.userId, 1)
-		expectStep("Stock", "after the order")
+		expectStep("Stock", "after the early order")
 		advance(DELIVERY_WAIT)
 		awaitDelivery(R.userId, data.orderId)
 		expectStep("Stock", "after the delivery")
@@ -167,15 +168,22 @@ return function(ctx: any)
 		expectStep("Load", "after netting")
 		expectAttribute("Load", "after netting")
 
-		-- 5c. Loading the car finishes the tutorial.
+		-- 5c. Loading the car completes Load; the order comes last (CM2-TUTDROP).
 		teleport(orderPart(R.plotId, "CustomerCar_" .. n))
 		prompt("load", n)
+		expectStep("Order", "after loading")
+		expectAttribute("Order", "after loading")
+
+		-- 5d. The order finishes the tutorial.
+		local last = orderTrees(R.userId, 1)
 		local finished = tutorialOf(R.userId)
 		check(
 			finished.step == "Done" and finished.skipped == false,
-			string.format("after loading: %s, skipped %s", tostring(finished.step), tostring(finished.skipped))
+			string.format("after the order: %s, skipped %s", tostring(finished.step), tostring(finished.skipped))
 		)
-		expectAttribute("Done", "after loading")
+		expectAttribute("Done", "after the order")
+		advance(DELIVERY_WAIT)
+		awaitDelivery(R.userId, last.orderId)
 
 		-- 6. Done survives a rejoin.
 		rejoin(R.userId)
@@ -208,7 +216,7 @@ return function(ctx: any)
 		local forged = act(R.userId, "Tutorial.Skip", { step = "Order" })
 		local forgedCode = type(forged) == "table" and forged.errorCode or forged
 		check(forgedCode == "UnexpectedField", "Skip with a payload returned " .. tostring(forgedCode))
-		return "Order>Stock>Checkout>Net>Load>Done, kept after rejoin, Net without order -> Checkout, skip once"
+		return "Stock>Checkout>Net>Load>Order>Done, kept after rejoin, Net without order -> Checkout, skip once"
 	end
 	addStep("54", "TUTORIAL_FLOW", { "03" }, withNpcCleanup(tutorialFlow))
 
@@ -223,8 +231,8 @@ return function(ctx: any)
 		-- 3. The first played save starts the tutorial and marks the profile.
 		local first = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
 		playSave(first)
-		expectStep("Order", ctx.SAVE_T)
-		expectAttribute("Order", ctx.SAVE_T)
+		expectStep("Stock", ctx.SAVE_T) -- CM2-TUTDROP
+		expectAttribute("Stock", ctx.SAVE_T)
 		-- CM2-ONB3: every fresh save record holds the starter trees, granted once.
 		local fresh = snap(R.userId)
 		check(fresh.storedTotal == 3, ctx.SAVE_T .. ": storedTotal " .. tostring(fresh.storedTotal) .. ", expected 3")
@@ -238,8 +246,8 @@ return function(ctx: any)
 		-- 4. CM2-TUT5 R1: the next new save starts the tutorial too.
 		local second = saveActOk("Save.Create", { name = ctx.SAVE_T2 }).saveId
 		playSave(second)
-		expectStep("Order", ctx.SAVE_T2)
-		expectAttribute("Order", ctx.SAVE_T2)
+		expectStep("Stock", ctx.SAVE_T2)
+		expectAttribute("Stock", ctx.SAVE_T2)
 		local secondStored = snap(R.userId).storedTotal
 		check(secondStored == 3, ctx.SAVE_T2 .. ": storedTotal " .. tostring(secondStored) .. ", expected 3")
 
@@ -252,6 +260,47 @@ return function(ctx: any)
 		playSave(ctx.saveA)
 		deleteLeftover(ctx.SAVE_T)
 		deleteLeftover(ctx.SAVE_T2)
-		return "first new save Order with 3 starter trees, flag set; second new save Order with 3; no second grant"
+		return "first new save Stock with 3 starter trees, flag set; second new save Stock with 3; no second grant"
+	end)
+
+	-- CM2-TUTDROP: a new save starts on Stock; a TUT5-era first step Order goes to Stock on a
+	-- rejoin; the final order is still instant and finishes the tutorial.
+	addStep("118", "TUTORIAL_STOCK_FIRST", { "02a" }, function()
+		-- 1. A fresh save starts at Stock with the starter trees and the instant first order.
+		deleteLeftover(ctx.SAVE_T)
+		local saveId = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
+		playSave(saveId)
+		expectStep("Stock", ctx.SAVE_T)
+		expectAttribute("Stock", ctx.SAVE_T)
+		local fresh = snap(R.userId)
+		check(fresh.storedTotal == 3, ctx.SAVE_T .. ": storedTotal " .. tostring(fresh.storedTotal) .. ", expected 3")
+		check(
+			type(fresh.onboarding) == "table" and fresh.onboarding.firstDeliveryInstant == true,
+			ctx.SAVE_T .. ": firstDeliveryInstant is not true"
+		)
+
+		-- 2. A TUT5-era first step Order loads as Stock (normalizer).
+		setStep("Order")
+		expectStep("Order", "tutorialSet")
+		rejoin(R.userId)
+		expectStep("Stock", "after a rejoin on Order")
+		expectAttribute("Stock", "after a rejoin on Order")
+
+		-- 3. On the final Order step (no rejoin) the order is instant and finishes the tutorial.
+		setStep("Order")
+		expectStep("Order", "tutorialSet")
+		local data = orderTrees(R.userId, 1)
+		check(data.dueIn == 0, "final order dueIn " .. tostring(data.dueIn) .. ", expected 0")
+		local finished = tutorialOf(R.userId)
+		check(
+			finished.step == "Done" and finished.skipped == false,
+			string.format("after the order: %s, skipped %s", tostring(finished.step), tostring(finished.skipped))
+		)
+		expectAttribute("Done", "after the order")
+
+		-- 4. Back to the main save; the test save goes.
+		playSave(ctx.saveA)
+		deleteLeftover(ctx.SAVE_T)
+		return "new save Stock with 3 trees; legacy Order -> Stock on rejoin; final order instant -> Done"
 	end)
 end

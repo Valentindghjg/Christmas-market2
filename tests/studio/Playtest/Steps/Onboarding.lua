@@ -59,7 +59,7 @@ return function(ctx: any)
 		call("tutorialOffer", { userId = R.userId, offered = false })
 		local saveId = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
 		playSave(saveId)
-		check(stepOf() == "Order", "new save tutorial step " .. tostring(stepOf()) .. ", expected Order")
+		check(stepOf() == "Stock", "new save tutorial step " .. tostring(stepOf()) .. ", expected Stock") -- CM2-TUTDROP
 
 		-- 2. Within 45 s (pass 5 s + car 2.5 s + WalkingIn leg up to 20 s) one customer waits at the lot.
 		local visitId: string? = nil

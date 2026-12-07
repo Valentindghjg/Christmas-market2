@@ -147,6 +147,7 @@ LocalizationWinter.en = {
 	tutorialNetHold = "Hold Wrap it!",
 	tutorialPickUp = "Pick up the item!",
 	tutorialStock = "Walk to your items!",
+	tutorialOrderMore = "Order more items!", -- CM2-TUTDROP
 	vipBadge = "VIP guest · pays 10x for an item",
 	vipWindowPays = "Pays %dx for an item", -- CM2-HOTFIX1-B (as vipBadge)
 	wrongCar = "Item #%d goes to car #%d",

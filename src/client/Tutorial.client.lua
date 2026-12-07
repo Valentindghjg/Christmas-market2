@@ -6,6 +6,8 @@
 -- CM2-TUT5: the whole loop Order -> Stock -> Checkout -> Net -> Load; one short line and one big
 -- pointer at a time, chosen by the pure TutorialHint table from what the player sees.
 -- CM2-NOLAYOUT: Stock points at the bay and its Stock prompt (no HUD tile).
+-- CM2-TUTDROP: Stock first, Order last; the GUI arrow sits right, left or below its target inside
+-- the screen, pulses (not under reduced motion) and a scrolled-out target scrolls into view once.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -344,19 +346,35 @@ local sending = false
 local dismissed = false
 local guiTarget: GuiObject? = nil
 local arrowOnTarget = false
+local arrowGlyphSide = "right" -- CM2-TUTDROP: the side the arrow's glyph shows (◀ = right of the target)
+local arrowSide: string? = nil -- CM2-TUTDROP: the placed side while the arrow is visible
+local arrowBox: { x: number, y: number, w: number, h: number }? = nil
 local renderConnection: RBXScriptConnection? = nil
 local bobConnection: RBXScriptConnection? = nil
 -- CM2-TUT5: the last hint for the Studio hook "tutorialHint".
 local lastHint: { key: string?, world: string?, gui: string? } = { key = nil, world = nil, gui = nil }
 
+local ARROW_GLYPH = { right = "tutorialArrow", left = "tutorialArrowRight", below = "tutorialArrowUp" }
+
+local function reducedMotion(): boolean
+	local ok, value = pcall(function()
+		return (GuiService :: any).ReducedMotionEnabled
+	end)
+	return ok and value == true
+end
+
 local function placeOverlays()
 	local target = guiTarget
 	if target == nil then
+		arrowSide = nil
+		arrowBox = nil
 		return
 	end
 	if not shown(target) then
 		highlight.Visible = false
 		arrow.Visible = false
+		arrowSide = nil
+		arrowBox = nil
 		return
 	end
 	-- Positions are relative to this ScreenGui; both guis share one coordinate space.
@@ -367,33 +385,97 @@ local function placeOverlays()
 	highlight.Position = UDim2.fromOffset(position.X - pad, position.Y - pad)
 	highlight.Size = UDim2.fromOffset(size.X + 2 * pad, size.Y + 2 * pad)
 	highlight.Visible = true
-	arrow.Position = UDim2.fromOffset(position.X + size.X + 4, position.Y + math.floor((size.Y - BAR.arrowSize) / 2))
+	-- CM2-TUTDROP: side-aware, kept inside the ScreenGui; pulses toward the target.
+	local placement = TutorialHint.arrowPlacement(
+		{ x = position.X, y = position.Y, w = size.X, h = size.Y },
+		gui.AbsoluteSize.X,
+		gui.AbsoluteSize.Y,
+		BAR.arrowSize,
+		BAR.arrowGap,
+		BAR.edgeMargin
+	)
+	if placement.side ~= arrowGlyphSide then
+		arrowGlyphSide = placement.side
+		arrow.Text = localized(ARROW_GLYPH[placement.side])
+	end
+	local dx, dy = 0, 0
+	if reducedMotion() then
+		stroke.Thickness = BAR.pulseStrokeStill
+	else
+		local p = 0.5 + 0.5 * math.sin(2 * math.pi * os.clock() / BAR.pulseSeconds)
+		local nudge = BAR.pulseNudge * p
+		if placement.side == "right" then
+			dx = -nudge
+		elseif placement.side == "left" then
+			dx = nudge
+		else
+			dy = -nudge
+		end
+		stroke.Thickness = BAR.pulseStrokeMin + (BAR.pulseStrokeMax - BAR.pulseStrokeMin) * p
+	end
+	arrow.Position = UDim2.fromOffset(placement.x + dx, placement.y + dy)
 	arrow.Visible = arrowOnTarget
+	if arrowOnTarget then
+		arrowSide = placement.side
+		arrowBox = { x = placement.x + dx, y = placement.y + dy, w = BAR.arrowSize, h = BAR.arrowSize }
+	else
+		arrowSide = nil
+		arrowBox = nil
+	end
+end
+
+-- CM2-TUTDROP: the nearest ScrollingFrame between the target and its LayerCollector moves so the
+-- target lies inside its window (clamped to the canvas). Called once per target change.
+local function scrollIntoView(target: GuiObject)
+	local current = target.Parent
+	local frame: ScrollingFrame? = nil
+	while current ~= nil and not current:IsA("LayerCollector") do
+		if current:IsA("ScrollingFrame") then
+			frame = current
+			break
+		end
+		current = current.Parent
+	end
+	if frame == nil then
+		return
+	end
+	local itemPos, itemSize = target.AbsolutePosition, target.AbsoluteSize
+	local viewPos, viewSize = frame.AbsolutePosition, frame.AbsoluteWindowSize
+	local dy =
+		TutorialHint.scrollDelta(itemPos.Y, itemPos.Y + itemSize.Y, viewPos.Y, viewPos.Y + viewSize.Y, BAR.scrollPad)
+	local dx =
+		TutorialHint.scrollDelta(itemPos.X, itemPos.X + itemSize.X, viewPos.X, viewPos.X + viewSize.X, BAR.scrollPad)
+	if dx == 0 and dy == 0 then
+		return
+	end
+	local maxX = math.max(0, frame.AbsoluteCanvasSize.X - viewSize.X)
+	local maxY = math.max(0, frame.AbsoluteCanvasSize.Y - viewSize.Y)
+	local canvas = frame.CanvasPosition
+	frame.CanvasPosition = Vector2.new(math.clamp(canvas.X + dx, 0, maxX), math.clamp(canvas.Y + dy, 0, maxY))
 end
 
 local function setGuiTarget(target: GuiObject?, withArrow: boolean)
+	local previous = guiTarget
 	guiTarget = target
 	arrowOnTarget = withArrow and target ~= nil
 	if target == nil then
 		highlight.Visible = false
 		arrow.Visible = false
+		arrowSide = nil
+		arrowBox = nil
 		if renderConnection then
 			renderConnection:Disconnect()
 			renderConnection = nil
 		end
 		return
 	end
+	if target ~= previous then
+		scrollIntoView(target)
+	end
 	if renderConnection == nil then
 		renderConnection = RunService.RenderStepped:Connect(placeOverlays)
 	end
 	placeOverlays()
-end
-
-local function reducedMotion(): boolean
-	local ok, value = pcall(function()
-		return (GuiService :: any).ReducedMotionEnabled
-	end)
-	return ok and value == true
 end
 
 -- CM2-TUT5: the world arrow bobs while enabled, not under reduced motion (as DecorBadge).
@@ -553,6 +635,13 @@ UiKit.setStudioAction("tutorialHint", function()
 		worldPart = if worldArrow.Enabled and part ~= nil then part.Name else nil,
 		gui = lastHint.gui,
 		guiTarget = if guiTarget ~= nil then guiTarget.Name else nil,
+		arrowSide = if arrow.Visible then arrowSide else nil, -- CM2-TUTDROP
+		arrowInside = if arrow.Visible and arrowBox ~= nil
+			then arrowBox.x >= 0
+				and arrowBox.y >= 0
+				and arrowBox.x + arrowBox.w <= gui.AbsoluteSize.X
+				and arrowBox.y + arrowBox.h <= gui.AbsoluteSize.Y
+			else nil,
 		barVisible = bar.Visible,
 		text = if bar.Visible then hintText.Text else nil,
 	}

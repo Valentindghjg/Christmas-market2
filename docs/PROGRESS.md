@@ -61,3 +61,9 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - `lune run tools/check.luau`: `CHECK PASS stylua=ok selene=ok tests=1881/1881 rojo=ok` (1875 + the 6 TreeClear tests, incl. the "only loosens" grid test).
 - Studio: not run (Rojo down); step 116 `TREE_BESIDE_DECOR` and the collider check are queued in "Studio-Test ausstehend" for a combined run with CM2-HOTFIX4.
 - Reviewer ruling: step 116 retries RateLimited on Decor.Place and Stock.Place (fresh request id, 3 times) is test tooling only, production limits untouched; accepted.
+
+## 2026-12-07 CM2-TUTDROP: tutorial starts on Stock, Order last (reviewer, wip/CM2-TUTDROP)
+- Plan `docs/plans/CM2-TUTDROP.md` (+ Amendment 1, winter text), base `main` edb2288c. Step order Stock-Checkout-Net-Load-Order-Done, load normalizer `normalizeTutorialOrder` (no schema bump), side-aware pulsing GUI arrow with scroll-into-view, funnel steps 5-10 renamed in order.
+- `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, headless tests 1879/1879, rojo ok.
+- Studio: not run (deferred to the combined branch; runner smoke plus steps 54, 55, 80, 85, 118 and the owner 666x374 hand-play are still open).
+

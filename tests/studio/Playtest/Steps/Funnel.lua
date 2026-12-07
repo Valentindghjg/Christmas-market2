@@ -4,7 +4,8 @@
 -- step drives a never-offered player through a new save, the tutorial and the first sale, and
 -- reads the funnel calls from the hook's `funnelLog` (the real AnalyticsService is not readable).
 -- CM2-ONB3: everything runs on SAVE_T, which starts with the starter trees in bay 1. CM2-TUT5: the
--- order is Order -> Stock -> Checkout -> Net -> Load (11 onboarding steps).
+-- order is Order -> Stock -> Checkout -> Net -> Load (11 onboarding steps). CM2-TUTDROP: Stock ->
+-- Checkout -> First sale -> Net -> Load -> Order -> Tutorial done.
 return function(ctx: any)
 	local GameConfig = ctx.GameConfig
 	local R = ctx.R
@@ -69,17 +70,14 @@ return function(ctx: any)
 		call("tutorialOffer", { userId = R.userId, offered = false })
 		call("funnelReset", { userId = R.userId })
 
-		-- 2. A new save: Joined, Save chosen, Plot chosen, At own lot, Tutorial: Order.
+		-- 2. A new save: Joined, Save chosen, Plot chosen, At own lot, Tutorial: Stock (CM2-TUTDROP).
 		local saveId = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
 		saveActOk("Save.Plots", { saveId = saveId })
 		playSave(saveId)
 		awaitOnboarding(5, "after the first play")
-		-- The first order reaches Tutorial: Stock (and the first-session funnel).
-		orderTrees(R.userId, 1)
-		awaitOnboarding(6, "after the first order")
 		-- Placing a starter tree reaches Tutorial: Checkout.
 		placeOne(R.userId, 1)
-		awaitOnboarding(7, "after stocking")
+		awaitOnboarding(6, "after stocking")
 
 		-- 3. Another save and back add nothing.
 		local logged = #entriesOf("Onboarding")
@@ -90,7 +88,7 @@ return function(ctx: any)
 		local afterBack = #entriesOf("Onboarding")
 		check(afterBack == logged, string.format("playing the save again logged %d new entries", afterBack - logged))
 
-		-- The first sale reaches First sale and Tutorial: Net.
+		-- The first sale reaches First sale (7) and Tutorial: Net (8).
 		npcVisit(8)
 		check(
 			poll(checkingOutOnPlot, 120 + GameConfig.Customers.Npc.BrowseMaxSeconds),
@@ -101,8 +99,8 @@ return function(ctx: any)
 		)
 		local served = serveCounter()
 		check(served == "served", "counter checkout returned " .. served)
-		awaitOnboarding(9, "after the sale")
-		-- Carrying (unless the checkout handed it over) and netting reach Tutorial: Load.
+		awaitOnboarding(8, "after the sale")
+		-- Carrying (unless the checkout handed it over) and netting reach Tutorial: Load (9).
 		local newest: number? = nil
 		for _, order in snap(R.userId).customerOrders do
 			if newest == nil or order.orderNumber > newest then
@@ -122,11 +120,14 @@ return function(ctx: any)
 			prompt("carry", n)
 		end
 		net(n)
-		awaitOnboarding(10, "after netting")
-		-- Loading the car finishes the tutorial.
+		awaitOnboarding(9, "after netting")
+		-- Loading the car reaches Tutorial: Order (10).
 		teleport(orderPart(R.plotId, "CustomerCar_" .. n))
 		prompt("load", n)
-		awaitOnboarding(11, "after loading")
+		awaitOnboarding(10, "after loading")
+		-- The order finishes the tutorial (11) and logs the first-session funnel.
+		orderTrees(R.userId, 1)
+		awaitOnboarding(11, "after the order")
 
 		-- 4. Onboarding 1..11 in order with the step names; the first-session funnel logged once.
 		local onboarding = entriesOf("Onboarding")

@@ -8,9 +8,11 @@
 -- CM2-TUT5 (R2): the whole loop Order -> Stock -> Checkout -> Net -> Load -> Done. The old step
 -- names stay, so an old save resumes on its own step (identity mapping). Starter trees stay
 -- (R3): placing on "Order" catches up to "Checkout".
+-- CM2-TUTDROP (base chat 2026-12-07): Stock -> Checkout -> Net -> Load -> Order -> Done; the
+-- starter trees come first, the first order (still instant) comes last.
 local Tutorial = {}
 
-Tutorial.Steps = { "Order", "Stock", "Checkout", "Net", "Load", "Done" }
+Tutorial.Steps = { "Stock", "Checkout", "Net", "Load", "Order", "Done" }
 Tutorial.EventStep = { Ordered = "Order", Stocked = "Stock", Sold = "Checkout", Netted = "Net", Loaded = "Load" }
 -- CM2-TUT5: an event below its minimum step changes nothing (an early order, netting or loading
 -- before the tutorial sale).

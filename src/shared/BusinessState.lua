@@ -625,6 +625,7 @@ function BusinessState.migrate(state, companyId: string?, ownerUserId: number?)
 		BusinessState.clearNettingBox(state) -- CM2-NET4: the widened Netting box (idempotent)
 		GoalLadder.normalize(state)
 		Tutorial.reconcile(state) -- CM2-TUT5: Net/Load without an order resumes at Checkout
+		BusinessState.normalizeTutorialOrder(state) -- CM2-TUTDROP: TUT5-era first step Order -> Stock
 		DecorPlacement.normalize(state) -- CM2-DECO3 R5: invalid placements go back into the crate
 		Rebirth.normalize(state) -- CM2-REBIRTH: a missing record loads as no rebirth
 		return validated(state)
@@ -1173,6 +1174,24 @@ function BusinessState.grantStarter(state): (boolean, string?)
 	state.onboarding.starterGranted = true
 	state.onboarding.firstDeliveryInstant = true
 	return true, nil
+end
+
+-- CM2-TUTDROP: a TUT5-era new save still on its first step Order (never sold, never ordered,
+-- starter trees in a bay) starts at Stock; a save that reached the final Order has sold.
+function BusinessState.normalizeTutorialOrder(state): boolean
+	if
+		Tutorial.isValid(state.tutorial)
+		and state.tutorial.step == "Order"
+		and state.tutorial.skipped == false
+		and (state.sales or 0) == 0
+		and type(state.onboarding) == "table"
+		and state.onboarding.firstDeliveryInstant == true
+		and Receiving.storedTotal(state) > 0
+	then
+		state.tutorial.step = "Stock"
+		return true
+	end
+	return false
 end
 
 -- Delivery seconds for the next supplier order: 0 with Express Sleigh or a new save's first order.

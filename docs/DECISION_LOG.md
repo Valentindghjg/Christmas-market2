@@ -569,3 +569,8 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 
 ## 2026-12-07 — live hotfix: CM2-HOTFIX5 (plan docs/plans/CM2-HOTFIX5.md)
 - 2026-12-07 CM2-HOTFIX5: trees test decor by the art's Collider_Body footprint (`DecorPlacement.TreeClear`) and the canopy radius (`Placement.CanopyRadius`); 45 degree decor by both diagonals; decor-decor, KeepClear, collision and tree spacing unchanged; only loosens, saves stay valid; HQ Stand box left as is (owner question).
+
+## 2026-12-07 — base chat: CM2-TUTDROP, the tutorial starts on the starter trees, Order is the last step (plan docs/plans/CM2-TUTDROP.md)
+- Binding (base chat 2026-12-07, relayed by the coordinator; supersedes the CM2-TUT5 R2 step order): `Tutorial.Steps = Stock, Checkout, Net, Load, Order, Done`. A new save starts on its starter trees; the first order stays instant and finishes the tutorial. Reason: owner funnel data 2026-12-07 (48 at the lot, 15 at Order, 9 at Checkout).
+- No schema bump. `BusinessState.normalizeTutorialOrder` moves only a TUT5-era first step Order (not skipped, 0 sales, `firstDeliveryInstant` still true, trees in a bay) to Stock on every load; a save that reached the final Order has sold and is kept.
+- Funnel: onboarding steps 5-10 are now Stock, Checkout, First sale, Net, Load, Order (steps 1-4 and 11 keep number and name; R5 precedent). Funnel cut line: the publish time of the first build with CM2-TUTDROP (the reviewer of that merge records it here); compare windows that start after it.
