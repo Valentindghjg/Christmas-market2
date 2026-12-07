@@ -145,3 +145,15 @@ Playtester: smoke run, then `only = {"116"}` with `PlaytestHoldTreeBeside` true,
 - KeepClear boxes (HQ Stand per tier, checkouts, gate, pickup, bays, spawn, sign, netting), break-area, parking: functional zones; a tier-aware Stand box needs tree moves on HQ upgrade (new behaviour, post-freeze).
 - Decor-vs-decor and decor-vs-KeepClear footprints, appeal points (`DecorAppeal` reads the envelope), art and colliders.
 - Tree-tree spacing (`FootprintRadius`, Gap) and tree-vs-KeepClear.
+
+## Amendment 1 (2026-12-07): step 116 needs a clear test spot
+**Diagnosis: test tooling, not a regression.** Decor.Place returns `InvalidPlacement` whenever `DecorPlacement.check` fails (DecorPlacement.lua, `place`). The save "Playtest A" has Large trees beside (0, -50). Example: the Korean fir at (-2, -45.5) is 2.81 studs from the Gift Pile's new base (half 1.8 x 1.7), which is less than the canopy radius 3.3, so the result is `TooClose`. The old rule blocked it as well (2.5 < 3.5). The step had assumed an empty back area. The production rules stay unchanged. Collisions PASS.
+
+Changes, only in `Steps/DecorPlace.lua`, step 116:
+1. **Clear the disc first.** Run this right after `decorClear`, before the loop. `CLEAR_RADIUS = 18`: the largest half extent 8.8, plus the side offset 2.6, plus the Medium spacing radius 2.8, plus the Large spacing radius 3.5, rounded up. From `snap(R.userId).placements`, take every tree whose centre lies within `CLEAR_RADIUS` of (`BESIDE_X`, `BESIDE_Z`). Save its `speciesId`, `sizeId`, `x`, `z` and `rotation` in `besideMoved`. Then send `Stock.Store { placementId = placement.placementId }` through `actRetry`. If a Store fails: restore the trees already stored (step 3), then `check(false, "116 clear: Stock.Store <code>")`.
+2. **Check before placing.** Call `DecorPlacement.check(layoutInput(snap), id, BESIDE_X, BESIDE_Z, yaw)` before each `Decor.Place`. When it fails, fail the step with `"<id> spot blocked: <code>"`. When it passes, `Decor.Place` must return ok as before.
+3. **Restore the trees.** This runs in the step's cleanup `pcall`, after the step's own trees are stored and the decor is picked up, so it also runs when the step fails. For each `besideMoved` entry, in order, find a bay from the snapshot whose `speciesId` matches and whose `counts[sizeId] >= 1`. Send `Stock.Place { bay, speciesId, sizeId, x, z, rotation, count = 1, gap = 0.5 }` through `actRetry`. Restore failures do not throw. They are added to the result as `"restore failed <n>"`, and the step fails when `n > 0`, after cleanup.
+4. **Result.** `"ids <n>, trees <placed>, skipped <k>, moved <m>, restored <r>"`.
+5. **No new test.** Nothing headless changes; the test count stays at previous + 6.
+
+Playtester: rerun the smoke run plus `only = {"116"}` with the hold. Expect all ids (35, or 39 with Winter) to reach the hold. Afterwards confirm that "Playtest A" shows the moved trees back at their spots (count and positions from the snapshot before and after).

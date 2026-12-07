@@ -25,7 +25,9 @@
 -- just outside the base and the canopy radius are placed (a side blocked only by this step's own
 -- trees is skipped; +x always fits); with ServerStorage `PlaytestHoldTreeBeside` it holds up to 12 s
 -- per id (`PlaytestTreeBesideReady` = id); trees stored back, decor picked up; `pauseCustomers`
--- goes back to the state it found.
+-- goes back to the state it found. Amendment 1: every tree within CLEAR_RADIUS of (0, -50) is
+-- stored first and placed back in cleanup (also on failure); a DecorPlacement.check pre-check
+-- reports "<id> spot blocked: <code>"; the result adds the moved and restored counts.
 return function(ctx: any)
 	local ArtLibrary = ctx.ArtLibrary
 	local GameConfig = ctx.GameConfig
@@ -664,7 +666,9 @@ return function(ctx: any)
 	local BESIDE_HOLD = 12
 	local RETRY_WAIT = 2
 	local RETRIES = 3
+	local CLEAR_RADIUS = 18 -- largest half extent 8.8 + side offset 2.6 + Medium 2.8 + Large 3.5, rounded up
 	local besideTrees: { string } = {} -- placement ids this step placed and has not stored yet
+	local besideMoved: { any } = {} -- the save's trees stored to clear the disc, to place back
 
 	-- One action with a fresh request id; on RateLimited it waits and resends, at most RETRIES times.
 	local function actRetry(action: string, payload: any): any
@@ -718,6 +722,67 @@ return function(ctx: any)
 		return failures
 	end
 
+	-- Stores every save tree within CLEAR_RADIUS of the test spot; remembers each one stored.
+	local function clearBeside()
+		for _, placement in ipairs(snap(R.userId).placements or {}) do
+			local x, z = placement.x, placement.z
+			if
+				type(x) == "number"
+				and type(z) == "number"
+				and math.sqrt((x - BESIDE_X) ^ 2 + (z - BESIDE_Z) ^ 2) <= CLEAR_RADIUS
+			then
+				local response = actRetry("Stock.Store", { placementId = placement.placementId })
+				check(type(response) == "table" and response.ok == true, "116 clear: Stock.Store " .. codeOf(response))
+				table.insert(besideMoved, {
+					speciesId = placement.speciesId,
+					sizeId = placement.sizeId,
+					x = x,
+					z = z,
+					-- the snapshot carries no rotation; 0 when absent.
+					rotation = if type(placement.rotation) == "number" then placement.rotation else 0,
+				})
+			end
+		end
+	end
+
+	-- Places every stored save tree back at its spot, in order; returns (restored, failed).
+	local function restoreBeside(): (number, number)
+		local restored, failed = 0, 0
+		for _, entry in ipairs(besideMoved) do
+			local bay = nil
+			for _, candidate in snap(R.userId).bays or {} do
+				local counts = candidate.counts
+				if
+					candidate.speciesId == entry.speciesId
+					and type(counts) == "table"
+					and (counts[entry.sizeId] or 0) >= 1
+				then
+					bay = candidate.index
+					break
+				end
+			end
+			local response = if bay == nil
+				then nil
+				else actRetry("Stock.Place", {
+					bay = bay,
+					speciesId = entry.speciesId,
+					sizeId = entry.sizeId,
+					x = entry.x,
+					z = entry.z,
+					rotation = entry.rotation,
+					count = 1,
+					gap = 0.5,
+				})
+			if type(response) == "table" and response.ok == true then
+				restored += 1
+			else
+				failed += 1
+			end
+		end
+		table.clear(besideMoved)
+		return restored, failed
+	end
+
 	-- The snapshot layout without the trees this step placed.
 	local function layoutWithoutBeside(): Stocking.LayoutInput
 		local data = snap(R.userId)
@@ -766,6 +831,11 @@ return function(ctx: any)
 	-- One id: place, collider, probe, four sides, optional hold, clean up. Returns (placed, skipped).
 	local function besideOne(id: string, yaw: number, failures: { string }): (number, number)
 		check(call("decorCrate", { userId = R.userId, itemId = id, count = 1 }) == true, "decorCrate " .. id)
+		local fitsSpot, spotCode = DecorPlacement.check(layoutOf(snap(R.userId)), id, BESIDE_X, BESIDE_Z, yaw)
+		if not fitsSpot then
+			table.insert(failures, string.format("%s spot blocked: %s", id, tostring(spotCode)))
+			return 0, 0
+		end
 		local placedDecor = actRetry("Decor.Place", { itemId = id, x = BESIDE_X, z = BESIDE_Z, yaw = yaw })
 		if not (type(placedDecor) == "table" and placedDecor.ok == true) then
 			table.insert(failures, string.format("%s place at yaw %d failed: %s", id, yaw, codeOf(placedDecor)))
@@ -877,6 +947,7 @@ return function(ctx: any)
 		call("pauseCustomers", true)
 		call("decorGate", { clear = true })
 		call("decorClear", { userId = R.userId })
+		clearBeside()
 		call("setProgression", { userId = R.userId, lotExpansion = GameConfig.Progression.LotExpansion.maxLevel })
 		local ids = besideIds()
 
@@ -903,15 +974,26 @@ return function(ctx: any)
 
 	addStep("116", "TREE_BESIDE_DECOR", { "03", "92" }, function()
 		local paused = call("customersPaused") == true
+		table.clear(besideMoved)
 		local ok, result = pcall(besideBody)
 		pcall(storeBeside)
 		ServerStorage:SetAttribute("PlaytestTreeBesideReady", nil)
-		pcall(call, "pauseCustomers", paused)
 		pcall(call, "decorClear", { userId = R.userId })
-		pcall(call, "decorGate", { clear = true })
-		if not ok then
-			error(result, 0)
+		local moved = #besideMoved
+		local restoreOk, restored, restoreFailed = pcall(restoreBeside)
+		if not restoreOk then
+			restored, restoreFailed = 0, moved
 		end
-		return result
+		pcall(call, "pauseCustomers", paused)
+		pcall(call, "decorGate", { clear = true })
+		local counts = string.format("moved %d, restored %d", moved, restored)
+		if restoreFailed > 0 then
+			counts ..= string.format(", restore failed %d", restoreFailed)
+		end
+		if not ok then
+			error(tostring(result) .. " (" .. counts .. ")", 0)
+		end
+		check(restoreFailed == 0, result .. ", " .. counts)
+		return result .. ", " .. counts
 	end)
 end
