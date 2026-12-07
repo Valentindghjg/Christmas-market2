@@ -149,10 +149,13 @@ return function(ctx: any)
 	-- `newcomerState` on within 6 s; one sale pays 2 x its price. (2) CashX2 1800: one sale pays
 	-- 4 x. (3) CashX2 0, `newcomerSet {R, 590}`: within 12 s `newcomerState` is off with counted
 	-- 600; one sale pays 1 x. (4) Cleanup, also on failure: `newcomerSet {R}` (nil), CashX2 0.
+	-- Amendment 4: part (1) records R's cached legacyState in a NOTE line; `newcomerSet` also sets
+	-- (and the nil cleanup clears) the test override that arms a legacy profile.
 	-- By eye: nothing visible changes (no chip, no toast).
 	local actOk = ctx.actOk
 	local advance = ctx.advance
 	local awaitDelivery = ctx.awaitDelivery
+	local emit = ctx.emit
 	local invoke = ctx.invoke
 	local orderTrees = ctx.orderTrees
 	local placeOne = ctx.placeOne
@@ -215,6 +218,7 @@ return function(ctx: any)
 		-- (1) A newcomer's sale pays x2.
 		setBoost(0)
 		check(call("newcomerSet", { userId = R.userId, seconds = 0 }) == true, "(1) newcomerSet did not write")
+		emit("NOTE 119b (1) legacy " .. tostring(newcomerState().legacy))
 		check(
 			poll(function()
 				return newcomerState().on == true

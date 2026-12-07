@@ -671,6 +671,7 @@ function SaveSlotService:leave(userId: number, final: boolean?): (boolean, strin
 			Protocol.forgetUser(limiter, userId)
 		end
 		self._profiles[userId] = nil
+		self._newcomerTestOverride[userId] = nil -- CM2-STARTERBOOST Amendment 4
 		self._arrivals[userId] = nil
 		return left, err
 	end)

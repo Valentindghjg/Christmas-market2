@@ -210,3 +210,16 @@ Owner, verbatim: "lass uns am anfang auch versteckt den geld multiplikator in de
 | starterBoostToast | "Welcome! x2 Cash for 30 min" | "Willkommen! 30 Min. x2 Geld" |
 
 Words: en 5, de 4. No dash. Everything else (key, `TOAST_KEYS` entry) stays; the by-eye check in part 4b reads this text.
+
+## Amendment 4 (2026-12-07, planner-high): step 119b FAIL is a test-hook gap
+Studio at `wip/CM2-BATCH7` c32f2a11: 119b "(1) newcomer x2 not on within 6 s"; by hand `newcomerSet {R, 0}` ok, `newcomerState` `{on=false}` without `counted`.
+
+**Cause (code reading).** `newcomerState` drops `counted` only when `_seconds[R]` is `false`, i.e. `newcomerOf` returned `(true, nil)`. `setNewcomerForTest` has just written the field into the store and the cache (`_updateProfile` replaces `_profiles[userId]`), so the nil can only come from `SaveSlotService.newcomerOf`'s `legacyState == "Done"` branch: the Studio test account R is a migrated legacy player. Live behaviour is correct (an existing player gets no newcomer x2, Amendment 2 "Who is new"; R's real starter-boost grant on first activation is also correct). Not a game bug; the Studio hook cannot arm a legacy profile.
+
+**Fix (test instrument only, no game rule change).**
+1. `SaveSlotService`: runtime table `_newcomerTestOverride: {[number]: true}` (new in `new`). `setNewcomerForTest(userId, seconds)` sets `_newcomerTestOverride[userId] = if seconds ~= nil then true else nil` (after the write, also when the write fails). `newcomerOf`: the `legacyState == "Done"` branch returns `(true, nil)` only when `_newcomerTestOverride[userId] == nil`. `leave(userId, true)` and `closeProfile` clear the entry with the profile cache. The stored `legacyState` is never touched (Advent and welcome gift read it).
+2. `newcomerState` adds `legacy = <cached profile legacyState or nil>` (via a new read-only `SaveSlotService:legacyStateOf(userId): string?`) so the playtester sees the reason. 119b part (1) records `legacy` in its NOTE line.
+3. Headless (+1, `NewcomerBoostService_Test`): "test override arms a legacy profile": profile with `legacyState = "Done"` and field 0 → `refresh` off; `setNewcomerForTest(USER, 0)` + `resetForTest` + `refresh` → on; `setNewcomerForTest(USER, nil)` + `resetForTest` + `refresh` → off. Count: + 21 for the task.
+4. Studio: rerun smoke + `only = {"119", "119b"}`; 119b parts 1-4 as written. Cleanup `newcomerSet {R}` (nil) also clears the override.
+
+**Owner look-check (Rewards & Quests panel hiding the chip after a rejoin):** yes, acceptable existing behaviour (BOOSTHUD hides with the HUD while a panel holds the screen; the chip returns when it closes and the timer keeps running server-side). No change.

@@ -87,6 +87,9 @@ function SaveSlotService.new(deps)
 	self._serverJoinFailures =
 		Protocol.newRateLimiter(SAVES.JoinServerFailureLimit.limit, SAVES.JoinServerFailureLimit.window)
 	self._profiles = {}
+	-- CM2-STARTERBOOST Amendment 4: Studio test override per user (runtime only, never saved);
+	-- while set, newcomerOf ignores the legacy exclusion. Cleared with the profile cache.
+	self._newcomerTestOverride = {} :: { [number]: true }
 	self._busy = {}
 	self._leaving = {}
 	self._active = {}
@@ -298,6 +301,7 @@ end
 
 function SaveSlotService:closeProfile(userId: number)
 	self._profiles[userId] = nil
+	self._newcomerTestOverride[userId] = nil
 end
 
 function SaveSlotService:_removeEntry(userId: number, saveId: string): (any, string?)
@@ -908,16 +912,26 @@ end
 -- Newcomer boost (CM2-STARTERBOOST B) ----------------------------------------------------------
 
 -- The open profile's counted newcomer seconds: (true, seconds) with a cached profile, else
--- (false, nil). A nil second value means not a newcomer (no field, or a migrated legacy player).
+-- (false, nil). A nil second value means not a newcomer (no field, or a migrated legacy player;
+-- the Studio test override set by setNewcomerForTest lifts the legacy exclusion).
 function SaveSlotService:newcomerOf(userId: number): (boolean, number?)
 	local cached = self._profiles[userId]
 	if cached == nil then
 		return false, nil
 	end
-	if cached.legacyState == "Done" then
+	if cached.legacyState == "Done" and self._newcomerTestOverride[userId] == nil then
 		return true, nil
 	end
 	return true, cached.newcomerSeconds
+end
+
+-- The open profile's cached `legacyState` (read only), or nil without a cached profile.
+function SaveSlotService:legacyStateOf(userId: number): string?
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return nil
+	end
+	return cached.legacyState
 end
 
 -- Raises the stored `newcomerSeconds` to `seconds` (capped at GameConfig.NewcomerBoost.Seconds);
@@ -944,7 +958,8 @@ function SaveSlotService:flushNewcomer(userId: number, seconds: number): boolean
 end
 
 -- Studio test instrument only (StudioTestService): writes the `newcomerSeconds` field (nil
--- clears it).
+-- clears it) and sets the runtime test override (nil seconds clears it), also when the write
+-- fails. The stored `legacyState` is never touched.
 function SaveSlotService:setNewcomerForTest(userId: number, seconds: number?): boolean
 	local updated = self:_updateProfile(userId, function(stored)
 		local current, storedError = storedProfile(stored)
@@ -954,6 +969,7 @@ function SaveSlotService:setNewcomerForTest(userId: number, seconds: number?): b
 		current.newcomerSeconds = seconds
 		return current, true
 	end)
+	self._newcomerTestOverride[userId] = if seconds ~= nil then true else nil
 	return updated ~= nil
 end
 

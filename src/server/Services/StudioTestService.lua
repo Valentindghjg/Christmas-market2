@@ -2207,7 +2207,8 @@ function StudioTestService.install(context)
 		return success(written)
 	end
 
-	-- The newcomer count on this server and whether the active save has the x2 ({userId}).
+	-- The newcomer count on this server, whether the active save has the x2 and the cached
+	-- profile's legacyState (Amendment 4) ({userId}).
 	function commands.newcomerState(arg)
 		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
 			return failure("BadArgument")
@@ -2217,6 +2218,7 @@ function StudioTestService.install(context)
 		return success({
 			counted = if type(counted) == "number" then counted else nil,
 			on = companyId ~= nil and companies:newcomerOn(companyId),
+			legacy = saveSlots:legacyStateOf(arg.userId),
 		})
 	end
 

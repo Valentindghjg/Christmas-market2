@@ -123,12 +123,39 @@ return function(t)
 		-- A migrated legacy player is never a newcomer.
 		expect.truthy(env.saveSlots:setNewcomerForTest(USER, 0))
 		env.saveSlots._profiles[USER].legacyState = "Done"
+		-- A live player never has the Studio test override (Amendment 4).
+		env.saveSlots._newcomerTestOverride[USER] = nil
 		env.newcomer:resetForTest(USER)
 		env.newcomer:refresh(USER)
 		expect.falsy(on(env))
 		ticks(env, 2)
 		expect.falsy(on(env))
 		expect.equal(stored(env), 0)
+	end)
+
+	-- CM2-STARTERBOOST Amendment 4: the Studio hook arms a migrated legacy profile while it is on.
+	t.test("test override arms a legacy profile", function()
+		local env = setup(true)
+		expect.equal(stored(env), 0)
+		-- legacyState Done in the store and the cache, so a cache refresh keeps it.
+		env.profileStore.records[SaveSlotService.profileKey(USER)].legacyState = "Done"
+		env.saveSlots._profiles[USER].legacyState = "Done"
+		env.newcomer:resetForTest(USER)
+		env.newcomer:refresh(USER)
+		expect.falsy(on(env))
+		expect.equal(env.saveSlots:legacyStateOf(USER), "Done")
+		-- The override arms it.
+		expect.truthy(env.saveSlots:setNewcomerForTest(USER, 0))
+		env.newcomer:resetForTest(USER)
+		env.newcomer:refresh(USER)
+		expect.truthy(on(env))
+		expect.equal(env.saveSlots:legacyStateOf(USER), "Done")
+		-- nil clears the field and the override.
+		expect.truthy(env.saveSlots:setNewcomerForTest(USER, nil))
+		env.newcomer:resetForTest(USER)
+		env.newcomer:refresh(USER)
+		expect.falsy(on(env))
+		expect.equal(env.saveSlots._newcomerTestOverride[USER], nil)
 	end)
 
 	t.test("ends after 600 s of play", function()
