@@ -110,3 +110,8 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - Headless: check PASS 1875/1875; `art_pipeline` 25/25 (H1, H2); `art.luau verify` 159/20/0. MESHCHECK ok for both: 9 and 10 colliders, 5 attachments, 15 visuals match; only the door palette geometry changed, other MeshIds are new with identical geometry.
 - Studio (place 92354134900807, code 8ac149f2): ArtVersion 5, Door and Wreath ids AssetFetchStatus Success; smoke `steps=13 pass=13 fail=0 skip=0 result=PASS`; colliders equal main (9 and 10), 0 visual parts with CanCollide true; HOTFIX2 H1-H4 walk in and out at L4, L3, L2, L1 PASS (computer reachable from inside 11.70 and 11.48 < 14, opens), H5 PASS; A1/A2 at the desk no move, HP 100; A3 HqCleared +1, player at the exit point; no task errors; save restored.
 - Not run: the open-door look in game (world screenshots render black); queued as an owner look-check in "Studio-Test ausstehend".
+
+## 2026-12-07 CM2-HQDOOR live (reviewer/docs, docs only)
+- `main` 12688f7e (HQ 3 and HQ 4 open-door models v5, plan 54p) published by the owner; confirmed 2026-12-06/07 with "Ja, veröffentlicht", relayed by the base chat.
+- Still open: the owner look-check of the open door at HQ 3/4 in game (queued in "Studio-Test ausstehend"). No code change, checks not run (docs only). Studio: not run.
+- Filed in the same commit by the planner: the five owner features of 2026-12-07 (backlog 54r-54x, index rows 0a-0g `wip-only`, PC-61 for 3 gamepasses after the owner's OK; ids stay 0). Reviewed for consistency (spec, log, backlog, index; EventVip window UTC 1797091200-1797109200 = Sat 2026-12-12 17:00-22:00 CET).
