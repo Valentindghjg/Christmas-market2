@@ -107,3 +107,6 @@ Runner steps (hidden MCP Studio 602x721 can prove all of these): smoke run plus 
 
 ## Out of scope
 New server steps; starter grant, starting cash, `FirstCustomerWaitSeconds`; hint text inside the Lot Manager (bar stays hidden, TUT5); popup gating; funnel rename; schema bump.
+
+## Amendment 1
+Also change `src/shared/LocalizationWinter.lua`: add the winter override `tutorialOrderMore = "Order more items!"` next to the existing `tutorialStock = "Walk to your items!"`. Reason: LocalizationWinter_Test "no tree or Christmas text in Winter" fails on the new key.
