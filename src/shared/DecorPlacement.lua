@@ -156,7 +156,7 @@ function DecorPlacement.check(
 		return false, "KeepClear"
 	end
 	for _, tree in ipairs(input.trees) do
-		if Stocking.hitsBox(tree.x, tree.z, Stocking.radius(tree.sizeId), box) then
+		if Stocking.treeHitsDecor(tree.x, tree.z, tree.sizeId, box) then -- CM2-HOTFIX5
 			return false, "TooClose"
 		end
 	end

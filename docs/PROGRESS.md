@@ -48,3 +48,9 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - `main` 12688f7e (HQ 3 and HQ 4 open-door models v5, plan 54p) published by the owner; confirmed 2026-12-06/07 with "Ja, veröffentlicht", relayed by the base chat.
 - Still open: the owner look-check of the open door at HQ 3/4 in game (queued in "Studio-Test ausstehend"). No code change, checks not run (docs only). Studio: not run.
 - Filed in the same commit by the planner: the five owner features of 2026-12-07 (backlog 54r-54x, index rows 0a-0g `wip-only`, PC-61 for 3 gamepasses after the owner's OK; ids stay 0). Reviewed for consistency (spec, log, backlog, index; EventVip window UTC 1797091200-1797109200 = Sat 2026-12-12 17:00-22:00 CET).
+
+## 2026-12-07 CM2-HOTFIX5 trees fit closer to decor (reviewer, tier L, `wip/CM2-HOTFIX5`, plan docs/plans/CM2-HOTFIX5.md)
+- Tree-vs-decor now uses the art's Collider_Body footprint (`DecorPlacement.TreeClear`, 39 ids) and the canopy radius (`Placement.CanopyRadius`); 45 degree decor tests both diagonals. Decor-decor, KeepClear, collision, art and tree spacing unchanged; only loosens, so saves stay valid; no schema change.
+- `lune run tools/check.luau`: `CHECK PASS stylua=ok selene=ok tests=1881/1881 rojo=ok` (1875 + the 6 TreeClear tests, incl. the "only loosens" grid test).
+- Studio: not run (Rojo down); step 116 `TREE_BESIDE_DECOR` and the collider check are queued in "Studio-Test ausstehend" for a combined run with CM2-HOTFIX4.
+- Reviewer ruling: step 116 retries RateLimited on Decor.Place and Stock.Place (fresh request id, 3 times) is test tooling only, production limits untouched; accepted.
