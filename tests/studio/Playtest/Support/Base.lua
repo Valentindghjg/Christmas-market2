@@ -212,6 +212,28 @@ return function(ctx: any)
 			and countOrderObjects(plotId, "LeavingCar") == 0
 	end
 
+	-- CM2-LEAK22: one entry per order object plotClean counts, for step 22's failure detail.
+	local function orderLeftovers(plotId: string?): { any }
+		local entries = {}
+		local folder = ordersFolder(plotId)
+		if folder then
+			for _, child in folder:GetChildren() do
+				for _, prefix in { "CustomerCar_", "PickupTree_", "LeavingCar" } do
+					if string.sub(child.Name, 1, #prefix) == prefix then
+						table.insert(entries, {
+							plotId = plotId,
+							name = child.Name,
+							className = child.ClassName,
+							orderNumber = child:GetAttribute("OrderNumber"),
+						})
+						break
+					end
+				end
+			end
+		end
+		return entries
+	end
+
 	local function displayedCount(plotId: string?): number
 		local plot = plotFolder(plotId)
 		local display = plot and plot:FindFirstChild("DisplayedTrees")
@@ -838,6 +860,7 @@ return function(ctx: any)
 	ctx.ordersFolder = ordersFolder
 	ctx.countOrderObjects = countOrderObjects
 	ctx.plotClean = plotClean
+	ctx.orderLeftovers = orderLeftovers
 	ctx.displayedCount = displayedCount
 	ctx.orderPart = orderPart
 	ctx.hasObject = hasObject

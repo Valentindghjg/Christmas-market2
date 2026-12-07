@@ -86,3 +86,10 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - Live checks still open: PC-62 hand-play on "CM2 Phone 666x374", OrderTrees arrow, step 116 look at the holds, starter toast and Cash Rush chip by eye after a fresh join. Queue entry "BATCH7 owner look-checks" marked live.
 - Plan docs/plans/CM2-EVENTVIP.md Amendment 1 (shorter en banner text, 7 words, CM2-KID3 limit 8) committed with it.
 - Docs only: checks not run. Studio: not run.
+
+## 2026-12-07 CM2-LEAK22 (second ticket): step 22 after 119b (reviewer, tier S with plan)
+- Cause: 119b makes three `visit` sales and never expired their open orders (car and pickup tree, 120 s), so step 22 LEAK_CHECK saw them; a test artefact, not live (live orders expire, a leaving plot is cleared). Fix: 119b wrapped in `withNpcCleanup`; 22 now names each leftover object (plot, name, class, order number) and both users' open orders with seconds to expiry (`describeLeftovers`, `orderLeftovers`).
+- Check: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1916/1916 rojo=ok (plan said 1880, stale; +1 test).
+- Studio (place 92354134900807): smoke+{119,119b} twice `steps=15 pass=15 fail=0`, smoke alone `steps=13 pass=13 fail=0`; 22 PASS "plots clean, no NPC left, no stray Humanoid" and 119b PASS in every run; no [ChristmasMarket2] errors; save restored.
+- Observation: after run 1 `Plot_01.CustomerOrders` held `VisitCar_8/9/10` (22 does not count that prefix; runs 2 and 3 passed). Filed as CM2-VISITCAR22 (backlog 54y3, index row 49, `later`).
+- `wip/CM2-EVENTVIP` step 117 has the same leak; fixed there by plan Amendment 2 (own entry).

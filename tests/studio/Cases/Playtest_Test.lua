@@ -247,6 +247,25 @@ return function(t)
 		expect.falsy(string.find(text, "visit:6", 1, true))
 	end)
 
+	-- CM2-LEAK22: step 22's failure detail names each leftover order object.
+	t.test("describeLeftovers names each leftover order object", function()
+		expect.equal(RunPlaytest.describeLeftovers({}), "none")
+		local function entry(n: number, orderNumber: number?)
+			return { plotId = "Plot_01", name = "CustomerCar_" .. n, className = "Model", orderNumber = orderNumber }
+		end
+		expect.equal(RunPlaytest.describeLeftovers({ entry(7, 7) }), "Plot_01 CustomerCar_7 Model #7")
+		local missing = RunPlaytest.describeLeftovers({ entry(9, nil) })
+		expect.equal(string.sub(missing, -4), "#nil")
+		local many = {}
+		for index = 1, 8 do
+			many[index] = entry(index, index)
+		end
+		local text = RunPlaytest.describeLeftovers(many)
+		expect.truthy(string.find(text, " +2 more", 1, true))
+		expect.truthy(string.find(text, "CustomerCar_6", 1, true))
+		expect.falsy(string.find(text, "CustomerCar_7", 1, true))
+	end)
+
 	-- CM2-RUNNERDECOR: freeSlot skips a runner slot that placed decor blocks.
 	t.test("decorBlocks follows Stocking.check for decor footprints", function()
 		for _, xz in { { -35, -13 }, { -28, -13 }, { -35, -6 }, { -28, 8 }, { 25.5, -1 } } do

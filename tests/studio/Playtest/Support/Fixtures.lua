@@ -375,11 +375,38 @@ return function(ctx: any)
 		)
 	end
 
+	-- CM2-LEAK22: one user's open customer orders with seconds to expiry.
+	local function openOrders(userId: number): string
+		local snapshot = snap(userId)
+		local parts: { string } = {}
+		for _, row in snapshot.customerOrders or {} do
+			local left = if type(row.expiresAt) == "number" and type(snapshot.clock) == "number"
+				then tostring(math.floor(row.expiresAt - snapshot.clock))
+				else "?"
+			table.insert(parts, string.format("#%s %ss", tostring(row.orderNumber), left))
+		end
+		return if #parts == 0 then "none" else table.concat(parts, ", ")
+	end
+
 	local function leakCheck(): string
 		local ok = poll(function()
 			return plotClean(R.plotId) and plotClean(S.plotId)
 		end, 4)
-		check(ok, "plot objects left over (R or S)")
+		if not ok then
+			local entries = ctx.orderLeftovers(R.plotId)
+			for _, entry in ctx.orderLeftovers(S.plotId) do
+				table.insert(entries, entry)
+			end
+			check(
+				false,
+				string.format(
+					"plot objects left over (R or S): %s | R open orders: %s | S open orders: %s",
+					ctx.describeLeftovers(entries),
+					openOrders(R.userId),
+					openOrders(S.userId)
+				)
+			)
+		end
 		local rSnap, sSnap = snap(R.userId), snap(S.userId)
 		check(
 			displayedCount(R.plotId) == rSnap.placementCount,

@@ -13,6 +13,7 @@
 -- BoostChip_CashX2 visible with "30:00"/"29:5x"; after (4b) the snowman toast first, the chip at
 -- once, the boost toast only after the snowman toast is gone (~3.5 s), never both at once. F9: no
 -- errors from StarterBoostService.
+-- 119b ends with withNpcCleanup: its open orders expire before 22 (CM2-LEAK22).
 return function(ctx: any)
 	local R = ctx.R
 	local ReplicatedStorage = ctx.ReplicatedStorage
@@ -245,14 +246,19 @@ return function(ctx: any)
 		return "newcomer sale x2, with Cash Rush x4, off at 600 s x1"
 	end
 
-	addStep("119b", "NEWCOMER_X2", { "119" }, function(): string
-		local ok, result = pcall(newcomerBody)
-		-- (4) Cleanup, also on failure.
-		pcall(call, "newcomerSet", { userId = R.userId })
-		pcall(setBoost, 0)
-		if not ok then
-			error(result, 0)
-		end
-		return result
-	end)
+	addStep(
+		"119b",
+		"NEWCOMER_X2",
+		{ "119" },
+		ctx.withNpcCleanup(function(): string
+			local ok, result = pcall(newcomerBody)
+			-- (4) Cleanup, also on failure.
+			pcall(call, "newcomerSet", { userId = R.userId })
+			pcall(setBoost, 0)
+			if not ok then
+				error(result, 0)
+			end
+			return result
+		end)
+	)
 end

@@ -324,6 +324,29 @@ function RunPlaytest.describeVisits(visits: { any }): string
 	return text
 end
 
+-- Names the first 6 leftover order objects (plot, name, class, order number) (CM2-LEAK22).
+function RunPlaytest.describeLeftovers(entries: { any }): string
+	if #entries == 0 then
+		return "none"
+	end
+	local parts = {}
+	for index = 1, math.min(#entries, 6) do
+		local e = entries[index]
+		parts[index] = string.format(
+			"%s %s %s #%s",
+			tostring(e.plotId),
+			tostring(e.name),
+			tostring(e.className),
+			tostring(e.orderNumber)
+		)
+	end
+	local text = table.concat(parts, "; ")
+	if #entries > 6 then
+		text ..= string.format(" +%d more", #entries - 6)
+	end
+	return text
+end
+
 -- Requires one installer from Playtest/Support or Playtest/Steps (CM2-RF).
 local function installer(group: string, name: string): (any) -> ()
 	local folder = (script.Parent :: Instance):FindFirstChild(group)
@@ -361,6 +384,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 	ctx.outcome = outcome
 	ctx.addStep = addStep
 	ctx.describeVisits = RunPlaytest.describeVisits
+	ctx.describeLeftovers = RunPlaytest.describeLeftovers
 	ctx.staffResetRoles = RunPlaytest.staffResetRoles
 	ctx.decorBlocks = RunPlaytest.decorBlocks -- CM2-RUNNERDECOR
 	ctx.hookTimeout = RunPlaytest.hookTimeout
