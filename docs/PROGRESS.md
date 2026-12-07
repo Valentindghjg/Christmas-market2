@@ -16,7 +16,6 @@ Entries of 2026-12-05 to 2026-12-06 (CM2-POLISH Amendment 2 to CM2-SHOPART17B pa
 Entries of 2026-12-05 and 2026-12-06 from CM2-109PARK to CM2-RC10-FIX4 merged (9 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md](archive/PROGRESS_2026-12-05_to_2026-12-06_UPLOADWIRE-move.md)
 Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md](archive/PROGRESS_2026-12-06_to_2026-12-06_UPDATE2LIVE-move.md)
 Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-06_to_2026-12-06_HOTFIX5-move.md](archive/PROGRESS_2026-12-06_to_2026-12-06_HOTFIX5-move.md)
-
 Entries of 2026-12-06 and 2026-12-07 (Hotfix 2+3 live to CM2-STARTERBOOST BATCH7, 10 entries, verbatim, moved by the reviewer, size rule 5c): [archive/PROGRESS_2026-12-06_to_2026-12-07_AUDITFIX1d-move.md](archive/PROGRESS_2026-12-06_to_2026-12-07_AUDITFIX1d-move.md)
 
 ## 2026-12-07 Joint update live from main e913c6cd (reviewer/docs, docs only)
@@ -53,3 +52,10 @@ Entries of 2026-12-06 and 2026-12-07 (Hotfix 2+3 live to CM2-STARTERBOOST BATCH7
 - Check: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1933/1933 rojo=ok (1927 + 6; goal card clear at 666x316, 666x374, 1280x662, 1920x1022 passes).
 - Studio: deferred (batch), one combined run after CM2-AUDITFIX1g (runner steps 124 hold "124", 125 holds "125" and "125b", 126 hold "126"; owner look-checks on "CM2 Phone 666x374" listed in the plan).
 - Docs (backlog, index, queue) are not touched on this branch; the batch's last reviewer adds them.
+
+## 2026-12-07 CM2-AUDITFIX1d, 1e, 1f: kid wording (reviewer, tier S with plans and Amendments)
+- Branch `wip/CM2-AUDITFIX1`, one commit each: 1d e2b41ad2 (Stars, Crate, Build, Put back, delivery spots, Lot), 1e 0a798f79 (tabs Upgrades/Helpers/Stats, "Manager" role, pricing and land texts, Elf Workshop card and unlock line hidden via `LandView.ShowWorkshop = false`, PricingView arguments), 1f 0581ae23 (shop value lines, storm, Start Again, save panel and co-op texts, four short `shopDesc*` texts equal to PC-63 word for word).
+- Check: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1933/1933 after 1d, 1934/1934 after 1e and 1f (+1 `hiddenUnlock` test); the tree after the three commits equals the implementer's diff byte for byte.
+- Reviewer fix 80882d18 (1d wording, same rules): `stockingStoreHint` ("Put back"; Winter too), `stockingStored`, `stockingBayEmpty`, `stockBayChanged` no longer say "bay" or "Return tree"; check still 1934/1934.
+- Ruling: German Winter texts of the amendments are not added (`LocalizationWinter.de` does not exist; launch is English-only); only the en Winter overrides apply, German stays unchanged by test.
+- Studio: deferred (batch), one combined run after CM2-AUDITFIX1g. Owner look-checks on "CM2 Phone 666x374": tiles "Build" and "Crate", "Lot" and "Stars" pills, tabs and Pricing lines, save panel tabs "2 players" to "4 players", Upgrades tab at HQ 4 without workshop card. Docs (backlog, index, queue) are left to the batch's last reviewer.
