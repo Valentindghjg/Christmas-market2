@@ -1,0 +1,65 @@
+# Progress entries moved from docs/PROGRESS.md (size rule 5c, 2026-12-07)
+
+## 2026-12-06 Hotfix 2+3 live (reviewer/docs, docs only)
+- `main` 39c2141b (contains 8b1bcd4e CM2-HOTFIX3 and 39c2141b CM2-HOTFIX2) published by the owner on 2026-12-06 evening; owner confirmed "Ja, veröffentlicht" via the base chat.
+- Live checks still open: door HQ 3/4 (door leaf still looks closed, follow-up CM2-HQDOOR); upgrade 2 to 3 from the desk without a fall; the community pop-up on PC and phone; a real group join giving the daily 2x.
+- Backlog (54m, 54o, look-check bullets) and `docs/BACKLOG_INDEX.md` (row 6b, queue line) marked live. No code change, checks not run (docs only). Studio: not run.
+
+## 2026-12-06 Update 3 on main 139ad466: CM2-TREEICONS and CM2-BOOSTHUD (reviewer/docs)
+- `wip/CM2-UPDATE3` 139ad466 = `main` d649eb83 + merge of CM2-TREEICONS (head 056c126c) + merge of CM2-BOOSTHUD (6337e121) + a plan note; fast-forwarded to `main`, not published (owner publishes).
+- Headless: `lune run tools/check.luau --fix` CHECK PASS tests=1874/1874 (rerun in the docs commit); ui_assets tests 9/9, `ui_assets check` ok 179, `art.luau verify` 159/20/0.
+- Studio (playtester, place 92354134900807, checkout 139ad466, Rojo synced, 602x721): smoke 8/3/2, the 2 fails are steps 07 PLACE and 41 CHECKOUT_MANUAL with the known decor TooClose (CM2-RUNNERDECOR), 13 LOAD follows; not counted.
+- TREEICONS PASS: Supplier shows 16 normal species at hqLevel 4 with the right `art_tree_*` id, no glyph fallback, Douglas/Fraser/Noble/BlueSpruce unchanged. The 5 Robux trees use `art_product_*` through the same path; not seen in the real Supplier (test save owns none).
+- BOOSTHUD PASS: step 114 CashRushLeft 65→60→0; `BoostChip_CashX2` "x2 Cash" 01:05→00:53, per second, hides within 0.8 s at 0; no chip for permanent passes; no overlap at 602x721 (chip (466,53)-(594,77)). Console: no [ChristmasMarket2] errors.
+- Not run: the chip and Supplier pictures at >= 720 px and on the "CM2 Phone 666x374" emulator, the 5 Robux trees in the real Supplier (owner look-checks, queued in "Studio-Test ausstehend"). 54l and 54q ticked, PC-59 moved to Erledigt, index row 0a removed.
+
+## 2026-12-06 CM2-HQDOOR Phase A: HQ 3 and HQ 4 door leaf stands open (reviewer)
+- `wip/CM2-HQDOOR` 60c414b6 (from `main` 6ded3f96, pushed, not merged): leaf of AlpineHut and MountainChalet turned 90 degrees inward at the hinge jamb (new `K.mark` / `K.turn_since` in the kit); `.rbxm` and `asset.json` unchanged (version 4), `src/` untouched. Phase B (upload) = PC-60.
+- Modeler: REPORTCHECK ok for both (colliders, attachments, size, bbox, triangles, MeshPart names equal to baseline; negative test caught a change); SalesTent rebuilt with the new kit identical.
+- Reviewer reran: `lune run tools/check.luau` CHECK PASS tests=1875/1875; `art_pipeline` 25/25 (H1, H2 PASS); modeler `art.luau verify` 159/20/0.
+- Look: door renders (`*_door.png`) pass for both, room visible through the doorway, leaf with wreath at the jamb. Rulings: Chalet wreath 0.12 into the Entrance x+-1 band is visual only (no collider), accepted; Hut hatch counter 0.06 through the leaf edge is close-up only, accepted.
+- Follow-up for the owner: the row `K.mark()` / `K.turn_since(index, pivot, degrees, offset)` in `.claude/skills/cm2-modeling/SKILL.md` kit table is still missing (edit denied to agents).
+- Studio: not run (Phase B after PC-60; MESHCHECK and the playtest H1, H2, H5 follow).
+
+## 2026-12-06 CM2-HQDOOR Phase B: HQ 3 and HQ 4 open-door models uploaded, v5, merged to main (reviewer/docs, facts relayed by the base chat)
+- `wip/CM2-HQDOOR` 8ac149f2 (d4ee3d89 art v5: AlpineHut 111890471046107, MountainChalet 119078508564907; merge of origin/main), fast-forwarded to `main`; only art files and docs, `src/` untouched. PC-60 done, plan 54p ticked, index row 6b removed.
+- Headless: check PASS 1875/1875; `art_pipeline` 25/25 (H1, H2); `art.luau verify` 159/20/0. MESHCHECK ok for both: 9 and 10 colliders, 5 attachments, 15 visuals match; only the door palette geometry changed, other MeshIds are new with identical geometry.
+- Studio (place 92354134900807, code 8ac149f2): ArtVersion 5, Door and Wreath ids AssetFetchStatus Success; smoke `steps=13 pass=13 fail=0 skip=0 result=PASS`; colliders equal main (9 and 10), 0 visual parts with CanCollide true; HOTFIX2 H1-H4 walk in and out at L4, L3, L2, L1 PASS (computer reachable from inside 11.70 and 11.48 < 14, opens), H5 PASS; A1/A2 at the desk no move, HP 100; A3 HqCleared +1, player at the exit point; no task errors; save restored.
+- Not run: the open-door look in game (world screenshots render black); queued as an owner look-check in "Studio-Test ausstehend".
+
+## 2026-12-07 CM2-HQDOOR live (reviewer/docs, docs only)
+- `main` 12688f7e (HQ 3 and HQ 4 open-door models v5, plan 54p) published by the owner; confirmed 2026-12-06/07 with "Ja, veröffentlicht", relayed by the base chat.
+- Still open: the owner look-check of the open door at HQ 3/4 in game (queued in "Studio-Test ausstehend"). No code change, checks not run (docs only). Studio: not run.
+- Filed in the same commit by the planner: the five owner features of 2026-12-07 (backlog 54r-54x, index rows 0a-0g `wip-only`, PC-61 for 3 gamepasses after the owner's OK; ids stay 0). Reviewed for consistency (spec, log, backlog, index; EventVip window UTC 1797091200-1797109200 = Sat 2026-12-12 17:00-22:00 CET).
+
+## 2026-12-07 CM2-HOTFIX4 staff vanish after re-entering a save (reviewer, tier L)
+- Fix: new `StaffPlotGate` (a staff plot is released only after the plot rebuild of this session, `syncPlotWorld` marks it, `clearPlotVisuals` clears it); `StaffNpcService` replaces a lost avatar (dead, fallen or destroyed; `Staff.LostDropStuds` 25, `LostRadiusStuds` 150, `RespawnSeconds` 5). No schema change, no saved field. Plan `docs/plans/CM2-HOTFIX4.md`.
+- Check: `lune run tools/check.luau --fix` CHECK PASS stylua ok, selene ok, tests 1884/1884 (1875 + 9, as planned), rojo ok.
+- Studio (place 92354134900807, Rojo synced): P0 cause capture skipped (Rojo crash risk). P1 smoke `SUMMARY mode=smoke steps=14 pass=14 fail=0`, step 115 `STAFF_REENTER | rejoin ok, switch ok, 3 staff back, lost +0`. P2 manual stop/start rejoin PASS: Cashier and LotWorker back within 0.5 s, health 100, still there after 8 s, save records intact; no StaffAvatarLost or other errors.
+- Save state: "Playtest A" restored except its review rating (4.3 to 4.1, no hook); the "Playtest Staff" save is deleted.
+- Implementer own decisions accepted as minor (rule 3): an `elseif` for the lost-avatar branch, test harness helpers, the Y/d detail format, the role set comparison, `-- CM2-HOTFIX4` tags, and a cleanup step that re-plays "Playtest A" inside pcall after a failure (no-op on the normal path; test tooling only).
+
+## 2026-12-07 CM2-HOTFIX5 trees fit closer to decor (reviewer, tier L, `wip/CM2-HOTFIX5`, plan docs/plans/CM2-HOTFIX5.md)
+- Tree-vs-decor now uses the art's Collider_Body footprint (`DecorPlacement.TreeClear`, 39 ids) and the canopy radius (`Placement.CanopyRadius`); 45 degree decor tests both diagonals. Decor-decor, KeepClear, collision, art and tree spacing unchanged; only loosens, so saves stay valid; no schema change.
+- `lune run tools/check.luau`: `CHECK PASS stylua=ok selene=ok tests=1881/1881 rojo=ok` (1875 + the 6 TreeClear tests, incl. the "only loosens" grid test).
+- Studio: not run (Rojo down); step 116 `TREE_BESIDE_DECOR` and the collider check are queued in "Studio-Test ausstehend" for a combined run with CM2-HOTFIX4.
+- Reviewer ruling: step 116 retries RateLimited on Decor.Place and Stock.Place (fresh request id, 3 times) is test tooling only, production limits untouched; accepted.
+
+## 2026-12-07 CM2-TUTDROP: tutorial starts on Stock, Order last (reviewer, wip/CM2-TUTDROP)
+- Plan `docs/plans/CM2-TUTDROP.md` (+ Amendment 1, winter text), base `main` edb2288c. Step order Stock-Checkout-Net-Load-Order-Done, load normalizer `normalizeTutorialOrder` (no schema bump), side-aware pulsing GUI arrow with scroll-into-view, funnel steps 5-10 renamed in order.
+- `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, headless tests 1879/1879, rojo ok.
+- Studio: not run (deferred to the combined branch; runner smoke plus steps 54, 55, 80, 85, 118 and the owner 666x374 hand-play are still open).
+
+## 2026-12-07 CM2-STARTERBOOST starter Cash Rush and hidden newcomer x2 (reviewer, tier L, wip/CM2-STARTERBOOST)
+- Part A (ab731edb): `StarterBoostService`, profile guard `starterBoostAt` (UpdateAsync before the grant, reverted at refusal, owner role only, `BoostFull` before the guard), toast gap 3.5 s after the snowman toast, step 119. Part B (8937930d): `NewcomerBoostService`, `newcomerSeconds` (only profiles created by this build, never legacy-migrated), runtime x2 in `cashMultiplierOf`, hidden and server-only, step 119b. No schema bump, no remote.
+- `lune run tools/check.luau`: CHECK PASS stylua=ok selene=ok rojo=ok, tests=1887/1887 with Part A alone (baseline 1875 + 12), 1895/1895 with Part B (+8).
+- Studio: not run (deferred, backlog "Studio-Test ausstehend"); steps 119 and 119b are unverified in game, including the toast order and the chip by eye.
+- Reviewed: guard before grant and reverted (`at` compare), foreign save does not consume the guard, existing profiles excluded from the newcomer x2, flush only raises the count.
+
+## 2026-12-07 BATCH7 Studio PASS: CM2-HOTFIX5, CM2-TUTDROP, CM2-STARTERBOOST (reviewer, `wip/CM2-BATCH7` 2c20e565)
+- Branch = origin/main d9c2cfc0 + HOTFIX5 + TUTDROP + STARTERBOOST Parts A and B + test amendments 7fd4a484 and 2c20e565 (HOTFIX4 already on main 844d58ff). `lune run tools/check.luau --fix`: CHECK PASS stylua=ok selene=ok tests=1915/1915 rojo=ok.
+- Studio (place 92354134900807, Rojo synced), run 1 at c32f2a11: PASS 115 STAFF_REENTER (3 staff back, lost +0), 118 TUTORIAL_STOCK_FIRST (new save Stock with 3 trees; legacy Order to Stock on rejoin; final order instant to Done), 119 STARTER_BOOST (1800 s once, AlreadyGranted, BoostFull kept the guard), 54/55/80/85, toast timing (chip at once, boost toast ~3.5 s after the snowman toast, no overlap), collisions unchanged (Village Express, Farm Truck, Snowman), TUTDROP MCP hook (arrowInside true for LotManagerButton and AddRecommended). FAIL 116 and 119b, test defects fixed by the amendments.
+- Run 2 at 2c20e565: 119b NEWCOMER_X2 PASS (x2, x4 with Cash Rush, off at 600 s); 116 PASS "ids 34, trees 116, skipped 20, moved 7, restored 7" (34 = 39 footprint ids minus CocoaMachine and 4 Winter ids, Winter off; the plan's 35 was off by one; trees back at the same positions); full run `SUMMARY mode=full steps=16 pass=16 fail=0`; no [ChristmasMarket2] console errors; test save restored.
+- One flaky FAIL: smoke with only {119,119b}, step 22 LEAK_CHECK "plot objects left over (R or S)"; nothing left after cleanup, passed in the next run and in run 1. Filed as CM2-LEAK22 (backlog 54y2, index row 49).
+- Not run: owner look-checks (PC-62 hand-play on 666x374, OrderTrees arrow, step 116 visual at the holds, starter toast and chip by eye) stay in "Studio-Test ausstehend"; world screenshots render black.
+
