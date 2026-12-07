@@ -566,7 +566,7 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 - Base-chat decision (owner funnel data 2026-12-07: of 48 players at their own lot only 15 reached "Tutorial: Order"'s successor and 9 reached Checkout): **supersedes the CM2-TUT5 R2 step order.** A new save starts on `Stock` (the starter trees), the order step comes last; the first order stays instant (ONB3), catch-up stays. Legacy saves on `Order` are normalized to `Stock` on load; no schema bump.
 - The analytics funnel "Onboarding" is renumbered: 5 Stock, 6 Checkout, 7 First sale, 8 Net, 9 Load, 10 Order, 11 Done. **The publish time of CM2-TUTDROP is the cut line:** counts before it use the TUT5 numbering and must not be mixed with later counts.
 - Mechanics: `Tutorial.Steps = Stock, Checkout, Net, Load, Order, Done`; the first order stays instant and finishes the tutorial. `BusinessState.normalizeTutorialOrder` moves only a TUT5-era first step Order (not skipped, 0 sales, `firstDeliveryInstant` still true, trees in a bay) to Stock on every load; a save that reached the final Order has sold and is kept.
-- Funnel cut line: the publish time of the first build with CM2-TUTDROP (recorded here by the reviewer of the publish); compare windows that start after it.
+- Funnel cut line: **2026-12-07T16:17:02Z** (17:17 CET), the publish time of the first build with CM2-TUTDROP, from the games-API "updated" field (the owner gave no time; recorded by the reviewer 2026-12-07); compare windows that start after it.
 - Freeze exception: an onboarding bug fix, may go live during the ad (straight to `main` after Studio PASS). Owner hand-play on "CM2 Phone 666x374" is PC-62.
 
 ## 2026-12-07 — live hotfix: CM2-HOTFIX5 (plan docs/plans/CM2-HOTFIX5.md)

@@ -79,3 +79,10 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - Run 2 at 2c20e565: 119b NEWCOMER_X2 PASS (x2, x4 with Cash Rush, off at 600 s); 116 PASS "ids 34, trees 116, skipped 20, moved 7, restored 7" (34 = 39 footprint ids minus CocoaMachine and 4 Winter ids, Winter off; the plan's 35 was off by one; trees back at the same positions); full run `SUMMARY mode=full steps=16 pass=16 fail=0`; no [ChristmasMarket2] console errors; test save restored.
 - One flaky FAIL: smoke with only {119,119b}, step 22 LEAK_CHECK "plot objects left over (R or S)"; nothing left after cleanup, passed in the next run and in run 1. Filed as CM2-LEAK22 (backlog 54y2, index row 49).
 - Not run: owner look-checks (PC-62 hand-play on 666x374, OrderTrees arrow, step 116 visual at the holds, starter toast and chip by eye) stay in "Studio-Test ausstehend"; world screenshots render black.
+
+## 2026-12-07 Joint update live from main e913c6cd (reviewer/docs, docs only)
+- `main` e913c6cd (CM2-HOTFIX4, CM2-HOTFIX5, CM2-TUTDROP, CM2-STARTERBOOST A/B) published by the owner; "Veröffentlicht" relayed by the base chat (reported 16:25Z). Publish time per the games-API "updated" field: 2026-12-07T16:17:02Z (17:17 CET).
+- TUTDROP funnel cut line recorded in DECISION_LOG as 2026-12-07T16:17:02Z; compare funnel windows that start after it.
+- Live checks still open: PC-62 hand-play on "CM2 Phone 666x374", OrderTrees arrow, step 116 look at the holds, starter toast and Cash Rush chip by eye after a fresh join. Queue entry "BATCH7 owner look-checks" marked live.
+- Plan docs/plans/CM2-EVENTVIP.md Amendment 1 (shorter en banner text, 7 words, CM2-KID3 limit 8) committed with it.
+- Docs only: checks not run. Studio: not run.
