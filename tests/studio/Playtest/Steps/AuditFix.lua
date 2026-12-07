@@ -47,6 +47,8 @@
 -- 15 s of the switch hook `companyLoaded` for A is false; `peekSummary(A).cash` at t0 (5 s after the
 -- unload, past the DataStore read cache) equals the value at t0 + 180 s while B runs with customers
 -- (unpaused); back on save A its cash equals the t0 value (no offline income). Ends with withNpcCleanup.
+-- Amendment 2: phase labels per sub-step; watch in 3 chunks of 60 s with a stored-cash check after
+-- each; setup budget 90 s.
 -- `128 START_SPOT` (needs 02a): a fresh SAVE_T; hold "128": the playtester calls client hook
 -- `stockghost` "open 1", then "state" -> placeCount >= 1 without any "spot" call (B-07).
 return function(ctx: any)
@@ -322,6 +324,8 @@ return function(ctx: any)
 	local IDLE_UNLOAD_WAIT = 15
 	local IDLE_CACHE_WAIT = 5 -- DataStore GetAsync caches a key for up to 4 s
 	local IDLE_WATCH = 180
+	local IDLE_WATCH_STEP = 60 -- = GameConfig.AutosaveSeconds
+	local IDLE_SETUP_BUDGET = 90
 
 	local function companyLoaded(companyId: string): boolean
 		return call("companyLoaded", { companyId = companyId }) == true
@@ -334,20 +338,26 @@ return function(ctx: any)
 	end
 
 	local function idleBody(): string
+		local stepStart = os.clock()
 		if realPlayer():GetAttribute("ActiveSaveId") ~= ctx.saveA then
+			ctx.phase("A play")
 			playSave(ctx.saveA)
 		end
 		local companyA = "save:" .. ctx.saveA
 		-- Stock one tree and sell it, so save A has just earned money.
+		ctx.phase("A order")
 		local bay = ctx.bayWith(R.userId, 1)
 		if bay == nil then
 			local data = orderTrees(R.userId, 1)
+			ctx.phase("A delivery")
 			ctx.advance(ctx.DELIVERY_WAIT)
 			ctx.awaitDelivery(R.userId, data.orderId)
 			bay = ctx.bayWith(R.userId, 1)
 		end
 		check(bay ~= nil, "save A: no bay with a tree to stock")
+		ctx.phase("A stock")
 		placeOne(R.userId, bay :: number)
+		ctx.phase("A sell")
 		local beforeSale = snap(R.userId).cash
 		ctx.visit(R.userId, 8)
 		local afterSale = snap(R.userId).cash
@@ -357,27 +367,43 @@ return function(ctx: any)
 		)
 
 		-- Switch to save B (a fresh SAVE_T); A must unload within 15 s.
+		ctx.phase("B create")
 		deleteLeftover(ctx.SAVE_T)
 		local saveB = saveActOk("Save.Create", { name = ctx.SAVE_T }).saveId
+		ctx.phase("B play")
 		local switchAt = os.clock()
 		playSave(saveB)
+		ctx.phase("A unload")
 		local unloaded = poll(function()
 			return not companyLoaded(companyA)
 		end, math.max(0, IDLE_UNLOAD_WAIT - (os.clock() - switchAt)))
 		check(unloaded, string.format("save A still loaded %d s after the switch", IDLE_UNLOAD_WAIT))
+		ctx.phase("A cache 5s")
 		task.wait(IDLE_CACHE_WAIT)
+		ctx.phase("t0 read")
 		local t0 = storedCash(companyA)
 
-		-- B runs with customers for 180 s; A's stored cash must not move.
+		-- B runs with customers for 180 s in 60 s chunks; A's stored cash must not move.
+		local setupSeconds = os.clock() - stepStart
+		check(
+			setupSeconds <= IDLE_SETUP_BUDGET,
+			string.format("setup took %d s, budget %d s", math.floor(setupSeconds), IDLE_SETUP_BUDGET)
+		)
 		call("pauseCustomers", false)
-		task.wait(IDLE_WATCH)
+		for watched = IDLE_WATCH_STEP, IDLE_WATCH, IDLE_WATCH_STEP do
+			ctx.phase(string.format("watch %d/%d", watched, IDLE_WATCH))
+			task.wait(IDLE_WATCH_STEP)
+			check(not companyLoaded(companyA), string.format("save A loaded again %d s into the watch", watched))
+			local t = storedCash(companyA)
+			ctx.emit(string.format("127 watch %d/%d s, A stored cash %d", watched, IDLE_WATCH, t))
+			check(t == t0, string.format("P1 save A stored cash %d at t0, %d after %d s unloaded", t0, t, watched))
+		end
 		call("pauseCustomers", true)
-		check(not companyLoaded(companyA), "save A loaded again while B ran")
-		local t1 = storedCash(companyA)
-		check(t1 == t0, string.format("P1 save A stored cash %d at t0, %d after %d s unloaded", t0, t1, IDLE_WATCH))
 
 		-- Back on A: no offline income.
+		ctx.phase("A back")
 		playSave(ctx.saveA)
+		ctx.phase("A cash")
 		local loaded = snap(R.userId).cash
 		check(loaded == t0, string.format("P1 save A cash %d after the switch back, expected t0 %d", loaded, t0))
 		return string.format(
@@ -395,6 +421,7 @@ return function(ctx: any)
 		local ok, result = pcall(ctx.withNpcCleanup(function(): string
 			local bodyOk, bodyResult = pcall(idleBody)
 			-- Back to the main save; the test save goes (also on failure).
+			ctx.phase("cleanup")
 			pcall(call, "pauseCustomers", true)
 			pcall(playSave, ctx.saveA)
 			pcall(deleteLeftover, ctx.SAVE_T)
