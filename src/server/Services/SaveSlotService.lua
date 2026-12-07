@@ -215,6 +215,7 @@ function SaveSlotService:_openProfile(userId: number): (any, string?)
 		if stored == nil then
 			local fresh = SaveProfile.new(userId, now)
 			fresh.legacySaveId = pendingId
+			fresh.newcomerSeconds = 0 -- CM2-STARTERBOOST B: only profiles created by this build
 			return fresh, true
 		end
 		local migrated, changed = SaveProfile.migrate(stored)
@@ -836,6 +837,121 @@ function SaveSlotService:setCommunityBoostForTest(userId: number, at: number?): 
 			return nil, false, storedError
 		end
 		current.communityBoostAt = at
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Starter boost (CM2-STARTERBOOST) -------------------------------------------------------------
+
+-- The open profile's starter-boost guard: (true, starterBoostAt) with a cached profile, else
+-- (false, nil). A nil second value means not granted.
+function SaveSlotService:starterBoostOf(userId: number): (boolean, number?)
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return false, nil
+	end
+	return true, cached.starterBoostAt
+end
+
+-- Sets `starterBoostAt = now` in the stored profile while it is not granted (the atomic
+-- once-per-player guard across saves and servers). Returns (now, nil) or (nil, errorCode).
+function SaveSlotService:markStarterBoost(userId: number, now: number): (number?, string?)
+	local updated, updateError = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.starterBoostAt ~= nil then
+			return nil, false, "AlreadyGranted"
+		end
+		current.starterBoostAt = now
+		return current, true
+	end)
+	if updated == nil then
+		return nil, updateError
+	end
+	return now, nil
+end
+
+-- Undoes exactly this grant: clears the field only while it equals `at`. True when the store
+-- answered.
+function SaveSlotService:revertStarterBoost(userId: number, at: number): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		if current.starterBoostAt ~= at then
+			return current, false
+		end
+		current.starterBoostAt = nil
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Studio test instrument only (StudioTestService): writes the `starterBoostAt` field (nil clears
+-- it).
+function SaveSlotService:setStarterBoostForTest(userId: number, at: number?): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		current.starterBoostAt = at
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Newcomer boost (CM2-STARTERBOOST B) ----------------------------------------------------------
+
+-- The open profile's counted newcomer seconds: (true, seconds) with a cached profile, else
+-- (false, nil). A nil second value means not a newcomer (no field, or a migrated legacy player).
+function SaveSlotService:newcomerOf(userId: number): (boolean, number?)
+	local cached = self._profiles[userId]
+	if cached == nil then
+		return false, nil
+	end
+	if cached.legacyState == "Done" then
+		return true, nil
+	end
+	return true, cached.newcomerSeconds
+end
+
+-- Raises the stored `newcomerSeconds` to `seconds` (capped at GameConfig.NewcomerBoost.Seconds);
+-- never lowers it and never creates the field, so retries, duplicates and stale caches are safe.
+-- True when the store answered.
+function SaveSlotService:flushNewcomer(userId: number, seconds: number): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		local before = current.newcomerSeconds
+		if type(before) ~= "number" then
+			return current, false
+		end
+		local after = math.min(GameConfig.NewcomerBoost.Seconds, math.max(before, math.floor(seconds)))
+		if after <= before then
+			return current, false
+		end
+		current.newcomerSeconds = after
+		return current, true
+	end)
+	return updated ~= nil
+end
+
+-- Studio test instrument only (StudioTestService): writes the `newcomerSeconds` field (nil
+-- clears it).
+function SaveSlotService:setNewcomerForTest(userId: number, seconds: number?): boolean
+	local updated = self:_updateProfile(userId, function(stored)
+		local current, storedError = storedProfile(stored)
+		if not current then
+			return nil, false, storedError
+		end
+		current.newcomerSeconds = seconds
 		return current, true
 	end)
 	return updated ~= nil

@@ -67,3 +67,8 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, headless tests 1879/1879, rojo ok.
 - Studio: not run (deferred to the combined branch; runner smoke plus steps 54, 55, 80, 85, 118 and the owner 666x374 hand-play are still open).
 
+## 2026-12-07 CM2-STARTERBOOST starter Cash Rush and hidden newcomer x2 (reviewer, tier L, wip/CM2-STARTERBOOST)
+- Part A (ab731edb): `StarterBoostService`, profile guard `starterBoostAt` (UpdateAsync before the grant, reverted at refusal, owner role only, `BoostFull` before the guard), toast gap 3.5 s after the snowman toast, step 119. Part B (8937930d): `NewcomerBoostService`, `newcomerSeconds` (only profiles created by this build, never legacy-migrated), runtime x2 in `cashMultiplierOf`, hidden and server-only, step 119b. No schema bump, no remote.
+- `lune run tools/check.luau`: CHECK PASS stylua=ok selene=ok rojo=ok, tests=1887/1887 with Part A alone (baseline 1875 + 12), 1895/1895 with Part B (+8).
+- Studio: not run (deferred, backlog "Studio-Test ausstehend"); steps 119 and 119b are unverified in game, including the toast order and the chip by eye.
+- Reviewed: guard before grant and reverted (`at` compare), foreign save does not consume the guard, existing profiles excluded from the newcomer x2, flush only raises the count.

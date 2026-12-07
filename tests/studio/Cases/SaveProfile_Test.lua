@@ -285,4 +285,32 @@ return function(t)
 			expect.falsy(SaveProfile.validate(profile))
 		end
 	end)
+
+	-- CM2-STARTERBOOST: starterBoostAt, nil = not granted, no version bump.
+	t.test("starterBoostAt guard", function()
+		local profile = profileWith(1)
+		expect.equal(profile.starterBoostAt, nil)
+		expect.truthy(SaveProfile.validate(profile))
+		profile.starterBoostAt = 1796600000 :: any
+		expect.truthy(SaveProfile.validate(profile))
+		for _, bad in { -1, 1.5, "x" } :: { any } do
+			profile.starterBoostAt = bad
+			expect.falsy(SaveProfile.validate(profile))
+		end
+	end)
+
+	-- CM2-STARTERBOOST B: newcomerSeconds, nil = not a newcomer, no version bump.
+	t.test("newcomerSeconds guard", function()
+		local profile = profileWith(1)
+		expect.equal(profile.newcomerSeconds, nil)
+		expect.truthy(SaveProfile.validate(profile))
+		for _, good in { 0, 600 } :: { any } do
+			profile.newcomerSeconds = good
+			expect.truthy(SaveProfile.validate(profile))
+		end
+		for _, bad in { -1, 1.5, 601 } :: { any } do
+			profile.newcomerSeconds = bad
+			expect.falsy(SaveProfile.validate(profile))
+		end
+	end)
 end

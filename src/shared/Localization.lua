@@ -752,6 +752,7 @@ Localization.Strings = {
 		decorNameAdventGingerbreadHut = "Gingerbread Hut",
 		decorNameAdventReindeerSleigh = "Reindeer Sleigh",
 		welcomeGiftToast = "Welcome gift: a Little Snowman for your lot!",
+		starterBoostToast = "Welcome! x2 Cash for 30 min", -- CM2-STARTERBOOST
 		-- CM2-COMMBOOST: community pop-up (no reward for a like)
 		communityTitle = "Join our community!",
 		communityBody = "Like the game? Get x2 cash for 30 minutes!",
@@ -1700,6 +1701,7 @@ Localization.Strings = {
 		decorNameAdventGingerbreadHut = "Lebkuchenhütte",
 		decorNameAdventReindeerSleigh = "Rentierschlitten",
 		welcomeGiftToast = "Willkommensgeschenk: ein kleiner Schneemann für deinen Stand!",
+		starterBoostToast = "Willkommen! 30 Min. x2 Geld", -- CM2-STARTERBOOST
 		-- CM2-COMMBOOST
 		communityTitle = "Tritt unserer Community bei!",
 		communityBody = "Gefällt dir das Spiel? 30 Minuten x2 Geld!",

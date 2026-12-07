@@ -243,6 +243,20 @@ function SaveProfile.validate(profile): boolean
 	if not CommunityBoost.isGuard(profile.communityBoostAt) then
 		return false
 	end
+	-- CM2-STARTERBOOST: nil = not granted (no version bump)
+	if not WelcomeGift.isGuard(profile.starterBoostAt) then
+		return false
+	end
+	-- CM2-STARTERBOOST B: nil = not a newcomer (no version bump)
+	local newcomerSeconds = profile.newcomerSeconds
+	if
+		not (
+			WelcomeGift.isGuard(newcomerSeconds)
+			and (newcomerSeconds == nil or newcomerSeconds <= GameConfig.NewcomerBoost.Seconds)
+		)
+	then
+		return false
+	end
 	return true
 end
 

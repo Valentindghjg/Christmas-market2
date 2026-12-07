@@ -641,6 +641,7 @@ return function(t)
 			-- CM2-SHOPAPPEAL-c: the purchase toast and the celebration title.
 			socialToastGot = true,
 			celebrateGot = true,
+			starterBoostToast = true, -- CM2-STARTERBOOST
 		}
 		local HINT_PREFIXES = { "stockingHint", "saveSize" }
 		local HINT_KEYS = {

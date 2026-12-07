@@ -2170,6 +2170,56 @@ function StudioTestService.install(context)
 		return success(written)
 	end
 
+	-- Starter boost (CM2-STARTERBOOST): writes the player's guard ({userId, at?}; nil clears it).
+	function commands.starterBoostSet(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or (arg.at ~= nil and not isWhole(arg.at, 0, 2 ^ 53))
+		then
+			return failure("BadArgument")
+		end
+		return success(saveSlots:setStarterBoostForTest(arg.userId, arg.at))
+	end
+
+	-- Runs one starter-boost grant attempt ({userId}) and returns {granted, code}.
+	function commands.starterBoostTry(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local granted, code = context.starterBoost:tryGrant(arg.userId)
+		return success({ granted = granted, code = code })
+	end
+
+	-- Newcomer boost (CM2-STARTERBOOST B): writes the profile's counted seconds ({userId,
+	-- seconds?}; nil clears it), resets the runtime without a flush and refreshes the x2 flag.
+	function commands.newcomerSet(arg)
+		if
+			type(arg) ~= "table"
+			or type(arg.userId) ~= "number"
+			or (arg.seconds ~= nil and not isWhole(arg.seconds, 0, GameConfig.NewcomerBoost.Seconds))
+		then
+			return failure("BadArgument")
+		end
+		local written = saveSlots:setNewcomerForTest(arg.userId, arg.seconds)
+		context.newcomer:resetForTest(arg.userId)
+		context.newcomer:refresh(arg.userId)
+		return success(written)
+	end
+
+	-- The newcomer count on this server and whether the active save has the x2 ({userId}).
+	function commands.newcomerState(arg)
+		if type(arg) ~= "table" or type(arg.userId) ~= "number" then
+			return failure("BadArgument")
+		end
+		local counted = context.newcomer._seconds[arg.userId]
+		local companyId = saveSlots:activeCompanyId(arg.userId)
+		return success({
+			counted = if type(counted) == "number" then counted else nil,
+			on = companyId ~= nil and companies:newcomerOn(companyId),
+		})
+	end
+
 	-- Event shop (CM2-45): overrides the event clock only ({at >= 0}) or clears the override
 	-- ({clear = true}), then republishes EventId and EventEndsIn.
 	function commands.eventNow(arg)

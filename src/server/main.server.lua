@@ -54,6 +54,8 @@ local StaffPlotGate = require(script.Parent.Services:WaitForChild("StaffPlotGate
 local StaffNpcWorld = require(script.Parent.Services:WaitForChild("StaffNpcWorld"))
 local VipGuestService = require(script.Parent.Services:WaitForChild("VipGuestService")) -- CM2-VIP
 local WelcomeGiftService = require(script.Parent.Services:WaitForChild("WelcomeGiftService"))
+local StarterBoostService = require(script.Parent.Services:WaitForChild("StarterBoostService")) -- CM2-STARTERBOOST
+local NewcomerBoostService = require(script.Parent.Services:WaitForChild("NewcomerBoostService")) -- CM2-STARTERBOOST B
 local WorldService = require(script.Parent.Services:WaitForChild("WorldService"))
 
 local SHUTDOWN_WAIT_SECONDS = 25
@@ -1508,6 +1510,36 @@ local communityBoost = CommunityBoostService.new({
 	end,
 	setAttribute = setPlayerAttribute,
 })
+-- Starter boost (CM2-STARTERBOOST): Cash Rush once per player on an activation of an own save.
+local starterBoost = StarterBoostService.new({
+	saveSlots = saveSlots,
+	companies = companies,
+	clock = os.time,
+	notify = function(userId: number, key: string)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			tell(player, key)
+		end
+	end,
+	delay = task.delay,
+})
+-- Newcomer boost (CM2-STARTERBOOST B): hidden sale x2 for the first 10 minutes of a new profile's
+-- play in its own saves; counted on the Cash Rush tick (no offline time).
+local newcomer = NewcomerBoostService.new({
+	saveSlots = saveSlots,
+	companies = companies,
+	userIds = function(): { number }
+		local ids = {}
+		for _, player in ipairs(Players:GetPlayers()) do
+			table.insert(ids, player.UserId)
+		end
+		return ids
+	end,
+	defer = task.spawn,
+})
+every(ShopConfig.BoostTickSeconds, "newcomer", function()
+	return newcomer:tick(ShopConfig.BoostTickSeconds)
+end)
 -- Player settings (CM2-MUSIC): the saved music volume as the MusicVolume attribute.
 local playerSettings = PlayerSettingsService.new({
 	saveSlots = saveSlots,
@@ -1680,7 +1712,9 @@ saveSlots:setActivationHandlers(function(userId: number, companyId: string, plot
 		player:SetAttribute("CompanyReady", true)
 		-- CM2-ONB6: the welcome gift check runs off the activation path.
 		task.spawn(function()
-			welcomeGift:onActivated(userId)
+			newcomer:refresh(userId) -- CM2-STARTERBOOST B
+			local gifted = welcomeGift:tryGrant(userId)
+			starterBoost:onActivated(userId, gifted == true) -- CM2-STARTERBOOST
 		end)
 		if config.Start.AirJoin then
 			player:SetAttribute("JoinSaveId", nil)
@@ -1932,6 +1966,7 @@ Players.PlayerRemoving:Connect(function(player)
 		reportCompany(companyId)
 	end
 	reportRobux(userId)
+	newcomer:forgetUser(player.UserId) -- CM2-STARTERBOOST B: flush before the profile cache goes
 	local ok, errorCode = saveSlots:leave(player.UserId, true)
 	if not ok then
 		warn(string.format("[ChristmasMarket2] save unload failed for %d: %s", player.UserId, tostring(errorCode)))
@@ -2144,6 +2179,8 @@ if RunService:IsStudio() then
 			advent = advent,
 			welcomeGift = welcomeGift,
 			communityBoost = communityBoost,
+			starterBoost = starterBoost, -- CM2-STARTERBOOST
+			newcomer = newcomer, -- CM2-STARTERBOOST B
 			publishEvent = publishEvent,
 			setMarketSeasonForce = setMarketSeasonForce, -- CM2-SEASON2-a
 			ledger = ledger,
@@ -2198,6 +2235,7 @@ game:BindToClose(function()
 	end
 	-- pendingCount() also covers final leaves already past activeUserIds() (PlayerRemoving)
 	-- and every save action in flight.
+	pcall(newcomer.flushAll, newcomer) -- CM2-STARTERBOOST B
 	local waited = 0
 	while saveSlots:pendingCount() > 0 and waited < SHUTDOWN_WAIT_SECONDS do
 		waited += task.wait(0.1)

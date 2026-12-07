@@ -93,8 +93,10 @@ for name, path in pairs({
 	SocialToastService = "src/server/Services/SocialToastService.lua", -- CM2-SHOPAPPEAL-c
 	StaffNpcService = "src/server/Services/StaffNpcService.lua",
 	StaffPlotGate = "src/server/Services/StaffPlotGate.lua", -- CM2-HOTFIX4
+	StarterBoostService = "src/server/Services/StarterBoostService.lua", -- CM2-STARTERBOOST
 	StudioTestService = "src/server/Services/StudioTestService.lua",
 	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
+	NewcomerBoostService = "src/server/Services/NewcomerBoostService.lua", -- CM2-STARTERBOOST B
 	VipGuestService = "src/server/Services/VipGuestService.lua", -- CM2-VIP
 	WelcomeGiftService = "src/server/Services/WelcomeGiftService.lua",
 }) do
