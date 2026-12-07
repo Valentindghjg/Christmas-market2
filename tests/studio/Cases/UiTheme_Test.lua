@@ -4198,4 +4198,17 @@ return function(t)
 		expect.equal(UiTheme.fitSliceScale(0, 56, 352, 352), 0)
 		expect.equal(UiTheme.fitSliceScale(56, 56, 0, 352), 0)
 	end)
+
+	-- CM2-AUDITFIX1a (AU-41): toast seconds by word count, clamped to 3..5.5.
+	t.test("toast seconds", function()
+		local function near(actual: number, expected: number)
+			expect.truthy(math.abs(actual - expected) < 1e-9)
+		end
+		near(UiTheme.toastSeconds("Saved"), 3)
+		near(UiTheme.toastSeconds("Double cash for 30 minutes!"), 3.4)
+		near(UiTheme.toastSeconds("one two three four five six seven eight"), 4.8)
+		near(UiTheme.toastSeconds(string.rep("word ", 20)), 5.5)
+		-- Format codes and numbers are no words.
+		near(UiTheme.toastSeconds("%d %s 12 trees sold today now"), 3.4)
+	end)
 end

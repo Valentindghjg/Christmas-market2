@@ -128,7 +128,7 @@ GameConfig.DailyRewards = {
 -- per player profile, a member of the group (DailyRewards.GroupId) claims Cash Rush in the active
 -- save; the client pop-up offers it after PopupAfterSeconds of play.
 GameConfig.CommunityBoost = {
-	PopupAfterSeconds = 12 * 60, -- OWNER DECIDED 2026-12-03
+	PopupAfterSeconds = 4 * 60, -- BASE CHAT 2026-12-07 (CM2-AUDIT1 C-10): replaces the owner's 12-min addendum, average session 6.3 min
 	BoostSeconds = 1800, -- OWNER DECIDED 2026-12-03: x2 cash for 30 minutes
 	ClaimLimit = { limit = 3, window = 60 }, -- PROVISIONAL
 }
@@ -1334,7 +1334,7 @@ GameConfig.Traffic = {
 -- WaitSeconds 60 and Send away: owner 2026-12-06 (CM2-VIPDISMISS).
 GameConfig.VipGuest = {
 	Enabled = true,
-	FirstDelaySeconds = 20,
+	FirstDelaySeconds = 300, -- BASE CHAT 2026-12-07 (CM2-AUDIT1 C-09): was 20
 	IntervalSeconds = 600,
 	WaitSeconds = 60, -- OWNER DECIDED 2026-12-06 (was 90)
 	PaidRetrySeconds = 30,

@@ -175,4 +175,23 @@ return function(t)
 		expect.equal(OfferRotation.icon("Event"), "shop")
 		expect.equal(OfferRotation.icon("Unknown"), "shop")
 	end)
+
+	-- CM2-AUDITFIX1a: the post-tutorial order and the centre toast hold offers back.
+	t.test("after tutorial and toast", function()
+		expect.equal(OfferRotation.gate(state({ afterTutorial = true })), "AfterTutorial")
+		expect.equal(OfferRotation.gate(state({ tutorialStep = "Order", afterTutorial = true })), "Tutorial")
+		expect.equal(OfferRotation.gate(state({ afterTutorial = true, modal = "Shop" })), "AfterTutorial")
+		expect.equal(OfferRotation.gate(state({ afterTutorial = false })), "Show")
+		expect.equal(OfferRotation.gate(state({ toastOpen = true })), "Toast")
+		expect.equal(OfferRotation.gate(state({ toastOpen = true, modal = "Shop" })), "Modal")
+		expect.equal(OfferRotation.gate(state({ toastOpen = true, baseLayer = true })), "BaseLayer")
+		expect.equal(OfferRotation.gate(state({ toastOpen = true, computerOpen = true })), "Computer")
+		expect.equal(OfferRotation.gate(state({ toastOpen = true, modeBar = true })), "Mode")
+		expect.equal(OfferRotation.gate(state({ toastOpen = true, afterTutorial = true })), "AfterTutorial")
+		expect.equal(OfferRotation.gate(state({ toastOpen = false })), "Show")
+		-- Fields nil: the old results.
+		expect.equal(OfferRotation.gate(state()), "Show")
+		expect.equal(OfferRotation.gate(state({ modal = "Shop" })), "Modal")
+		expect.equal(OfferRotation.gate(state({ tutorialStep = "Order" })), "Tutorial")
+	end)
 end

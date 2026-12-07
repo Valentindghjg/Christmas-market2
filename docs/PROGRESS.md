@@ -93,3 +93,10 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - Studio (place 92354134900807): smoke+{119,119b} twice `steps=15 pass=15 fail=0`, smoke alone `steps=13 pass=13 fail=0`; 22 PASS "plots clean, no NPC left, no stray Humanoid" and 119b PASS in every run; no [ChristmasMarket2] errors; save restored.
 - Observation: after run 1 `Plot_01.CustomerOrders` held `VisitCar_8/9/10` (22 does not count that prefix; runs 2 and 3 passed). Filed as CM2-VISITCAR22 (backlog 54y3, index row 49, `later`).
 - `wip/CM2-EVENTVIP` step 117 has the same leak; fixed there by plan Amendment 2 (own entry).
+
+## 2026-12-07 CM2-AUDITFIX1a: one popup at a time after the tutorial (reviewer, tier M with plan and Amendment 1)
+- Branch `wip/CM2-AUDITFIX1` (from `origin/main` 37e212de). Done text, goal card (5 s), held starter toast (11 s), then daily, offers and community (17 s, Amendment 1 re-check); VIP first offer 300 s; community pop-up 240 s; toast seconds by word count.
+- Check: `lune run tools/check.luau` CHECK PASS stylua=ok selene=ok tests=1922/1922 rojo=ok.
+- Studio: deferred (batch), one combined run after CM2-AUDITFIX1g (runner step 120 and its popuplog reads).
+- Known limitation for the playtester: step 120's cleanup switches back to save A, which can log a `daily:load` at about 25 s or later; judge only the log entries before that switch.
+- Docs (backlog row, index, queue entry) are not touched on this branch (the plan docs arrive through `main`); the batch's last reviewer adds the queue entry and ticks 55a-55g.

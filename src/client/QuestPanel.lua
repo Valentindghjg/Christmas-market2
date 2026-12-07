@@ -11,6 +11,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local GoalPop = require(Shared:WaitForChild("GoalPop"))
+local PostTutorial = require(Shared:WaitForChild("PostTutorial")) -- CM2-AUDITFIX1a
 local SpawnPopups = require(Shared:WaitForChild("SpawnPopups"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -573,6 +574,10 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 	-- CM2-SPAWNPOP: the auto-open waits until this moment after CompanyReady turns true.
 	local autoOpenAt = os.clock() + SpawnPopups.delay(0)
 
+	-- CM2-AUDITFIX1a Amendment 1: one re-check at the Free phase after Done; the open is logged by cause.
+	local afterTutorialPending = false
+	local afterTutorialCheck = false
+
 	-- Opens once per save load in the own hub when no tutorial or window is open.
 	local function checkAutoOpen()
 		if autoOpened or panel.Visible then
@@ -586,6 +591,18 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 			autoOpenState = "NoLot"
 		elseif step ~= "Done" and step ~= "Skipped" then
 			autoOpenState = "Tutorial"
+		elseif not PostTutorial.popupAllowed(UiKit.postTutorialPhase()) then
+			autoOpenState = "AfterTutorial" -- CM2-AUDITFIX1a
+			local doneAt = UiKit.tutorialDoneAt()
+			if doneAt ~= nil and not afterTutorialPending then
+				afterTutorialPending = true
+				task.delay(math.max(0, doneAt + PostTutorial.Timing.freeAt - os.clock()) + 0.1, function()
+					afterTutorialPending = false
+					afterTutorialCheck = true
+					checkAutoOpen()
+					afterTutorialCheck = false
+				end)
+			end
 		elseif os.clock() < autoOpenAt then
 			autoOpenState = "Waiting"
 		elseif UiKit.heldModal() ~= nil then
@@ -597,6 +614,8 @@ function QuestPanel.new(context: LotManager.TabContext): Panel
 		if autoOpenState == "Opened" then
 			autoOpened = true
 			open()
+			-- CM2-AUDITFIX1a: Studio hook "popuplog"
+			UiKit.markPopup(if afterTutorialCheck then "daily:afterTutorial" else "daily:load")
 		end
 	end
 

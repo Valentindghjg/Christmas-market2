@@ -61,4 +61,26 @@ return function(t)
 		expect.equal(CommunityBoost.popupGate(state({ computerOpen = true, modeBar = true })), "Computer")
 		expect.equal(CommunityBoost.popupGate(state({ modeBar = false })), "Show")
 	end)
+
+	-- CM2-AUDITFIX1a: 4 min (base-chat ruling 2026-12-07), then the post-tutorial order and the toast.
+	t.test("forwards the new gates", function()
+		local GameConfig = require(Shared:WaitForChild("GameConfig"))
+		local threshold = GameConfig.CommunityBoost.PopupAfterSeconds
+		expect.equal(threshold, 240)
+		expect.equal(
+			CommunityBoost.popupGate(
+				state({ playSeconds = threshold - 1, threshold = threshold, afterTutorial = true })
+			),
+			"Waiting"
+		)
+		expect.equal(
+			CommunityBoost.popupGate(state({ playSeconds = threshold, threshold = threshold, afterTutorial = true })),
+			"AfterTutorial"
+		)
+		expect.equal(
+			CommunityBoost.popupGate(state({ playSeconds = threshold, threshold = threshold, toastOpen = true })),
+			"Toast"
+		)
+		expect.equal(CommunityBoost.popupGate(state({ playSeconds = threshold, threshold = threshold })), "Show")
+	end)
 end

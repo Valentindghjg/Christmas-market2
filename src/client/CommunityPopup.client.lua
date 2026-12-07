@@ -1,8 +1,9 @@
 --!strict
 -- Community pop-up (CM2-COMMBOOST, docs/plans/CM2-COMMBOOST.md): after PopupAfterSeconds of play
--- (only while a save is loaded, summed across save switches in this session), a festive window
--- invites the player to join the owner's Roblox group and claim x2 cash once. Shown at most once
--- per session and never over the tutorial, another window or the computer. Join only opens the
+-- (4 min, base-chat ruling 2026-12-07, CM2-AUDIT1 C-10; only while a save is loaded, summed across
+-- save switches in this session), a festive window invites the player to join the owner's Roblox
+-- group and claim x2 cash once. Shown at most once per session and never over the tutorial, the
+-- post-tutorial order (CM2-AUDITFIX1a), another window, the centre toast or the computer. Join only opens the
 -- Roblox join prompt (its result is ignored); Claim asks the server (Community.Claim), which
 -- checks membership and owns the once-per-player guard and the Cash Rush grant.
 local GroupService = game:GetService("GroupService")
@@ -14,6 +15,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CommunityBoost = require(Shared:WaitForChild("CommunityBoost"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local PostTutorial = require(Shared:WaitForChild("PostTutorial")) -- CM2-AUDITFIX1a
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
@@ -188,6 +190,8 @@ local function currentGate(): string
 		baseLayer = UiKit.baseLayerOpen(),
 		computerOpen = UiKit.isComputerOpen(),
 		modeBar = modeBarShown(),
+		afterTutorial = not PostTutorial.popupAllowed(UiKit.postTutorialPhase()), -- CM2-AUDITFIX1a
+		toastOpen = UiKit.centreToastShown(),
 	})
 end
 
@@ -204,6 +208,7 @@ local function show()
 	claimButton.Visible = true
 	UiKit.claimModal("Community", hide)
 	panel.Visible = true
+	UiKit.markPopup("community") -- CM2-AUDITFIX1a: Studio hook "popuplog"
 end
 
 local function runGate()

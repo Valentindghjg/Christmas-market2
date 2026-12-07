@@ -16,6 +16,7 @@ local MarketGoods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local MarketSeason = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MarketSeason")) -- CM2-SEASON2-a
 local DecorShop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorShop")) -- CM2-DECORECON-b A3
 local Reviews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reviews"))
+local PostTutorial = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PostTutorial")) -- CM2-AUDITFIX1a
 local UiStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiStyle"))
 local UiTheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -740,14 +741,17 @@ local function showToast(text: string, isError: boolean?, key: string?)
 	toastBadge.Visible = not toastErrorBadge.Visible and vip == nil
 	toast.Visible = true
 	UiKit.animateToast(toast, toastBox, true)
+	-- CM2-AUDITFIX1a (AU-41): the toast stays by its word count.
+	local seconds = UiTheme.toastSeconds(text)
 	local token = os.clock()
 	shownAt = token
-	task.delay(2.8, function()
+	UiKit.markPopup("toast:" .. (key or "?"))
+	task.delay(seconds - 0.2, function()
 		if shownAt == token then
 			UiKit.animateToast(toast, toastBox, false)
 		end
 	end)
-	task.delay(3, function()
+	task.delay(seconds, function()
 		if shownAt == token then
 			toast.Visible = false
 		end
@@ -763,21 +767,58 @@ local ERROR_TOAST_KEYS = {
 	shopReceiptWaitVip = true,
 	shopDecorFullPending = true, -- CM2-DECORECON-b Amendment 2
 } -- CM2-RECEIPTCAP: receipt waits for room
+local function showNotify(key: string, args: { any })
+	-- CM2-G15: a review's first argument is its star count, shown as stars.
+	if Reviews.TextKeys[key] then
+		args[1] = Reviews.starText(args[1])
+	end
+	showToast(UiKit.localizedFormat(key, table.unpack(args)), ERROR_TOAST_KEYS[key] == true, key)
+end
+
+-- CM2-AUDITFIX1a: a held toast (PostTutorial.HeldToasts) waits for its phase in one slot; a newer
+-- held toast replaces it.
+type HeldToast = { key: string, args: { any } }
+local heldToast: HeldToast? = nil
+
 local notify = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Notify") :: RemoteEvent
 notify.OnClientEvent:Connect(function(message)
 	if type(message) ~= "table" or type(message.key) ~= "string" then
 		return
 	end
 	local args = if type(message.args) == "table" then message.args else {}
-	-- CM2-G15: a review's first argument is its star count, shown as stars.
-	if Reviews.TextKeys[message.key] then
-		args[1] = Reviews.starText(args[1])
+	if PostTutorial.holds(message.key, UiKit.postTutorialPhase()) then
+		heldToast = { key = message.key, args = args }
+		return
 	end
-	showToast(
-		UiKit.localizedFormat(message.key, table.unpack(args)),
-		ERROR_TOAST_KEYS[message.key] == true,
-		message.key
-	)
+	showNotify(message.key, args)
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local held = heldToast
+		if held ~= nil and PostTutorial.toastAllowed(UiKit.postTutorialPhase()) and not UiKit.centreToastShown() then
+			heldToast = nil
+			showNotify(held.key, held.args)
+		end
+	end
+end)
+
+-- CM2-AUDITFIX1a: Studio hook "popuplog": the post-tutorial phase, the held toast and the pop-up
+-- log (at = seconds after Done, rounded to 0.1 s; os.clock() rounded while Done is not recorded).
+UiKit.setStudioAction("popuplog", function(_arg: string)
+	local doneAt = UiKit.tutorialDoneAt()
+	local log = {}
+	for i, entry in ipairs(UiKit.popupLog()) do
+		log[i] = { name = entry.name, at = math.round((entry.at - (doneAt or 0)) * 10) / 10 }
+	end
+	return {
+		ok = true,
+		phase = UiKit.postTutorialPhase(),
+		doneAt = doneAt,
+		held = heldToast and heldToast.key,
+		log = log,
+	}
 end)
 
 -- Lot sign likes (CM2-G15): the prompt sends Lot.Like; the server checks everything.

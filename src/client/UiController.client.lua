@@ -350,6 +350,9 @@ local function setGoalShown(want: boolean, slide: boolean)
 		return
 	end
 	goalShown = want
+	if want then
+		UiKit.markPopup("goal") -- CM2-AUDITFIX1a: Studio hook "popuplog"
+	end
 	slideToken += 1
 	local token = slideToken
 	if slideTween ~= nil then

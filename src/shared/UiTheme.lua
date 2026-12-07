@@ -3790,4 +3790,16 @@ function UiTheme.plotNumber(plotId: unknown): string
 	return tostring(plotId)
 end
 
+-- CM2-AUDITFIX1a (audit AU-41): seconds a centre toast stays, by its word count. A word is a
+-- token with a letter after removing format codes (as Localization_Test counts words).
+function UiTheme.toastSeconds(text: string): number
+	local words = 0
+	for token in string.gmatch((string.gsub(text, "%%%a", "")), "%S+") do
+		if string.find(token, "[%a\128-\255]") then
+			words += 1
+		end
+	end
+	return math.clamp(2 + 0.35 * words, 3, 5.5)
+end
+
 return UiTheme

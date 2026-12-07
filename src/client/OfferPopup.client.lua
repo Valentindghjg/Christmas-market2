@@ -18,6 +18,7 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local OfferRotation = require(Shared:WaitForChild("OfferRotation"))
+local PostTutorial = require(Shared:WaitForChild("PostTutorial")) -- CM2-AUDITFIX1a
 local SpawnPopups = require(Shared:WaitForChild("SpawnPopups"))
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local UiSkins = require(script.Parent:WaitForChild("UiSkins") :: ModuleScript)
@@ -307,6 +308,8 @@ local function currentGate(): string
 		baseLayer = UiKit.baseLayerOpen(),
 		computerOpen = UiKit.isComputerOpen(),
 		modeBar = modeBarShown(),
+		afterTutorial = not PostTutorial.popupAllowed(UiKit.postTutorialPhase()), -- CM2-AUDITFIX1a
+		toastOpen = UiKit.centreToastShown(),
 	})
 end
 
@@ -359,6 +362,7 @@ local function showOffer(
 	panel.Visible = true
 	updateGetCash()
 	setState("Shown")
+	UiKit.markPopup("offer") -- CM2-AUDITFIX1a: Studio hook "popuplog"
 	gui:SetAttribute("OfferKey", key)
 	task.delay(showSeconds(), function()
 		if token == mine then

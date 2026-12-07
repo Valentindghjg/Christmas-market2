@@ -19,6 +19,7 @@ local ModalCoordinator = require(Shared:WaitForChild("ModalCoordinator"))
 local UiAssets = require(Shared:WaitForChild("UiAssets"))
 local UiStyle = require(Shared:WaitForChild("UiStyle"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
+local PostTutorial = require(Shared:WaitForChild("PostTutorial"))
 local UiSkins = require(script.Parent:WaitForChild("UiSkins"))
 -- CM2-G18: click and error effects play through the "Effects" sound group.
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -4058,6 +4059,54 @@ function UiKit.setRailHidden(hidden: boolean, tilesHidden: boolean?)
 	railHidden = hidden
 	tilesBaseHidden = if tilesHidden == nil then hidden else tilesHidden
 	applyRail()
+end
+
+-- CM2-AUDITFIX1a: one pop-up at a time after the tutorial ------------------------------------
+
+-- os.clock() when the tutorial reached Done or Skipped in this session (nil before; set by Tutorial.client).
+local tutorialDoneAtValue: number? = nil
+
+function UiKit.setTutorialDoneAt(t: number)
+	tutorialDoneAtValue = t
+end
+
+function UiKit.tutorialDoneAt(): number?
+	return tutorialDoneAtValue
+end
+
+function UiKit.postTutorialPhase(): PostTutorial.Phase
+	local player = Players.LocalPlayer :: Player
+	return PostTutorial.phase(player:GetAttribute("TutorialStep"), tutorialDoneAtValue, os.clock())
+end
+
+-- True while the centre toast (WorldLabels) shows.
+function UiKit.centreToastShown(): boolean
+	local player = Players.LocalPlayer
+	local playerGui = if player then player:FindFirstChild("PlayerGui") else nil
+	local gui = if playerGui then playerGui:FindFirstChild("ChristmasMarketNotifications") else nil
+	local toast = if gui then gui:FindFirstChild("Toast") else nil
+	return toast ~= nil and toast:IsA("GuiObject") and toast.Visible
+end
+
+export type PopupEntry = { name: string, at: number }
+
+local POPUP_LOG_MAX = 30
+local popupLogEntries: { PopupEntry } = {}
+
+-- Records a shown pop-up (goal card, toast, daily, offer, community) for the Studio hook "popuplog".
+function UiKit.markPopup(name: string)
+	table.insert(popupLogEntries, { name = name, at = os.clock() })
+	while #popupLogEntries > POPUP_LOG_MAX do
+		table.remove(popupLogEntries, 1)
+	end
+end
+
+function UiKit.popupLog(): { PopupEntry }
+	local copy: { PopupEntry } = {}
+	for i, entry in ipairs(popupLogEntries) do
+		copy[i] = { name = entry.name, at = entry.at }
+	end
+	return copy
 end
 
 return UiKit

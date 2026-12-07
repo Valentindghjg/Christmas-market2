@@ -53,6 +53,8 @@ export type PopupState = {
 	baseLayer: boolean,
 	computerOpen: boolean,
 	modeBar: boolean?, -- CM2-HOTFIX3: a mode bar (layout, decor place, stocking, break area) shows
+	afterTutorial: boolean?, -- CM2-AUDITFIX1a: forwarded to OfferRotation.gate
+	toastOpen: boolean?, -- CM2-AUDITFIX1a: forwarded to OfferRotation.gate
 }
 
 -- Why the pop-up does not show, or "Show" (mode bars as the offer pop-up). The first reason in this order wins.
@@ -77,6 +79,8 @@ function CommunityBoost.popupGate(s: PopupState): string
 		baseLayer = s.baseLayer,
 		computerOpen = s.computerOpen,
 		modeBar = s.modeBar == true,
+		afterTutorial = s.afterTutorial,
+		toastOpen = s.toastOpen,
 	})
 end
 

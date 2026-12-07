@@ -13,6 +13,8 @@ export type GateState = {
 	baseLayer: boolean,
 	computerOpen: boolean,
 	modeBar: boolean, -- CM2-SHOPAPPEAL-a: a mode bar (layout, decor place, stocking, break area) shows
+	afterTutorial: boolean?, -- CM2-AUDITFIX1a: the post-tutorial sequence still runs (PostTutorial)
+	toastOpen: boolean?, -- CM2-AUDITFIX1a: the centre toast shows
 }
 
 -- Why a slot does not show an offer, or "Show". The first reason in this order wins.
@@ -26,6 +28,9 @@ function OfferRotation.gate(s: GateState): string
 	if s.tutorialStep ~= "Done" and s.tutorialStep ~= "Skipped" then
 		return "Tutorial"
 	end
+	if s.afterTutorial == true then
+		return "AfterTutorial"
+	end
 	if s.modal ~= nil then
 		return "Modal"
 	end
@@ -37,6 +42,9 @@ function OfferRotation.gate(s: GateState): string
 	end
 	if s.modeBar then
 		return "Mode"
+	end
+	if s.toastOpen == true then
+		return "Toast"
 	end
 	return "Show"
 end

@@ -677,6 +677,11 @@ end)
 
 player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
 	local step = player:GetAttribute("TutorialStep")
+	-- CM2-AUDITFIX1a: Done or Skipped starts the post-tutorial order (PostTutorial).
+	if type(lastStep) == "string" and ACTIVE_STEPS[lastStep] and (step == "Done" or step == "Skipped") then
+		UiKit.setTutorialDoneAt(os.clock())
+		UiKit.markPopup("done")
+	end
 	if type(lastStep) == "string" and ACTIVE_STEPS[lastStep] and step == "Done" then
 		doneUntil = os.clock() + BAR.doneSeconds
 	else

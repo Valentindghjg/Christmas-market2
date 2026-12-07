@@ -445,6 +445,7 @@ local function execute(hook: any, mode: string, minutes: number, holdSeconds: nu
 				"BoostHud", -- CM2-BOOSTHUD (step 114)
 				"StaffReenter", -- CM2-HOTFIX4 (step 115)
 				"StarterBoost", -- CM2-STARTERBOOST (step 119)
+				"AuditFix", -- CM2-AUDITFIX1 (steps 120-126)
 			}
 		do
 			installer("Steps", name)(ctx)

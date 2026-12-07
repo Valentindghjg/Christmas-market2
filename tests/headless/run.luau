@@ -155,6 +155,7 @@ local sourcePaths = {
 	CommunityBoost = "src/shared/CommunityBoost.lua",
 	OfferBudget = "src/shared/OfferBudget.lua", -- CM2-SHOPAPPEAL-a
 	OfferRotation = "src/shared/OfferRotation.lua",
+	PostTutorial = "src/shared/PostTutorial.lua", -- CM2-AUDITFIX1a
 	OrderStatus = "src/shared/OrderStatus.lua",
 	ParkingArt = "src/shared/ParkingArt.lua",
 	Passersby = "src/shared/Passersby.lua", -- CM2-PEDS
