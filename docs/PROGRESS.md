@@ -115,3 +115,9 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - `main` 12688f7e (HQ 3 and HQ 4 open-door models v5, plan 54p) published by the owner; confirmed 2026-12-06/07 with "Ja, veröffentlicht", relayed by the base chat.
 - Still open: the owner look-check of the open door at HQ 3/4 in game (queued in "Studio-Test ausstehend"). No code change, checks not run (docs only). Studio: not run.
 - Filed in the same commit by the planner: the five owner features of 2026-12-07 (backlog 54r-54x, index rows 0a-0g `wip-only`, PC-61 for 3 gamepasses after the owner's OK; ids stay 0). Reviewed for consistency (spec, log, backlog, index; EventVip window UTC 1797091200-1797109200 = Sat 2026-12-12 17:00-22:00 CET).
+
+## 2026-12-07 CM2-STARTERBOOST starter Cash Rush and hidden newcomer x2 (reviewer, tier L, wip/CM2-STARTERBOOST)
+- Part A (ab731edb): `StarterBoostService`, profile guard `starterBoostAt` (UpdateAsync before the grant, reverted at refusal, owner role only, `BoostFull` before the guard), toast gap 3.5 s after the snowman toast, step 119. Part B (8937930d): `NewcomerBoostService`, `newcomerSeconds` (only profiles created by this build, never legacy-migrated), runtime x2 in `cashMultiplierOf`, hidden and server-only, step 119b. No schema bump, no remote.
+- `lune run tools/check.luau`: CHECK PASS stylua=ok selene=ok rojo=ok, tests=1887/1887 with Part A alone (baseline 1875 + 12), 1895/1895 with Part B (+8).
+- Studio: not run (deferred, backlog "Studio-Test ausstehend"); steps 119 and 119b are unverified in game, including the toast order and the chip by eye.
+- Reviewed: guard before grant and reverted (`at` compare), foreign save does not consume the guard, existing profiles excluded from the newcomer x2, flush only raises the count.
