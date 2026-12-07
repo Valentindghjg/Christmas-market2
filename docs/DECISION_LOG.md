@@ -566,3 +566,6 @@ Source: owner playtest in Studio, 2026-12-03 15:08, relayed by the base chat; sc
 - Base-chat decision (owner funnel data 2026-12-07: of 48 players at their own lot only 15 reached "Tutorial: Order"'s successor and 9 reached Checkout): **supersedes the CM2-TUT5 R2 step order.** A new save starts on `Stock` (the starter trees), the order step comes last; the first order stays instant (ONB3), catch-up stays. Legacy saves on `Order` are normalized to `Stock` on load; no schema bump.
 - The analytics funnel "Onboarding" is renumbered: 5 Stock, 6 Checkout, 7 First sale, 8 Net, 9 Load, 10 Order, 11 Done. **The publish time of CM2-TUTDROP is the cut line:** counts before it use the TUT5 numbering and must not be mixed with later counts.
 - Freeze exception: an onboarding bug fix, may go live during the ad (straight to `main` after Studio PASS). Owner hand-play on "CM2 Phone 666x374" is PC-62.
+
+## 2026-12-07 — live hotfix: CM2-HOTFIX5 (plan docs/plans/CM2-HOTFIX5.md)
+- 2026-12-07 CM2-HOTFIX5: trees test decor by the art's Collider_Body footprint (`DecorPlacement.TreeClear`) and the canopy radius (`Placement.CanopyRadius`); 45 degree decor by both diagonals; decor-decor, KeepClear, collision and tree spacing unchanged; only loosens, saves stay valid; HQ Stand box left as is (owner question).

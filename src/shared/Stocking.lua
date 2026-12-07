@@ -2,6 +2,7 @@
 -- Stocking spot rules (CM2-G14, docs/archive/plans/CM2-G14.md), shared by the client preview and the
 -- server. Positions use the lot frame: x is the offset from the plot centre, z the depth toward
 -- the road (+ = toward the road). Each tree is a circle with radius FootprintRadius[size].
+-- CM2-HOTFIX5: trees test decor by its base and the canopy radius
 local DecorFootprint = require(script.Parent.DecorFootprint) -- CM2-DECO3
 local GameConfig = require(script.Parent.GameConfig)
 local HqFrame = require(script.Parent.HqFrame) -- CM2-32/33b
@@ -11,7 +12,8 @@ local Stocking = {}
 export type Tree = { x: number, z: number, sizeId: string }
 export type Position = { x: number, z: number }
 -- breakArea (CM2-25/26): the centre of the staff break area; trees may not stand in it.
-export type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
+-- CM2-HOTFIX5: decor boxes carry a tree-clearance base; KeepClear and break-area boxes have none.
+export type Box = DecorFootprint.Box
 -- decor (CM2-DECO3): the footprint boxes of the placed decor; trees may not reach into them.
 -- hq (CM2-32/33b): the HQ frame; nil = the default frame.
 export type LayoutInput = {
@@ -45,6 +47,11 @@ end
 
 function Stocking.radius(sizeId: string): number
 	return GameConfig.Placement.FootprintRadius[sizeId] or 0
+end
+
+-- CM2-HOTFIX5: the canopy radius a tree tests decor with (spacing keeps FootprintRadius).
+function Stocking.canopyRadius(sizeId: string): number
+	return GameConfig.Placement.CanopyRadius[sizeId] or Stocking.radius(sizeId)
 end
 
 function Stocking.round(v: number): number
@@ -136,6 +143,38 @@ function Stocking.hitsBox(x: number, z: number, r: number, box): boolean
 end
 local hitsBox = Stocking.hitsBox
 
+local SQRT_HALF = math.sqrt(0.5)
+
+-- True when the circle of radius r at (a, b) reaches into the rectangle [-ha, ha] x [-hb, hb].
+local function near(a: number, b: number, ha: number, hb: number, r: number): boolean
+	local da = a - math.clamp(a, -ha, ha)
+	local db = b - math.clamp(b, -hb, hb)
+	return math.sqrt(da * da + db * db) < r
+end
+
+-- CM2-HOTFIX5: true when the circle (x, z, r) reaches into a decor's tree-clearance base. A
+-- diagonal base counts both 45 degree orientations (the lot frame mirrors z on plots with
+-- facing -1), so the shape is facing-independent and lies inside the old 45 degree box.
+function Stocking.hitsBase(x: number, z: number, r: number, base: DecorFootprint.Base): boolean
+	local dx, dz = x - base.x, z - base.z
+	if not base.diagonal then
+		return near(dx, dz, base.hx, base.hz, r)
+	end
+	local u = (dx + dz) * SQRT_HALF
+	local v = (dz - dx) * SQRT_HALF
+	return near(u, v, base.hx, base.hz, r) or near(u, v, base.hz, base.hx, r)
+end
+
+-- CM2-HOTFIX5: the tree-vs-decor rule (Stock.Place and Decor.Place alike): the decor's base and
+-- the canopy radius; a box without a base keeps the old rule.
+function Stocking.treeHitsDecor(x: number, z: number, sizeId: string, box: Box): boolean
+	local base = box.base
+	if base ~= nil then
+		return Stocking.hitsBase(x, z, Stocking.canopyRadius(sizeId), base)
+	end
+	return hitsBox(x, z, Stocking.radius(sizeId), box)
+end
+
 -- The Placement.KeepClear box with this id; errors on an unknown id (CM2-NET1).
 function Stocking.keepClearBox(id: string): Box
 	for _, box in ipairs(GameConfig.Placement.KeepClear) do
@@ -179,9 +218,9 @@ function Stocking.check(input: LayoutInput, x: number, z: number, sizeId: string
 			return false, "TooClose"
 		end
 	end
-	-- CM2-DECO3: a tree may not reach into placed decor.
+	-- CM2-DECO3: a tree may not reach into placed decor (CM2-HOTFIX5: its base, the canopy radius).
 	for _, box in ipairs(input.decor or {}) do
-		if hitsBox(x, z, r, box) then
+		if Stocking.treeHitsDecor(x, z, sizeId, box) then
 			return false, "TooClose"
 		end
 	end

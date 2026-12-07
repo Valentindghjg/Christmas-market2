@@ -256,6 +256,48 @@ GameConfig.DecorPlacement = {
 		{ id = "DecorPhotoCorner", sizeX = 10, sizeZ = 6, height = 10 },
 		{ id = "DecorVillageExpress", sizeX = 6, sizeZ = 18, height = 8 },
 	} :: { { id: string, sizeX: number, sizeZ: number, height: number } },
+	-- CM2-HOTFIX5: tree clearance = the art's Collider_Body XY (+ |offset| both sides); never above the envelope
+	TreeClear = {
+		MarketGiftPile = { x = 3.6, z = 3.4 },
+		MarketSnowyBench = { x = 6.0, z = 1.9 },
+		MarketFirewoodStack = { x = 4.4, z = 1.6 },
+		MarketSkateSign = { x = 2.8, z = 1.8 },
+		MarketSantaMailbox = { x = 2.0, z = 1.6 },
+		MarketLanternRow = { x = 9.4, z = 1.6 },
+		MarketLightArch = { x = 9.6, z = 1.4 },
+		MarketCarouselHorse = { x = 3.8, z = 5.2 },
+		MarketChristmasPyramid = { x = 5.6, z = 5.6 },
+		WinterSnowLantern = { x = 3.4, z = 3.4 },
+		WinterIceSculpture = { x = 2.6, z = 2.6 },
+		WinterCountdownClock = { x = 2.4, z = 2.4 },
+		WinterSnowCastle = { x = 7.4, z = 7.4 },
+		AdventWreath = { x = 2.8, z = 1.6 },
+		AdventStarLantern = { x = 2.9, z = 2.0 },
+		AdventCandyLamp = { x = 2.2, z = 0.9 },
+		AdventSnowman = { x = 2.0, z = 2.0 },
+		AdventGingerbreadHut = { x = 4.0, z = 3.6 },
+		AdventReindeerSleigh = { x = 2.6, z = 9.65 },
+		CandleArch = { x = 5.6, z = 1.2 },
+		CandleLanternPost = { x = 1.2, z = 1.2 },
+		CandleWreathStand = { x = 2.2, z = 2.2 },
+		CandleMiniFir = { x = 2.4, z = 2.4 },
+		CandleStarSled = { x = 2.4, z = 4.8 },
+		FrostSnowflakeArch = { x = 5.6, z = 1.2 },
+		FrostIceLantern = { x = 1.3, z = 1.3 },
+		FrostIgloo = { x = 4.0, z = 4.8 },
+		FrostPolarBear = { x = 2.6, z = 5.0 },
+		FrostCrystalFir = { x = 2.6, z = 2.6 },
+		DecorLanternBoardwalk = { x = 9.8, z = 2.8 },
+		DecorFarmTruck = { x = 5.4, z = 11.4 },
+		DecorSnowGlobe = { x = 4.6, z = 4.6 },
+		DecorWorkshopElf = { x = 3.8, z = 3.8 },
+		DecorToyTrain = { x = 5.6, z = 11.6 },
+		DecorSnowMaker = { x = 3.6, z = 3.6 },
+		DecorFatherChristmas = { x = 3.8, z = 3.8 },
+		DecorPhotoCorner = { x = 9.6, z = 5.6 },
+		DecorVillageExpress = { x = 5.0, z = 17.6 },
+		CocoaMachine = { x = 3.6, z = 5.8 },
+	} :: { [string]: { x: number, z: number } },
 }
 -- CM2-COCOA1: hot chocolate vending machine (docs/plans/CM2-COCOA1.md, shared/CocoaMachine.lua,
 -- server/Services/CompanyCocoa.lua). A placement item in decorPlacements, never in decorInventory.
@@ -1560,6 +1602,7 @@ GameConfig.Placement = {
 	LotHalfDepth = 27, -- the 80 x 54 LotGround
 	BackDepthPerLevel = 8, -- PROVISIONAL (CM2-G9a): 6 levels x 8 = the map reserve to depth -75
 	FootprintRadius = { Small = 2.1, Medium = 2.8, Large = 3.5 }, -- display scales 0.6/0.8/1.0 x 7-stud needles
+	CanopyRadius = { Small = 1.9, Medium = 2.5, Large = 3.3 }, -- CM2-HOTFIX5: tree vs decor only; spacing keeps FootprintRadius
 	SpacingTolerance = 0.01,
 	RotationStep = 45, -- PROVISIONAL
 	Gap = { Default = 0.5, Min = 0, Max = 4, Step = 0.5 }, -- Default OBSERVED ("GAP 0.5"), range PROVISIONAL

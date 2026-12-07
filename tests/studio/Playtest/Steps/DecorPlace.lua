@@ -19,6 +19,13 @@
 -- moved as one, B picked up, both moves kept after `flush` and `rejoin`. With ServerStorage
 -- `PlaytestHoldLayout` it holds up to 180 s for the playtester (Amendment 1); `pauseCustomers` goes
 -- back to the state it found.
+-- `116 TREE_BESIDE_DECOR` (needs 03, 92; CM2-HOTFIX5): lot expansion max; every 92b id placed at
+-- (0, -50) at yaw 0, 90 or 45 in turn: "Art", Collider_Body solid and sized as measured (collision
+-- unchanged); a Medium Douglas probe inside the clearance is `TooClose`; trees on the four sides
+-- just outside the base and the canopy radius are placed (a side blocked only by this step's own
+-- trees is skipped; +x always fits); with ServerStorage `PlaytestHoldTreeBeside` it holds up to 12 s
+-- per id (`PlaytestTreeBesideReady` = id); trees stored back, decor picked up; `pauseCustomers`
+-- goes back to the state it found.
 return function(ctx: any)
 	local ArtLibrary = ctx.ArtLibrary
 	local GameConfig = ctx.GameConfig
@@ -28,12 +35,17 @@ return function(ctx: any)
 	local ServerStorage = ctx.ServerStorage
 	local act = ctx.act
 	local addStep = ctx.addStep
+	local advance = ctx.advance -- CM2-HOTFIX5
+	local awaitDelivery = ctx.awaitDelivery -- CM2-HOTFIX5
+	local bayWith = ctx.bayWith -- CM2-HOTFIX5
 	local call = ctx.call
 	local check = ctx.check
+	local orderTrees = ctx.orderTrees -- CM2-HOTFIX5
 	local plotFolder = ctx.plotFolder
 	local poll = ctx.poll
 	local rejoin = ctx.rejoin
 	local snap = ctx.snap
+	local stockPayload = ctx.stockPayload -- CM2-HOTFIX5
 
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local DecorFootprint = require(Shared:WaitForChild("DecorFootprint"))
@@ -594,6 +606,307 @@ return function(ctx: any)
 		local ok, result = pcall(layoutBody)
 		pcall(call, "pauseCustomers", paused)
 		pcall(call, "cocoaOwned", { userId = R.userId, owned = false })
+		pcall(call, "decorClear", { userId = R.userId })
+		pcall(call, "decorGate", { clear = true })
+		if not ok then
+			error(result, 0)
+		end
+		return result
+	end)
+
+	-- 116 (CM2-HOTFIX5) -----------------------------------------------------------------------
+
+	-- Collider_Body X x Z per id (docs/plans/CM2-HOTFIX5.md, measured from the art's build.py).
+	local MEASURED: { [string]: { number } } = {
+		MarketGiftPile = { 3.6, 3.4 },
+		MarketSnowyBench = { 6.0, 1.8 },
+		MarketFirewoodStack = { 4.4, 1.6 },
+		MarketSkateSign = { 2.8, 1.8 },
+		MarketSantaMailbox = { 2.0, 1.6 },
+		MarketLanternRow = { 9.4, 1.4 },
+		MarketLightArch = { 9.6, 1.4 },
+		MarketCarouselHorse = { 3.8, 4.8 },
+		MarketChristmasPyramid = { 5.6, 5.6 },
+		WinterSnowLantern = { 3.4, 3.4 },
+		WinterIceSculpture = { 2.6, 2.6 },
+		WinterCountdownClock = { 2.4, 2.4 },
+		WinterSnowCastle = { 7.4, 7.4 },
+		AdventWreath = { 2.8, 1.6 },
+		AdventStarLantern = { 2.8, 2.0 },
+		AdventCandyLamp = { 2.0, 0.9 },
+		AdventSnowman = { 2.0, 1.9 },
+		AdventGingerbreadHut = { 4.0, 3.6 },
+		AdventReindeerSleigh = { 2.6, 9.4 },
+		CandleArch = { 5.6, 1.2 },
+		CandleLanternPost = { 1.2, 1.2 },
+		CandleWreathStand = { 2.2, 2.2 },
+		CandleMiniFir = { 2.4, 2.4 },
+		CandleStarSled = { 2.4, 4.5 },
+		FrostSnowflakeArch = { 5.6, 1.2 },
+		FrostIceLantern = { 1.3, 1.3 },
+		FrostIgloo = { 4.0, 4.4 },
+		FrostPolarBear = { 2.6, 4.8 },
+		FrostCrystalFir = { 2.6, 2.6 },
+		DecorLanternBoardwalk = { 9.8, 2.8 },
+		DecorFarmTruck = { 5.4, 11.4 },
+		DecorSnowGlobe = { 4.6, 4.6 },
+		DecorWorkshopElf = { 3.8, 3.8 },
+		DecorToyTrain = { 5.6, 11.6 },
+		DecorSnowMaker = { 3.6, 3.6 },
+		DecorFatherChristmas = { 3.8, 3.8 },
+		DecorPhotoCorner = { 9.6, 5.6 },
+		DecorVillageExpress = { 5.0, 17.6 },
+	}
+	local BESIDE_X, BESIDE_Z = 0, -50
+	local BESIDE_YAWS = { 0, 90, 45 }
+	local BESIDE_SIDES = { { "+x", 1, 0 }, { "-x", -1, 0 }, { "+z", 0, 1 }, { "-z", 0, -1 } }
+	local MEDIUM_CANOPY = GameConfig.Placement.CanopyRadius.Medium
+	local BESIDE_HOLD = 12
+	local RETRY_WAIT = 2
+	local RETRIES = 3
+	local besideTrees: { string } = {} -- placement ids this step placed and has not stored yet
+
+	-- One action with a fresh request id; on RateLimited it waits and resends, at most RETRIES times.
+	local function actRetry(action: string, payload: any): any
+		local response = act(R.userId, action, payload, newId())
+		local tries = 0
+		while codeOf(response) == "RateLimited" and tries < RETRIES do
+			tries += 1
+			task.wait(RETRY_WAIT)
+			response = act(R.userId, action, payload, newId())
+		end
+		return response
+	end
+
+	-- The 92b id list: every crate decor id, the Winter ids only while Winter is enabled, no machine.
+	local function besideIds(): { string }
+		local winterOn = GameConfig.MarketSeason.WinterEnabled == true
+		local ids = {}
+		for _, id in ipairs(DecorFootprint.ids()) do
+			local item = DecorShop.item(id)
+			local winterSkipped = not winterOn and item ~= nil and item.season == "Winter"
+			if id ~= GameConfig.CocoaMachine.Id and not winterSkipped then
+				table.insert(ids, id)
+			end
+		end
+		return ids
+	end
+
+	-- One Medium Douglas Fir at (x, z) from a bay holding one; returns the response.
+	local function placeTree(x: number, z: number): any
+		local bay = bayWith(R.userId, 1)
+		check(bay ~= nil, "no bay with a Medium Douglas Fir")
+		local response = actRetry("Stock.Place", stockPayload(bay :: number, x, z, 1))
+		if type(response) == "table" and response.ok == true then
+			for _, placementId in ipairs(response.data.placementIds or {}) do
+				table.insert(besideTrees, placementId)
+			end
+		end
+		return response
+	end
+
+	-- Stores every tree this step still has on the lot; returns the failures.
+	local function storeBeside(): { string }
+		local failures = {}
+		for _, placementId in ipairs(besideTrees) do
+			local response = actRetry("Stock.Store", { placementId = placementId })
+			if not (type(response) == "table" and response.ok == true) then
+				table.insert(failures, placementId .. " store failed: " .. codeOf(response))
+			end
+		end
+		table.clear(besideTrees)
+		return failures
+	end
+
+	-- The snapshot layout without the trees this step placed.
+	local function layoutWithoutBeside(): Stocking.LayoutInput
+		local data = snap(R.userId)
+		local input = layoutOf(data)
+		local mine = {}
+		for _, placementId in ipairs(besideTrees) do
+			mine[placementId] = true
+		end
+		local trees = {}
+		for _, placement in ipairs(data.placements or {}) do
+			if not mine[placement.placementId] and type(placement.x) == "number" and type(placement.z) == "number" then
+				table.insert(trees, { x = placement.x, z = placement.z, sizeId = placement.sizeId })
+			end
+		end
+		input.trees = trees
+		return input
+	end
+
+	-- The placed decor's collider: solid and within 0.05 of MEASURED; returns a failure or nil.
+	local function colliderFailure(id: string, model: Model): string?
+		if model:GetAttribute("LotArtMode") ~= "Art" then
+			return id .. " is " .. tostring(model:GetAttribute("LotArtMode"))
+		end
+		local collider = colliderOf(model)
+		if collider == nil or not collider.CanCollide then
+			return id .. " Collider_Body missing or not solid"
+		end
+		local measured = MEASURED[id]
+		if measured == nil then
+			return id .. " has no MEASURED entry"
+		end
+		local size = collider.Size
+		if math.abs(size.X - measured[1]) > 0.05 or math.abs(size.Z - measured[2]) > 0.05 then
+			return string.format(
+				"%s Collider_Body %.2f x %.2f, measured %.2f x %.2f",
+				id,
+				size.X,
+				size.Z,
+				measured[1],
+				measured[2]
+			)
+		end
+		return nil
+	end
+
+	-- One id: place, collider, probe, four sides, optional hold, clean up. Returns (placed, skipped).
+	local function besideOne(id: string, yaw: number, failures: { string }): (number, number)
+		check(call("decorCrate", { userId = R.userId, itemId = id, count = 1 }) == true, "decorCrate " .. id)
+		local placedDecor = actRetry("Decor.Place", { itemId = id, x = BESIDE_X, z = BESIDE_Z, yaw = yaw })
+		if not (type(placedDecor) == "table" and placedDecor.ok == true) then
+			table.insert(failures, string.format("%s place at yaw %d failed: %s", id, yaw, codeOf(placedDecor)))
+			return 0, 0
+		end
+		local decorId = placedDecor.data.placementId :: string
+		local placed, skipped = 0, 0
+		local ok, err = pcall(function()
+			-- the model and its collider (collision unchanged).
+			local found = poll(function()
+				return decorModel(decorId) ~= nil
+			end, WORLD_WAIT)
+			local model = decorModel(decorId)
+			if not found or model == nil then
+				table.insert(failures, id .. " has no model")
+			else
+				local failure = colliderFailure(id, model)
+				if failure ~= nil then
+					table.insert(failures, failure)
+				end
+			end
+
+			local base = DecorFootprint.base(id, BESIDE_X, BESIDE_Z, yaw)
+			check(base ~= nil, "no base for " .. id)
+			local b = base :: DecorFootprint.Base
+			local ex, ez = b.hx, b.hz
+			if b.diagonal then
+				local half = (b.hx + b.hz) * math.sqrt(0.5)
+				ex, ez = half, half
+			end
+
+			-- the probe inside the clearance (a 45 degree corner is not on the x axis: the centre).
+			local probeX = if b.diagonal then BESIDE_X else Stocking.round(BESIDE_X + ex + MEDIUM_CANOPY - 0.5)
+			local probe = placeTree(probeX, BESIDE_Z)
+			if codeOf(probe) ~= "TooClose" then
+				table.insert(
+					failures,
+					string.format(
+						"%s yaw %d probe at x %.2f returned %s, expected TooClose",
+						id,
+						yaw,
+						probeX,
+						codeOf(probe)
+					)
+				)
+			end
+
+			-- the four sides just outside the base and the canopy.
+			for _, side in ipairs(BESIDE_SIDES) do
+				local x = Stocking.round(BESIDE_X + side[2] * (ex + MEDIUM_CANOPY + 0.1))
+				local z = Stocking.round(BESIDE_Z + side[3] * (ez + MEDIUM_CANOPY + 0.1))
+				local fits, code = Stocking.check(layoutOf(snap(R.userId)), x, z, "Medium")
+				if fits then
+					local response = placeTree(x, z)
+					if type(response) == "table" and response.ok == true then
+						placed += 1
+					else
+						table.insert(
+							failures,
+							string.format("%s yaw %d %s at (%.2f, %.2f): %s", id, yaw, side[1], x, z, codeOf(response))
+						)
+					end
+				elseif side[1] == "+x" then
+					table.insert(
+						failures,
+						string.format("%s yaw %d +x at (%.2f, %.2f) does not fit: %s", id, yaw, x, z, tostring(code))
+					)
+				elseif code == "TooClose" and Stocking.check(layoutWithoutBeside(), x, z, "Medium") then
+					skipped += 1
+				else
+					table.insert(
+						failures,
+						string.format(
+							"%s yaw %d %s at (%.2f, %.2f) blocked by %s, not by this step's trees",
+							id,
+							yaw,
+							side[1],
+							x,
+							z,
+							tostring(code)
+						)
+					)
+				end
+			end
+
+			-- the optional hold for the playtester's screenshot.
+			if ServerStorage:GetAttribute("PlaytestHoldTreeBeside") == true then
+				ServerStorage:SetAttribute("PlaytestTreeBesideReady", id)
+				poll(function()
+					return ServerStorage:GetAttribute("PlaytestTreeBesideReady") == nil
+				end, BESIDE_HOLD)
+				ServerStorage:SetAttribute("PlaytestTreeBesideReady", nil)
+			end
+		end)
+		if not ok then
+			table.insert(failures, id .. ": " .. tostring(err))
+		end
+		for _, failure in ipairs(storeBeside()) do
+			table.insert(failures, id .. " " .. failure)
+		end
+		local picked = actRetry("Decor.PickUp", { placementId = decorId })
+		if not (type(picked) == "table" and picked.ok == true) then
+			table.insert(failures, id .. " pick up failed: " .. codeOf(picked))
+		end
+		return placed, skipped
+	end
+
+	local function besideBody(): string
+		call("pauseCustomers", true)
+		call("decorGate", { clear = true })
+		call("decorClear", { userId = R.userId })
+		call("setProgression", { userId = R.userId, lotExpansion = GameConfig.Progression.LotExpansion.maxLevel })
+		local ids = besideIds()
+
+		-- four Medium Douglas Fir in a bay (as 36 ROW_FILL).
+		if bayWith(R.userId, 4) == nil then
+			check(snap(R.userId).cash >= 4 * ctx.UNIT_PRICE, "cash below " .. 4 * ctx.UNIT_PRICE)
+			local data = orderTrees(R.userId, 4)
+			advance(ctx.DELIVERY_WAIT)
+			awaitDelivery(R.userId, data.orderId)
+		end
+		check(bayWith(R.userId, 4) ~= nil, "no bay with 4 Medium Douglas Fir")
+
+		local failures: { string } = {}
+		local trees, skipped = 0, 0
+		for index, id in ipairs(ids) do
+			local yaw = BESIDE_YAWS[(index - 1) % #BESIDE_YAWS + 1]
+			local placed, skips = besideOne(id, yaw, failures)
+			trees += placed
+			skipped += skips
+		end
+		check(#failures == 0, table.concat(failures, "; "))
+		return string.format("ids %d, trees %d, skipped %d", #ids, trees, skipped)
+	end
+
+	addStep("116", "TREE_BESIDE_DECOR", { "03", "92" }, function()
+		local paused = call("customersPaused") == true
+		local ok, result = pcall(besideBody)
+		pcall(storeBeside)
+		ServerStorage:SetAttribute("PlaytestTreeBesideReady", nil)
+		pcall(call, "pauseCustomers", paused)
 		pcall(call, "decorClear", { userId = R.userId })
 		pcall(call, "decorGate", { clear = true })
 		if not ok then
