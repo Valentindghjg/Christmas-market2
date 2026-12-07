@@ -61,13 +61,16 @@ return function(t)
 			keys[step.key] = true
 			names[step.name] = true
 		end
-		expect.equal(steps[5].name, "Tutorial: Order")
-		expect.equal(steps[6].name, "Tutorial: Stock")
-		expect.equal(steps[7].name, "Tutorial: Checkout")
-		expect.equal(steps[8].key, "FirstSale")
-		expect.equal(steps[9].name, "Tutorial: Net")
-		expect.equal(steps[10].name, "Tutorial: Load")
+		-- CM2-TUTDROP: Stock first, the first sale after Checkout, Order last.
+		expect.equal(steps[5].name, "Tutorial: Stock")
+		expect.equal(steps[6].name, "Tutorial: Checkout")
+		expect.equal(steps[7].key, "FirstSale")
+		expect.equal(steps[7].name, "First sale")
+		expect.equal(steps[8].name, "Tutorial: Net")
+		expect.equal(steps[9].name, "Tutorial: Load")
+		expect.equal(steps[10].name, "Tutorial: Order")
 		expect.equal(steps[11].key, "TutorialDone")
+		expect.equal(steps[11].name, "Tutorial done")
 	end)
 
 	t.test("buildSteps places the first sale in a new tutorial", function()
@@ -93,7 +96,7 @@ return function(t)
 		funnel:mark(player, "SaveChosen")
 		funnel:mark(player, "SaveChosen")
 		funnel:mark(player, "PlotChosen")
-		funnel:tutorial(player, "Order", false)
+		funnel:tutorial(player, "Stock", false)
 		expect.equal(#analytics.calls, 3)
 		funnel:mark(player, "AtLot")
 		expect.equal(#analytics.calls, 5)
@@ -101,9 +104,9 @@ return function(t)
 		for index = 1, 5 do
 			expect.equal(steps[index], index)
 		end
-		expect.equal(analytics.calls[5].args[2], "Tutorial: Order")
+		expect.equal(analytics.calls[5].args[2], "Tutorial: Stock")
 		funnel:mark(player, "AtLot")
-		funnel:tutorial(player, "Order", true)
+		funnel:tutorial(player, "Stock", true)
 		expect.equal(#analytics.calls, 5)
 	end)
 
@@ -134,7 +137,7 @@ return function(t)
 		funnel:mark(player, "AtLot")
 		expect.equal(#analytics.calls, 2)
 		local steps = onboardingSteps(analytics)
-		expect.equal(steps[2], 8)
+		expect.equal(steps[2], 7) -- CM2-TUTDROP: First sale is step 7
 	end)
 
 	t.test("Done logs when changed, Skipped logs a custom event and stops", function()

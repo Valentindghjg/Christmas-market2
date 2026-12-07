@@ -115,3 +115,9 @@ Entries of 2026-12-06 (CM2-RC10 release cut to CM2-HOTFIX1-A Amendment 2, 7 entr
 - `main` 12688f7e (HQ 3 and HQ 4 open-door models v5, plan 54p) published by the owner; confirmed 2026-12-06/07 with "Ja, veröffentlicht", relayed by the base chat.
 - Still open: the owner look-check of the open door at HQ 3/4 in game (queued in "Studio-Test ausstehend"). No code change, checks not run (docs only). Studio: not run.
 - Filed in the same commit by the planner: the five owner features of 2026-12-07 (backlog 54r-54x, index rows 0a-0g `wip-only`, PC-61 for 3 gamepasses after the owner's OK; ids stay 0). Reviewed for consistency (spec, log, backlog, index; EventVip window UTC 1797091200-1797109200 = Sat 2026-12-12 17:00-22:00 CET).
+
+## 2026-12-07 CM2-TUTDROP: tutorial starts on Stock, Order last (reviewer, wip/CM2-TUTDROP)
+- Plan `docs/plans/CM2-TUTDROP.md` (+ Amendment 1, winter text), base `main` edb2288c. Step order Stock-Checkout-Net-Load-Order-Done, load normalizer `normalizeTutorialOrder` (no schema bump), side-aware pulsing GUI arrow with scroll-into-view, funnel steps 5-10 renamed in order.
+- `lune run tools/check.luau`: CHECK PASS stylua ok, selene ok, headless tests 1879/1879, rojo ok.
+- Studio: not run (deferred to the combined branch; runner smoke plus steps 54, 55, 80, 85, 118 and the owner 666x374 hand-play are still open).
+

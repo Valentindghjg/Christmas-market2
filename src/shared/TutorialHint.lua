@@ -22,6 +22,10 @@ export type Input = {
 
 export type Hint = { key: string?, world: string?, gui: string?, bar: boolean }
 
+-- CM2-TUTDROP: a GUI target box and the arrow's placed box (pixels, relative to the ScreenGui).
+export type Box = { x: number, y: number, w: number, h: number }
+export type Placement = { x: number, y: number, side: "right" | "left" | "below" }
+
 local ACTIVE = { Order = true, Stock = true, Checkout = true, Net = true, Load = true }
 
 local function row(key: string?, world: string?, gui: string?, bar: boolean): Hint
@@ -42,7 +46,7 @@ local function stepRow(input: Input): Hint
 		if input.nearComputer == true then
 			return row("tutorialComputerPrompt", "Computer", nil, true)
 		end
-		return row("tutorialComputer", "Computer", nil, true)
+		return row("tutorialOrderMore", "Computer", nil, true)
 	end
 	if step == "Stock" then
 		if input.hasBayTrees == true then
@@ -102,6 +106,53 @@ function TutorialHint.pick(input: Input): Hint
 		return hint
 	end
 	return stepRow(input)
+end
+
+-- CM2-TUTDROP: where the GUI arrow goes next to `target`: right if it fits, else left, else below
+-- (x clamped). The arrow always stays inside the screen by `margin`.
+function TutorialHint.arrowPlacement(
+	target: Box,
+	screenW: number,
+	screenH: number,
+	size: number,
+	gap: number,
+	margin: number
+): Placement
+	local x: number
+	local y: number
+	local side: "right" | "left" | "below"
+	local rightX = target.x + target.w + gap
+	local leftX = target.x - gap - size
+	if rightX + size <= screenW - margin then
+		side, x = "right", rightX
+		y = target.y + math.floor((target.h - size) / 2)
+	elseif leftX >= margin then
+		side, x = "left", leftX
+		y = target.y + math.floor((target.h - size) / 2)
+	else
+		side = "below"
+		x = math.clamp(target.x + target.w / 2 - size / 2, margin, math.max(margin, screenW - size - margin))
+		y = target.y + target.h + gap
+	end
+	y = math.clamp(y, margin, math.max(margin, screenH - size - margin))
+	return { x = x, y = y, side = side }
+end
+
+-- CM2-TUTDROP: how far a scroll frame must move so the item lies inside the view (0 if it does).
+function TutorialHint.scrollDelta(
+	itemMin: number,
+	itemMax: number,
+	viewMin: number,
+	viewMax: number,
+	pad: number
+): number
+	if itemMin >= viewMin and itemMax <= viewMax then
+		return 0
+	end
+	if itemMin < viewMin then
+		return itemMin - viewMin - pad
+	end
+	return itemMax - viewMax + pad
 end
 
 return TutorialHint

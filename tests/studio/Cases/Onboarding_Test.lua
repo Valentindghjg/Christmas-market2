@@ -171,6 +171,59 @@ return function(t)
 		end
 	end)
 
+	-- CM2-TUTDROP: a TUT5-era new save on its first step Order starts at Stock.
+	local function tut5Order()
+		local state = granted()
+		state.tutorial = { step = "Order", skipped = false }
+		return state
+	end
+
+	t.test("TUT5-era Order save starts at Stock (CM2-TUTDROP)", function()
+		local state = tut5Order()
+		expect.equal(state.sales, 0)
+		expect.equal(state.onboarding.firstDeliveryInstant, true)
+		expect.equal(Receiving.storedTotal(state), 3)
+		expect.equal(BusinessState.normalizeTutorialOrder(state), true)
+		expect.equal(state.tutorial.step, "Stock")
+		expect.equal(state.tutorial.skipped, false)
+		expect.equal(BusinessState.normalizeTutorialOrder(state), false)
+		expect.equal(state.tutorial.step, "Stock")
+		expect.truthy(BusinessState.validate(state))
+		-- The load path runs it too.
+		local loaded = BusinessState.migrate(tut5Order(), COMPANY, 42)
+		expect.truthy(loaded)
+		expect.equal(loaded.tutorial.step, "Stock")
+		expect.equal(Receiving.storedTotal(loaded), 3)
+		expect.truthy(BusinessState.validate(loaded))
+	end)
+
+	t.test("final Order is kept (CM2-TUTDROP)", function()
+		local sold = tut5Order()
+		sold.sales = 1
+		sold.customerVisits = 1
+		expect.equal(BusinessState.normalizeTutorialOrder(sold), false)
+		expect.equal(sold.tutorial.step, "Order")
+		local ordered = tut5Order()
+		ordered.onboarding.firstDeliveryInstant = false
+		expect.equal(BusinessState.normalizeTutorialOrder(ordered), false)
+		expect.equal(ordered.tutorial.step, "Order")
+		local empty = BusinessState.new(COMPANY, 42)
+		empty.onboarding.firstDeliveryInstant = true
+		empty.tutorial = { step = "Order", skipped = false }
+		expect.equal(Receiving.storedTotal(empty), 0)
+		expect.equal(BusinessState.normalizeTutorialOrder(empty), false)
+		expect.equal(empty.tutorial.step, "Order")
+		local skipped = tut5Order()
+		skipped.tutorial = { step = "Done", skipped = true }
+		expect.equal(BusinessState.normalizeTutorialOrder(skipped), false)
+		expect.equal(skipped.tutorial.step, "Done")
+		expect.equal(skipped.tutorial.skipped, true)
+		local done = tut5Order()
+		done.tutorial = { step = "Done", skipped = false }
+		expect.equal(BusinessState.normalizeTutorialOrder(done), false)
+		expect.equal(done.tutorial.step, "Done")
+	end)
+
 	t.test("the first delivery is instant, later ones 30 s", function()
 		local state = granted()
 		expect.equal(BusinessState.deliverySecondsFor(state, false), 0)
