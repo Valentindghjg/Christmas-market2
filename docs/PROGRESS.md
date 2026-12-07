@@ -93,3 +93,10 @@ Entries of 2026-12-06 (CM2-RUNNERDECOR to CM2-HOTFIX3 group pop-up, 11 entries, 
 - Studio (place 92354134900807): smoke+{119,119b} twice `steps=15 pass=15 fail=0`, smoke alone `steps=13 pass=13 fail=0`; 22 PASS "plots clean, no NPC left, no stray Humanoid" and 119b PASS in every run; no [ChristmasMarket2] errors; save restored.
 - Observation: after run 1 `Plot_01.CustomerOrders` held `VisitCar_8/9/10` (22 does not count that prefix; runs 2 and 3 passed). Filed as CM2-VISITCAR22 (backlog 54y3, index row 49, `later`).
 - `wip/CM2-EVENTVIP` step 117 has the same leak; fixed there by plan Amendment 2 (own entry).
+
+## 2026-12-07 CM2-AUDITFIX1 batch: partial Studio run aborted (reviewer/docs, docs only)
+- Batch 1a-1g on `wip/CM2-AUDITFIX1` @ 40d6bafe, Studio run 2026-12-07 aborted when the owner stopped Rojo. PASS: smoke steps, 115 ("3 staff back, lost +0"), 118, 119, 119b.
+- Step 127 SAVE_IDLE_NO_EARN: NO VERDICT (phase stayed `start` 30 s to 180 s, possible hang in the step; play stopped and MCP disconnected before the 240 s budget). 127 is a money-integrity gate, the merge needs a PASS.
+- Not run: 120-126, 128, the 1d-f wording spot checks, "Not yet" quests, quest auto-open, "5 of 5" clamp, `clickblockers` B-03. Owner look-checks open: phone 666x374, B-03 real click, goal line.
+- Open cleanup: "Playtest A" (saveId 4584569287_9fd0eccb8c4f32cb) back to the snapshot (cash 42223, hqLevel 3, lotExpansion 6, parkingTier 4, electricNetter 1, staff 5 of 6 roles at 1, LotManager 0) and delete the leftover SAVE_T save. No Studio start without a new owner order.
+- Backlog queue entry and `docs/BACKLOG_INDEX.md` (queue line, rows 00a-00g "implemented on wip @ 40d6bafe, Studio pending") updated. Checks not run (docs only).
