@@ -66,3 +66,9 @@ Tier: M. Reason: a placement search over the server's validity rule plus two Stu
 
 ## Out of scope
 Marking keep-clear zones on the ground, the portrait dialog layout, the save picker redesign, the other B rows marked `later`.
+
+## Amendment 1 (planner-high 2026-12-07)
+1. `teamNoCode` en = "Solo: friends can visit, not join." (6 words, HINT_KEYS limit); de unchanged.
+2. `GameConfig.Placement.StartSearch = { step = 2, maxRadius = 18 }` (19 x 19 = 361 spots, within the 400-check bound). The Stocking_Test case "within 24 studs" becomes "within 18 studs".
+3. Files: `src/shared/GameConfig.lua` | Change | `Placement.StartSearch` (add to the table above).
+

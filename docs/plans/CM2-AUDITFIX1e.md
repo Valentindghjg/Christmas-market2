@@ -113,3 +113,16 @@ Tier stays S (texts plus a visibility filter, no server change).
 2. `src/client/LotManagerTabs/LandTab.lua`: where unlock lines are built with `LandView.unlockLine`, skip unlocks with `LandView.hiddenUnlock(unlock)`; the workshop branch (`data.workshop`) runs only when `LandView.ShowWorkshop` is true, else `workshop.parts.frame.Visible = false` and no summary line.
 3. `tests/studio/Cases/LandView_Test.lua`: `hiddenUnlock` true for `{ id = "ElfWorkshop" }`, false for other ids; flipping `ShowWorkshop` to true (restore after) makes it false.
 4. Playtest: owner look-check (phone 666x374): the Upgrades tab at HQ 4 shows no workshop card and no "Elf Workshop" line. Combined-run step 124 still finds `Land_HQ`.
+
+## Amendment 2 (planner-high 2026-12-07: Winter test)
+New Winter overrides (option a; en / de):
+
+| Key | Winter en | Winter de |
+|---|---|---|
+| `lmStatsSpent` | Spent on items | Für Waren ausgegeben |
+| `supplierRefresh` | New items in %d:%02d | Neue Waren in %d:%02d |
+| `landUnlockDisplaySpace` | %d studs more item room behind HQ | %d Studs mehr Warenplatz hinter dem HQ |
+| `landUnlockDeliveryStorage` | +%d items in storage | +%d Waren im Lager |
+| `landLotStatus` | %s (%d/%d) · holds %d items | %s (%d/%d) · fasst %d Waren |
+
+Test literal updates allowed as listed in CM2-AUDITFIX1d Amendment 2.

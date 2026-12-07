@@ -89,3 +89,6 @@ No runner step (text only); the combined run's smoke covers it. Owner look-check
 ## Amendment 1 (base chat 2026-12-07, binding)
 - `layoutTile`/`layoutTitle` become "Build"/"Build mode" (de "Bauen"/"Baumodus"), not "Move": layout mode already has a Move button (`layoutMove`). "Build" is unused in `Localization.lua`, `LocalizationWinter.lua` and client UI text (planner grep 2026-12-07). The table above is already updated.
 - Reason for the DECISION_LOG: OBSERVED names changed deliberately for kid understanding (base chat).
+
+## Amendment 2 (planner-high 2026-12-07: Winter test)
+New Winter override (option a; `LocalizationWinter.en` / `.de`): `notEnoughBays` en "Room for %d item kinds only.", de "Nur Platz für %d Warenarten.". Allowed test literal updates (this plan's keys only): Localization_Test "supplier size line" (ft → feet), PricingView_Test (2 cases), LotStatsView_Test (3 cases), Localization_Test "rebirth keys", and the `starterBoostToast` comment in `tests/studio/Playtest/Steps/StarterBoost.lua`.

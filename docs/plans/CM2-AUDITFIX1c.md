@@ -87,3 +87,8 @@ Moving Saves/team/finder/sound to the rail (CM2-SETTINGSRAIL), the Lot Manager d
 
 ## Amendment 1 (CM2-AUDIT1 part B, B-24; planner-high 2026-12-07)
 The permanent goal card would show the previous save's goal after a save switch (B-24). In `UiController`, when `CompanyReady` turns false and when the active company id changes, set `ladderGoal = nil`, `goalLine = nil`, `questLine = nil`, `questKey = nil` and call `computeGoal()` (the card hides until the new summary arrives). Playtest addition to step 125: after the hold, switch to a second save (Save.Play) → hook `goalcard` shows `text` of the new save only (never the old goal text) within 10 s.
+
+## Amendment 2 (planner-high 2026-12-07: step 8 blocker, B-24 side effect)
+1. Step 8, option (b): `DecorButton` is a computer-tray button and `UiKit.pressRail` returns unless the computer is open. Add `UiKit.requestDecorShop()` and `UiKit.onDecorShopRequested(fn): () -> ()`, built exactly like `requestSupplier`/`onSupplierRequested` (own listener list, `task.spawn` per listener). `DecorShopPanel` registers its own open function (the one its tray button runs) as the listener. `EmptyShop` activated: close the crate panel, then `UiKit.requestDecorShop()` (replaces `pressRail("DecorButton")`). Works with the computer closed; no tray flash. Step 126 unchanged.
+2. B-24 side effect: `QuestPanel` re-reports its goal when `CompanyReady` turns true: in that handler set a local `forceReport = true` and call `updateBadge()`; `updateBadge` reports through `onGoal` when `forceReport` is true or the text or key changed, then clears `forceReport`. So after Amendment 1 clears `questLine`, the quest fallback line returns on the same save.
+

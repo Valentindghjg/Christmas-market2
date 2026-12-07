@@ -78,3 +78,6 @@ Shorter shop descriptions apply in game at once; the owner pastes the same texts
 | `shopDescPassVip` | Evergreen VIP | Customers pay up to 15% more and are happier. Plus a VIP chat tag. |
 
 Step: change the values (comment `-- CM2-AUDITFIX1f A1, Creator Hub PC-63`); update only test literals of these keys. Acceptance: the four texts equal the PC-63 table word for word.
+
+## Amendment 2 (planner-high 2026-12-07: de word limit)
+de `rebirthAsk` = "Platz, Geld, Ausbau weg. Geld x%s für immer." (8 words). Test literal updates allowed as listed in CM2-AUDITFIX1d Amendment 2.
