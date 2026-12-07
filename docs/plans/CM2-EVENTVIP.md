@@ -112,3 +112,6 @@ Now (money). Step **117 `EVENT_VIP`** (needs `03`, R = the real player), new `St
 
 ## Out of scope
 The paid VIP (10x, 5 R$), `PassVip`, picks or patience for event customers, a banner icon, merge before 2026-12-10 09:00 CET.
+
+## Amendment 1 (2026-12-07)
+Step 9 en `eventVipActive` = `"VIP Night! All customers are VIPs. Ends %s"` (7 words; the old text had 9, over the CM2-KID3 limit of 8 in `Localization_Test`); `eventVipAnnounce` en 4 / de 4 and de `eventVipActive` 8 words stay unchanged and within limit 8.
