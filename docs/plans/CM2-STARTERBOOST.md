@@ -200,3 +200,13 @@ Owner, verbatim: "lass uns am anfang auch versteckt den geld multiplikator in de
 **Step 119b NEWCOMER_X2** (needs `{ "119" }`, same file; R on his own save; cleanup in pcall): (1) `shopSetBoost {R, 0}`, `newcomerSet {R, seconds = 0}` → `newcomerState` on within 6 s. Sell one tree via the `visit` helper as Shop.lua's Cash Rush check: `sale.bonus` (or the cash delta minus the price) = 1 × price (x2 total). (2) `shopSetBoost {R, 1800}`, one more sale: bonus = 3 × price (x4). (3) `shopSetBoost {R, 0}`, `newcomerSet {R, seconds = 590}` → within 12 s `newcomerState` reads off with counted 600; a sale pays bonus 0. (4) Cleanup: `newcomerSet {R}` (nil), `shopSetBoost {R, 0}`. Nothing visible must change on screen (by eye: no chip, no toast).
 
 **Out of scope (B).** Any UI, a profile field for existing players, offline time, non-sale income (daily, advent, quests are not multiplied).
+
+
+## Amendment 3 (2026-12-07, planner-high): toast text within 5 words
+`Localization_Test` "kid-simple limits" counts the en dash as a word (`words()` counts any token with a byte 128-255), so the step-8 text has 6. The test stays unchanged; the text changes, keeping the base chat's "welcome":
+
+| Key | en | de |
+|---|---|---|
+| starterBoostToast | "Welcome! x2 Cash for 30 min" | "Willkommen! 30 Min. x2 Geld" |
+
+Words: en 5, de 4. No dash. Everything else (key, `TOAST_KEYS` entry) stays; the by-eye check in part 4b reads this text.
