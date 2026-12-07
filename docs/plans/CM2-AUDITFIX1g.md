@@ -72,3 +72,16 @@ Marking keep-clear zones on the ground, the portrait dialog layout, the save pic
 2. `GameConfig.Placement.StartSearch = { step = 2, maxRadius = 18 }` (19 x 19 = 361 spots, within the 400-check bound). The Stocking_Test case "within 24 studs" becomes "within 18 studs".
 3. Files: `src/shared/GameConfig.lua` | Change | `Placement.StartSearch` (add to the table above).
 
+
+## Amendment 2 (planner-high 2026-12-07): step 127 "hang" in phase `start`
+**Cause (test, not game):** step 127 never calls `ctx.phase`, so `PlaytestPhase` keeps the runner's `start` (`RunPlaytest.lua:549`) for the whole step. Every wait before the watch is bounded (`playSave` 10 s, delivery poll 8 s, unload poll 15 s, cache wait 5 s) and every hook call names itself in `PlaytestCall` (60 s cap). `call=none` at the 60-180 s beats fits only `task.wait(IDLE_WATCH)` (`AuditFix.lua:373`): the setup checks had passed and the 180 s watch was running when play stopped. No game fault is shown; the money verdict is still open.
+
+Changes, all in `tests/studio/Playtest/Steps/AuditFix.lua`, step 127 only:
+1. **Phase labels.** `ctx.phase(<label>)` before each sub-step, in this order: `A play` (only when switching), `A order`, `A delivery` (only on the order branch), `A stock`, `A sell`, `B create`, `B play`, `A unload`, `A cache 5s`, `t0 read`, `watch 60/180`, `watch 120/180`, `watch 180/180`, `A back`, `A cash`. The cleanup closure in the step sets `cleanup` before `pauseCustomers true`. `withNpcCleanup` then sets `npc reset` as now.
+2. **Watch in chunks.** Replace the single `task.wait(IDLE_WATCH)` with 3 chunks: new constant `IDLE_WATCH_STEP = 60` (= `GameConfig.AutosaveSeconds`); `IDLE_WATCH` stays 180. After each chunk: `check(not companyLoaded(companyA), string.format("save A loaded again %d s into the watch", n))`, then `storedCash(companyA)` must equal t0, else fail with `string.format("P1 save A stored cash %d at t0, %d after %d s unloaded", t0, t, n)`. Each chunk also calls `ctx.emit(string.format("127 watch %d/%d s, A stored cash %d", n, IDLE_WATCH, t))`. `pauseCustomers true` follows the last chunk as now. The check after the watch (old lines 375-377) is dropped, because the chunk checks cover it.
+3. **Setup budget.** Take `local stepStart = os.clock()` at the top of `idleBody`. Just before `call("pauseCustomers", false)`, check `os.clock() - stepStart <= IDLE_SETUP_BUDGET` (new constant 90), else fail with `string.format("setup took %d s, budget %d s", s, IDLE_SETUP_BUDGET)`. This keeps the step (90 + 180 + back on A 10 + cleanup) under the smoke step timeout of 300 s (`RunPlaytest.stepTimeout`), so a slow setup gives a clear FAIL and no runner timeout that would skip the later steps.
+4. Update the header comment (lines 45-49): add "watch in 3 chunks of 60 s with a stored-cash check after each; setup budget 90 s".
+
+Unchanged: game code, the hooks `companyLoaded`/`peekSummary`, the step order, the needs, the headless test count.
+
+Re-run: `only = {"127"}` (smoke mode). Expect phase lines that move forward, three `127 watch` lines, then PASS within about 280 s. Do not stop play before the verdict line.
