@@ -290,6 +290,14 @@ GameConfig.StarterBoost = {
 	NoticeKey = "starterBoostToast",
 	ToastGapSeconds = 3.5, -- PROVISIONAL: longer than the 3 s welcome-gift toast
 }
+-- Newcomer boost (CM2-STARTERBOOST Part B): hidden sale cash x2 while a profile created by this
+-- build has played less than Seconds in loaded saves it owns. No chip, toast or attribute.
+GameConfig.NewcomerBoost = {
+	Enabled = true, -- kill switch, false = no newcomer x2
+	Seconds = 600, -- OWNER DECIDED 2026-12-07: the first 10 minutes
+	CashMultiplier = 2, -- OWNER DECIDED 2026-12-07: x2 on top of every other multiplier
+	FlushEverySeconds = 60, -- PROVISIONAL: profile write interval of the counted play time
+}
 -- Background music (CM2-MUSIC, docs/plans/CM2-MUSIC.md, docs/AUDIO.md, shared/MusicSettings.lua):
 -- Christmas tracks from Roblox's licensed music library in a loop and a saved per-player music
 -- volume. TrackIds OWNER DECIDED; every other value PROVISIONAL.

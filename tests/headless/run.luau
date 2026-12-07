@@ -95,6 +95,7 @@ for name, path in pairs({
 	StarterBoostService = "src/server/Services/StarterBoostService.lua", -- CM2-STARTERBOOST
 	StudioTestService = "src/server/Services/StudioTestService.lua",
 	CommunityBoostService = "src/server/Services/CommunityBoostService.lua",
+	NewcomerBoostService = "src/server/Services/NewcomerBoostService.lua", -- CM2-STARTERBOOST B
 	VipGuestService = "src/server/Services/VipGuestService.lua", -- CM2-VIP
 	WelcomeGiftService = "src/server/Services/WelcomeGiftService.lua",
 }) do

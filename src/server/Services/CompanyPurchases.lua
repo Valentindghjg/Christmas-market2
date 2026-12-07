@@ -100,6 +100,28 @@ function CompanyPurchases.install(CompanyStateService)
 
 	function CompanyStateService:cashMultiplierOf(companyId: string, state): number
 		return Purchases.cashMultiplier(state, self:perksOf(companyId))
+			* (
+				if self._newcomer ~= nil and self._newcomer[companyId]
+					then GameConfig.NewcomerBoost.CashMultiplier
+					else 1
+			)
+	end
+
+	-- CM2-STARTERBOOST B: the hidden newcomer x2 of a save (runtime only, never saved);
+	-- NewcomerBoostService switches it.
+	function CompanyStateService:setNewcomer(companyId: string, on: boolean)
+		if on then
+			if self._newcomer == nil then
+				self._newcomer = {}
+			end
+			self._newcomer[companyId] = true
+		elseif self._newcomer ~= nil then
+			self._newcomer[companyId] = nil
+		end
+	end
+
+	function CompanyStateService:newcomerOn(companyId: string): boolean
+		return self._newcomer ~= nil and self._newcomer[companyId] == true
 	end
 
 	-- Cash Rush seconds left in a healthy live session; nil without one.
