@@ -89,3 +89,9 @@ Helper in `Steps/AuditFix.lua`: `holdForPlaytester(tag)` sets ServerStorage `Pla
 
 ## Out of scope
 The popup order (1a), the goal line (1c), other wording (1d-1f), server tutorial logic.
+
+## Amendment 1 (CM2-AUDIT1 part B, B-06; planner-high 2026-12-07)
+- B-06c: "Check out the customer!" showed 53 studs from the counter. `TutorialHint.Input` gains `nearCounter: boolean?`; Checkout with `customerAtCounter` true and `nearCounter == false` → `row("tutorialCheckoutGo", "Counter", nil, true)`; `nearCounter` true or nil → `tutorialCheckout` as before. `hintInput` Checkout sets `nearCounter = nearPrompt(<the CheckoutPrompt under CounterBase>)`.
+- New key `tutorialCheckoutGo`: en "Go to the counter!", de "Geh zur Kasse!" (tutorial class, at most 5 words).
+- Test: `TutorialHint_Test` "checkout far away": customer at counter, `nearCounter` false → tutorialCheckoutGo/Counter; true → tutorialCheckout.
+- B-06a (no hint text while the stocking bar is docked) is by design: `tutorialBarLayout` hides the text when docked and the stocking bar shows its own hint. B-06b (the Lot Manager arrow covers "Clear") is later (CM2-ARROWCLEAR).

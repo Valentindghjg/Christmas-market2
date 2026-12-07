@@ -32,7 +32,7 @@ Tier: S. Reason: Localization values plus two argument lists in `PricingView`.
 | `landUnlockEmployeeCapacity` | Room for %d helpers | Platz für %d Helfer |
 | `staffLockedHq2` | Needs HQ level 2. | Braucht HQ-Stufe 2. |
 | `staffLocked` | Needs HQ level 4. | Braucht HQ-Stufe 4. |
-| `landWorkshopLocked` | Needs HQ level 4 and a Lot Manager. | Braucht HQ-Stufe 4 und einen Lot Manager. |
+| `landWorkshopLocked` | Needs HQ level 4 and a Manager. | Braucht HQ-Stufe 4 und einen Manager. |
 | `hudGoalHqLevel` | Make your HQ bigger | Mach dein HQ größer |
 | `pricingRule` | Set the medium price. Others follow. | Stell den mittleren Preis ein. Der Rest folgt. |
 | `pricingAutoHint` | Auto picks a fair price. | Auto wählt einen fairen Preis. |
@@ -92,4 +92,24 @@ No runner step (smoke in the combined run). Owner look-check on "CM2 Phone 666x3
 - None of the keys above still says wholesale, margin, profit, revenue, ETA, In Transit, tier, expansion or requirement.
 
 ## Out of scope
-Role rename (AU-19), workshop card (AU-31), the `land` icon.
+The `land` icon. (Role rename and workshop card: Amendment 1.)
+
+## Amendment 1 (base chat 2026-12-07, binding: AU-19, AU-31)
+Tier stays S (texts plus a visibility filter, no server change).
+
+**AU-19 staff role "Manager"** (the window keeps the owner's name "Lot Manager"; `lotManager*` and `tutorialOrder` keys unchanged):
+
+| Key | en | de |
+|---|---|---|
+| `staffLotManager` | Manager | Manager |
+| `landRowLotManager` | A hired Manager | Ein eingestellter Manager |
+| `landUnlockLotManager` | You can hire the Manager | Du kannst den Manager einstellen |
+| `landUnlockElfWorkshopSoon` | Elf Workshop with a Manager (soon) | Elfenwerkstatt mit Manager (kommt bald) |
+
+`landWorkshopLocked` in the table above already says "a Manager". `staffLotManagerRole` and its Winter override do not name the role and stay. No Winter override names the role (checked). Key names, the role id `LotManager` and card `Staff_LotManager` stay.
+
+**AU-31 hide the Elf Workshop while it does not exist:**
+1. `src/shared/LandView.lua`: `LandView.ShowWorkshop = false` (comment: base chat 2026-12-07, until CM2-WORKSHOP ships) and `LandView.hiddenUnlock(unlock: any): boolean` = `not LandView.ShowWorkshop and tostring(unlock.id) == "ElfWorkshop"`.
+2. `src/client/LotManagerTabs/LandTab.lua`: where unlock lines are built with `LandView.unlockLine`, skip unlocks with `LandView.hiddenUnlock(unlock)`; the workshop branch (`data.workshop`) runs only when `LandView.ShowWorkshop` is true, else `workshop.parts.frame.Visible = false` and no summary line.
+3. `tests/studio/Cases/LandView_Test.lua`: `hiddenUnlock` true for `{ id = "ElfWorkshop" }`, false for other ids; flipping `ShowWorkshop` to true (restore after) makes it false.
+4. Playtest: owner look-check (phone 666x374): the Upgrades tab at HQ 4 shows no workshop card and no "Elf Workshop" line. Combined-run step 124 still finds `Land_HQ`.

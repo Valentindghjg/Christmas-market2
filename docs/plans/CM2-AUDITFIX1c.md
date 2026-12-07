@@ -84,3 +84,6 @@ Tier: M. Reason: client navigation across the HUD, the Lot Manager and two tabs 
 
 ## Out of scope
 Moving Saves/team/finder/sound to the rail (CM2-SETTINGSRAIL), the Lot Manager dot (CM2-LMDOT), the computer label (CM2-COMPUTERLABEL), tab renames (1e).
+
+## Amendment 1 (CM2-AUDIT1 part B, B-24; planner-high 2026-12-07)
+The permanent goal card would show the previous save's goal after a save switch (B-24). In `UiController`, when `CompanyReady` turns false and when the active company id changes, set `ladderGoal = nil`, `goalLine = nil`, `questLine = nil`, `questKey = nil` and call `computeGoal()` (the card hides until the new summary arrives). Playtest addition to step 125: after the hold, switch to a second save (Save.Play) → hook `goalcard` shows `text` of the new save only (never the old goal text) within 10 s.

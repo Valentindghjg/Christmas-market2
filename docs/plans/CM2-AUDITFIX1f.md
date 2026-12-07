@@ -7,7 +7,7 @@ Rule: everything below is decided. If something is missing, the implementer stop
 Shop value lines, the storm banner, the restart question, receipt waits, the VIP note and the save screens use plain words.
 
 ## Source of truth
-`docs/audit/CM2-AUDIT1.md` AU-23, AU-24, AU-25, AU-26, AU-27, AU-28, AU-32 (A-22, A-24, A-25, A-26, A-27, A-28, A-34). `shopName*`/`shopDesc*` are not touched (AU-22, owner). Runs after CM2-AUDITFIX1e.
+`docs/audit/CM2-AUDIT1.md` AU-23, AU-24, AU-25, AU-26, AU-27, AU-28, AU-32 (A-22, A-24, A-25, A-26, A-27, A-28, A-34). `shopName*` are not touched; four `shopDesc*` texts change in Amendment 1 (AU-22). Runs after CM2-AUDITFIX1e.
 
 ## Implementer tier
 Tier: S. Reason: Localization values only.
@@ -65,4 +65,16 @@ No runner step; smoke in the combined run. Owner look-check on "CM2 Phone 666x37
 - None of the keys above still says ≈, ×, rejoin, Co-op, Duo, Trio, Quad, server, listing or teleport.
 
 ## Out of scope
-`shopDesc*` and Creator Hub texts (AU-22, owner), `orderUnavailable` (stays).
+The Creator Hub edit itself (owner, PC-63), `orderUnavailable` (stays).
+
+## Amendment 1 (base chat 2026-12-07, binding: AU-22)
+Shorter shop descriptions apply in game at once; the owner pastes the same texts into the Creator Hub when he publishes (PC-63 in `docs/CLAUDE_BACKLOG.md`). en and de get the same English text (as today; `shopDesc*` is exempt from the word limits).
+
+| Key | Product | New text (en and de) |
+|---|---|---|
+| `shopDescStarterPack` | Tree Lot Starter Kit | $20,000 and 750 stars for this save. One per player. |
+| `shopDescPassReputationX2` | Shining Star | Every customer review gives double stars. |
+| `shopDescBoostCashX2` | Cash Rush | Double cash from tree sales for 30 minutes. |
+| `shopDescPassVip` | Evergreen VIP | Customers pay up to 15% more and are happier. Plus a VIP chat tag. |
+
+Step: change the values (comment `-- CM2-AUDITFIX1f A1, Creator Hub PC-63`); update only test literals of these keys. Acceptance: the four texts equal the PC-63 table word for word.

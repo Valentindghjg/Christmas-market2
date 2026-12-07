@@ -4,7 +4,7 @@ Written by: `planner-high` (Opus 5.5, medium). Implemented by: the agent for the
 Rule: everything below is decided. If something is missing, the implementer stops and reports; it never chooses.
 
 ## Goal
-HUD, world and stocking texts use words a child knows: Stars, Lot, Crate, Move, delivery spot, Put back.
+HUD, world and stocking texts use words a child knows: Stars, Lot, Crate, Build, delivery spot, Put back.
 
 ## Source of truth
 `docs/audit/CM2-AUDIT1.md` AU-05, AU-10, AU-11, AU-12, AU-13, AU-14, AU-29, AU-30, AU-33, AU-35 (A-05, A-11, A-12, A-13, A-14, A-15, A-16, A-29, A-30, A-32, A-35, C-05, C-13). Planner rulings there: verb "Stock" stays; the decor action tile is "Crate" (action-tile test: at most 6 characters), the rail keeps "Decor". Runs after CM2-AUDITFIX1c.
@@ -26,8 +26,8 @@ Tier: S. Reason: Localization values only, plus updating test literals.
 ## Data and config
 | Key | en | de |
 |---|---|---|
-| `layoutTile` | Move | Umbau |
-| `layoutTitle` | Move things | Dinge bewegen |
+| `layoutTile` | Build | Bauen |
+| `layoutTitle` | Build mode | Baumodus |
 | `layoutPick` | Tap something to move it | Tippe etwas zum Bewegen an |
 | `layoutHintClick` | Click something to move it, then Done. | Klick etwas zum Bewegen, dann Fertig. |
 | `layoutHintTap` | Tap something to move it, then Done. | Tippe etwas zum Bewegen, dann Fertig. |
@@ -77,7 +77,7 @@ Tier: S. Reason: Localization values only, plus updating test literals.
 | `LocalizationWinter_Test.lua` | (existing) | Green |
 
 ## Playtest (Studio, via playtester)
-No runner step (text only); the combined run's smoke covers it. Owner look-checks on "CM2 Phone 666x374": the action tiles read "Move" and "Crate" without clipping; the lot pill shows "Lot" with its state; the ★ pill shows "Stars".
+No runner step (text only); the combined run's smoke covers it. Owner look-checks on "CM2 Phone 666x374": the action tiles read "Build" and "Crate" without clipping; the lot pill shows "Lot" with its state; the ★ pill shows "Stars".
 
 ## Acceptance
 - Checks: `lune run tools/check.luau` green, test count unchanged.
@@ -85,3 +85,7 @@ No runner step (text only); the combined run's smoke covers it. Owner look-check
 
 ## Out of scope
 `shopDesc*` texts (AU-22, owner), Lot Manager words (1e), shop/save words (1f).
+
+## Amendment 1 (base chat 2026-12-07, binding)
+- `layoutTile`/`layoutTitle` become "Build"/"Build mode" (de "Bauen"/"Baumodus"), not "Move": layout mode already has a Move button (`layoutMove`). "Build" is unused in `Localization.lua`, `LocalizationWinter.lua` and client UI text (planner grep 2026-12-07). The table above is already updated.
+- Reason for the DECISION_LOG: OBSERVED names changed deliberately for kid understanding (base chat).

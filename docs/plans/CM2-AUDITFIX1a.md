@@ -95,3 +95,11 @@ Runner step **120 POST_TUTORIAL_ORDER** in `Steps/AuditFix.lua` (needs `"02a"`; 
 
 ## Out of scope
 New texts (1b-1f), the goal line (1c), the VIP interval, the community reward, the welcome-gift toast timing.
+
+## Amendment 1 (planner-high 2026-12-07: step 8 never re-checks)
+`QuestPanel.checkAutoOpen` runs only on attribute or window changes, so after `"AfterTutorial"` nothing calls it at the Free phase. Decision: option (a).
+1. In the `"AfterTutorial"` branch schedule one re-check: `local doneAt = UiKit.tutorialDoneAt()`; if `doneAt ~= nil` and no re-check is pending (local `afterTutorialPending` flag, cleared when it fires), `task.delay(math.max(0, doneAt + PostTutorial.Timing.freeAt - os.clock()) + 0.1, function() afterTutorialPending = false; afterTutorialCheck = true; checkAutoOpen(); afterTutorialCheck = false end)`.
+2. The open is logged by cause: `UiKit.markPopup(if afterTutorialCheck then "daily:afterTutorial" else "daily:load")` (replaces `"daily"` in step 8). Offers and the community pop-up keep `"offer"`/`"community"`.
+3. Step 120 (playtest 2): the log entry for the daily panel must be `daily:afterTutorial` with at ≥ 17.0 when `DailyClaimable` was true at the skip (the step records it in its result detail); a `daily:load` entry after the skip is a FAIL; with `DailyClaimable` false no daily entry is expected.
+4. Headless: none new (client timing); step 120 proves it.
+
